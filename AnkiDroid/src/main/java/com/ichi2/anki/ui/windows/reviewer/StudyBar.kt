@@ -2,7 +2,9 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -165,8 +168,17 @@ private fun StudyBarCount(
     isActive: Boolean,
 ) {
     val foundation = MaterialTheme.foundation
+    val context = LocalContext.current
+    val animate = remember(context) { Animations.areAnimationsEnabled(context) }
     val isZero = count == 0
     val description = stringResource(CommonR.string.deck_list_count_description, label, count)
+    val targetBg = if (isActive) color.copy(alpha = ACTIVE_TINT) else Color.Transparent
+    val bgColor =
+        if (animate) {
+            animateColorAsState(targetValue = targetBg, animationSpec = tween(durationMillis = 120), label = "active queue tint").value
+        } else {
+            targetBg
+        }
     Text(
         text = count.toString(),
         style =
@@ -177,7 +189,7 @@ private fun StudyBarCount(
         modifier =
             Modifier
                 .clip(CircleShape)
-                .then(if (isActive) Modifier.background(color.copy(alpha = ACTIVE_TINT)) else Modifier)
+                .background(bgColor)
                 .padding(horizontal = 8.dp, vertical = 2.dp)
                 .semantics { contentDescription = description },
     )
@@ -201,7 +213,7 @@ fun StudyProgress(
         if (animateProgress) {
             animateFloatAsState(
                 targetValue = target,
-                animationSpec = tween(durationMillis = PROGRESS_MILLIS),
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = 360f),
                 label = "study progress",
             )
         } else {
@@ -213,9 +225,12 @@ fun StudyProgress(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = foundation.spacing.studyMargin)
-                .height(4.dp),
+                .height(3.5.dp),
         color = foundation.colors.progressFill,
         trackColor = foundation.colors.progressTrack,
+        strokeCap = StrokeCap.Round,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
     )
 }
 

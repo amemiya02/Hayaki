@@ -3,16 +3,19 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.util.AttributeSet
+import android.view.animation.OvershootInterpolator
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.interpolator.view.animation.FastOutLinearInInterpolator
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import anki.scheduler.CardAnswer.Rating
+import com.google.android.material.color.MaterialColors
 import com.ichi2.anki.R
 import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.utils.ext.setDuration
 import com.ichi2.anki.utils.postDelayed
 import kotlin.time.Duration.Companion.milliseconds
+import com.ichi2.anki.common.android.R as CommonR
 
 class AnswerFeedbackView : AppCompatImageView {
     constructor(context: Context) : this(context, null)
@@ -38,30 +41,37 @@ class AnswerFeedbackView : AppCompatImageView {
      * with a quick fade in, brief hold, then gentle fade out.
      */
     fun show(rating: Rating) {
-        setImageResource(
+        val (iconRes, tintAttr) =
             when (rating) {
-                Rating.AGAIN -> R.drawable.symbol_close_again
-                Rating.HARD -> R.drawable.symbol_check_small_hard
-                Rating.GOOD -> R.drawable.symbol_check_good
-                Rating.EASY -> R.drawable.symbol_done_all_easy
+                Rating.AGAIN -> R.drawable.symbol_close_again to CommonR.attr.foundationAnswerAgain
+                Rating.HARD -> R.drawable.symbol_check_small_hard to CommonR.attr.foundationAnswerHard
+                Rating.GOOD -> R.drawable.symbol_check_good to CommonR.attr.foundationAnswerGood
+                Rating.EASY -> R.drawable.symbol_done_all_easy to CommonR.attr.foundationAnswerEasy
                 Rating.UNRECOGNIZED -> throw IllegalArgumentException("Invalid rating")
-            },
-        )
+            }
+        setImageResource(iconRes)
+        imageTintList = ColorStateList.valueOf(MaterialColors.getColor(context, tintAttr, "AnswerFeedback"))
         animate().cancel()
         removeCallbacks(fadeOut)
         visibility = VISIBLE
 
         if (!Animations.areAnimationsEnabled(context)) {
             alpha = 1f
+            scaleX = 1f
+            scaleY = 1f
             postDelayed(fadeOut, FADE_IN_DURATION + HOLD_DURATION + FADE_OUT_DURATION)
             return
         }
 
         alpha = 0f
+        scaleX = 0.80f
+        scaleY = 0.80f
         animate()
             .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
             .setDuration(FADE_IN_DURATION)
-            .setInterpolator(FastOutSlowInInterpolator())
+            .setInterpolator(OvershootInterpolator(1.6f))
             .withEndAction { postDelayed(fadeOut, HOLD_DURATION) }
             .start()
     }

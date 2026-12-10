@@ -3,6 +3,8 @@
 package com.ichi2.anki.deckpicker
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.MediaStore
@@ -20,8 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
+import java.io.IOException
 
 const val BITMAP_BYTES_PER_PIXEL = 4
 
@@ -88,13 +89,13 @@ object BackgroundImage {
             return ResolveResult.None
         }
         val imgFile =
-            getImageFile(context) ?: run {
+            withContext(Dispatchers.IO) { getImageFile(context) } ?: run {
                 Timber.d("No DeckPicker background image")
                 return ResolveResult.None
             }
 
-        // 15450 - guard against decoded dimensions that would crash Canvas.
-        val size = context.getSizeOfBitmapFromCollection(FILENAME) ?: return ResolveResult.None
+        // 15450 - guard against decoded dimensions that would crash Canvas (off main thread).
+        val size = withContext(Dispatchers.IO) { context.getSizeOfBitmapFromCollection(FILENAME) } ?: return ResolveResult.None
         if (size.width <= 0 || size.height <= 0) {
             Timber.w("Decoding background image for dimensions info failed")
             return ResolveResult.None
@@ -106,10 +107,20 @@ object BackgroundImage {
 
         return try {
             Timber.i("Loading background image selected by user")
+            val dm = context.resources.displayMetrics
+            val maxW = dm.widthPixels.coerceAtLeast(1080)
+            val maxH = dm.heightPixels.coerceAtLeast(1920)
             val drawable =
                 withContext(Dispatchers.IO) {
+                    var sample = 1
+                    while (size.width / (sample * 2) >= maxW && size.height / (sample * 2) >= maxH) {
+                        sample *= 2
+                    }
+                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
                     // 6608 - OOM should be catchable here.
-                    Drawable.createFromPath(imgFile.absolutePath)
+                    BitmapFactory.decodeFile(imgFile.absolutePath, opts)?.let { bmp ->
+                        BitmapDrawable(context.resources, bmp)
+                    }
                 }
             if (drawable != null) ResolveResult.Ready(drawable) else ResolveResult.None
         } catch (e: OutOfMemoryError) {
@@ -143,38 +154,56 @@ object BackgroundImage {
         target: AppearanceSettingsFragment,
         selectedImage: Uri,
     ): FileSizeResult {
+        val context = target.requireContext()
         val filePathColumn = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.WIDTH, MediaStore.MediaColumns.HEIGHT)
-        target.requireContext().contentResolver.query(selectedImage, filePathColumn, null, null, null).use { cursor ->
-            cursor!!.moveToFirst()
-            val fileSizeInMB = cursor.getLong(0) / (1024 * 1024)
-            if (fileSizeInMB >= 10) {
-                return FileSizeResult.FileTooLarge(currentMB = fileSizeInMB, maxMB = 10)
+        var fileSizeBytes = -1L
+        var width = 0L
+        var height = 0L
+        context.contentResolver.query(selectedImage, filePathColumn, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
+                val wCol = cursor.getColumnIndex(MediaStore.MediaColumns.WIDTH)
+                val hCol = cursor.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
+                if (sizeCol >= 0 && !cursor.isNull(sizeCol)) fileSizeBytes = cursor.getLong(sizeCol)
+                if (wCol >= 0 && !cursor.isNull(wCol)) width = cursor.getLong(wCol)
+                if (hCol >= 0 && !cursor.isNull(hCol)) height = cursor.getLong(hCol)
             }
-
-            val width = cursor.getLong(1)
-            val height = cursor.getLong(2)
-
-            // Default MAX_IMAGE_SIZE on Android
-            if (width * height * BITMAP_BYTES_PER_PIXEL > MAX_BITMAP_SIZE) {
-                return FileSizeResult.UncompressedBitmapTooLarge(width = width, height = height)
-            }
-
-            return FileSizeResult.OK
         }
+        if (fileSizeBytes >= 10L * 1024 * 1024) {
+            return FileSizeResult.FileTooLarge(currentMB = fileSizeBytes / (1024 * 1024), maxMB = 10)
+        }
+        // Fallback to BitmapFactory bounds if the SAF provider omitted width/height columns.
+        if (width <= 0L || height <= 0L) {
+            context.contentResolver.openInputStreamSafe(selectedImage)?.use { input ->
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeStream(input, null, bounds)
+                width = bounds.outWidth.toLong().coerceAtLeast(0L)
+                height = bounds.outHeight.toLong().coerceAtLeast(0L)
+            }
+        }
+        // Default MAX_IMAGE_SIZE on Android
+        if (width * height * BITMAP_BYTES_PER_PIXEL > MAX_BITMAP_SIZE) {
+            return FileSizeResult.UncompressedBitmapTooLarge(width = width, height = height)
+        }
+        return FileSizeResult.OK
     }
 
     fun import(
         target: AppearanceSettingsFragment,
         selectedImage: Uri,
     ) {
-        val currentAnkiDroidDirectory = CollectionHelper.getCurrentAnkiDroidDirectory(target.requireContext())
+        val context = target.requireContext()
+        val currentAnkiDroidDirectory = CollectionHelper.getCurrentAnkiDroidDirectory(context)
         val destFile = File(currentAnkiDroidDirectory, FILENAME)
-        (target.requireContext().contentResolver.openInputStreamSafe(selectedImage) as FileInputStream).channel.use { sourceChannel ->
-            FileOutputStream(destFile).channel.use { destChannel ->
-                destChannel.transferFrom(sourceChannel, 0, sourceChannel.size())
-                target.showSnackbar(CommonString.background_image_applied)
+        val input =
+            context.contentResolver.openInputStreamSafe(selectedImage)
+                ?: throw IOException("Could not open selected background image")
+        input.use { src ->
+            destFile.outputStream().buffered(64 * 1024).use { dst ->
+                src.copyTo(dst)
             }
         }
+        target.showSnackbar(CommonString.background_image_applied)
         Prefs.isBackgroundEnabled = true
     }
 

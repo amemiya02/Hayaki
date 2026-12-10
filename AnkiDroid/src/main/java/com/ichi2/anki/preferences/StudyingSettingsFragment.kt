@@ -120,7 +120,7 @@ class StudyingSettingsFragment : Fragment() {
         super.onPause()
     }
 
-    /** Refreshes the RWKV status, every second while the Engine prepares. */
+    /** Refreshes the RWKV status once, and polls every second only while preparing. */
     private fun pollRwkv() {
         rwkvPolling?.cancel()
         rwkvPolling =
@@ -132,7 +132,8 @@ class StudyingSettingsFragment : Fragment() {
                     val preparing =
                         status.enabled &&
                             (status.state == RwkvStatusResponse.State.PREPARING || status.state == RwkvStatusResponse.State.NOT_PREPARED)
-                    delay(if (preparing) 1.seconds else 5.seconds)
+                    if (!preparing) break
+                    delay(1.seconds)
                 }
             }
     }
@@ -148,8 +149,7 @@ class StudyingSettingsFragment : Fragment() {
                 Timber.w(e, "RWKV scheduling")
                 showThemedToast(requireContext(), error, shortLength = true)
             }
-            rwkvStatus = RwkvScheduling.status()
-            rwkvDailyList = RwkvScheduling.dailyList()
+            pollRwkv()
         }
     }
 
@@ -553,7 +553,7 @@ private fun RwkvSchedulingRows(
         SingleChoiceDialog(
             stringResource(R.string.rwkv_model_title),
             rwkvModels.map { DialogChoice(stringResource(it.nameRes()), stringResource(it.summaryRes())) },
-            selectedIndex = rwkvModels.indexOf(status.model),
+            selectedIndex = rwkvModels.indexOf(status.model).let { if (it >= 0) it else 1 },
             onSelect = {
                 dismiss()
                 onChangeModel(rwkvModels[it])

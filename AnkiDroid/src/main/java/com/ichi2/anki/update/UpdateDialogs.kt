@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ichi2.anki.BuildConfig
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.utils.android.showThemedToast
@@ -22,6 +23,7 @@ import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogBody
 import com.ichi2.compose.ui.dialogs.ProgressDialog
+import java.util.Locale
 
 /** The update dialogs and toasts for [viewModel]. Add once to any screen that can start the update flow. */
 @Composable
@@ -36,7 +38,7 @@ fun UpdateDialogs(viewModel: UpdateViewModel) {
         is UpdateUiState.Available ->
             ConfirmationDialog(
                 title = stringResource(CommonString.update_available_title, state.update.version.toString()),
-                message = "",
+                message = "v${BuildConfig.VERSION_NAME} → v${state.update.version}",
                 confirm = DialogAction(TR.importingUpdate(), viewModel::startUpdate),
                 dismissText = stringResource(CommonString.update_later),
                 onDismissRequest = viewModel::dismiss,
@@ -45,11 +47,25 @@ fun UpdateDialogs(viewModel: UpdateViewModel) {
                     DialogBody(state.update.notes)
                 }
             }
-        is UpdateUiState.Downloading ->
+        is UpdateUiState.Downloading -> {
+            val status =
+                when {
+                    state.total > 0 && state.bytes >= state.total -> "100%"
+                    state.total > 0 -> {
+                        val mb = state.bytes / (1024f * 1024f)
+                        val totalMb = state.total / (1024f * 1024f)
+                        val pct = ((state.bytes * 100L) / state.total).coerceIn(0L, 100L)
+                        String.format(Locale.getDefault(), "%.1f / %.1f MB · %d%%", mb, totalMb, pct)
+                    }
+                    state.bytes > 0 -> String.format(Locale.getDefault(), "%.1f MB", state.bytes / (1024f * 1024f))
+                    else -> null
+                }
             ProgressDialog(
                 title = stringResource(CommonString.update_downloading),
                 progress = state.fraction,
+                status = status,
                 onCancel = viewModel::cancelDownload,
             )
+        }
     }
 }

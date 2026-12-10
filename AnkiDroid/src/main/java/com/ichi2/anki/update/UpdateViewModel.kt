@@ -70,7 +70,8 @@ class UpdateViewModel(
         if (checkJob?.isActive == true || _state.value != UpdateUiState.Idle) return
         checkJob =
             viewModelScope.launch {
-                val result = checker.check(BuildConfig.VERSION_NAME, installedVersionCode(getApplication()))
+                val versionCode = withContext(Dispatchers.IO) { installedVersionCode(getApplication()) }
+                val result = checker.check(BuildConfig.VERSION_NAME, versionCode)
                 Prefs.lastUpdateCheckMillis = nextLastCheckMillis(result, TimeManager.time.intTimeMS())
                 when (result) {
                     is UpdateCheck.Available -> _state.value = UpdateUiState.Available(result)
@@ -104,9 +105,19 @@ class UpdateViewModel(
         _state.value = UpdateUiState.Downloading(update, 0, -1)
         downloadJob =
             viewModelScope.launch {
+                var downloadedApk: File? = null
                 try {
                     val downloader = ApkDownloader(client, checker, File(context.cacheDir, "updates"))
-                    val apk = downloader.download(update) { bytes, total -> _state.value = UpdateUiState.Downloading(update, bytes, total) }
+                    var lastEmitNanos = 0L
+                    val apk =
+                        downloader.download(update) { bytes, total ->
+                            val now = System.nanoTime()
+                            if (now - lastEmitNanos >= 64_000_000L || (total > 0 && bytes >= total)) {
+                                lastEmitNanos = now
+                                _state.value = UpdateUiState.Downloading(update, bytes, total)
+                            }
+                        }
+                    downloadedApk = apk
                     withContext(Dispatchers.IO) { ApkInstaller.install(context, apk) }
                 } catch (e: CancellationException) {
                     throw e
@@ -119,6 +130,10 @@ class UpdateViewModel(
                     // PackageInstaller reports a refused session as SecurityException or IllegalStateException
                     Timber.w(e, "Update install failed")
                     _messages.send(CommonString.update_download_failed)
+                } finally {
+                    downloadedApk?.let { file ->
+                        withContext(Dispatchers.IO) { runCatching { file.delete() } }
+                    }
                 }
                 _state.value = UpdateUiState.Idle
             }

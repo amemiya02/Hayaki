@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.use
@@ -39,10 +40,11 @@ import com.ichi2.anki.common.android.R
 @Composable
 fun AnkiDroidTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val foundation = remember(context) { context.toFoundation() }
-    val colorScheme = remember(context) { context.toMaterial3ColorScheme() }
-    val ankiColors = remember(context, colorScheme) { context.toAnkiDroidColors(colorScheme) }
-    val ankiDimensions = remember(context) { context.toAnkiDroidDimensions() }
+    val configuration = LocalConfiguration.current
+    val foundation = remember(context, configuration) { context.toFoundation() }
+    val colorScheme = remember(context, configuration) { context.toMaterial3ColorScheme() }
+    val ankiColors = remember(context, configuration, colorScheme) { context.toAnkiDroidColors(colorScheme) }
+    val ankiDimensions = remember(context, configuration) { context.toAnkiDroidDimensions() }
     CompositionLocalProvider(
         LocalFoundation provides foundation,
         LocalDimensions provides foundation.toDimensions(),

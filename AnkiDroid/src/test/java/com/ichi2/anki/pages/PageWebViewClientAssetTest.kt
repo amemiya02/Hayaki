@@ -25,7 +25,7 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
 
         // Pin the entire declaration, including the bootstrap script hash, to require review on backend updates.
         // Backend updates are expected to change this hash and fail this test until the new declaration is reviewed.
-        val expectedPolicy = "script-src 'self' 'sha256-NF9eXbrdHOMxsTMZ6mXPqCl7pYkWaUKFPzUbumfJnbo='"
+        val expectedPolicy = "script-src 'self' 'sha256-uPYlKcSQa3aTZ2kluUE/5X03MVX8bhjnfVuu43+z4zI='"
         assertEquals(
             listOf(expectedPolicy),
             policies,

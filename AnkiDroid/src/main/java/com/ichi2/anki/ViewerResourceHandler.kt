@@ -16,6 +16,7 @@ import java.io.FileInputStream
 
 private const val RANGE_HEADER = "Range"
 private const val MATHJAX_PATH_PREFIX = "/_anki/js/vendor/mathjax/"
+private val IMMUTABLE_ASSET_HEADERS = mapOf("Cache-Control" to "public, max-age=31536000, immutable")
 
 class ViewerResourceHandler(
     context: Context,
@@ -36,13 +37,27 @@ class ViewerResourceHandler(
 
         try {
             if (path == "/_anki/js/mathjax.js") {
-                return WebResourceResponse(guessMimeType(path), null, assetManager.open("backend/js/mathjax.js"))
+                return WebResourceResponse(
+                    guessMimeType(path),
+                    null,
+                    200,
+                    "OK",
+                    IMMUTABLE_ASSET_HEADERS,
+                    assetManager.open("backend/js/mathjax.js"),
+                )
             }
             if (path.startsWith(MATHJAX_PATH_PREFIX)) {
                 // Asset names use forward slashes, including when tests run on Windows.
                 val mathjaxAssetPath = "backend/js/vendor/mathjax/${path.removePrefix(MATHJAX_PATH_PREFIX)}"
                 val inputStream = assetManager.open(mathjaxAssetPath)
-                return WebResourceResponse(guessMimeType(path), null, inputStream)
+                return WebResourceResponse(
+                    guessMimeType(path),
+                    null,
+                    200,
+                    "OK",
+                    IMMUTABLE_ASSET_HEADERS,
+                    inputStream,
+                )
             }
 
             val file = mediaDir.withFileNameSafe(path)
@@ -69,26 +84,35 @@ class ViewerResourceHandler(
         file: File,
         range: String,
     ): WebResourceResponse {
-        val rangeHeader = RangeHeader.from(range, defaultEnd = file.length() - 1)
-
+        val fileLen = file.length()
         val mimeType = guessMimeType(file.path)
+        if (fileLen <= 0L) {
+            return WebResourceResponse(
+                mimeType,
+                null,
+                416,
+                "Range Not Satisfiable",
+                mapOf("Content-Range" to "bytes */0"),
+                ByteArrayInputStream(ByteArray(0)),
+            )
+        }
+        val rangeHeader =
+            RangeHeader.parseOrNull(range, fileLength = fileLen)
+                ?: return WebResourceResponse(
+                    mimeType,
+                    null,
+                    416,
+                    "Range Not Satisfiable",
+                    mapOf("Content-Range" to "bytes */$fileLen"),
+                    ByteArrayInputStream(ByteArray(0)),
+                )
+
         val (start, end) = rangeHeader
         val responseHeaders =
             mapOf(
-                "Content-Range" to "bytes $start-$end/${file.length()}",
+                "Content-Range" to "bytes $start-$end/$fileLen",
                 "Accept-Ranges" to "bytes",
             )
-        // WARN: WebResourceResponse appears to handle truncating the stream internally
-
-        // sending a truncated stream caused:
-        // -> `net::ERR_FAILED`
-
-        // returning a 'full' input stream with the provided header
-        // returns a 'correct' Content-Length (example below)
-        //
-        // Content-Range: bytes 2916352-2931180/2931181
-        // Content-Length: 14829
-        // The above needs more investigation
         val fileStream = FileInputStream(file)
         return WebResourceResponse(
             mimeType,
@@ -102,7 +126,8 @@ class ViewerResourceHandler(
 }
 
 /**
- * Handles the "range" header in a HTTP Request
+ * Handles the RFC 7233 "Range" header in an HTTP Request (normal, open-ended,
+ * and suffix ranges; rejects malformed, negative, or out-of-bounds ranges).
  */
 data class RangeHeader(
     val start: Long,
@@ -112,13 +137,43 @@ data class RangeHeader(
         fun from(
             range: String,
             defaultEnd: Long,
-        ): RangeHeader {
-            val numbers = range.substring("bytes=".length).split('-')
-            val unspecifiedEnd = numbers.getOrNull(1).isNullOrEmpty()
-            return RangeHeader(
-                start = numbers[0].toLong(),
-                end = if (unspecifiedEnd) defaultEnd else numbers[1].toLong(),
-            )
+        ): RangeHeader =
+            parseOrNull(range, fileLength = defaultEnd + 1)
+                ?: throw IllegalArgumentException("Invalid Range header: $range")
+
+        fun parseOrNull(
+            range: String,
+            fileLength: Long,
+        ): RangeHeader? {
+            if (fileLength <= 0L) return null
+            val trimmed = range.trim()
+            if (!trimmed.startsWith("bytes=", ignoreCase = true)) return null
+            // Use the first range spec if a comma-separated multi-range is sent.
+            val spec = trimmed.substring("bytes=".length).substringBefore(',').trim()
+            val dash = spec.indexOf('-')
+            if (dash < 0) return null
+            val startStr = spec.substring(0, dash).trim()
+            val endStr = spec.substring(dash + 1).trim()
+            val lastByte = fileLength - 1
+            return if (startStr.isEmpty()) {
+                // Suffix-byte-range: `bytes=-500`
+                val suffixLen = endStr.toLongOrNull() ?: return null
+                if (suffixLen <= 0L) return null
+                val start = (fileLength - suffixLen).coerceAtLeast(0L)
+                RangeHeader(start = start, end = lastByte)
+            } else {
+                val start = startStr.toLongOrNull() ?: return null
+                if (start < 0L || start > lastByte) return null
+                val end =
+                    if (endStr.isEmpty()) {
+                        lastByte
+                    } else {
+                        val parsedEnd = endStr.toLongOrNull() ?: return null
+                        if (parsedEnd < start) return null
+                        parsedEnd.coerceAtMost(lastByte)
+                    }
+                RangeHeader(start = start, end = end)
+            }
         }
     }
 }

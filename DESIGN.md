@@ -1,26 +1,26 @@
 ---
 name: Hayaki
-description: Material 3, played straight, for daily Anki study in Chinese, Japanese and English.
+description: Material 3 Expressive, tuned with the shared ten-theme Hayaki Teal palette for daily Anki study in Chinese, Japanese and English.
 colors:
-  primary: "#6750A4"
+  primary: "#2C776E"
   on-primary: "#FFFFFF"
-  primary-container: "#EADDFF"
-  on-primary-container: "#4F378B"
-  secondary-container: "#E8DEF8"
-  on-secondary-container: "#4A4458"
+  primary-container: "#D9E7E5"
+  on-primary-container: "#1D1D1D"
+  secondary-container: "#E8F0EF"
+  on-secondary-container: "#1D1D1D"
   error: "#B3261E"
   on-error: "#FFFFFF"
   error-container: "#F9DEDC"
   on-error-container: "#8C1D18"
-  surface: "#FEF7FF"
-  on-surface: "#1D1B20"
-  on-surface-variant: "#49454F"
-  outline: "#79747E"
-  outline-variant: "#CAC4D0"
-  surface-container-low: "#F7F2FA"
-  surface-container: "#F3EDF7"
-  surface-container-high: "#ECE6F0"
-  progress-track: "#E8DEF8"
+  surface: "#F2F5F4"
+  on-surface: "#1D1D1D"
+  on-surface-variant: "#484848"
+  outline: "#686868"
+  outline-variant: "#CACACA"
+  surface-container-low: "#F0F3F2"
+  surface-container: "#EBEEEE"
+  surface-container-high: "#E3E6E6"
+  progress-track: "#E8F0EF"
   count-new: "#1F5BC4"
   count-learning: "#B3261E"
   count-due: "#1B6E3A"
@@ -35,25 +35,25 @@ colors:
   flag-pink: "#A3436F"
   flag-turquoise: "#006A66"
   flag-purple: "#6B4A8E"
-  primary-dark: "#D0BCFF"
-  on-primary-dark: "#381E72"
-  primary-container-dark: "#4F378B"
-  on-primary-container-dark: "#EADDFF"
-  secondary-container-dark: "#4A4458"
-  on-secondary-container-dark: "#E8DEF8"
+  primary-dark: "#7ED6CA"
+  on-primary-dark: "#000000"
+  primary-container-dark: "#344745"
+  on-primary-container-dark: "#E6E6E6"
+  secondary-container-dark: "#2D3A39"
+  on-secondary-container-dark: "#E6E6E6"
   error-dark: "#F2B8B5"
   on-error-dark: "#601410"
   error-container-dark: "#8C1D18"
   on-error-container-dark: "#F9DEDC"
-  surface-dark: "#141218"
-  on-surface-dark: "#E6E0E9"
-  on-surface-variant-dark: "#CAC4D0"
-  outline-dark: "#938F99"
-  outline-variant-dark: "#49454F"
-  surface-container-low-dark: "#1D1B20"
-  surface-container-dark: "#211F26"
-  surface-container-high-dark: "#2B2930"
-  progress-track-dark: "#4A4458"
+  surface-dark: "#181E1D"
+  on-surface-dark: "#E6E6E6"
+  on-surface-variant-dark: "#CACACA"
+  outline-dark: "#949494"
+  outline-variant-dark: "#494949"
+  surface-container-low-dark: "#202525"
+  surface-container-dark: "#252A29"
+  surface-container-high-dark: "#2D3232"
+  progress-track-dark: "#2D3A39"
   count-new-dark: "#A8C7FA"
   count-learning-dark: "#F2B8B5"
   count-due-dark: "#8BD8A0"
@@ -388,21 +388,15 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Standard, Played Straight"**
+**Creative North Star: "Material 3 Expressive, Hayaki-Tinted"**
 
-Hayaki is a stock Material 3 Android app, finished to the level of Google Calendar, Keep and Tasks. Its look is the category standard and nothing more: one fixed baseline scheme seeded from Baseline Violet, tonal surface containers that group the work, Material's type scale set in the system sans-serif, and the stock control a fluent Android user already trusts wherever one exists. Character comes from finish rather than costume: counts that line up exactly, a progress ring that moves on when a session ends, answer buttons that settle under the thumb.
-
-The density serves someone who studies every day. Many Decks fit on one screen (56dp top-level rows, 48dp nested rows, 8dp between groups), counts never move when a Chinese or Japanese Deck name runs long, and on the study screen the Card Frame recedes so Card Content leads. Anki's own signal colours survive exactly where Anki uses them, on the new, learning and due counts and on the names of the four answers; everything else stays inside the scheme.
-
-The system rejects the paper-and-serif costume of the earlier Quiet paper direction and AnkiDroid's flat table of numbers. It also refuses gamification, a generic template look, few Decks per screen, and motion that slows answering.
+Hayaki for Android pairs Material 3's tonal container architecture and native Android controls with the ten shared Hayaki brand themes (defaulting to Hayaki Teal `#2C776E` / `#7ED6CA`, synced across iOS and Desktop). Character comes from precision and calm tactile motion: a daily progress ring and segmented queue bar in Today's summary, aligned tabular counts, crisp spring transitions, and semantically tinted answer pills that settle under the thumb within 90ms.
 
 **Key Characteristics:**
-- One fixed Material 3 scheme seeded from #6750A4, in Light, Dark and Black (true-black surfaces); never wallpaper colour.
-- Tonal grouping: related rows share one surface container, and groups are separated by space, not lines.
-- The system sans-serif (Roboto, with the system CJK font for the interface language); hierarchy by size and weight only.
-- Stock Material 3 controls with the Foundation's shapes and type; custom drawing only for Anki's counts and answers.
-- Flat at rest: only the add button casts a shadow.
-- Short, functional motion; nothing between an answer and the next Card takes longer than 120ms.
+- Ten shared Hayaki themes (default Hayaki Teal `#2C776E` / `#7ED6CA`) in Light, Dark, and true-Black modes; system notifications adopt the active theme accent.
+- Tonal grouping: related rows share one surface container separated by 8dp space; Today's summary carries a subtle 1dp hairline, 50dp daily progress ring, segmented 6dp queue proportion bar, and compact side-by-side Study CTAs (stacking cleanly at large accessibility text scales).
+- System sans-serif (Roboto + system CJK) with tabular figures (`tnum`) on every count and metric.
+- Material 3 Expressive fast spatial springs for deck expand, chevron turn, and answer button press; strictly honoring system "Remove animations" and the 120ms Answer Rule.
 
 ## Colors
 
@@ -526,7 +520,7 @@ Stock Material 3 buttons with the Foundation's 20dp corner and the Button type r
 - **States:** Material's ripple and state layers; disabled per Material 3.
 
 ### Answer Buttons
-Four tonal pills in one row, 8dp apart, each in Raised Tint with 20dp corners and at least 56dp tall. The interval sits above the name in Label, in Muted Ink; the name is in the Answer role and its answer colour: Again in Learning Red, Hard in Hard Amber, Good in Due Green, Easy in New Blue. A press settles the button to 96% in 90ms under a ripple. When Hard and Easy are hidden, Again and Good share the width.
+Four semantic-tinted tonal pills in one row, 8dp apart, each compositing a soft answer-colour tint (6% for Again/Hard/Easy, 11% for the Good anchor) over Raised Tint with subtle semantic borders (1.25dp on Good, 1dp on others), 20dp corners, and at least 56dp tall. The interval sits above the name in Label (Muted Ink); the name wears its answer colour. A press settles to 96% on a crisp spring well inside 90ms with differentiated Android haptic feedback (`REJECT` / `CONTEXT_CLICK` / `CLOCK_TICK`), and Show Answer reveals the row via a 90ms crossfade + subtle scale within the 120ms Answer Rule. When Hard and Easy are hidden, Again and Good share the width.
 
 ### Count Pills
 New, learning and due counts in the Count role with tabular figures, centred in their columns. A count above zero sits on a fully round pill of its own colour at 10% opacity over the group (2dp by 8dp padding); a zero is Muted Ink at weight 400 with no pill. A Deck with nothing left replaces its three counts with an 18dp Due Green check and "Done today" in caption. The study bar shows the same counts, and only the queue the current Card comes from gets a tint, at 12%.

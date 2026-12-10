@@ -2,10 +2,14 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -42,12 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -87,7 +93,14 @@ fun AnswerArea(
     val foundation = MaterialTheme.foundation
     val spacing = foundation.spacing
     val context = LocalContext.current
+    val view = LocalView.current
     val animatePress = remember(context) { Animations.areAnimationsEnabled(context) }
+    // Subtle 90ms crossfade + scale within the 120ms Answer Rule so reveal feels crisp without moving the card
+    val answerRevealProgress by animateFloatAsState(
+        targetValue = if (isAnswerShown) 1f else 0f,
+        animationSpec = tween(durationMillis = if (animatePress) PRESS_MILLIS else 0),
+        label = "answer reveal",
+    )
     // "Double tap time interval": a press that follows the last one too soon is a slip, not an answer
     val scope = rememberCoroutineScope()
     var isCoolingDown by remember { mutableStateOf(false) }
@@ -103,7 +116,12 @@ fun AnswerArea(
             }
         }
     }
-    val reveal by rememberUpdatedState { guarded(onShowAnswerClicked) }
+    val reveal by rememberUpdatedState {
+        guarded {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            onShowAnswerClicked()
+        }
+    }
     val pressTooShort by rememberUpdatedState(onShowAnswerPressTooShort)
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         Box(
@@ -115,20 +133,78 @@ fun AnswerArea(
         ) {
             val colors = foundation.colors
 
-            fun rate(rating: Rating) = guarded { onRatingClicked(rating) }
+            fun rate(rating: Rating) =
+                guarded {
+                    val haptic =
+                        when (rating) {
+                            Rating.AGAIN ->
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    HapticFeedbackConstants.REJECT
+                                } else {
+                                    HapticFeedbackConstants.LONG_PRESS
+                                }
+                            Rating.HARD -> HapticFeedbackConstants.CONTEXT_CLICK
+                            Rating.GOOD, Rating.EASY, Rating.UNRECOGNIZED -> HapticFeedbackConstants.CLOCK_TICK
+                        }
+                    view.performHapticFeedback(haptic)
+                    onRatingClicked(rating)
+                }
             val firstRatings: @Composable RowScope.() -> Unit = {
-                RatingButton(CommonR.string.ease_button_again, nextTimes?.again, colors.answerAgain, animatePress) { rate(Rating.AGAIN) }
+                RatingButton(
+                    CommonR.string.ease_button_again,
+                    nextTimes?.again,
+                    colors.answerAgain,
+                    isAnchor = false,
+                    animatePress = animatePress,
+                ) {
+                    rate(Rating.AGAIN)
+                }
                 if (showHardAndEasyButtons) {
-                    RatingButton(CommonR.string.ease_button_hard, nextTimes?.hard, colors.answerHard, animatePress) { rate(Rating.HARD) }
+                    RatingButton(
+                        CommonR.string.ease_button_hard,
+                        nextTimes?.hard,
+                        colors.answerHard,
+                        isAnchor = false,
+                        animatePress = animatePress,
+                    ) {
+                        rate(Rating.HARD)
+                    }
                 }
             }
             val remainingRatings: @Composable RowScope.() -> Unit = {
-                RatingButton(CommonR.string.ease_button_good, nextTimes?.good, colors.answerGood, animatePress) { rate(Rating.GOOD) }
+                RatingButton(
+                    CommonR.string.ease_button_good,
+                    nextTimes?.good,
+                    colors.answerGood,
+                    isAnchor = true,
+                    animatePress = animatePress,
+                ) {
+                    rate(Rating.GOOD)
+                }
                 if (showHardAndEasyButtons) {
-                    RatingButton(CommonR.string.ease_button_easy, nextTimes?.easy, colors.answerEasy, animatePress) { rate(Rating.EASY) }
+                    RatingButton(
+                        CommonR.string.ease_button_easy,
+                        nextTimes?.easy,
+                        colors.answerEasy,
+                        isAnchor = false,
+                        animatePress = animatePress,
+                    ) {
+                        rate(Rating.EASY)
+                    }
                 }
             }
-            Column(modifier = Modifier.invisibleIf(!isAnswerShown), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier =
+                    Modifier
+                        .invisibleIf(!isAnswerShown)
+                        .graphicsLayer {
+                            alpha = answerRevealProgress
+                            val scale = 0.985f + 0.015f * answerRevealProgress
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (showHardAndEasyButtons && LocalDensity.current.fontScale >= 1.5f) {
                     RatingRow(firstRatings)
                     RatingRow(remainingRatings)
@@ -198,6 +274,7 @@ private fun RowScope.RatingButton(
     @StringRes easeName: Int,
     nextTime: String?,
     answerColor: Color,
+    isAnchor: Boolean,
     animatePress: Boolean,
     onClick: () -> Unit,
 ) {
@@ -210,7 +287,7 @@ private fun RowScope.RatingButton(
             val isPressed by interactionSource.collectIsPressedAsState()
             val scale by animateFloatAsState(
                 targetValue = if (isPressed) PRESSED_SCALE else 1f,
-                animationSpec = tween(durationMillis = PRESS_MILLIS),
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 900f),
                 label = "answer press",
             )
             Modifier.graphicsLayer {
@@ -220,6 +297,11 @@ private fun RowScope.RatingButton(
         } else {
             Modifier
         }
+    val container =
+        answerColor
+            .copy(alpha = if (isAnchor) 0.11f else 0.06f)
+            .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
+    val borderColor = answerColor.copy(alpha = if (isAnchor) 0.34f else 0.14f)
     val text =
         buildAnnotatedString {
             if (nextTime != null) {
@@ -241,9 +323,14 @@ private fun RowScope.RatingButton(
                 .fillMaxHeight()
                 .then(pressEffect)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(interactionSource = interactionSource, indication = ripple(), role = Role.Button, onClick = onClick)
-                .padding(horizontal = 2.dp, vertical = 6.dp),
+                .background(container)
+                .border(width = if (isAnchor) 1.25.dp else 1.dp, color = borderColor, shape = shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(color = answerColor),
+                    role = Role.Button,
+                    onClick = onClick,
+                ).padding(horizontal = 2.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -26,7 +26,8 @@ object ApkInstaller {
         val intent =
             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
+            .onFailure { Timber.w(it, "Could not open unknown app sources settings") }
     }
 
     /** Streams [apk] into an install session and commits it. Blocking. The result arrives at [InstallResultReceiver]. */
@@ -93,7 +94,10 @@ class InstallResultReceiver : BroadcastReceiver() {
                     } else {
                         intent.getParcelableExtra(Intent.EXTRA_INTENT)
                     }
-                confirm?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                confirm?.let {
+                    runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        .onFailure { err -> Timber.w(err, "Could not launch install confirmation") }
+                }
             }
             PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
             else -> showThemedToast(context, message ?: "Install failed ($status)", shortLength = false)

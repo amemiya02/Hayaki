@@ -28,6 +28,7 @@ enum class ApkVariant(
 
     companion object {
         fun of(versionCode: Long): ApkVariant? {
+            if (versionCode <= 0L) return null
             val prefix = versionCode / VARIANT_DIVISOR
             return entries.firstOrNull { it.prefix.toLong() == prefix }
         }
@@ -55,15 +56,12 @@ class AppVersion private constructor(
     override fun toString() = parts.joinToString(".")
 
     companion object {
-        /** Parses `v0.2.4` or `0.2.4`. Returns null for anything else. */
+        /** Parses `v0.2.4` or `0.2.4` (at most one leading `v`/`V`). Returns null for anything else. */
         fun parse(text: String): AppVersion? {
-            val numbers =
-                text
-                    .trim()
-                    .removePrefix("v")
-                    .removePrefix("V")
-                    .split('.')
-                    .map { it.toIntOrNull() }
+            val trimmed = text.trim()
+            val body = if (trimmed.startsWith('v', ignoreCase = true)) trimmed.drop(1) else trimmed
+            if (body.isEmpty()) return null
+            val numbers = body.split('.').map { it.toIntOrNull() }
             if (numbers.any { it == null || it < 0 }) return null
             return AppVersion(numbers.filterNotNull())
         }
@@ -140,14 +138,15 @@ fun plainNotes(markdown: String): String =
         .replace(EMPHASIS, "")
         .trim()
 
-private val SUMS_LINE = Regex("([0-9a-fA-F]{64}) [ *](.+)")
+private val SUMS_LINE = Regex("([0-9a-fA-F]{64})\\s+\\*?(.+)")
 
-/** Parses `shasum` output (`<64 hex>  <filename>`) into filename to lowercase hash. Malformed lines are skipped. */
+/** Parses `shasum` / `sha256sum` output (`<64 hex>  [./]<filename>`) into filename to lowercase hash. */
 fun parseSha256Sums(text: String): Map<String, String> =
     buildMap {
         for (line in text.lineSequence()) {
             val match = SUMS_LINE.matchEntire(line.trim()) ?: continue
-            put(match.groupValues[2], match.groupValues[1].lowercase())
+            val name = match.groupValues[2].trim().removePrefix("./")
+            if (name.isNotEmpty()) put(name, match.groupValues[1].lowercase())
         }
     }
 
@@ -162,7 +161,12 @@ private val RETRY_AFTER_FAILURE_MILLIS = 1.hours.inWholeMilliseconds
 fun nextLastCheckMillis(
     result: UpdateCheck,
     nowMillis: Long,
-): Long = if (result is UpdateCheck.Failed) nowMillis - CHECK_INTERVAL_MILLIS + RETRY_AFTER_FAILURE_MILLIS else nowMillis
+): Long =
+    if (result is UpdateCheck.Failed) {
+        (nowMillis - CHECK_INTERVAL_MILLIS + RETRY_AFTER_FAILURE_MILLIS).coerceAtLeast(0L)
+    } else {
+        nowMillis.coerceAtLeast(0L)
+    }
 
 /** True when 24 hours have passed since [lastCheckMillis], or the clock has moved back past it. */
 fun isCheckDue(

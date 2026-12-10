@@ -5,9 +5,12 @@ package com.ichi2.anki.deckpicker
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -225,6 +230,7 @@ private fun Decks(
                     queuesToday = state.queuesToday,
                     studiedToday = state.studiedToday,
                     current = state.currentStudyDeck,
+                    animate = animate,
                     rowOpacity = rowOpacity,
                     onStudyAll = actions::onStudyAll,
                     onStudyCurrent = actions::onStudyCurrentDeck,
@@ -264,7 +270,7 @@ private fun Decks(
                         if (animate) {
                             Modifier.animateItem(
                                 fadeInSpec = tween(EXPAND_MILLIS),
-                                placementSpec = tween(EXPAND_MILLIS),
+                                placementSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
                                 fadeOutSpec = tween(EXPAND_MILLIS),
                             )
                         } else {
@@ -288,6 +294,7 @@ private fun TodaySummary(
     queuesToday: Counts,
     studiedToday: Int,
     current: DisplayDeckNode?,
+    animate: Boolean,
     rowOpacity: Float,
     onStudyAll: () -> Unit,
     onStudyCurrent: (DeckId) -> Unit,
@@ -295,6 +302,7 @@ private fun TodaySummary(
     val foundation = MaterialTheme.foundation
     val margin = foundation.spacing.screenMargin
     val nothingDue = dueToday == 0
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
     Column(
         modifier =
             Modifier
@@ -302,53 +310,202 @@ private fun TodaySummary(
                 .padding(start = margin, end = margin, top = 4.dp, bottom = 16.dp)
                 .clip(RoundedCornerShape(GROUP_CORNER))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = rowOpacity))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * rowOpacity), RoundedCornerShape(GROUP_CORNER))
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text =
-                    if (nothingDue) {
-                        stringResource(CommonR.string.deck_list_nothing_due)
-                    } else {
-                        pluralStringResource(CommonR.plurals.deck_list_due_today, dueToday, dueToday)
-                    },
-                style = foundation.type.summary,
-                color = foundation.colors.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = pluralStringResource(CommonR.plurals.deck_list_studied_today, studiedToday, studiedToday),
-                style = foundation.type.body,
-                color = foundation.colors.onBackgroundMuted,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!largeText) {
+                DailyProgressRing(
+                    studied = studiedToday,
+                    remaining = dueToday,
+                    animate = animate,
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text =
+                        if (nothingDue) {
+                            stringResource(CommonR.string.deck_list_nothing_due)
+                        } else {
+                            pluralStringResource(CommonR.plurals.deck_list_due_today, dueToday, dueToday)
+                        },
+                    style = foundation.type.summary,
+                    color = foundation.colors.onBackground,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = pluralStringResource(CommonR.plurals.deck_list_studied_today, studiedToday, studiedToday),
+                    style = foundation.type.body,
+                    color = foundation.colors.onBackgroundMuted,
+                )
+            }
         }
         TodayQueueCounts(queuesToday)
         if (!nothingDue) {
-            Button(
-                onClick = onStudyAll,
-                modifier = Modifier.fillMaxWidth().heightIn(min = foundation.spacing.primaryButton),
-                shape = foundation.shapes.button,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-                Text(stringResource(CommonR.string.deck_list_study_all), style = foundation.type.button)
-            }
-            if (current != null) {
-                FilledTonalButton(
-                    onClick = { onStudyCurrent(current.did) },
+            QueueProportionBar(queuesToday)
+            if (current != null && !largeText) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onStudyAll,
+                        modifier = Modifier.weight(1f).heightIn(min = foundation.spacing.secondaryButton),
+                        shape = foundation.shapes.button,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(CommonR.string.deck_list_study_all),
+                            style = foundation.type.button,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = { onStudyCurrent(current.did) },
+                        modifier = Modifier.weight(1.25f).heightIn(min = foundation.spacing.secondaryButton),
+                        shape = foundation.shapes.button,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(CommonR.string.studyoptions_start) + " · " + current.lastDeckNameComponent,
+                            style = foundation.type.button,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            } else {
+                Button(
+                    onClick = onStudyAll,
                     modifier = Modifier.fillMaxWidth().heightIn(min = foundation.spacing.primaryButton),
                     shape = foundation.shapes.button,
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 ) {
-                    Text(
-                        text = stringResource(CommonR.string.studyoptions_start) + " · " + current.lastDeckNameComponent,
-                        style = foundation.type.button,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(stringResource(CommonR.string.deck_list_study_all), style = foundation.type.button)
+                }
+                if (current != null) {
+                    FilledTonalButton(
+                        onClick = { onStudyCurrent(current.did) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = foundation.spacing.primaryButton),
+                        shape = foundation.shapes.button,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(CommonR.string.studyoptions_start) + " · " + current.lastDeckNameComponent,
+                            style = foundation.type.button,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/** Circular daily progress ring showing share of today's workload completed. */
+@Composable
+private fun DailyProgressRing(
+    studied: Int,
+    remaining: Int,
+    animate: Boolean,
+) {
+    val foundation = MaterialTheme.foundation
+    val done = remaining == 0
+    val total = studied + remaining
+    val targetFraction =
+        when {
+            done -> 1f
+            total > 0 -> (studied.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+            else -> 0f
+        }
+    val fraction =
+        if (animate) {
+            val animated by animateFloatAsState(
+                targetValue = targetFraction,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 280f),
+                label = "daily progress ring",
+            )
+            animated
+        } else {
+            targetFraction
+        }
+    val trackColor = foundation.colors.progressTrack
+    val arcColor = if (done) foundation.colors.countDue else foundation.colors.progressFill
+    val pct = (targetFraction * 100f).toInt()
+    Box(
+        modifier = Modifier.size(50.dp).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+            val stroke = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round)
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = stroke,
+            )
+            if (fraction > 0f) {
+                drawArc(
+                    color = arcColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fraction,
+                    useCenter = false,
+                    style = stroke,
+                )
+            }
+        }
+        if (done) {
+            Icon(
+                painter = painterResource(R.drawable.symbol_check_circle),
+                contentDescription = null,
+                tint = foundation.colors.countDue,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            Text(
+                text = "$pct%",
+                style = foundation.type.label.copy(fontFeatureSettings = "tnum"),
+                color = foundation.colors.onBackground,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Three-segment capsule bar showing today's New, Learning and Due balance. */
+@Composable
+private fun QueueProportionBar(counts: Counts) {
+    val colors = MaterialTheme.foundation.colors
+    val segments =
+        listOf(
+            counts.new to colors.countNew,
+            counts.lrn to colors.countLearning,
+            counts.rev to colors.countDue,
+        ).filter { it.first > 0 }
+    if (segments.isEmpty()) return
+    Row(
+        modifier = Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        segments.forEach { (value, colour) ->
+            Box(
+                modifier =
+                    Modifier
+                        .weight(value.toFloat())
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(colour),
+            )
         }
     }
 }
@@ -394,7 +551,11 @@ private fun TodayQueueCounts(counts: Counts) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = format.format(count),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style =
+                            MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                            ),
                         color = colour,
                         maxLines = 1,
                     )
@@ -504,7 +665,11 @@ private fun DeckMarker(
     val target = if (deck.collapsed) 0f else open
     val turn =
         if (animate) {
-            val animatedTurn by animateFloatAsState(targetValue = target, animationSpec = tween(EXPAND_MILLIS), label = "deck chevron")
+            val animatedTurn by animateFloatAsState(
+                targetValue = target,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
+                label = "deck chevron",
+            )
             animatedTurn
         } else {
             target
@@ -522,7 +687,7 @@ private fun DeckMarker(
                     modifier = Modifier.size(24.dp).rotate(turn),
                 )
             deck.isSelected ->
-                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(foundation.colors.emphasis))
+                Box(modifier = Modifier.size(width = 4.dp, height = 18.dp).clip(CircleShape).background(foundation.colors.emphasis))
         }
     }
 }
