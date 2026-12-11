@@ -1,6 +1,6 @@
 {
     "repository": "https://github.com/amemiya02/Hayaki-iOS",
-    "revision": "6c04596ceb4942eb21a540c16130a6bbe0290772",
+    "revision": "7df909597a61d7e9a03d78fcc0137d36b1fbabd0",
     "manifest": "docs/brand/manifest.json",
     "paletteSource": "Packages/HayakiAppearance/Sources/HayakiAppearance/Theme.swift",
     "appearanceRules": "Packages/HayakiAppearance/Sources/HayakiAppearance/HayakiTheme.swift",
