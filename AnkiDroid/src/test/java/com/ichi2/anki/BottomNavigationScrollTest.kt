@@ -12,7 +12,6 @@ import android.widget.ScrollView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -39,7 +38,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertTrue
-import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
 class BottomNavigationScrollTest : RobolectricTest() {
@@ -142,7 +140,6 @@ class BottomNavigationScrollTest : RobolectricTest() {
 
     @Test
     fun `upward reversal does not repeatedly restore the bar in More`() {
-        // More holds three rows: a short screen makes it long enough to scroll
         RuntimeEnvironment.setQualifiers("w320dp-h220dp")
         withBottomNavigation { activity ->
             val nav = activity.bottomNav
@@ -310,9 +307,7 @@ class BottomNavigationScrollTest : RobolectricTest() {
 
     /** Scrolls More's content as a screen reader would; returns the distance scrolled in pixels */
     private fun scrollMoreBy(pixels: Float): Float {
-        // the deck list behind More scrolls too
-        val more =
-            composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText(targetContext.getString(CommonR.string.help))))
+        val more = composeRule.onNodeWithTag(MORE_LIST_TAG)
         more.performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, pixels) }
         composeRule.waitForIdle()
         advanceRobolectricLooper()

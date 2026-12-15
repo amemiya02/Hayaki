@@ -7,6 +7,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import anki.collection.OpChanges
 import anki.frontend.SetSchedulingStatesRequest
+import anki.i18n.FormatTimespanRequest
+import anki.scheduler.CardAnswer
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.AnkiDroidJsAPI
 import com.ichi2.anki.AnkiDroidJsAPI.CardDataForJsApi
@@ -34,9 +36,8 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.Note
 import com.ichi2.anki.libanki.NoteId
-import com.ichi2.anki.libanki.redoLabel
+import com.ichi2.anki.libanki.UndoStepCounter
 import com.ichi2.anki.libanki.sched.CurrentQueueState
-import com.ichi2.anki.libanki.undoLabel
 import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.pages.PostRequestUri
@@ -52,6 +53,7 @@ import com.ichi2.anki.servicelayer.MARKED_TAG
 import com.ichi2.anki.servicelayer.NoteService
 import com.ichi2.anki.servicelayer.isBuryNoteAvailable
 import com.ichi2.anki.servicelayer.isSuspendNoteAvailable
+import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.study.ReviewSessionSummary
 import com.ichi2.anki.tryRedo
 import com.ichi2.anki.tryUndo
@@ -108,7 +110,6 @@ class ReviewerViewModel(
 
     val isMarkedFlow = MutableStateFlow(false)
     val flagFlow = MutableStateFlow(Flag.NONE)
-    val actionFeedbackFlow = MutableSharedFlow<String>()
     val canBuryNoteFlow = MutableStateFlow(true)
     val canSuspendNoteFlow = MutableStateFlow(true)
     val undoLabelFlow = MutableStateFlow<String?>(null)
@@ -122,7 +123,9 @@ class ReviewerViewModel(
     val editNoteTagsFlow = MutableSharedFlow<NoteId>()
     val setDueDateFlow = MutableSharedFlow<CardId>()
     val resetProgressFlow = MutableSharedFlow<Unit>()
-    val answerFeedbackFlow = MutableSharedFlow<Rating>()
+
+    /** The Undo chip after a Rating, and messages that would otherwise cover the Card */
+    val studyBarNotices = StudyBarNotices(viewModelScope, showRatings = { Prefs.showAnswerFeedback })
     val voiceRecorderEnabledFlow = MutableStateFlow(false)
     val whiteboardEnabledFlow = MutableStateFlow(false)
 
@@ -316,16 +319,18 @@ class ReviewerViewModel(
 
     internal suspend fun onCardTemplateSetDue(days: Int): Boolean =
         withTemplateCard { card ->
+            studyBarNotices.hideRated()
             undoableOp(handler = this) { sched.reschedCards(listOf(card.id), days, days) }
-            actionFeedbackFlow.emit(TR.schedulingSetDueDateDone(1))
+            studyBarNotices.showMessage(TR.schedulingSetDueDateDone(1))
             updateCurrentCard()
             true
         }
 
     internal suspend fun onCardTemplateResetProgress(): Boolean =
         withTemplateCard { card ->
+            studyBarNotices.hideRated()
             undoableOp(handler = this) { sched.forgetCards(listOf(card.id)) }
-            actionFeedbackFlow.emit(appContext.resources.getQuantityString(CommonPlurals.reset_cards_dialog_acknowledge, 1, 1))
+            studyBarNotices.showMessage(appContext.resources.getQuantityString(CommonPlurals.reset_cards_dialog_acknowledge, 1, 1))
             updateCurrentCard()
             true
         }
@@ -337,6 +342,7 @@ class ReviewerViewModel(
     ): Boolean =
         withTemplateCard { card ->
             if (card !== requestedCard) return@withTemplateCard false
+            studyBarNotices.hideRated()
             undoableOp(handler = this) {
                 val note = getNote(noteId)
                 update(note)
@@ -412,6 +418,7 @@ class ReviewerViewModel(
 
     private suspend fun toggleMark() {
         Timber.v("ReviewerViewModel::toggleMark")
+        studyBarNotices.hideRated()
         val card = currentCard.await()
         val note = withCol { card.note(this@withCol) }
         NoteService.toggleMark(note, handler = this)
@@ -420,6 +427,7 @@ class ReviewerViewModel(
 
     private suspend fun setFlag(flag: Flag) {
         Timber.v("ReviewerViewModel::setFlag")
+        studyBarNotices.hideRated()
         val card = currentCard.await()
         undoableOp(handler = this) {
             setUserFlagForCards(listOf(card.id), flag)
@@ -463,7 +471,7 @@ class ReviewerViewModel(
         val previousCardId: CardId? = savedStateHandle.getLongOrNull(KEY_PREVIOUS_CARD_ID)
         if (previousCardId == null) {
             Timber.i("No previous answered card found, ignoring request for 'previous card info'")
-            actionFeedbackFlow.emit(TR.cardStatsNoCardClean())
+            studyBarNotices.showMessage(TR.cardStatsNoCardClean())
             return
         }
         val destination = CardInfoDestination(previousCardId, EntryPoint.PREVIOUS_CARD_STUDY)
@@ -523,61 +531,89 @@ class ReviewerViewModel(
     }
 
     private suspend fun deleteNote() {
+        studyBarNotices.hideRated()
         val cardId = currentCard.await().id
         val noteCount =
             undoableOp {
                 removeNotes(cardIds = listOf(cardId))
             }.count
-        actionFeedbackFlow.emit(TR.browsingCardsDeleted(noteCount))
+        studyBarNotices.showMessage(TR.browsingCardsDeleted(noteCount))
         updateCurrentCard()
     }
 
     private suspend fun buryCard() {
+        studyBarNotices.hideRated()
         val cardId = currentCard.await().id
         val noteCount =
             undoableOp(handler = this) {
                 sched.buryCards(cids = listOf(cardId))
             }.count
-        actionFeedbackFlow.emit(TR.studyingCardsBuried(noteCount))
+        studyBarNotices.showMessage(TR.studyingCardsBuried(noteCount))
         updateCurrentCard()
     }
 
     private suspend fun buryNote() {
+        studyBarNotices.hideRated()
         val noteId = currentCard.await().nid
         val noteCount =
             undoableOp(handler = this) {
                 sched.buryNotes(nids = listOf(noteId))
             }.count
-        actionFeedbackFlow.emit(TR.studyingCardsBuried(noteCount))
+        studyBarNotices.showMessage(TR.studyingCardsBuried(noteCount))
         updateCurrentCard()
     }
 
     private suspend fun suspendCard() {
+        studyBarNotices.hideRated()
         val cardId = currentCard.await().id
         undoableOp(handler = this) {
             sched.suspendCards(ids = listOf(cardId))
         }.count
-        actionFeedbackFlow.emit(TR.studyingCardSuspended())
+        studyBarNotices.showMessage(TR.studyingCardSuspended())
         updateCurrentCard()
     }
 
     private suspend fun suspendNote() {
+        studyBarNotices.hideRated()
         val noteId = currentCard.await().nid
         undoableOp(handler = this) {
             sched.suspendNotes(ids = listOf(noteId))
         }
-        actionFeedbackFlow.emit(TR.studyingNoteSuspended())
+        studyBarNotices.showMessage(TR.studyingNoteSuspended())
         updateCurrentCard()
     }
 
     private suspend fun undo() {
         Timber.v("ReviewerViewModel::undo")
-        actionFeedbackFlow.emit(tryUndo { result -> reviewSession.recordUndoOrRedo(this, result, redo = false) })
+        studyBarNotices.hideRated()
+        // Choosing the Deck to study is an undo step too; undoing it would switch Decks and end the session.
+        if (withCol { undoStatus().undo } == TR.browsingSelectDeck()) {
+            studyBarNotices.showMessage(TR.actionsNothingToUndo())
+            return
+        }
+        val did = studiedDeckId.await()
+        studyBarNotices.showMessage(
+            tryUndo { result ->
+                reviewSession.recordUndoOrRedo(this, result, redo = false)
+                if (decks.selected() != did && decks.have(did)) decks.select(did)
+            },
+        )
     }
 
     private suspend fun redo() {
         Timber.v("ReviewerViewModel::redo")
-        actionFeedbackFlow.emit(tryRedo { result -> reviewSession.recordUndoOrRedo(this, result, redo = true) })
+        studyBarNotices.hideRated()
+        if (withCol { undoStatus().redo } == TR.browsingSelectDeck()) {
+            studyBarNotices.showMessage(TR.actionsNothingToRedo())
+            return
+        }
+        val did = studiedDeckId.await()
+        studyBarNotices.showMessage(
+            tryRedo { result ->
+                reviewSession.recordUndoOrRedo(this, result, redo = true)
+                if (decks.selected() != did && decks.have(did)) decks.select(did)
+            },
+        )
     }
 
     @Retention(AnnotationRetention.SOURCE)
@@ -605,7 +641,7 @@ class ReviewerViewModel(
             } else {
                 TR.actionsAutoAdvanceDeactivated()
             }
-        actionFeedbackFlow.emit(message)
+        studyBarNotices.showMessage(message)
 
         if (autoAdvance.shouldWaitForAudio() && cardMediaPlayer.isPlaying) return
 
@@ -739,10 +775,14 @@ class ReviewerViewModel(
                 )
             }
 
+        var undoStep = 0
         undoableOp(handler = this) {
-            sched.answerCard(answer).also { reviewSession.recordAnswer(this, answer) }
+            sched.answerCard(answer).also {
+                reviewSession.recordAnswer(this, answer)
+                undoStep = undoStatus().lastStep
+            }
         }
-        answerFeedbackFlow.emit(rating)
+        studyBarNotices.onRated { ratedNotice(state, answer, undoStep) }
         savedStateHandle[KEY_PREVIOUS_CARD_ID] = card.id
 
         val wasLeech = withCol { sched.stateIsLeech(answer.newState) }
@@ -762,7 +802,31 @@ class ReviewerViewModel(
             message.append(" ")
             message.append(TR.studyingItHasBeenSuspended())
         }
-        actionFeedbackFlow.emit(message.toString())
+        studyBarNotices.showMessage(message.toString(), isLeech = true)
+    }
+
+    /** "↶ Good · 3d": the Rating, and when the Card comes back as its button said and in words */
+    private suspend fun ratedNotice(
+        state: CurrentQueueState,
+        answer: CardAnswer,
+        undoStep: UndoStepCounter,
+    ): StudyBarNotice.Rated {
+        val interval = AnswerButtonsNextTime.from(state).forRating(answer.rating)
+        val seconds = answer.newState.secondsUntilDue().toFloat()
+        val spokenInterval = withCol { backend.formatTimespan(seconds, FormatTimespanRequest.Context.INTERVALS) }
+        return StudyBarNotice.Rated(answer.rating, interval, spokenInterval, undoStep)
+    }
+
+    /** The Undo chip was tapped: undo the Rating it shows, once, and only if it is still on top */
+    fun onUndoChipClicked() {
+        val rated = studyBarNotices.takeUndo() ?: return
+        launchCatchingIO {
+            actionsMutex.withLock {
+                val status = withCol { undoStatus() }
+                if (!status.undoAvailable || (rated.undoStep != 0 && status.lastStep != rated.undoStep)) return@withLock
+                undo()
+            }
+        }
     }
 
     private suspend fun loadAndPlayMedia(side: CardSide) {
@@ -827,11 +891,9 @@ class ReviewerViewModel(
         }
         val counts = state.counts
         val remaining = counts.new + counts.lrn + counts.rev
-        // The session's size is the most that was ever left in it, so a Card answered Again
-        // keeps its place and an undo moves the line back.
-        val sessionSize = maxOf(savedStateHandle[KEY_SESSION_SIZE] ?: 0, remaining)
-        savedStateHandle[KEY_SESSION_SIZE] = sessionSize
-        val progress = if (sessionSize == 0) 0f else (sessionSize - remaining).toFloat() / sessionSize
+        // an undo takes its Rating back out of the session, so it moves the line back
+        val studied = reviewSession.reviewCount()
+        val progress = if (studied + remaining == 0) 0f else studied.toFloat() / (studied + remaining)
         val minutesLeft = withCol { sched.eta(counts, false) }.takeIf { it >= 0 }
         studyBarFlow.emit(
             StudyBarState(
@@ -884,8 +946,11 @@ class ReviewerViewModel(
 
     private suspend fun updateUndoAndRedoLabels() {
         Timber.v("ReviewerViewModel::updateUndoAndRedoLabels")
-        undoLabelFlow.emit(withCol { undoLabel() })
-        redoLabelFlow.emit(withCol { redoLabel() })
+        val status = withCol { undoStatus() }
+        val deckSwitch = TR.browsingSelectDeck()
+        undoLabelFlow.emit(status.undo?.takeIf { it != deckSwitch }?.let { TR.undoUndoAction(it) })
+        redoLabelFlow.emit(status.redo?.takeIf { it != deckSwitch }?.let { TR.undoRedoAction(it) })
+        studyBarNotices.dropRatedUnlessStep(status.undoAvailable, status.lastStep)
     }
 
     private suspend fun updateNextTimes() {
@@ -913,6 +978,7 @@ class ReviewerViewModel(
             }
 
             val tagsString = selectedTags.joinToString(" ")
+            studyBarNotices.hideRated()
             withCol { note.setTagsFromStr(this@withCol, tagsString) }
             undoableOp {
                 updateNote(note)
@@ -1044,12 +1110,12 @@ class ReviewerViewModel(
     override suspend fun onAutoAdvanceAction(action: AutoAdvanceAction) {
         when (action) {
             QuestionAction.SHOW_ANSWER -> executeAction(ViewerAction.SHOW_ANSWER)
-            QuestionAction.SHOW_REMINDER -> actionFeedbackFlow.emit(TR.studyingQuestionTimeElapsed())
+            QuestionAction.SHOW_REMINDER -> studyBarNotices.showMessage(TR.studyingQuestionTimeElapsed())
             AnswerAction.BURY_CARD -> executeAction(ViewerAction.BURY_CARD)
             AnswerAction.ANSWER_AGAIN -> executeAction(ViewerAction.ANSWER_AGAIN)
             AnswerAction.ANSWER_GOOD -> executeAction(ViewerAction.ANSWER_GOOD)
             AnswerAction.ANSWER_HARD -> executeAction(ViewerAction.ANSWER_HARD)
-            AnswerAction.SHOW_REMINDER -> actionFeedbackFlow.emit(TR.studyingAnswerTimeElapsed())
+            AnswerAction.SHOW_REMINDER -> studyBarNotices.showMessage(TR.studyingAnswerTimeElapsed())
         }
     }
 
@@ -1091,6 +1157,5 @@ class ReviewerViewModel(
         private const val KEY_TEMPLATE_FULLSCREEN = "cardTemplateFullscreenMode"
         private const val KEY_PREVIOUS_CARD_ID = "key_previous_card_id"
         private const val KEY_COUNTS = "counts"
-        private const val KEY_SESSION_SIZE = "sessionSize"
     }
 }

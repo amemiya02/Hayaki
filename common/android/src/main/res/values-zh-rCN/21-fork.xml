@@ -10,33 +10,56 @@
     <string name="about_fork_description"><![CDATA[<a href="%1$s">AnkiDroid</a> · <a href="%2$s">贡献者</a>]]></string>
 
 
-    <string name="finished_title_later">暂时学完了</string>
-    <string name="finished_title_limit">已达到每日上限</string>
     <string name="finished_title_done">今天已完成</string>
-    <string name="finished_next_day">明天 %s 起会有更多卡片。</string>
-    <string name="finished_unbury">取消搁置并继续学习</string>
-    <string name="finished_done">完成</string>
-    <string name="finished_reviewed">学习次数</string>
-    <string name="finished_time_spent">用时</string>
-    <string name="finished_rating_count">%1$s %2$d</string>
-    <string name="finished_title_learning">今天稍后还有卡片</string>
-    <string name="finished_title_buried">有卡片暂时搁置至明天</string>
-
-    <plurals name="deck_list_due_today">
-        <item quantity="other">今天要学 %d 张卡片</item>
+    <string name="finished_title">「%1$s」今天已完成</string>
+    <string name="finished_continue">继续学习「%1$s」</string>
+    <string name="finished_back">返回牌组</string>
+    <string name="finished_new_limit">已达到新卡片上限</string>
+    <string name="finished_review_limit">已达到复习上限</string>
+    <string name="finished_limit_progress">%1$d / %2$d</string>
+    <plurals name="finished_buried_cards">
+        <item quantity="other">%d 张卡片已搁置</item>
     </plurals>
-    <plurals name="deck_list_studied_today">
+    <string name="finished_about_deck">关于此牌组</string>
+    <string name="finished_cards_studied">已学卡片</string>
+    <string name="finished_time_spent">用时</string>
+    <string name="finished_good_or_easy">%1$s或%2$s</string>
+    <string name="finished_rating_count">%1$s %2$d</string>
+    <string name="next_card_in">下一张卡片 %1$s 后到期</string>
+    <string name="new_day_at">新的一天从 %1$s 开始</string>
+    <plurals name="today_cards_left">
+        <item quantity="other">还剩 %d 张卡片</item>
+    </plurals>
+    <string name="today_minutes">约 %1$d 分钟</string>
+    <string name="today_time">约 %1$s</string>
+    <plurals name="today_studied">
         <item quantity="other">已学 %d 张</item>
     </plurals>
+    <string name="today_caught_up">今天的卡片都学完了</string>
+    <string name="today_next_tomorrow">下一批卡片明天 %1$s 到期</string>
+    <string name="queue_count">%2$s %1$s</string>
+    <string name="spoken_separator">，</string>
+    <string name="spoken_sentence">%1$s。</string>
+    <string name="study_bar_current_queue">当前：%1$s</string>
+    <string name="study_action">学习</string>
+    <plurals name="study_action_count">
+        <item quantity="other">学习 %d 张</item>
+    </plurals>
+    <plurals name="study_action_detail">
+        <item quantity="other">%1$d 张 · %2$s</item>
+    </plurals>
+    <string name="study_deck">学习「%1$s」</string>
+
+    <string name="deck_list_done">完成</string>
     <string name="deck_list_count_description">%1$s：%2$d</string>
-    <string name="deck_list_nothing_due">今天没有要学的卡片了</string>
-    <string name="deck_list_study_all">全部学习</string>
-    <string name="deck_list_empty_title">还没有牌组</string>
-    <string name="deck_list_import_file">导入文件</string>
-    <string name="deck_list_create_deck">创建牌组</string>
     <string name="deck_list_deck_actions">牌组操作</string>
+    <string name="deck_list_filtered_deck">筛选牌组</string>
     <string name="export_collection_replaces">导入集合包会替换另一个应用中的全部内容。如果那个应用与 AnkiWeb 同步，它的下一次同步将是单向上传，会替换 AnkiWeb 上的内容。</string>
     <string name="export_deck_merges">导入牌组包会合并到另一个应用中已有的内容里。那里的其他内容不会被替换，下一次同步照常进行。</string>
+    <!-- The Undo chip, in the study bar after a Rating -->
+    <string name="undo_rating">撤销「%1$s」</string>
+    <string name="undo_rating_a11y">已评为「%1$s」。%2$s 后复习。轻点两下撤销。</string>
+    <string name="added_to_deck">已添加到「%1$s」</string>
     <!-- In-app updater -->
     <string name="update_check_auto">自动检查更新</string>
     <string name="update_available_title">Hayaki %s 可用</string>

@@ -23,4 +23,11 @@ data class StudyCounts(
         reviewCount = state.counts.rev,
         activeQueue = state.countsIndex,
     )
+
+    fun of(queue: Counts.Queue): Int =
+        when (queue) {
+            Counts.Queue.NEW -> newCount
+            Counts.Queue.LRN -> learnCount
+            Counts.Queue.REV -> reviewCount
+        }
 }

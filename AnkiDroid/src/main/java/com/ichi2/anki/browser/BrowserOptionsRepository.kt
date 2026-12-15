@@ -26,8 +26,9 @@ class BrowserOptionsRepository(
     val cardsOrNotes: StateFlow<CardsOrNotes>
         field = MutableStateFlow(CardsOrNotes.CARDS)
 
+    /** On until the user asks for the full text: a result is two lines. */
     val isTruncated: StateFlow<Boolean>
-        field = MutableStateFlow(sharedPrefs.getBoolean(PREF_IS_TRUNCATED, false))
+        field = MutableStateFlow(sharedPrefs.getBoolean(PREF_IS_TRUNCATED, true))
 
     val ignoreAccentsInSearch: StateFlow<Boolean>
         field = MutableStateFlow(false)

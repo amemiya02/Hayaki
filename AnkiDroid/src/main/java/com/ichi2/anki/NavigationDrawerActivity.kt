@@ -19,6 +19,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.LayoutRes
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.ActionBarDrawerToggle
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.graphics.drawable.DrawerArrowDrawable
 import androidx.appcompat.widget.Toolbar
@@ -46,9 +47,12 @@ import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.storage.grantedStoragePermissions
 import com.ichi2.anki.common.utils.android.HandlerUtils
 import com.ichi2.anki.dialogs.help.HelpDialog
+import com.ichi2.anki.preferences.PreferencesActivity
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.workarounds.FullDraggableContainerFix
+import com.ichi2.themes.Themes
 import timber.log.Timber
+import kotlin.reflect.KClass
 import com.ichi2.anki.common.android.R as CommonR
 
 abstract class NavigationDrawerActivity(
@@ -250,6 +254,7 @@ abstract class NavigationDrawerActivity(
      */
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
+        stateBeforePreferences = currentRecreationState()
         // Sync the toggle state after onRestoreInstanceState has occurred.
         drawerToggle.syncState()
     }
@@ -283,6 +288,26 @@ abstract class NavigationDrawerActivity(
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
     }
 
+    private data class RecreationState(
+        val themeStyle: Int,
+        val locales: String,
+        val languagePref: String?,
+        val fullScreenDrawer: Boolean,
+    )
+
+    private var stateBeforePreferences: RecreationState? = null
+
+    private fun currentRecreationState(): RecreationState =
+        RecreationState(
+            themeStyle = Themes.resolveStyle(this),
+            locales = AppCompatDelegate.getApplicationLocales().toLanguageTags(),
+            languagePref = sharedPrefs().getString(getString(R.string.pref_language_key), null),
+            fullScreenDrawer = hasNavigationDrawer && baseContext.sharedPrefs().getBoolean(PREF_FULL_SCREEN_NAVIGATION_DRAWER, false),
+        )
+
+    /** Called when returning from a settings page without recreating the activity. */
+    protected open fun onPreferencesClosed() {}
+
     private val preferencesLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             Timber.i(
@@ -291,11 +316,20 @@ abstract class NavigationDrawerActivity(
                 result.resultCode,
             )
 
-            // We trigger a notifications channel set-up since the user may have changed the locale set
-            // from within the app, which should cause the notification channel names to be reloaded to
-            // match the new locale
-            setupNotificationChannels(applicationContext)
-            ActivityCompat.recreate(this)
+            val before = stateBeforePreferences
+            val after = currentRecreationState()
+            stateBeforePreferences = after
+            val languageChanged =
+                before == null || before.locales != after.locales || before.languagePref != after.languagePref
+            if (languageChanged) {
+                // Reload notification channel names to match the new locale.
+                setupNotificationChannels(applicationContext)
+            }
+            if (before == null || before != after) {
+                ActivityCompat.recreate(this)
+            } else {
+                onPreferencesClosed()
+            }
         }
 
     /**
@@ -377,18 +411,33 @@ abstract class NavigationDrawerActivity(
 
     /**
      * Opens AnkiDroid's Settings Screen.
-     * Reached from the drawer on large screens and from More on phones.
+     * Reached from the drawer on large screens.
      */
     fun openSettings() {
+        stateBeforePreferences = currentRecreationState()
         preferencesLauncher.navigate(PreferencesDestination.Root)
     }
 
-    /** Opens the help menu. Reached from the drawer on large screens and from More on phones. */
+    /**
+     * Opens one page of Settings, from a row of More.
+     *
+     * @param searchTarget the setting on [page] to scroll to and mark
+     */
+    internal fun openSettings(
+        page: KClass<out Fragment>?,
+        searchTarget: String? = null,
+    ) {
+        stateBeforePreferences = currentRecreationState()
+        preferencesLauncher.launch(PreferencesActivity.getIntent(this, page, searchTarget))
+    }
+
+    /** Opens the help menu. Reached from the drawer on large screens. */
     fun openHelp() {
         showDialogFragment(HelpDialog.newHelpInstance())
     }
 
     fun openAbout() {
+        stateBeforePreferences = currentRecreationState()
         preferencesLauncher.navigate(PreferencesDestination.About)
     }
 

@@ -69,8 +69,7 @@ import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.flag
 import com.ichi2.anki.ui.internationalization.trCase
-import com.ichi2.anki.ui.windows.reviewer.StudyBarState
-import com.ichi2.anki.ui.windows.reviewer.StudyBarTitles
+import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.workarounds.SafeWebViewLayout
 import com.ichi2.compose.theme.foundation
 import kotlin.math.roundToInt
@@ -107,7 +106,7 @@ internal fun PreviewerScreen(
             PreviewerBar {
                 PreviewerBack(onBack)
                 Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                    StudyBarTitles(StudyBarState(deckPath = deckPath))
+                    if (deckPath.isNotEmpty()) DeckPath(deckPath, Modifier.padding(6.dp))
                     if (hasPosition) {
                         Text(
                             text = stringResource(CommonString.preview_progress_bar_text, index + 1, cardCount),

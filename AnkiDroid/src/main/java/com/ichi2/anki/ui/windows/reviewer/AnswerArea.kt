@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -46,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.common.android.Animations
+import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -131,7 +133,8 @@ fun AnswerArea(
                     .relativeHeight(buttonsHeightPercentage)
                     .padding(top = 6.dp, bottom = 8.dp),
         ) {
-            val colors = foundation.colors
+            val signals = LocalHayakiSignals.current
+            val inTwoRows = showHardAndEasyButtons && LocalDensity.current.fontScale >= TWO_ROWS_FONT_SCALE
 
             fun rate(rating: Rating) =
                 guarded {
@@ -153,7 +156,8 @@ fun AnswerArea(
                 RatingButton(
                     CommonR.string.ease_button_again,
                     nextTimes?.again,
-                    colors.answerAgain,
+                    signals.learning,
+                    signals.learningTint,
                     isAnchor = false,
                     animatePress = animatePress,
                 ) {
@@ -163,7 +167,8 @@ fun AnswerArea(
                     RatingButton(
                         CommonR.string.ease_button_hard,
                         nextTimes?.hard,
-                        colors.answerHard,
+                        signals.hard,
+                        signals.hardTint,
                         isAnchor = false,
                         animatePress = animatePress,
                     ) {
@@ -175,7 +180,8 @@ fun AnswerArea(
                 RatingButton(
                     CommonR.string.ease_button_good,
                     nextTimes?.good,
-                    colors.answerGood,
+                    signals.due,
+                    signals.dueTint,
                     isAnchor = true,
                     animatePress = animatePress,
                 ) {
@@ -185,7 +191,8 @@ fun AnswerArea(
                     RatingButton(
                         CommonR.string.ease_button_easy,
                         nextTimes?.easy,
-                        colors.answerEasy,
+                        signals.new,
+                        signals.newTint,
                         isAnchor = false,
                         animatePress = animatePress,
                     ) {
@@ -205,7 +212,7 @@ fun AnswerArea(
                         },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (showHardAndEasyButtons && LocalDensity.current.fontScale >= 1.5f) {
+                if (inTwoRows) {
                     RatingRow(firstRatings)
                     RatingRow(remainingRatings)
                 } else {
@@ -215,42 +222,46 @@ fun AnswerArea(
                     }
                 }
             }
-            Button(
-                onClick = reveal,
-                modifier =
-                    Modifier
-                        .matchParentSize()
-                        .padding(top = spacing.answerButton - spacing.primaryButton)
-                        .invisibleIf(isAnswerShown)
-                        .pointerInput(showAnswerMinimumPressMs) {
-                            if (showAnswerMinimumPressMs <= 0) return@pointerInput
-                            awaitEachGesture {
-                                awaitFirstDown(pass = PointerEventPass.Initial)
-                                val endedBeforeMinimum =
-                                    withTimeoutOrNull(showAnswerMinimumPressMs.toLong()) {
-                                        // Intercept the physical release before Button's tap handler.
-                                        waitForUpOrCancellation(PointerEventPass.Initial)?.let { up ->
-                                            up.consume()
-                                            pressTooShort()
+            // where the (last row of) Ratings will be
+            Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomCenter) {
+                Button(
+                    onClick = reveal,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(if (inTwoRows) 0.5f else 1f)
+                            .padding(top = spacing.answerButton - spacing.primaryButton)
+                            .invisibleIf(isAnswerShown)
+                            .pointerInput(showAnswerMinimumPressMs) {
+                                if (showAnswerMinimumPressMs <= 0) return@pointerInput
+                                awaitEachGesture {
+                                    awaitFirstDown(pass = PointerEventPass.Initial)
+                                    val endedBeforeMinimum =
+                                        withTimeoutOrNull(showAnswerMinimumPressMs.toLong()) {
+                                            // Intercept the physical release before Button's tap handler.
+                                            waitForUpOrCancellation(PointerEventPass.Initial)?.let { up ->
+                                                up.consume()
+                                                pressTooShort()
+                                            }
+                                            true
                                         }
-                                        true
+                                    if (endedBeforeMinimum == null) {
+                                        reveal()
+                                        waitForUpOrCancellation(PointerEventPass.Initial)?.consume()
                                     }
-                                if (endedBeforeMinimum == null) {
-                                    reveal()
-                                    waitForUpOrCancellation(PointerEventPass.Initial)?.consume()
                                 }
-                            }
-                        },
-                shape = foundation.shapes.button,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = foundation.colors.primary,
-                        contentColor = foundation.colors.onPrimary,
-                    ),
-                elevation = null,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-            ) {
-                Text(stringResource(CommonR.string.show_answer), style = foundation.type.button, textAlign = TextAlign.Center)
+                            },
+                    shape = CircleShape,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = foundation.colors.primary,
+                            contentColor = foundation.colors.onPrimary,
+                        ),
+                    elevation = null,
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                ) {
+                    Text(stringResource(CommonR.string.show_answer), style = foundation.type.button, textAlign = TextAlign.Center)
+                }
             }
         }
     }
@@ -266,20 +277,23 @@ private fun RatingRow(content: @Composable RowScope.() -> Unit) {
 }
 
 /**
- * A tonal pill in the surface container, its name in the answer's colour. The time until the Card
- * comes back sits above the name. A press settles the button slightly, so the thumb feels it land.
+ * The Rating's name in its signal colour on the signal's opaque tint, so the name keeps its
+ * contrast whatever the Theme. The time until the Card comes back sits above the name.
+ * Good, the [isAnchor], carries a border in its signal colour. A press settles the button
+ * slightly, so the thumb feels it land.
  */
 @Composable
 private fun RowScope.RatingButton(
     @StringRes easeName: Int,
     nextTime: String?,
-    answerColor: Color,
+    signal: Color,
+    tint: Color,
     isAnchor: Boolean,
     animatePress: Boolean,
     onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val shape = foundation.shapes.button
+    val shape = RATING_SHAPE
     val name = stringResource(easeName)
     val interactionSource = remember { MutableInteractionSource() }
     val pressEffect =
@@ -297,17 +311,17 @@ private fun RowScope.RatingButton(
         } else {
             Modifier
         }
-    val container =
-        answerColor
-            .copy(alpha = if (isAnchor) 0.11f else 0.06f)
-            .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
-    val borderColor = answerColor.copy(alpha = if (isAnchor) 0.34f else 0.14f)
     val text =
         buildAnnotatedString {
             if (nextTime != null) {
                 val label = foundation.type.label
                 withStyle(
-                    SpanStyle(fontSize = label.fontSize, fontWeight = label.fontWeight, color = foundation.colors.onBackgroundMuted),
+                    SpanStyle(
+                        fontSize = label.fontSize,
+                        fontWeight = label.fontWeight,
+                        fontFeatureSettings = "tnum",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                 ) {
                     append(nextTime)
                 }
@@ -323,11 +337,11 @@ private fun RowScope.RatingButton(
                 .fillMaxHeight()
                 .then(pressEffect)
                 .clip(shape)
-                .background(container)
-                .border(width = if (isAnchor) 1.25.dp else 1.dp, color = borderColor, shape = shape)
+                .background(tint)
+                .then(if (isAnchor) Modifier.border(width = ANCHOR_BORDER, color = signal, shape = shape) else Modifier)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = ripple(color = answerColor),
+                    indication = ripple(color = signal),
                     role = Role.Button,
                     onClick = onClick,
                 ).padding(horizontal = 2.dp, vertical = 6.dp),
@@ -337,11 +351,20 @@ private fun RowScope.RatingButton(
             text = text,
             // each line takes the direction of its own text, so `<10m` reads the same in Arabic
             style = foundation.type.answer.copy(textDirection = TextDirection.Content),
-            color = answerColor,
+            color = signal,
             textAlign = TextAlign.Center,
         )
     }
 }
+
+/** Rating buttons are rounded rectangles, set apart from the fully round Show answer (docs/redesign/ink-and-signal.md 4.7) */
+private val RATING_SHAPE = RoundedCornerShape(16.dp)
+
+/** From this text size on, the Ratings take two rows of two */
+private const val TWO_ROWS_FONT_SCALE = 1.75f
+
+/** Good's border, in its signal colour */
+private val ANCHOR_BORDER = 1.5.dp
 
 /** How far a pressed answer button settles, and how fast: well inside the 120ms answering budget */
 private const val PRESSED_SCALE = 0.96f

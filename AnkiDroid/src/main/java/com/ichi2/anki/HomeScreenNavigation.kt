@@ -78,14 +78,12 @@ internal fun DeckPicker.updateTabChrome(tab: NavigationItem?) {
     val bar = binding.bottomNavigation ?: return
     binding.deckPickerContentWrapper?.isVisible = tab == NavigationItem.HOME
     if (tab == null) {
-        floatingActionMenu.resetMenuAfterAdding()
         bar.isVisible = false
         return
     }
 
     bar.selectedTab = tab
     setBrowserFullScreen(false)
-    if (tab == NavigationItem.HOME) floatingActionMenu.showFloatingActionButton()
 }
 
 /**

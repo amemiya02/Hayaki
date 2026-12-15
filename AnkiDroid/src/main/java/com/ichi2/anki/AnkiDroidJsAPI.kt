@@ -17,7 +17,6 @@ import com.ichi2.anki.AnkiDroidJsAPIConstants.ANKI_JS_ERROR_CODE_SUSPEND_NOTE
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.browser.search.SearchString
 import com.ichi2.anki.common.annotations.NeedsTest
-import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.common.utils.ext.stringIterable
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.Collection
@@ -269,9 +268,9 @@ class AnkiDroidJsAPI internal constructor(
                 "showToast" -> {
                     val jsonObject = JSONObject(apiParams)
                     val text = jsonObject.getString("text")
-                    val shortLength = jsonObject.optBoolean("shortLength", true)
+                    // the message takes the study bar's notice slot, off the Card, so `shortLength` no longer applies
                     val msgDecode = decodeToast(text)
-                    showThemedToast(context, msgDecode, shortLength)
+                    if (msgDecode.isNotEmpty()) showMessage(msgDecode)
                     convertToByteArray(apiContract, true)
                 }
 
@@ -467,7 +466,7 @@ class AnkiDroidJsAPI internal constructor(
             URLDecoder.decode(text, Charsets.UTF_8.name())
         } catch (e: IllegalArgumentException) {
             Timber.w(e, "Error decoding template toast")
-            showThemedToast(context, context.getString(CommonString.card_viewer_url_decode_error), true)
+            showMessage(context.getString(CommonString.card_viewer_url_decode_error))
             ""
         }
 

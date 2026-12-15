@@ -214,20 +214,21 @@ private fun PaperDialogCard(
 
 @Composable
 private fun PaperDialogMark(mark: DialogMark) {
-    // a tonal circle, the error container when the dialog warns
+    // a neutral tonal circle, the error container when the dialog warns: the accent marks only
+    // actions and selection, and icons are monochrome (docs/redesign/ink-and-signal.md §4.1, §4.8)
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier =
             Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(if (mark.warning) scheme.errorContainer else scheme.secondaryContainer),
+                .background(if (mark.warning) scheme.errorContainer else scheme.surfaceContainerHighest),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(mark.icon),
             contentDescription = null,
-            tint = if (mark.warning) scheme.onErrorContainer else scheme.onSecondaryContainer,
+            tint = if (mark.warning) scheme.onErrorContainer else scheme.onSurfaceVariant,
         )
     }
 }

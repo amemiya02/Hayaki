@@ -17,6 +17,12 @@
     <string name="browse_state_marked">已标记</string>
     <string name="browse_state_due">到期</string>
     <string name="browse_sort">排序</string>
+    <string name="browse_filter_due_today">今日到期</string>
+    <string name="browse_filter_flagged">有旗标</string>
+    <string name="browse_filter_added_today">今天添加</string>
+    <string name="browse_sorted_by">按%1$s排序</string>
+    <string name="browse_due_in">%1$s后</string>
+    <string name="browse_due_ago">%1$s前</string>
     <string name="browse_done">完成</string>
     <string name="browse_history_edit">编辑搜索条件</string>
     <string name="browse_sort_direction">方向</string>
@@ -37,6 +43,7 @@
     <string name="browse_mark_selection_note">切换所选笔记的标记标签</string>
     <string name="browse_reposition_new_cards">仅限新卡片</string>
     <string name="browse_back_from_columns">返回浏览</string>
+    <string name="browse_columns_default_explanation">每行显示排序字段、答案和牌组，以及到期时间。更改下面的列，即可自行决定每行显示的内容。</string>
     <string name="browse_columns_explanation">第一列用作每行的标题，其余列按顺序显示在标题下方。</string>
     <string name="browse_columns_shown">已显示</string>
     <string name="browse_columns_row_title">每行的标题</string>

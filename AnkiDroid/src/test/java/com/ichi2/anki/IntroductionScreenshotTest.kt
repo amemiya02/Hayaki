@@ -28,11 +28,13 @@ class IntroductionScreenshotTest : ScreenshotTest() {
     @Test
     fun welcomeAndMigration() {
         ActivityScenario.launch(IntroductionActivity::class.java).use {
-            text(CommonString.fork_name).assertIsDisplayed()
+            text(CommonString.paper_welcome_title).assertIsDisplayed()
             captureScreen("welcome")
-            choice(CommonString.paper_welcome_start_empty).performScrollTo().assertIsDisplayed()
-            choice(CommonString.paper_welcome_import).performScrollTo().assertIsDisplayed()
             choice(CommonString.paper_welcome_sync).performScrollTo().assertIsDisplayed()
+            choice(CommonString.paper_welcome_import).performScrollTo().assertIsDisplayed()
+            choice(CommonString.paper_welcome_shared_decks).performScrollTo().assertIsDisplayed()
+            choice(CommonString.paper_welcome_create_deck).performScrollTo().assertIsDisplayed()
+            choice(CommonString.paper_welcome_sync_server).performScrollTo().assertIsDisplayed()
             val fromAnkiWeb = choice(CommonString.paper_sync_from_ankiweb).performScrollTo().assertIsDisplayed()
             if (fontSize == PERCENT_200) captureScreen("welcome_actions")
             fromAnkiWeb.performClick()

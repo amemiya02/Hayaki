@@ -9,8 +9,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.addCallback
-import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -39,6 +37,7 @@ import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
 import com.ichi2.anki.launchCatchingTask
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.navigation.hasScreenResultCaller
 import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.pages.CongratsRefreshState
 import com.ichi2.anki.pages.CongratsViewModel
@@ -62,9 +61,6 @@ class FinishedFragment :
     Fragment(),
     ChangeManager.Subscriber {
     private val viewModel by viewModels<CongratsViewModel>()
-    private val studyAllDeckId: DeckId?
-        get() = arguments?.takeIf { it.containsKey(EXTRA_STUDY_ALL_DECK_ID) }?.getLong(EXTRA_STUDY_ALL_DECK_ID)
-
     private val sessionSummary: ReviewSessionSummary?
         get() =
             arguments?.let {
@@ -103,15 +99,7 @@ class FinishedFragment :
                 AnkiDroidTheme {
                     val state by viewModel.finishedState.collectAsStateWithLifecycle()
                     state?.let {
-                        FinishedScreen(
-                            state = it,
-                            sessionSummary = summary,
-                            onBack = ::closeFinished,
-                            onUnbury = { viewModel.onUnbury() },
-                            onCustomStudy = { onCustomStudy() },
-                            onDeckOptions = { viewModel.onDeckOptions() },
-                            onBackToDecks = ::closeFinished,
-                        )
+                        FinishedScreen(state = it, actions = finishedActions, sessionSummary = summary)
                     }
                 }
             }
@@ -123,10 +111,6 @@ class FinishedFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        if (studyAllDeckId != null) {
-            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { closeFinished() }
-        }
-
         viewModel.onError
             .flowWithLifecycle(lifecycle)
             .onEach { errorMessage ->
@@ -143,6 +127,11 @@ class FinishedFragment :
                 }
             }.launchIn(lifecycleScope)
 
+        viewModel.openStudy
+            .flowWithLifecycle(lifecycle)
+            .onEach { openStudyScreenAndFinish() }
+            .launchIn(lifecycleScope)
+
         viewModel.deckOptionsDestination
             .flowWithLifecycle(lifecycle)
             .onEach { destination -> navigate(destination) }
@@ -157,8 +146,8 @@ class FinishedFragment :
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     // read once per STARTED, not on a timer: a polling loop never lets a
-                    // test scheduler's virtual time settle. The page's minute-by-minute refresh
-                    // of "the next card is ready in" is dropped; returning to the screen updates it.
+                    // test scheduler's virtual time settle. The screen counts down to the next Card
+                    // itself, and asks for a new state when it is ready.
                     viewModel.loadFinishedState()
                     viewModel.refreshIfNeeded()
                 }
@@ -166,7 +155,7 @@ class FinishedFragment :
                     when (state) {
                         CongratsRefreshState.ReloadPage -> viewModel.loadFinishedState()
                         CongratsRefreshState.DeckHasCardsToStudy -> {
-                            if (studyAllDeckId != null || sessionSummary != null) {
+                            if (sessionSummary != null) {
                                 viewModel.loadFinishedState()
                             } else {
                                 openStudyOptionsAndFinish()
@@ -186,15 +175,24 @@ class FinishedFragment :
         }
     }
 
-    private fun closeFinished() {
-        // Opening Custom Study or Study Options ends Study All.
-        val result = studyAllDismissalResult(arguments)
-        if (result != null) {
-            finishScreen(result.resultCode, result.data)
-        } else {
-            finishScreen()
+    private val finishedActions =
+        object : FinishedActions {
+            override fun onBack() = finishScreen()
+
+            override fun onStudy(deckId: DeckId) = viewModel.onStudy(deckId)
+
+            override fun onCustomStudy() = this@FinishedFragment.onCustomStudy()
+
+            override fun onDeckOptions() = viewModel.onDeckOptions()
+
+            override fun onUnbury() = viewModel.onUnbury()
+
+            override fun onRebuild() = viewModel.onRebuild()
+
+            override fun onEmpty() = viewModel.onEmpty()
+
+            override fun onNextCardReady() = viewModel.onNextCardReady()
         }
-    }
 
     private fun showUnburyModes() {
         val unburyOptions =
@@ -218,9 +216,13 @@ class FinishedFragment :
         }.show()
     }
 
-    /** Unburying returns straight to studying the Deck. */
+    /** Goes straight on to studying the selected Deck. The Deck Picker reopens the study screen itself. */
     private fun openStudyScreenAndFinish() {
         Timber.i("opening the study screen")
+        if (hasScreenResultCaller()) {
+            finishScreen(RESULT_STUDY_SELECTED_DECK)
+            return
+        }
         val host = requireActivity()
         finishScreen()
         host.startActivity(with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck.toIntent() })
@@ -242,20 +244,11 @@ class FinishedFragment :
     }
 
     companion object {
-        private const val EXTRA_STUDY_ALL_DECK_ID = "study_all_deck_id"
-
-        internal fun studyAllDismissalResult(arguments: Bundle?): ActivityResult? {
-            if (arguments == null || !arguments.containsKey(EXTRA_STUDY_ALL_DECK_ID)) return null
-            val deckId = arguments.getLong(EXTRA_STUDY_ALL_DECK_ID)
-            return ActivityResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_STUDY_ALL_DECK_ID, deckId))
-        }
-
-        internal fun studyAllDeckIdFromResult(data: Intent?): DeckId? =
-            data?.takeIf { it.hasExtra(EXTRA_STUDY_ALL_DECK_ID) }?.getLongExtra(EXTRA_STUDY_ALL_DECK_ID, 0)
+        /** The person went on to study the Deck which is now selected */
+        const val RESULT_STUDY_SELECTED_DECK = Activity.RESULT_FIRST_USER
 
         fun getIntent(
             context: Context,
-            studyAllDeckId: DeckId? = null,
             sessionSummary: ReviewSessionSummary? = null,
         ): Intent =
             SingleFragmentActivity.getIntent(
@@ -263,7 +256,6 @@ class FinishedFragment :
                 fragmentClass = FinishedFragment::class,
                 arguments =
                     Bundle().apply {
-                        if (studyAllDeckId != null) putLong(EXTRA_STUDY_ALL_DECK_ID, studyAllDeckId)
                         putParcelable(ReviewSessionSummary.EXTRA_SESSION_SUMMARY, sessionSummary)
                     },
             )

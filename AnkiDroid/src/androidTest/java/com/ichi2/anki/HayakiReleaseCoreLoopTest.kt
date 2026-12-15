@@ -10,6 +10,7 @@ import android.webkit.WebView
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -27,6 +28,8 @@ import androidx.test.uiautomator.UiDevice
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.storage.AnkiDroidFolder
+import com.ichi2.anki.deckpicker.STUDY_ACTION_TAG
+import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.startup.getDefaultAnkiDroidDirectory
 import com.ichi2.anki.startup.resetAnkiDroidDirectory
@@ -39,6 +42,7 @@ import com.ichi2.anki.testutil.ensureWebViewIsSupported
 import com.ichi2.anki.testutil.grantPermissions
 import com.ichi2.anki.testutil.notificationPermission
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.anki.ui.spokenCounts
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -95,7 +99,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
 
             assertDailySummary(left = 9, reviewed = 0, new = 5, learning = 2, due = 2)
             capture("01-decks")
-            visible(string(CommonR.string.deck_list_study_all)).performClick()
+            studyAction(left = 9).performClick()
 
             visible("Geography")
             visible(reveal)
@@ -122,21 +126,20 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
                 compose.mainClock.advanceTimeBy(Prefs.doubleTapInterval.toLong())
             }
 
-            val done = string(CommonR.string.finished_done)
-            awaitVisible(hasText(string(CommonR.string.finished_reviewed)) and hasText(number(3)))
+            awaitVisible(hasText(string(CommonR.string.finished_cards_studied)) and hasText(number(3)))
             visible(string(CommonR.string.finished_time_spent))
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_easy), 3))
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_again), 0))
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_hard), 0))
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_good), 0))
             capture("04-finished-summary")
-            val finished = string(CommonR.string.finished_title_done)
-            scrollIntoView(finished)
+            scrollIntoView(string(CommonR.string.finished_title, "Geography"))
             scrollIntoView(with(app) { TR.sentenceCase.customStudy })
             scrollIntoView(with(app) { TR.sentenceCase.deckOptions })
-            scrollIntoView(done)
             capture("05-finished-actions")
-            compose.onNodeWithText(done).performClick()
+            val next = string(CommonR.string.finished_continue, "Languages") + " · " + number(6)
+            scrollIntoView(next)
+            compose.onNodeWithText(next).performClick()
 
             visible(reveal)
             visible("Spanish", substring = true)
@@ -145,9 +148,9 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             AutoCloseInputStream(back).use { it.readBytes() }
 
             assertDailySummary(left = 6, reviewed = 3, new = 3, learning = 2, due = 1)
-            visible(string(CommonR.string.deck_list_study_all))
+            studyAction(left = 6)
             val geographyRow = hasTestTag("${testContext.packageName}:id/deck_name") and hasText("Geography")
-            awaitVisible(hasAnyAncestor(geographyRow) and hasText(finished))
+            awaitVisible(hasAnyAncestor(geographyRow) and hasText(string(CommonR.string.deck_list_done)))
             capture("07-decks-after-exit")
         }
     }
@@ -159,12 +162,21 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
         learning: Int,
         due: Int,
     ) {
-        visible(app.resources.getQuantityString(CommonR.plurals.deck_list_due_today, left, left))
-        visible(app.resources.getQuantityString(CommonR.plurals.deck_list_studied_today, reviewed, reviewed))
-        visible(string(CommonR.string.deck_list_count_description, TR.actionsNew(), new))
-        visible(string(CommonR.string.deck_list_count_description, TR.schedulingLearning(), learning))
-        visible(string(CommonR.string.deck_list_count_description, TR.decksReviewHeader(), due))
+        // the Today strip is one node, read as sentences
+        val facts =
+            listOfNotNull(
+                app.resources.getQuantityString(CommonR.plurals.today_cards_left, left, left),
+                app.resources.spokenCounts(Counts(new, learning, due)),
+                app.resources.getQuantityString(CommonR.plurals.today_studied, reviewed, reviewed).takeIf { reviewed > 0 },
+            )
+        awaitVisible(facts.map { hasContentDescription(it, substring = true) }.reduce(SemanticsMatcher::and))
     }
+
+    private fun studyAction(left: Int) =
+        awaitVisible(
+            hasTestTag(STUDY_ACTION_TAG) and
+                hasContentDescription(app.resources.getQuantityString(CommonR.plurals.study_action_count, left, left)),
+        )
 
     private fun importFixture() {
         val temporaryPackage = File(testContext.cacheDir, "hayaki-release.colpkg")

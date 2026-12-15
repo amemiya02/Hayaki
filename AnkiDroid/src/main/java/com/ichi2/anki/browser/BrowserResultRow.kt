@@ -2,27 +2,33 @@
 
 package com.ichi2.anki.browser
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -30,21 +36,31 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
-import com.ichi2.anki.browser.search.CardState
+import com.ichi2.anki.deckpicker.segmentShape
+import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.FoundationColors
+import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import anki.search.BrowserRow.Color as EngineRowColor
 
 /** Separates the levels of a Deck path, as the study bar and the deck chip show it */
@@ -63,82 +79,120 @@ internal fun removeSounds(
     return mediaFilenameRegex.replace(input, "")
 }
 
-/** Loaded only while the corresponding ID is visible in the browser. */
+/**
+ * What one result shows. Loaded on a background thread, and only for the results on screen.
+ *
+ * @param title the first line
+ * @param details the parts of the second line, joined with a middle dot
+ * @param template the Card Template's name, for results which list Cards of several: see [ListedTemplates]
+ * @param labels when the row is due, or its state. A row of chosen columns can have none, and a Note's
+ * Cards can be in several states.
+ * @param inactive whether one of the row's Cards is suspended or buried
+ */
 internal data class BrowserResultRow(
     val title: String,
-    val details: String,
-    val flags: List<Flag>,
-    val marked: Boolean,
-    val states: List<CardState>,
-)
+    val details: List<String> = emptyList(),
+    val template: String = "",
+    val labels: List<DueLabel> = emptyList(),
+    val flags: List<Flag> = emptyList(),
+    val marked: Boolean = false,
+    val inactive: Boolean = false,
+) {
+    /** A rough size in bytes, for the cache of rows */
+    val size: Int get() = (title.length + details.sumOf(String::length) + template.length) * 2 + 256
+}
 
+/**
+ * The Card Templates of the results loaded so far. Rows name theirs only once there are several:
+ * "Card 1" on every row says nothing.
+ */
+internal class ListedTemplates {
+    private val names = mutableStateSetOf<String>()
+
+    val areSeveral: Boolean get() = names.size > 1
+
+    fun add(name: String) {
+        if (name.isNotBlank() && !areSeveral) names.add(name)
+    }
+}
+
+/**
+ * Loads the row of [id].
+ *
+ * With the columns Anki starts with, this is the standard row: the sort field, the answer and the
+ * Deck, and when it is due. Once the user chooses [columns], the first is the title and the others
+ * follow in their order, with Due at the end of the row.
+ */
 internal suspend fun loadBrowserResultRow(
     id: CardOrNoteId,
     mode: CardsOrNotes,
     showMediaFilenames: Boolean,
-    columns: List<CardBrowserColumn> = emptyList(),
+    columns: BrowserColumnCollection,
 ): BrowserResultRow? =
     withCol {
         try {
             val row = backend.browserRowForId(id.cardOrNoteId)
-            val cells =
-                row.cellsList.mapIndexed { index, cell ->
-                    val text = removeSounds(cell.text, showMediaFilenames)
+            val cards = if (mode == CardsOrNotes.CARDS) listOf(getCard(id.cardOrNoteId)) else cardIdsOfNote(id.cardOrNoteId).map(::getCard)
+            val dueLabel = browserDue(cards)?.let(::dueLabel)
+            val keys = columns.engineKeys(mode)
+
+            fun cell(column: CardBrowserColumn): String {
+                val content = row.cellsList.getOrNull(keys.indexOf(column.ankiColumnKey))?.text
+                val text = removeSounds(content.orEmpty(), showMediaFilenames)
+                return when (column) {
                     // A Deck reads as its path, which wraps between levels rather than inside a name
-                    if (columns.getOrNull(index) == CardBrowserColumn.DECK) text.replace("::", DECK_PATH_SEPARATOR) else text
-                }
-            val base =
-                BrowserResultRow(
-                    title = cells.firstOrNull().orEmpty(),
-                    details = cells.drop(1).filter(String::isNotBlank).joinToString(" · "),
-                    flags = emptyList(),
-                    marked = false,
-                    states = emptyList(),
-                )
-            // The Engine's Card colour already distinguishes ordinary, suspended and buried
-            // Cards with no other marks. Only a higher-priority colour can hide another mark.
-            if (mode == CardsOrNotes.CARDS) {
-                when (row.color) {
-                    EngineRowColor.COLOR_DEFAULT -> return@withCol base
-                    EngineRowColor.COLOR_SUSPENDED -> return@withCol base.copy(states = listOf(CardState.Suspended))
-                    EngineRowColor.COLOR_BURIED -> return@withCol base.copy(states = listOf(CardState.Buried))
-                    else -> {}
+                    CardBrowserColumn.DECK -> text.replace("::", DECK_PATH_SEPARATOR)
+                    CardBrowserColumn.DUE -> dueLabel?.text.orEmpty()
+                    CardBrowserColumn.CREATED, CardBrowserColumn.EDITED, CardBrowserColumn.CHANGED -> localizedDate(text)
+                    else -> text
                 }
             }
-            val cards =
-                if (mode == CardsOrNotes.CARDS) {
-                    listOf(getCard(id.cardOrNoteId))
-                } else {
-                    cardIdsOfNote(id.cardOrNoteId).map(::getCard)
-                }
-            val marked =
-                if (mode == CardsOrNotes.NOTES || row.color == EngineRowColor.COLOR_MARKED) {
-                    row.color == EngineRowColor.COLOR_MARKED
-                } else {
-                    cards
-                        .single()
-                        .note(this)
-                        .tags
-                        .any { it.equals("marked", ignoreCase = true) }
-                }
-            base.copy(
-                flags =
-                    cards
-                        .map { Flag.fromCode(it.flags and 7) }
-                        .distinct()
-                        .filterNot { it == Flag.NONE }
-                        .sortedBy(Flag::code),
-                marked = marked,
-                states =
-                    cards
-                        .mapNotNull { card ->
-                            when (card.queue) {
-                                QueueType.Suspended -> CardState.Suspended
-                                QueueType.ManuallyBuried, QueueType.SiblingBuried -> CardState.Buried
-                                else -> null
-                            }
-                        }.distinct(),
-            )
+
+            val states = cards.mapNotNull { it.inactiveState }.distinct()
+            val base =
+                BrowserResultRow(
+                    title = "",
+                    flags =
+                        cards
+                            .map { Flag.fromCode(it.flags and 7) }
+                            .distinct()
+                            .filterNot { it == Flag.NONE }
+                            .sortedBy(Flag::code),
+                    marked =
+                        when (row.color) {
+                            EngineRowColor.COLOR_MARKED -> true
+                            EngineRowColor.COLOR_DEFAULT, EngineRowColor.COLOR_SUSPENDED, EngineRowColor.COLOR_BURIED -> false
+                            // a Flag's colour hides the mark
+                            else ->
+                                cards
+                                    .first()
+                                    .note(this)
+                                    .tags
+                                    .any { it.equals("marked", ignoreCase = true) }
+                        },
+                    inactive = states.isNotEmpty(),
+                )
+            if (columns.isDefault(mode)) {
+                base.copy(
+                    title = cell(CardBrowserColumn.SFLD),
+                    details = listOf(cell(CardBrowserColumn.ANSWER), cell(CardBrowserColumn.DECK)).filter(String::isNotBlank),
+                    template = if (mode == CardsOrNotes.CARDS) cell(CardBrowserColumn.CARD) else "",
+                    labels = listOfNotNull(dueLabel),
+                )
+            } else {
+                val first = columns.columns.first()
+                val others = columns.columns.drop(1)
+                base.copy(
+                    title = cell(first),
+                    details = (others - CardBrowserColumn.DUE).map(::cell).filter(String::isNotBlank),
+                    labels =
+                        if (CardBrowserColumn.DUE in others) {
+                            listOfNotNull(dueLabel)
+                        } else {
+                            states.map(::dueLabel)
+                        },
+                )
+            }
         } catch (e: BackendException) {
             // An edit or sync can remove this ID before the pending search refresh.
             Timber.d(e, "Browser row no longer available: %s", id)
@@ -146,13 +200,54 @@ internal suspend fun loadBrowserResultRow(
         }
     }
 
+private val Card.inactiveState: BrowserDue?
+    get() =
+        when (queue) {
+            QueueType.Suspended -> BrowserDue.Suspended
+            QueueType.ManuallyBuried, QueueType.SiblingBuried -> BrowserDue.Buried
+            else -> null
+        }
+
+private val engineDateRegex = Regex("""(\d{4}-\d{2}-\d{2})(?: @ (\d{2}:\d{2}))?""")
+
+/** The Engine writes dates as "2026-12-15" or "2026-12-15 @ 09:56". Other text is returned as it is. */
+@VisibleForTesting
+internal fun localizedDate(
+    text: String,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val (day, time) = engineDateRegex.matchEntire(text)?.destructured ?: return text
+    return try {
+        val date = LocalDate.parse(day)
+        if (time.isEmpty()) {
+            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
+        } else {
+            DateTimeFormatter
+                .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(locale)
+                .format(date.atTime(LocalTime.parse(time)))
+        }
+    } catch (e: DateTimeException) {
+        Timber.w(e, "unexpected date from the Engine")
+        text
+    }
+}
+
+/**
+ * One result: the Flag's stripe at the leading edge, the title over the details, and when it is due.
+ *
+ * @param showTemplate whether [BrowserResultRow.template] ends the second line
+ */
 @Composable
 internal fun BrowserResult(
     row: BrowserResultRow?,
     flagNames: Map<Flag, String>,
+    isFirst: Boolean,
+    isLast: Boolean,
     isSelected: Boolean,
     isInSelection: Boolean,
     isInPane: Boolean,
+    showTemplate: Boolean,
     truncated: Boolean,
     fontScale: Float,
     onClick: () -> Unit,
@@ -162,49 +257,50 @@ internal fun BrowserResult(
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
+    val signals = LocalHayakiSignals.current
     val rightClick by rememberUpdatedState(onRightClick)
     val highlighted = isSelected || isInPane
     val secondaryInk = if (highlighted) colors.onBackground else colors.onBackgroundMuted
-    val titleStyle =
-        remember(foundation.type.rowTitle, fontScale) {
-            val style = foundation.type.rowTitle
-            style.copy(fontSize = style.fontSize * fontScale, lineHeight = style.lineHeight * fontScale)
-        }
-    val detailStyle =
-        remember(foundation.type.caption, fontScale) {
-            val style = foundation.type.caption
-            style.copy(fontSize = style.fontSize * fontScale, lineHeight = style.lineHeight * fontScale)
-        }
-    Column(modifier) {
+    val titleStyle = remember(foundation.type.rowTitle, fontScale) { foundation.type.rowTitle.scaledBy(fontScale) }
+    val detailStyle = remember(foundation.type.body, fontScale) { foundation.type.body.scaledBy(fontScale) }
+    val maxLines = if (truncated) 1 else Int.MAX_VALUE
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = foundation.spacing.screenMargin)
+            .padding(top = if (isFirst) 0.dp else SEGMENT_GAP)
+            .clip(segmentShape(isFirst, isLast))
+            .background(if (highlighted) colors.progressTrack else MaterialTheme.colorScheme.surfaceContainerLow)
+            .pointerInput(row != null) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (row == null || event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed) continue
+                        event.changes.forEach { it.consume() }
+                        rightClick()
+                    }
+                }
+            }.combinedClickable(
+                enabled = row != null,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel =
+                    stringResource(
+                        if (isInSelection) R.string.browse_select_range else R.string.browse_select_row,
+                    ),
+                role = if (isInSelection) Role.Checkbox else null,
+            ).then(
+                if (isInSelection) Modifier.semantics { toggleableState = ToggleableState(isSelected) } else Modifier,
+            ),
+    ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = foundation.spacing.listRow)
-                    .background(if (highlighted) colors.progressTrack else colors.background)
-                    .pointerInput(row != null) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                if (row == null || event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed) continue
-                                event.changes.forEach { it.consume() }
-                                rightClick()
-                            }
-                        }
-                    }.combinedClickable(
-                        enabled = row != null,
-                        onClick = onClick,
-                        onLongClick = onLongClick,
-                        onLongClickLabel =
-                            stringResource(
-                                if (isInSelection) R.string.browse_select_range else R.string.browse_select_row,
-                            ),
-                        role = if (isInSelection) Role.Checkbox else null,
-                    ).then(
-                        if (isInSelection) Modifier.semantics { toggleableState = ToggleableState(isSelected) } else Modifier,
-                    ).padding(horizontal = foundation.spacing.screenMargin, vertical = 8.dp),
+                    .heightIn(min = ROW_MIN_HEIGHT)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isInSelection) {
                 Checkbox(
@@ -223,50 +319,77 @@ internal fun BrowserResult(
                     Text(
                         text = row.title,
                         style = titleStyle,
-                        color = if (row.states.isEmpty()) colors.onBackground else secondaryInk,
-                        maxLines = if (truncated) 1 else Int.MAX_VALUE,
+                        color = if (row.inactive) secondaryInk else colors.onBackground,
+                        maxLines = maxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (row.details.isNotEmpty()) {
+                    val details = if (showTemplate && row.template.isNotBlank()) row.details + row.template else row.details
+                    if (details.isNotEmpty()) {
                         Text(
-                            text = row.details,
+                            text = details.joinToString(" · "),
                             style = detailStyle,
                             color = secondaryInk,
-                            maxLines = if (truncated) 1 else Int.MAX_VALUE,
+                            maxLines = maxLines,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    row.flags.forEach { flag ->
-                        Icon(
-                            painterResource(R.drawable.symbol_flag_red),
-                            contentDescription = flagNames[flag],
-                            modifier = Modifier.size(18.dp),
-                            tint = colors.flag(flag),
-                        )
-                    }
-                    if (row.marked) {
-                        Icon(
-                            painterResource(R.drawable.symbol_star),
-                            contentDescription = stringResource(R.string.browse_state_marked),
-                            modifier = Modifier.size(18.dp),
-                            tint = secondaryInk,
-                        )
-                    }
-                    row.states.forEach { state ->
-                        Text(text = state.label, style = foundation.type.label, color = secondaryInk)
+                if (row.marked) {
+                    Icon(
+                        painterResource(R.drawable.symbol_star),
+                        contentDescription = stringResource(R.string.browse_state_marked),
+                        modifier = Modifier.size(18.dp),
+                        tint = secondaryInk,
+                    )
+                }
+                if (row.labels.isNotEmpty()) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        row.labels.forEach { label ->
+                            Text(
+                                text = label.text,
+                                modifier = Modifier.semantics { contentDescription = label.spoken },
+                                style = detailStyle.copy(fontFeatureSettings = "tnum"),
+                                color = label.tone.color(signals, muted = secondaryInk),
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
-            thickness = foundation.shapes.hairline,
-            color = colors.outline,
-        )
+        if (row != null && row.flags.isNotEmpty()) {
+            // one stripe, shared by the Flags of a Note's Cards
+            Column(
+                Modifier
+                    .matchParentSize()
+                    .padding(vertical = 10.dp)
+                    .wrapContentWidth(Alignment.Start)
+                    .clip(FLAG_STRIPE_SHAPE),
+            ) {
+                row.flags.forEach { flag ->
+                    Box(
+                        Modifier
+                            .width(FLAG_STRIPE_WIDTH)
+                            .weight(1f)
+                            .background(colors.flag(flag))
+                            .semantics { flagNames[flag]?.let { contentDescription = it } },
+                    )
+                }
+            }
+        }
     }
 }
+
+private fun TextStyle.scaledBy(scale: Float) = copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
+
+private val ROW_MIN_HEIGHT = 64.dp
+
+private val SEGMENT_GAP = 2.dp
+
+private val FLAG_STRIPE_WIDTH = 4.dp
+
+/** Flat against the row's edge, rounded towards its text */
+private val FLAG_STRIPE_SHAPE = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
 
 internal fun FoundationColors.flag(flag: Flag): Color =
     when (flag) {

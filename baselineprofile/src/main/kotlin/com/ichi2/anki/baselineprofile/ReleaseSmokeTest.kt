@@ -46,8 +46,12 @@ class ReleaseSmokeTest {
     fun opensDeckPicker() =
         uiAutomator {
             startApp(targetPackage)
-            onElement { viewIdResourceName == "$targetPackage:id/start_with_no_decks" }.click()
-            onElement { viewIdResourceName == "$targetPackage:id/fab_main" }
+            onElement { viewIdResourceName == "$targetPackage:id/welcome_create_deck" }.click()
+            onElement { className?.toString() == "android.widget.EditText" }
+            val app = InstrumentationRegistry.getInstrumentation().context.createPackageContext(targetPackage, 0)
+            val cancel = app.getString(app.resources.getIdentifier("dialog_cancel", "string", targetPackage))
+            onElement { text?.toString() == cancel }.click()
+            onElement { viewIdResourceName == "$targetPackage:id/no_decks_placeholder" }
         }
 
     private fun shell(command: String): String = device.executeShellCommand(command)

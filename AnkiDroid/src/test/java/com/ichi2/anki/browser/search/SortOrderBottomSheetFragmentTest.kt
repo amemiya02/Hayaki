@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CommonString
@@ -35,7 +36,7 @@ class SortOrderBottomSheetFragmentTest : RobolectricTest() {
         val browser = getBrowserWithNotes(noteCount = 0)
         browser.viewModel.setSortType(SortType.CollectionOrdering(BrowserColumnKey("noteFld"), reverse = true))
         advanceRobolectricLooper()
-        compose.onNodeWithContentDescription(getResourceString(R.string.browse_sort)).performClick()
+        compose.onNodeWithContentDescription(getResourceString(R.string.browse_sort)).performScrollTo().performClick()
         compose.onNodeWithText(getResourceString(CommonString.card_browser_order_no_sorting_title)).assertIsDisplayed()
         val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         compose.onNode(hasText("Sort Field") and option).assertIsSelected()

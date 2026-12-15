@@ -3,7 +3,6 @@
 package com.ichi2.anki
 
 import android.content.Context
-import android.graphics.Color
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -13,7 +12,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.appcompat.widget.Toolbar
@@ -112,7 +110,7 @@ internal class DeckListLayout(
     val pullToSyncWrapper = SwipeRefreshLayout(context).apply { id = R.id.pull_to_sync_wrapper }
     val deckList = ComposeView(context).apply { id = R.id.deck_list }
     val progressBar = ProgressBar(context).apply { id = R.id.progress_bar }
-    val floatingActionButton = AddMenuLayout(context)
+    val studyAction = StudyActionLayout(context)
     val deckPickerContent =
         FrameLayout(context).apply {
             id = R.id.deck_picker_content
@@ -128,71 +126,39 @@ internal class DeckListLayout(
             progressBar,
             CoordinatorLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.CENTER },
         )
-        root.addView(floatingActionButton.root, MATCH_PARENT, MATCH_PARENT)
+        root.addView(studyAction.root, MATCH_PARENT, MATCH_PARENT)
     }
 }
 
-class AddMenuLayout internal constructor(
+/**
+ * Holds the Study action over the deck list, at its bottom end. The bottom padding of [root] keeps
+ * it clear of the bars and the keyboard, and [button] is what snackbars sit above.
+ */
+internal class StudyActionLayout(
     context: Context,
 ) {
-    val root = CoordinatorLayout(context).apply { id = R.id.floating_action_button }
-    val fabBGLayout =
-        View(context).apply {
-            id = R.id.fabBGLayout
-            setBackgroundColor(Color.TRANSPARENT)
-            visibility = View.GONE
+    val root =
+        FrameLayout(context).apply {
+            id = R.id.floating_action_button
+            // the button's shadow falls outside its own bounds: let it draw there, not cut square
+            clipChildren = false
+            clipToPadding = false
         }
-    val fabLinearLayout =
-        LinearLayout(context).apply {
-            id = R.id.fabLinearLayout
-            orientation = LinearLayout.VERTICAL
-            val padding = context.layoutDp(12)
-            setPadding(padding, padding, padding, padding)
-        }
-    val addSharedButton = addOption(context, R.id.add_shared_button, R.drawable.symbol_download, CommonString.menu_get_shared_decks)
-    val addFilteredDeckButton =
-        addOption(context, R.id.add_filtered_deck_button, R.drawable.symbol_filter_alt, CommonString.new_dynamic_deck)
-    val addDeckButton = addOption(context, R.id.add_deck_button, R.drawable.symbol_create_new_folder)
-    val fabMain =
-        DeckPickerAddButton(context).apply {
+    val button =
+        ComposeView(context).apply {
             id = R.id.fab_main
+            visibility = View.GONE
         }
 
     init {
-        // the add buttons' shadows fall outside their own bounds: let them draw there, not cut square
-        fabLinearLayout.clipChildren = false
-        fabLinearLayout.clipToPadding = false
-        val scroll = ScrollView(context).apply { addView(fabLinearLayout, WRAP_CONTENT, WRAP_CONTENT) }
-        fabLinearLayout.addView(fabMain, optionLayoutParams(context).apply { bottomMargin = context.layoutDp(16) })
-        root.addView(fabBGLayout, MATCH_PARENT, MATCH_PARENT)
         root.addView(
-            scroll,
-            CoordinatorLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                marginEnd = context.layoutDp(8)
-                gravity = Gravity.BOTTOM or Gravity.END
+            button,
+            FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+                val margin = context.layoutDp(16)
+                setMargins(margin, margin, margin, margin)
             },
         )
     }
-
-    private fun addOption(
-        context: Context,
-        id: Int,
-        icon: Int,
-        label: Int? = null,
-    ): DeckPickerAddButton =
-        DeckPickerAddButton(context, icon, primary = false).apply {
-            this.id = id
-            text = label?.let(context::getText)
-            visibility = View.GONE
-            fabLinearLayout.addView(this, optionLayoutParams(context))
-        }
-
-    private fun optionLayoutParams(context: Context) =
-        LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-            gravity = Gravity.END
-            val margin = context.layoutDp(8)
-            setMargins(margin, margin, margin, margin)
-        }
 }
 
 internal fun createAppToolbar(

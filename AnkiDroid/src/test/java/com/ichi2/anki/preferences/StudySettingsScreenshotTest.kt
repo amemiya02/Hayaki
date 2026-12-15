@@ -7,9 +7,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.CommonString
@@ -19,6 +21,7 @@ import com.ichi2.anki.IncludeLanguages
 import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
+import com.ichi2.anki.MORE_LIST_TAG
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
 import com.ichi2.testutils.ext.reopenWithLanguage
@@ -37,6 +40,7 @@ class StudySettingsScreenshotTest : ScreenshotTest() {
         setPhoneQualifiers()
         runTest { col.reopenWithLanguage(language.option) }
         ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext)).use {
+            compose.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(hasText(targetContext.getString(R.string.settings_studying)))
             compose.onNodeWithText(targetContext.getString(R.string.settings_studying)).performClick()
             advanceRobolectricLooper()
             compose.onNodeWithText(targetContext.getString(CommonString.day_offset_with_description)).assertIsDisplayed()

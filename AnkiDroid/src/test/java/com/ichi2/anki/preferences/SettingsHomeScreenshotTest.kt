@@ -10,9 +10,11 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import com.ichi2.anki.CheckAccessibility
@@ -22,6 +24,7 @@ import com.ichi2.anki.IncludeLanguages
 import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
+import com.ichi2.anki.MORE_LIST_TAG
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
 import com.ichi2.anki.ThemeConfig
@@ -97,6 +100,7 @@ class SettingsHomeScreenshotTest : ScreenshotTest() {
         openSettings().use {
             composeRule.onNodeWithContentDescription(searchPrompt).assertIsDisplayed()
             val appearanceTitle = targetContext.getString(R.string.settings_appearance)
+            composeRule.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(hasText(appearanceTitle))
             composeRule.onNodeWithText(appearanceTitle).assertIsDisplayed().performClick()
             settle()
             composeRule.onNodeWithContentDescription(searchPrompt).assertIsDisplayed()

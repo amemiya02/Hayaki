@@ -5,14 +5,17 @@ package com.ichi2.anki.browser
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.RobolectricTest
@@ -34,7 +37,7 @@ class CardBrowserDeckSelectionTest : RobolectricTest() {
         addBasicNote("Pine")
         getBrowserWithNotes(noteCount = 0)
 
-        composeRule.onNodeWithContentDescription("All decks").performClick()
+        composeRule.onNode(deckChip).performScrollTo().performClick()
         choose("Default")
         choose("Japanese")
         choose("Chinese")
@@ -44,7 +47,7 @@ class CardBrowserDeckSelectionTest : RobolectricTest() {
         waitForResult("Lotus")
         composeRule.onNodeWithText("Pine").assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("All decks").performClick()
+        composeRule.onNode(deckChip).performScrollTo().performClick()
         composeRule.onNodeWithText("Japanese").assertIsOn().performClick()
         composeRule.onNodeWithText("Chinese").assertIsOn().performClick()
         composeRule.onNodeWithText("Done").performClick()
@@ -66,10 +69,13 @@ class CardBrowserDeckSelectionTest : RobolectricTest() {
         waitForResult("Lotus")
         composeRule.onNodeWithText("Pine").assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription("All decks").performClick()
+        composeRule.onNode(deckChip).performScrollTo().performClick()
         composeRule.onNodeWithText("Japanese garden").assertIsOn()
         composeRule.onNodeWithText("Chinese garden").assertIsOn()
     }
+
+    // "Deck", or "Deck, Japanese, Chinese" once there are choices
+    private val deckChip = isSelectable() and (hasContentDescription("Deck") or hasContentDescription("Deck, ", substring = true))
 
     private fun addDeckNote(
         deckName: String,

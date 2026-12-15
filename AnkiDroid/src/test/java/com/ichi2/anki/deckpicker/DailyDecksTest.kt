@@ -3,17 +3,20 @@
 package com.ichi2.anki.deckpicker
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.decks.SetDeckCollapsedRequest
 import com.ichi2.anki.CommonString
@@ -31,6 +34,8 @@ import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.test.assertContains
+import kotlin.test.assertFalse
 
 @RunWith(AndroidJUnit4::class)
 class DailyDecksTest : RobolectricTest() {
@@ -54,22 +59,20 @@ class DailyDecksTest : RobolectricTest() {
         addRevBasicNoteDueToday("Geography", "Answer")
 
         withDeckPicker(deckCount = 0) {
-            awaitText("3 cards to study today")
-            composeRule.onNodeWithText("3 cards to study today").performScrollTo().assertIsDisplayed()
-            awaitText("0 studied so far")
-            composeRule.onNodeWithText("0 studied so far").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithContentDescription("New: 2, Learning: 0, Due: 1").assertIsDisplayed()
+            awaitText("Study 3")
+            assertToday("3 cards left", "2 new, 0 learning, 1 due.")
         }
     }
 
     @Test
-    fun `a populated collection can be clear for today`() {
+    fun `with nothing due and nothing studied the list starts at the top`() {
         val card = addBasicNote().firstCard()
         col.sched.suspendCards(listOf(card.id))
 
         withDeckPicker(deckCount = 0) {
-            composeRule.onNodeWithText("Nothing left to study today").assertIsDisplayed()
-            composeRule.onNodeWithContentDescription("New: 0, Learning: 0, Due: 0").assertIsDisplayed()
+            awaitText("Default")
+            composeRule.onNodeWithTag(TODAY_STRIP_TAG).assertDoesNotExist()
+            composeRule.onNodeWithTag(STUDY_ACTION_TAG).assertDoesNotExist()
             composeRule.onNodeWithText("No decks yet").assertDoesNotExist()
         }
     }
@@ -86,23 +89,24 @@ class DailyDecksTest : RobolectricTest() {
 
         withDeckPicker(deckCount = 0) { deckPicker ->
             composeRule.onNodeWithText("N3").assertDoesNotExist()
-            tap("Study · N3")
+            awaitText("Study 2")
+            studyFromScreenReader("Study N3")
             reviewerPageLoaded(deckPicker)
             tap(deckPicker.getString(CommonString.show_answer))
             tapEasy(deckPicker)
             awaitText("Easy 1")
-            composeRule.onNodeWithText("Reviewed").assertIsDisplayed()
-            tap(deckPicker.getString(CommonString.finished_done))
+            composeRule.onNodeWithText("Cards studied").assertIsDisplayed()
+            composeRule.onNodeWithText("Continue with Default · 1").assertExists()
+            deckPicker.onBackPressedDispatcher.onBackPressed()
 
-            awaitText("1 studied so far")
-            composeRule.onNodeWithText("1 card to study today").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithContentDescription("New: 1, Learning: 0, Due: 0").assertIsDisplayed()
-            composeRule.onNodeWithText("Study · N3").assertDoesNotExist()
+            awaitText("Study 1")
+            assertToday("1 card left", "1 new, 0 learning, 0 due.", "1 studied.")
+            assertFalse("Study N3" in studyActionLabels(), "N3 has no Cards left")
         }
     }
 
     @Test
-    fun `Study All reviews each top-level Deck including its children and advances after Finished closes`() {
+    fun `Study reviews each top-level Deck including its children and Finished goes on to the next`() {
         setTimeToStartOfStudyDay()
         val geography = addDeck("Geography")
         val japanese = addDeck("Languages::Japanese")
@@ -111,54 +115,51 @@ class DailyDecksTest : RobolectricTest() {
 
         withDeckPicker(deckCount = 0) { deckPicker ->
             val showAnswer = deckPicker.getString(CommonString.show_answer)
-            tap("Study All")
+            tap("Study 2")
             reviewerPageLoaded(deckPicker)
-            awaitText("Geography")
+            awaitDeck("Geography")
             awaitText(showAnswer)
-            composeRule.onNodeWithText("Geography").assertIsDisplayed()
             tap(showAnswer)
             tapEasy(deckPicker)
-            awaitText("Done")
-            composeRule.onNodeWithText("Geography").assertIsDisplayed()
+            awaitText("Geography is done for today")
             composeRule.onNodeWithText(showAnswer).assertDoesNotExist()
-            tap("Done")
+            tap("Continue with Languages · 1")
 
             reviewerPageLoaded(deckPicker)
-            awaitText("Languages › Japanese")
+            awaitDeck("Languages › Japanese")
             tap(showAnswer)
             tapEasy(deckPicker)
-            awaitText("Done")
-            composeRule.onNodeWithText("Languages").assertIsDisplayed()
-            tap("Done")
+            awaitText("Languages is done for today")
+            tap("Back to Decks")
 
-            awaitText("2 studied so far")
-            awaitText("Nothing left to study today")
-            composeRule.onNodeWithText("Study All").assertDoesNotExist()
+            advanceRobolectricLooperUntil(lazyMessage = { "the Today strip should show" }) {
+                composeRule.onAllNodes(hasTestTag(TODAY_STRIP_TAG)).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertToday("All caught up.", "2 studied.")
+            composeRule.onNodeWithTag(STUDY_ACTION_TAG).assertDoesNotExist()
         }
     }
 
     @Test
-    fun `Study All stops if the learner backs out of a running review`() {
+    fun `Study stops if the learner backs out of a running review`() {
         addBasicNote("Geography")
         val languages = addDeck("Languages")
         col.setDeck(listOf(addBasicNote("Vocabulary").firstCard().id), languages)
 
         withDeckPicker(deckCount = 0) { deckPicker ->
-            tap("Study All")
+            tap("Study 2")
             awaitText(deckPicker.getString(CommonString.show_answer))
             composeRule
                 .onNodeWithContentDescription(deckPicker.getString(androidx.appcompat.R.string.abc_action_bar_up_description))
                 .performClick()
 
-            awaitText("2 cards to study today")
-            awaitText("0 studied so far")
-            composeRule.onNodeWithText("0 studied so far").performScrollTo().assertIsDisplayed()
-            composeRule.onNodeWithText("Study All").assertIsDisplayed()
+            awaitText("Study 2")
+            assertToday("2 cards left")
         }
     }
 
     @Test
-    fun `Study All restores review and completion and skips a Deck that became ineligible`() {
+    fun `Study restores review and completion and skips a Deck that became ineligible`() {
         setTimeToStartOfStudyDay()
         val geography = addDeck("Geography")
         val history = addDeck("History")
@@ -174,26 +175,23 @@ class DailyDecksTest : RobolectricTest() {
         editPreferences { putBoolean("backupPromptDisabled", true) }
         val activity = startActivityControllerNormallyOpenCollectionWithIntent(DeckPicker::class.java, Intent())
         val showAnswer = activity.get().getString(CommonString.show_answer)
-        tap("Study All")
+        tap("Study 3")
         awaitText(showAnswer)
         activity.recreate()
         advanceRobolectricLooper()
         reviewerPageLoaded(activity.get(), recreated = true)
-        awaitText("Geography")
+        awaitDeck("Geography")
         tap(showAnswer)
         tapEasy(activity.get())
-        awaitText("Done")
+        awaitText("Continue with History · 1")
+        col.sched.suspendCards(listOf(historyCard.id))
         activity.recreate()
         advanceRobolectricLooper()
-        awaitText("Done")
+        tap("Continue with Languages · 1")
 
-        col.sched.suspendCards(listOf(historyCard.id))
-        activity.get().onBackPressedDispatcher.onBackPressed()
         reviewerPageLoaded(activity.get())
-        awaitText("Languages")
+        awaitDeck("Languages")
         awaitText(showAnswer)
-        composeRule.onNodeWithText("Languages").assertIsDisplayed()
-        composeRule.onNodeWithText("History").assertDoesNotExist()
     }
 
     // Robolectric does not run WebView JavaScript or dispatch its page-loaded callback.
@@ -213,6 +211,32 @@ class DailyDecksTest : RobolectricTest() {
         TimeManager.resetWith(MockTime((col.sched.dayCutoff - SECONDS_PER_DAY + 60) * 1000, step = 10))
     }
 
+    /** What the Today strip says to a screen reader holds each of [facts] */
+    private fun assertToday(vararg facts: String) {
+        val strip = composeRule.onNodeWithTag(TODAY_STRIP_TAG).assertIsDisplayed()
+        val said = strip.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        for (fact in facts) assertContains(said, fact)
+    }
+
+    private fun studyActions() =
+        composeRule
+            .onNodeWithTag(STUDY_ACTION_TAG)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+
+    private fun studyActionLabels() = studyActions().map { it.label }
+
+    private fun studyFromScreenReader(label: String) {
+        composeRule.runOnUiThread { studyActions().single { it.label == label }.action() }
+        composeRule.waitForIdle()
+    }
+
+    /** The study bar names the Deck, with its parents for a screen reader */
+    private fun awaitDeck(path: String) =
+        advanceRobolectricLooperUntil(lazyMessage = { "Expected the study bar to name '$path'" }) {
+            composeRule.onAllNodesWithContentDescription(path).fetchSemanticsNodes().isNotEmpty()
+        }
+
     private fun awaitText(text: String) =
         advanceRobolectricLooperUntil(lazyMessage = {
             val visible =
@@ -223,7 +247,7 @@ class DailyDecksTest : RobolectricTest() {
                     .joinToString()
             "Expected '$text' in: $visible"
         }) {
-            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
 
     private fun tapEasy(activity: DeckPicker) {
@@ -240,6 +264,7 @@ class DailyDecksTest : RobolectricTest() {
 
     private fun tap(text: String) {
         awaitText(text)
-        composeRule.onNodeWithText(text).performClick()
+        // the Study button speaks for its label, so the label is found only in the unmerged tree
+        composeRule.onNodeWithText(text, useUnmergedTree = true).performClick()
     }
 }

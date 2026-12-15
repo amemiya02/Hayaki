@@ -3,6 +3,7 @@
 package com.ichi2.anki
 
 import android.view.View
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -112,18 +114,18 @@ class BottomBarNavigationTest : RobolectricTest() {
         }
 
     @Test
-    fun `More opens Settings, Help and About`() =
+    fun `More opens its pages, Help and About`() =
         withDeckPicker(deckCount = 1) { deckPicker ->
             deckPicker.select(NavigationItem.MORE)
 
-            composeRule.onNodeWithText("Settings").performClick()
+            tapMoreRow(targetContext.getString(R.string.settings_appearance))
             composeRule.waitUntil(10_000) { deckPicker.currentScreenFragment is PreferencesFragment }
-            assertThat("Settings opens in the existing activity", shadowOf(deckPicker).nextStartedActivity, nullValue())
+            assertThat("a page opens in the existing activity", shadowOf(deckPicker).nextStartedActivity, nullValue())
             assertThat(deckPicker.currentScreenFragment, instanceOf(PreferencesFragment::class.java))
             deckPicker.onBackPressedDispatcher.onBackPressed()
             composeRule.waitUntil(10_000) { deckPicker.currentScreenFragment is MoreFragment }
 
-            composeRule.onNodeWithText("Help").performClick()
+            tapMoreRow("Help")
             val restoredHost =
                 composeRule.runOnIdle {
                     ActivityLifecycleMonitorRegistry
@@ -135,7 +137,7 @@ class BottomBarNavigationTest : RobolectricTest() {
             assertThat("Help opens the help menu", restoredHost.shownHelpMenuTitle(), equalTo(CommonR.string.help))
             restoredHost.dismissDialogs()
 
-            composeRule.onNodeWithText(targetContext.getString(CommonR.string.pref_cat_about_title)).performClick()
+            tapMoreRow(targetContext.getString(CommonR.string.pref_cat_about_title))
             composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText("Support AnkiDroid")).fetchSemanticsNodes().isNotEmpty() }
             composeRule.onNodeWithText("Support AnkiDroid").performScrollTo().performClick()
             assertThat(
@@ -144,6 +146,12 @@ class BottomBarNavigationTest : RobolectricTest() {
                 equalTo(CommonR.string.help_title_support_ankidroid),
             )
         }
+
+    private fun tapMoreRow(title: String) {
+        val row = hasText(title) and hasClickAction()
+        composeRule.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(row)
+        composeRule.onNode(row).performClick()
+    }
 
     private fun DeckPicker.shownHelpMenuTitle(): Int? {
         composeRule.waitUntil(10_000) { supportFragmentManager.fragments.any { it is HelpDialog } }

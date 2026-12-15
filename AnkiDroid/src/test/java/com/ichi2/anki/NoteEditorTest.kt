@@ -36,6 +36,8 @@ import com.ichi2.anki.libanki.testutils.AnkiTest
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.noteeditor.getNoteEditorFragment
 import com.ichi2.anki.noteeditor.openNoteEditorWithArgs
+import com.ichi2.testutils.ext.snackbarAction
+import com.ichi2.testutils.ext.snackbarText
 import com.ichi2.testutils.getString
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.MatcherAssert.assertThat
@@ -109,6 +111,23 @@ class NoteEditorTest : RobolectricTest() {
             noteEditor.saveNote()
             val actualResourceId = noteEditor.snackbarErrorText
             assertThat(actualResourceId, equalTo(CollectionManager.TR.addingTheFirstFieldIsEmpty()))
+        }
+
+    @Test
+    fun `adding a note says where it went and offers Undo`() =
+        runTest {
+            val editor = getNoteEditorAdding(NoteType.BASIC).withFirstField("Ginkgo").build()
+            editor.setFieldValueFromUi(0, "Ginkgo")
+            editor.saveNote()
+            advanceRobolectricLooper()
+            assertThat(editor.snackbarText, equalTo("Added to Default"))
+            assertThat(col.noteCount(), equalTo(1))
+
+            val undo = requireNotNull(editor.snackbarAction)
+            assertThat(undo.text.toString(), equalTo("Undo"))
+            undo.performClick()
+            advanceRobolectricLooper()
+            assertThat(col.noteCount(), equalTo(0))
         }
 
     @Test

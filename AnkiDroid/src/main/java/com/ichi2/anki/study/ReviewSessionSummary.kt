@@ -18,6 +18,9 @@ data class ReviewSessionSummary(
 ) : Parcelable {
     val reviewCount: Int get() = again + hard + good + easy
 
+    /** The share of the answers rated Good or Easy, from 0 to 1 */
+    val goodOrEasyShare: Float get() = if (reviewCount == 0) 0f else (good + easy).toFloat() / reviewCount
+
     internal fun toIntent(): Intent = Intent().putExtra(EXTRA_SESSION_SUMMARY, this)
 
     companion object {

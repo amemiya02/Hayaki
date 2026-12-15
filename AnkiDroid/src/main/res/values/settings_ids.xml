@@ -16,4 +16,5 @@
     <item type="id" name="settings_sync_server" />
     <item type="id" name="settings_sync_sign_in" />
     <item type="id" name="settings_manage_space" />
+    <item type="id" name="settings_transfer_guide" />
 </resources>

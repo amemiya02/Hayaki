@@ -37,6 +37,7 @@ import com.ichi2.anki.account.SyncPrimaryButton
 import com.ichi2.anki.common.crashreporting.runCatchingWithReport
 import com.ichi2.anki.isLoggedIn
 import com.ichi2.anki.launchCatchingTask
+import com.ichi2.anki.preferences.profiles.SwitchProfilesFragment
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.syncServerAddress
@@ -141,14 +142,15 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.padding(vertical = 8.dp),
             ) {
+                // the account's state is a status, so its mark is neutral (docs/redesign/ink-and-signal.md §4.1 rule 2)
                 Box(
-                    Modifier.size(44.dp).background(foundation.colors.progressTrack, CircleShape),
+                    Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painterResource(if (account.signedIn) R.drawable.symbol_cloud_done else R.drawable.symbol_cloud_off),
                         contentDescription = null,
-                        tint = foundation.colors.emphasis,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Column(Modifier.weight(1f)) {
@@ -204,6 +206,14 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
                 onClick = { startActivity(AccountActivity.getSetupIntent(requireContext())) },
                 modifier = modifier,
                 highlighted = highlighted,
+                trailing = { SettingsChevron() },
+            )
+        }
+        if (Prefs.switchProfileEnabled) {
+            SettingsRow(
+                title = stringResource(CommonString.switch_profile),
+                icon = R.drawable.symbol_switch_account,
+                onClick = { (requireParentFragment() as PreferencesFragment).openSubpage(SwitchProfilesFragment()) },
                 trailing = { SettingsChevron() },
             )
         }

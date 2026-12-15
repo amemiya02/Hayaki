@@ -44,6 +44,7 @@ import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.PrefsRepository
 import com.ichi2.anki.settings.enums.AppTheme
 import com.ichi2.anki.settings.enums.NightTheme
+import com.ichi2.anki.settings.enums.ToolbarPosition
 import com.ichi2.anki.study.ReviewSessionSummary
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.WhiteboardFragment
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.overflowMenu
@@ -57,6 +58,7 @@ import com.ichi2.testutils.saveState
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import org.json.JSONTokener
 import org.jsoup.Jsoup
 import org.junit.After
@@ -564,6 +566,60 @@ class ReviewerFragmentTest : RobolectricTest() {
                 advanceRobolectricLooper()
                 val whiteboard = assertIs<WhiteboardFragment>(childFragmentManager.findFragmentByTag(WhiteboardFragment::class.jvmName))
                 assertFalse(whiteboard.whiteboardView.isVisible, "the drawing is still hidden")
+            }
+        }
+
+    @Test
+    fun `with the study bar hidden, rating shows a snackbar with Undo and leech messages stay until the next answer`() =
+        runTest {
+            val previousToolbar = Prefs.toolbarPosition
+            Prefs.toolbarPosition = ToolbarPosition.NONE
+            try {
+                updateDeckConfig(col.decks.selected()) { autoplay = false }
+                val first = addBasicNote("one").firstCard()
+                addBasicNote("two")
+                withReviewer {
+                    assertFalse(binding.studyBar.isVisible)
+                    viewModel.onShowAnswer()
+                    advanceUntilIdle()
+                    viewModel.answerCard(Rating.GOOD)
+                    runCurrent()
+                    shadowOf(Looper.getMainLooper()).idle()
+
+                    val shown = assertNotNull(snackbarText, "Rating feedback snackbar should show when study bar is hidden")
+                    assertContains(shown, "Good")
+                    val action =
+                        assertNotNull(
+                            requireActivity().findViewById<android.widget.Button>(com.google.android.material.R.id.snackbar_action),
+                            "Rating snackbar should offer Undo",
+                        )
+                    assertTrue(action.isVisible)
+                    action.performClick()
+                    runCurrent()
+                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+                    assertEquals(0, col.getCard(first.id).reps, "tapping snackbar Undo must undo the Rating")
+                    advanceUntilIdle()
+                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+
+                    // A leech warning stays until the next answer rather than timing out after 2.5 seconds.
+                    editPreferences { putBoolean(targetContext.getString(R.string.show_answer_feedback_key), false) }
+                    viewModel.studyBarNotices.showMessage("Card was a leech.", isLeech = true)
+                    runCurrent()
+                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+                    assertEquals("Card was a leech.", snackbarText)
+
+                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(10))
+                    assertEquals("Card was a leech.", snackbarText, "leech snackbar must stay until the next answer")
+
+                    viewModel.onShowAnswer()
+                    advanceUntilIdle()
+                    viewModel.answerCard(Rating.EASY)
+                    runCurrent()
+                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+                    assertNull(snackbarText, "next answer dismisses the leech snackbar")
+                }
+            } finally {
+                Prefs.toolbarPosition = previousToolbar
             }
         }
 

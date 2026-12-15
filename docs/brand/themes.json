@@ -1,6 +1,6 @@
 {
     "repository": "https://github.com/amemiya02/Hayaki-iOS",
-    "revision": "a5287e54dd59611fd4a9793cc469fd3c06878d18",
+    "revision": "178f8fe747df2fb1a3e13dd6bfb5926d8a81f921",
     "manifest": "docs/brand/manifest.json",
     "paletteSource": "Packages/HayakiAppearance/Sources/HayakiAppearance/Theme.swift",
     "appearanceRules": "Packages/HayakiAppearance/Sources/HayakiAppearance/HayakiTheme.swift",
@@ -12,46 +12,46 @@
     },
     "palettes": {
         "hayaki": {
-            "light": "#2C776E",
-            "dark": "#7ED6CA"
+            "light": "#2E4266",
+            "dark": "#ECEEF2"
         },
         "sakura": {
-            "light": "#B04663",
-            "dark": "#FF9DB7"
+            "light": "#80183C",
+            "dark": "#FFE8ED"
         },
         "matcha": {
-            "light": "#50743F",
-            "dark": "#A8CF8E"
+            "light": "#254713",
+            "dark": "#DBF0CE"
         },
         "ocean": {
-            "light": "#0A6E9E",
-            "dark": "#5EC4F0"
+            "light": "#015379",
+            "dark": "#D4F0FF"
         },
         "indigo": {
-            "light": "#3A5BD9",
-            "dark": "#8FA8FF"
+            "light": "#1A2BA8",
+            "dark": "#E4EBFF"
         },
         "wisteria": {
-            "light": "#745AB9",
-            "dark": "#B9A3F5"
+            "light": "#4E318C",
+            "dark": "#ECE7FF"
         },
         "amber": {
-            "light": "#916019",
-            "dark": "#F5C451"
+            "light": "#593701",
+            "dark": "#FEEDC9"
         },
         "sumi": {
             "light": "#4A4A4F",
-            "dark": "#C7C7CC"
+            "dark": "#E6E6F6"
         },
         "paper": {
-            "light": "#8A5A2B",
-            "dark": "#D9A86C",
+            "light": "#5E3401",
+            "dark": "#FFEBD4",
             "lightCanvas": "#F6F1E7",
             "darkCanvas": "#1E1A15"
         },
         "midnight": {
-            "light": "#1A757F",
-            "dark": "#5EE6EE",
+            "light": "#024F56",
+            "dark": "#C2F3F5",
             "lightCanvas": "#EEF3FA",
             "darkCanvas": "#0B1426"
         }

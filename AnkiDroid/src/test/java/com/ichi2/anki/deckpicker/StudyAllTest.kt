@@ -5,6 +5,7 @@ package com.ichi2.anki.deckpicker
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,41 +40,40 @@ class StudyAllTest : RobolectricTest() {
     }
 
     @Test
-    fun `Study All revisits a completed Deck after other eligible Decks`() {
+    fun `Study goes through every Deck with Cards due, and comes back to one that got more`() {
         val geography = addDeck("Geography")
         val history = addDeck("History")
         addCardTo(geography, "Capital")
         addCardTo(history, "Timeline")
 
         withDeckPicker(deckCount = 0) { host ->
-            tap("Study All")
+            tap("Study 2")
             val reviewer = awaitReviewer(host, geography)
             answerLastCard()
             finish(reviewer)
-            awaitFinished(host)
+            awaitFinished(host, next = "Continue with History · 1")
 
             addCardTo(geography, "Another capital")
-            tap("Done")
+            tap("Continue with History · 1")
             val nextReviewer = awaitReviewer(host, history)
             answerLastCard()
             finish(nextReviewer)
-            awaitFinished(host)
-            tap("Done")
+            awaitFinished(host, next = "Continue with Geography · 1")
+            tap("Continue with Geography · 1")
 
             awaitReviewer(host, geography).finishScreen()
             // Leaving a running review returns to Decks even when more Cards are available.
-            awaitText("Study All")
-            compose.onNodeWithText("Study All").assertIsDisplayed()
+            awaitDecks(host)
         }
     }
 
     @Test
-    fun `a completed Study All session still shows its figures when the Deck refills before Finished opens`() {
+    fun `a completed session still shows its figures when the Deck refills before Finished opens`() {
         val geography = addDeck("Geography")
         addCardTo(geography, "Capital")
 
         withDeckPicker(deckCount = 0) { host ->
-            tap("Study All")
+            tap("Study 1")
             val reviewer = awaitReviewer(host, geography)
             answerLastCard()
 
@@ -81,10 +81,31 @@ class StudyAllTest : RobolectricTest() {
             addCardTo(geography, "Another capital")
             finish(reviewer)
 
-            awaitFinished(host)
+            awaitFinished(host, next = "Study")
             compose.onNodeWithText("Easy 1").assertIsDisplayed()
-            tap("Done")
+            tap("Study")
             awaitReviewer(host, geography)
+        }
+    }
+
+    @Test
+    fun `going back from Finished returns to Decks while other Decks have Cards`() {
+        val geography = addDeck("Geography")
+        val history = addDeck("History")
+        addCardTo(geography, "Capital")
+        addCardTo(history, "Timeline")
+
+        withDeckPicker(deckCount = 0) { host ->
+            tap("Study 2")
+            val reviewer = awaitReviewer(host, geography)
+            answerLastCard()
+            finish(reviewer)
+            awaitFinished(host, next = "Continue with History · 1")
+
+            host.onBackPressedDispatcher.onBackPressed()
+
+            awaitDecks(host)
+            assertEquals(geography, col.decks.selected())
         }
     }
 
@@ -117,22 +138,30 @@ class StudyAllTest : RobolectricTest() {
         return host.currentScreenFragment as ReviewerFragment
     }
 
-    private fun awaitFinished(host: DeckPicker) {
+    private fun awaitFinished(
+        host: DeckPicker,
+        next: String,
+    ) {
         compose.waitUntil(10_000) {
             advanceRobolectricLooper()
             host.currentScreenFragment is FinishedFragment
         }
-        awaitText("Done")
+        awaitText(next)
+    }
+
+    private fun awaitDecks(host: DeckPicker) {
+        advanceRobolectricLooperUntil(lazyMessage = { "Expected the deck list" }) { host.currentScreenFragment == null }
+        compose.onNodeWithTag(STUDY_ACTION_TAG).assertIsDisplayed()
     }
 
     private fun awaitText(text: String) {
         advanceRobolectricLooperUntil(lazyMessage = { "Expected '$text' to be displayed" }) {
-            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     private fun tap(text: String) {
         awaitText(text)
-        compose.onNodeWithText(text).performClick()
+        compose.onNodeWithText(text, useUnmergedTree = true).performClick()
     }
 }

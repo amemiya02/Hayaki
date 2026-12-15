@@ -26,7 +26,8 @@ import com.ichi2.anki.common.android.R
 /**
  * Wraps [content] in a Material3 [MaterialTheme] populated from the currently
  * applied AnkiDroid XML theme (Light, Dark or Black), and provides the [Foundation]
- * as [MaterialTheme.foundation].
+ * as [MaterialTheme.foundation] and Anki's signals as [LocalHayakiSignals], apart from the
+ * colour scheme a Theme sets.
  *
  * Color attributes are read from the host Activity's theme via the
  * [R.styleable.ComposeTheme] styleable, so a theme change in app settings
@@ -45,8 +46,10 @@ fun AnkiDroidTheme(content: @Composable () -> Unit) {
     val colorScheme = remember(context, configuration) { context.toMaterial3ColorScheme() }
     val ankiColors = remember(context, configuration, colorScheme) { context.toAnkiDroidColors(colorScheme) }
     val ankiDimensions = remember(context, configuration) { context.toAnkiDroidDimensions() }
+    val signals = remember(context, configuration) { context.toHayakiSignals() }
     CompositionLocalProvider(
         LocalFoundation provides foundation,
+        LocalHayakiSignals provides signals,
         LocalDimensions provides foundation.toDimensions(),
         LocalAnkiDroidDimensions provides ankiDimensions,
         LocalAnkiDroidColors provides ankiColors,

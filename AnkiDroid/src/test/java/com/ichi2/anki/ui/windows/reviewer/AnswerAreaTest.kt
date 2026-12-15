@@ -106,7 +106,7 @@ class AnswerAreaTest : RobolectricTest() {
         assertTrue(goodBounds.top >= againBounds.bottom, "Good and Easy must be in the second row")
         assertEquals(goodBounds.top, easyBounds.top)
         assertTrue(goodBounds.right <= easyBounds.left)
-        assertEquals(revealBounds.top, againBounds.top)
+        assertTrue(revealBounds.top >= againBounds.bottom, "Show answer takes the place of the second row")
         assertEquals(revealBounds.bottom, goodBounds.bottom)
         actions[2].performTouchInput { click() }
         assertEquals(listOf(Rating.GOOD), ratings)

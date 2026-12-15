@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.dialogs.DialogHandler
@@ -142,12 +143,12 @@ class IntentHandlerImportTest : RobolectricTest() {
         assertTrue(entry.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
 
         val controller = startActivityControllerNormallyOpenCollectionWithIntent(DeckPicker::class.java, entry)
-        val welcome = compose.onNodeWithText(getResourceString(CommonString.paper_welcome_start_empty))
-        welcome.assertIsDisplayed()
+        val welcome = compose.onNodeWithText(getResourceString(CommonString.paper_welcome_create_deck))
+        welcome.performScrollTo().assertIsDisplayed()
         verify(exactly = 0) { ImportUtils.prepareImport(any(), any()) }
         controller.recreate()
         advanceRobolectricLooper()
-        welcome.performClick()
+        welcome.performScrollTo().performClick()
         compose.onNodeWithText(failure.humanReadableMessage).assertIsDisplayed()
         verify(exactly = 1) { ImportUtils.prepareImport(any(), any()) }
     }

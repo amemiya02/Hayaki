@@ -247,7 +247,8 @@ private fun ReminderThreshold(
                     CommonString.add_edit_reminder_card_threshold_error_not_a_number
                 },
             ),
-            color = paper.colors.emphasis,
+            // an input error, coloured as its field's error outline; the accent marks only actions
+            color = MaterialTheme.colorScheme.error,
             style = paper.type.caption,
         )
     }

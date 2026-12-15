@@ -25,7 +25,7 @@ class IntroductionInsetsTest : RobolectricTest() {
     @Test
     fun `welcome controls clear a side navigation bar and the opposite cutout`() {
         ActivityScenario.launch(IntroductionActivity::class.java).use {
-            val start = compose.onNodeWithText(targetContext.getString(CommonString.paper_welcome_start_empty))
+            val start = compose.onNodeWithText(targetContext.getString(CommonString.paper_welcome_sync))
             val before = start.getUnclippedBoundsInRoot()
             it.onActivity { activity -> activity.dispatchInsets(navBarRight = 48.dp, cutoutLeft = 32.dp) }
             val after = start.performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()

@@ -6,6 +6,8 @@
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="DuplicateCrowdInStrings">
     <style name="Base.Theme.Dark" parent="@style/Theme.Material3.Dark.NoActionBar">
+        <!-- Anki's signals (New, Learning, Due, Hard) for this appearance; no Theme overrides them -->
+        <item name="signalAppearance">dark</item>
         <!-- Foundation colour roles -->
         <item name="foundationBackground">@color/foundation_dark_background</item>
         <item name="foundationStudyCanvas">@color/foundation_dark_study_canvas</item>
@@ -266,8 +268,9 @@
         <item name="reminderTroubleshootingWarning">?attr/colorError</item>
 
 
-        <item name="badgeErrorColor">?attr/colorError</item>
-        <item name="badgeWarningColor">?attr/colorError</item>
+        <!-- Sync badges are statuses: neutral, never a signal hue behind light text (docs/redesign/ink-and-signal.md §4.1 rule 1) -->
+        <item name="badgeErrorColor">?attr/colorOnSurface</item>
+        <item name="badgeWarningColor">?attr/colorOnSurfaceVariant</item>
         <!-- Widget outlines -->
         <item name="widgetStrokeWidth">@dimen/foundation_shape_hairline</item>
         <item name="widgetStrokeColor">?attr/foundationOutline</item>

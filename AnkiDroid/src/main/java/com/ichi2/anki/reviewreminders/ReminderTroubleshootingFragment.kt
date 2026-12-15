@@ -191,10 +191,12 @@ private fun CheckSummary(status: SummaryStatus) {
             Modifier.size(56.dp).border(paper.shapes.hairline, paper.colors.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
+            // a status, so neutral: the icon's shape tells the states apart, green means Due and
+            // the accent marks only actions (docs/redesign/ink-and-signal.md §4.1 rules 2 and 3)
             Icon(
                 painterResource(icon),
                 contentDescription = null,
-                tint = if (status == SummaryStatus.Ok) paper.colors.answerGood else paper.colors.emphasis,
+                tint = if (status == SummaryStatus.Ok) paper.colors.onBackgroundMuted else paper.colors.onBackground,
             )
         }
         Text(stringResource(title), style = paper.type.rowTitle, color = paper.colors.onBackground)
@@ -211,12 +213,8 @@ private fun TroubleshootingCheckRow(
     val title = with(context) { check.title() }
     val status = with(context) { check.statusName() }
     val explanation = with(context) { check.explanation() }
-    val iconColor =
-        when {
-            check.result.hasIssue -> paper.colors.emphasis
-            check.result == CheckResult.Passed -> paper.colors.answerGood
-            else -> paper.colors.onBackgroundMuted
-        }
+    // the icon's shape carries the result; an issue is set in ink, everything else muted
+    val iconColor = if (check.result.hasIssue) paper.colors.onBackground else paper.colors.onBackgroundMuted
     Row(
         Modifier.fillMaxWidth().heightIn(min = paper.spacing.settingsRow).padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -242,7 +240,7 @@ private fun TroubleshootingCheckRow(
                 it,
                 Modifier.widthIn(max = 116.dp),
                 style = paper.type.body,
-                color = if (check.result.hasIssue) paper.colors.emphasis else paper.colors.onBackgroundMuted,
+                color = if (check.result.hasIssue) paper.colors.onBackground else paper.colors.onBackgroundMuted,
                 textAlign = TextAlign.End,
             )
         }

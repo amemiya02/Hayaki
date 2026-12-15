@@ -6,22 +6,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.Counts.Queue
-import com.ichi2.compose.theme.FoundationColors
+import com.ichi2.compose.theme.HayakiSignals
 
-@Composable
-internal fun Queue.label(): String =
-    remember(this) {
-        when (this) {
-            Queue.NEW -> TR.actionsNew()
-            Queue.LRN -> TR.schedulingLearning()
-            Queue.REV -> TR.decksReviewHeader()
-        }
+/** New, Learning or Due, as the Engine translates them */
+internal fun Queue.title(): String =
+    when (this) {
+        Queue.NEW -> TR.actionsNew()
+        Queue.LRN -> TR.schedulingLearning()
+        Queue.REV -> TR.decksReviewHeader()
     }
 
-internal fun Queue.color(colors: FoundationColors): Color =
+@Composable
+internal fun Queue.label(): String = remember(this) { title() }
+
+/** The queue's signal colour, the same in every Theme */
+internal fun Queue.color(signals: HayakiSignals): Color =
     when (this) {
-        Queue.NEW -> colors.countNew
-        Queue.LRN -> colors.countLearning
-        Queue.REV -> colors.countDue
+        Queue.NEW -> signals.new
+        Queue.LRN -> signals.learning
+        Queue.REV -> signals.due
+    }
+
+internal fun Counts.of(queue: Queue): Int =
+    when (queue) {
+        Queue.NEW -> new
+        Queue.LRN -> lrn
+        Queue.REV -> rev
     }

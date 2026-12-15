@@ -625,7 +625,7 @@ class CardBrowserViewModel(
         flowOfCardsOrNotes
             .onEach { cardsOrNotes ->
                 Timber.d("loading columns for %s mode", cardsOrNotes)
-                updateActiveColumns(BrowserColumnCollection.load(sharedPrefs(), cardsOrNotes))
+                updateActiveColumns(BrowserColumnCollection.load(sharedPrefs(), cardsOrNotes), cardsOrNotes)
                 if (initCompleted) refreshSortState()
             }.launchIn(viewModelScope)
 
@@ -709,7 +709,7 @@ class CardBrowserViewModel(
         // gets correct values when initialized
         CollectionManager
             .getBackend()
-            .setActiveBrowserColumns(flowOfActiveColumns.value.backendKeys)
+            .setActiveBrowserColumns(flowOfActiveColumns.value.engineKeys(cardsOrNotes))
 
         // if the language has changed, the backend column labels may have changed
         viewModelScope.launch {
@@ -724,9 +724,12 @@ class CardBrowserViewModel(
     }
 
     /** Handles an update of the visible columns */
-    private suspend fun updateActiveColumns(columns: BrowserColumnCollection) {
+    private suspend fun updateActiveColumns(
+        columns: BrowserColumnCollection,
+        mode: CardsOrNotes = cardsOrNotes,
+    ) {
         Timber.d("updating active columns")
-        withCol { backend.setActiveBrowserColumns(columns.backendKeys) }
+        withCol { backend.setActiveBrowserColumns(columns.engineKeys(mode)) }
         flowOfActiveColumns.update { columns }
     }
 
@@ -1467,6 +1470,8 @@ class CardBrowserViewModel(
         forceRefresh,
     )
 
+    private var launchSearchRequestJob: Job? = null
+
     /**
      * @param forceRefresh if `true`, perform a search even if the search query is unchanged
      * @param feedbackMode the feedback requested for this search, resolved by [browserSearchFeedback]
@@ -1475,21 +1480,25 @@ class CardBrowserViewModel(
         searchRequest: SearchRequest,
         forceRefresh: Boolean,
         feedbackMode: BrowserSearchFeedbackMode = BrowserSearchFeedbackMode.NONE,
-    ) = viewModelScope.launch {
-        Timber.d("launching search [new syntax]: '%s'", searchRequest)
+    ) = viewModelScope
+        .launch {
+            Timber.d("launching search [new syntax]: '%s'", searchRequest)
 
-        context(_: Collection)
-        fun SearchRequest.asSearchString(): SearchString? = this.toSearchString().getOrNull()
-        val isDuplicateSearch = !forceRefresh && withCol { searchRequestFlow.value.asSearchString() == searchRequest.asSearchString() }
-        // Equivalent queries can still change the text and chip filters shown to the user.
-        replaceSearchRequest(searchRequest)
-        if (isDuplicateSearch) {
-            Timber.d("skipping duplicate search: forceRefresh is false")
-            return@launch
+            context(_: Collection)
+            fun SearchRequest.asSearchString(): SearchString? = this.toSearchString().getOrNull()
+            val isDuplicateSearch = !forceRefresh && withCol { searchRequestFlow.value.asSearchString() == searchRequest.asSearchString() }
+            // Equivalent queries can still change the text and chip filters shown to the user.
+            replaceSearchRequest(searchRequest)
+            if (isDuplicateSearch) {
+                Timber.d("skipping duplicate search: forceRefresh is false")
+                return@launch
+            }
+
+            launchSearchForCards(feedbackMode = feedbackMode)
+        }.also {
+            launchSearchRequestJob?.cancel()
+            launchSearchRequestJob = it
         }
-
-        launchSearchForCards(feedbackMode = feedbackMode)
-    }
 
     /**
      * Once the search completes, [pendingSelectionRestore] is applied to the rows

@@ -4,14 +4,17 @@ package com.ichi2.anki.browser
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -54,7 +57,7 @@ class SearchScreenRecreationAfterSubmitTest : RobolectricTest() {
                 composeRule.waitUntilAtLeastOneExists(hasText("Inside"), 10_000)
             }
             openSearch()
-            composeRule.onNodeWithContentDescription("All decks").performClick()
+            composeRule.onNode(isSelectable() and hasContentDescription("Deck", substring = true)).performScrollTo().performClick()
             composeRule.waitUntilAtLeastOneExists(hasText("Chosen"), 10_000)
 
             if (recreate) {

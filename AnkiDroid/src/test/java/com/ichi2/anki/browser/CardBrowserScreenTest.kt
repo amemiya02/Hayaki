@@ -2,26 +2,33 @@
 
 package com.ichi2.anki.browser
 
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -32,9 +39,13 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.browser.search.QuickFilter
+import com.ichi2.anki.common.time.MockTime
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.getBrowserWithNotes
+import com.ichi2.anki.libanki.CardType
+import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.previewer.CardViewerActivity
-import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.withDeckPicker
 import org.junit.Rule
 import org.junit.Test
@@ -43,9 +54,11 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
@@ -68,8 +81,7 @@ class CardBrowserScreenTest : RobolectricTest() {
         waitForText("Midnight")
 
         val red = TR.actionsFlagRed()
-        waitForText("$red +1")
-        composeRule.onNodeWithText("$red +1").performClick()
+        composeRule.onNodeWithText("$red +1").performScrollTo().performClick()
         composeRule.onNodeWithText(red).assertIsOn()
         composeRule.onNodeWithText(TR.actionsFlagBlue()).assertIsOn()
 
@@ -140,7 +152,8 @@ class CardBrowserScreenTest : RobolectricTest() {
         composeRule.onNodeWithContentDescription("Toggle suspend").performClick()
         composeRule.waitUntil(10_000) {
             ShadowLooper.idleMainLooper()
-            composeRule.onAllNodesWithText("Suspended").fetchSemanticsNodes().size == 3
+            // the rows, not the Suspended chip
+            composeRule.onAllNodes(hasText("Suspended") and !isSelectable()).fetchSemanticsNodes().size == 3
         }
     }
 
@@ -191,39 +204,164 @@ class CardBrowserScreenTest : RobolectricTest() {
         waitForText("Lotus")
         onView(withText("Tree in the first row")).check(matches(isDisplayed()))
         composeRule.onNodeWithText("Lotus").performClick()
-        advanceRobolectricLooper()
-        onView(withText("Flower in the second row")).check(matches(isDisplayed()))
+        // the editor loads its Note in the background
+        val editor = onView(withText("Flower in the second row"))
+        advanceRobolectricLooperUntil { runCatching { editor.check(matches(isDisplayed())) }.isSuccess }
         composeRule.onNodeWithText("Ginkgo").assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a long deck name leaves the next filter chip on screen`() {
-        val deck = "日语::eggrolls-JLPT10k-v3.5::3-N3::1-高频"
+    fun `a long deck name leaves room for the next chip`() {
+        val deck = "日语::eggrolls-JLPT10k-v3.5::3-N3::1-高频-常用词汇与例句"
         addDeck(deck)
         getBrowserWithNotes(noteCount = 0)
 
-        composeRule.onNodeWithContentDescription(getResourceString(R.string.browse_search_cards)).performClick()
-        composeRule.onNode(hasSetTextAction()).performTextReplacement("\"deck:$deck\"")
-        composeRule.onNode(hasSetTextAction()).performImeAction()
-        val allDecks = with(targetContext) { TR.sentenceCase.allDecks }
-        val deckChip = hasContentDescription(allDecks) and hasText("1-高频", substring = true)
+        search("\"deck:$deck\"", getResourceString(R.string.browse_search_cards))
+        val deckChip = hasContentDescription(TR.decksDeck(), substring = true) and hasText("1-高频", substring = true)
         composeRule.waitUntil(10_000) {
             ShadowLooper.idleMainLooper()
             composeRule.onAllNodes(deckChip).fetchSemanticsNodes().isNotEmpty()
         }
-
-        val screenWidth =
-            composeRule
-                .onAllNodes(isRoot())
-                .onFirst()
-                .getUnclippedBoundsInRoot()
-                .right
-        val cardState = composeRule.onNodeWithContentDescription(getResourceString(R.string.browse_card_state)).assertIsDisplayed()
-        val bounds = cardState.getUnclippedBoundsInRoot()
-        assertTrue(bounds.right <= screenWidth, "The card state chip ($bounds) runs off the screen ($screenWidth)")
+        val bounds = composeRule.onNode(deckChip).getUnclippedBoundsInRoot()
+        assertTrue(bounds.right - bounds.left <= 220.dp, "The deck chip ($bounds) pushes the chips after it away")
     }
+
+    @Test
+    fun `a chip writes its term into the search and takes it out again`() {
+        addBasicNote("Ginkgo")
+        col.sched.suspendCards(listOf(addBasicNote("Lotus").firstCard().id))
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("Lotus")
+
+        chip("Suspended").performScrollTo().assertIsNotSelected().performClick()
+        waitForGone("Ginkgo")
+        searchField("Search cards").assertTextContains("is:suspended", substring = true)
+        chip("Suspended").assertIsSelected().performClick()
+        waitForText("Ginkgo")
+        assertEquals(0, composeRule.onAllNodesWithText("is:suspended", substring = true).fetchSemanticsNodes().size)
+        chip("Suspended").assertIsNotSelected()
+    }
+
+    @Test
+    fun `typing a chip's term selects it and deleting the term deselects it`() {
+        flaggedNote("Dawn", Flag.RED)
+        addBasicNote("Noon")
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("Noon")
+
+        composeRule.onNodeWithContentDescription("Search cards").performClick()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("-flag:0 added:1")
+        waitUntilSelected("Flagged", true)
+        waitUntilSelected("Added today", true)
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("-flag:0")
+        waitUntilSelected("Added today", false)
+
+        // and the chips write into the search being typed
+        chip("Due today").performScrollTo().performClick()
+        waitForNode(hasSetTextAction() and hasText("-flag:0 is:due"))
+        chip("Due today").performClick()
+        waitForNode(hasSetTextAction() and hasText("-flag:0"))
+
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        waitForGone("Noon")
+        waitForText("Dawn")
+        waitUntilSelected("Flagged", true)
+    }
+
+    @Test
+    fun `chips tapped while results load all count`() {
+        addBasicNote("Ginkgo")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("Ginkgo")
+        val taps = listOf(QuickFilter.Flagged, QuickFilter.AddedToday, QuickFilter.New)
+
+        taps.forEach(browser.cardBrowserFragment::toggleQuickFilter)
+        waitForNode(
+            hasContentDescription("Search cards") and
+                hasText("-flag:0", substring = true) and
+                hasText("added:1", substring = true) and
+                hasText("is:new", substring = true),
+        )
+
+        // and in the search being typed
+        composeRule.onNodeWithContentDescription("Search cards").performClick()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement("dog")
+        taps.forEach(browser.cardBrowserFragment::toggleQuickFilter)
+        waitForNode(
+            hasSetTextAction() and
+                hasText("dog", substring = true) and
+                hasText("-flag:0", substring = true) and
+                hasText("added:1", substring = true) and
+                hasText("is:new", substring = true),
+        )
+    }
+
+    @Test
+    fun `due labels count down while Browse stays open`() {
+        val card =
+            addBasicNote("Ginkgo").firstCard().apply {
+                type = CardType.Lrn
+                queue = QueueType.Lrn
+                due = (TimeManager.time.intTime() + 6 * 60).toInt()
+            }
+        col.updateCard(card)
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForNode(hasContentDescription("in \u20686\u2069 minutes"))
+        val search = browser.viewModel.searchJob
+
+        (TimeManager.time as MockTime).addM(2)
+        ShadowLooper.idleMainLooper(1, TimeUnit.MINUTES)
+        waitForNode(hasContentDescription("in \u20684\u2069 minutes"))
+        assertSame(search, browser.viewModel.searchJob, "the results are not searched for again")
+    }
+
+    @Test
+    fun `rows name the Card Template only when the results list several`() {
+        addBasicNote("Pine", "Conifer")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("Conifer · Default")
+
+        addBasicAndReversedNote("Ginkgo", "Tree")
+        browser.viewModel.launchSearchForCards()
+        waitForText("Tree · Default · Card 1")
+        waitForText("Ginkgo · Default · Card 2")
+        waitForText("Conifer · Default · Card 1")
+
+        composeRule.onNodeWithText("Notes").performClick()
+        waitForText("Tree · Default")
+    }
+
+    private fun search(
+        text: String,
+        field: String,
+    ) {
+        composeRule.onNodeWithContentDescription(field).performClick()
+        composeRule.onNode(hasSetTextAction()).performTextReplacement(text)
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+    }
+
+    private fun searchField(description: String) = composeRule.onNodeWithContentDescription(description)
+
+    private fun chip(label: String) = composeRule.onNode(hasText(label) and isSelectable())
+
+    private fun waitUntilSelected(
+        label: String,
+        selected: Boolean,
+    ) = waitForNode(hasText(label) and isSelectable() and if (selected) isSelected() else isNotSelected())
+
+    private fun waitForNode(matcher: SemanticsMatcher) =
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    private fun waitForGone(text: String) =
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+        }
 
     private fun flaggedNote(
         title: String,

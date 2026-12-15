@@ -40,7 +40,8 @@ internal fun SearchRequest.populateChips(): SearchRequest {
     return SearchRequest(remaining.filter { it != "AND" }.joinToString(" "), updated)
 }
 
-private fun List<String>.disjunctionChoices(): List<String>? {
+/** The alternatives of `a OR b OR c`, or null when the terms are anything else */
+internal fun List<String>.disjunctionChoices(): List<String>? {
     if (size < 3 || size % 2 == 0 || indices.any { it % 2 == 1 && this[it] != "OR" }) return null
     return filterIndexed { index, _ -> index % 2 == 0 }
 }
@@ -83,7 +84,7 @@ private fun SearchFilters.withChoices(terms: List<String>): SearchFilters? {
 private fun String.unescapeSearchTerm(): String = Regex("""\\(.)""").replace(this) { it.groupValues[1] }
 
 /** The Engine normalizes the query first. Whitespace inside a quoted term or group is significant. */
-private fun String.topLevelTerms(): List<String> =
+internal fun String.topLevelTerms(): List<String> =
     buildList {
         var start = 0
         var depth = 0

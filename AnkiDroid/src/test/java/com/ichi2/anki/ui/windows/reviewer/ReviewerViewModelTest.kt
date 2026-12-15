@@ -8,7 +8,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.scheduler.CardAnswer.Rating
 import app.cash.turbine.test
+import com.ichi2.anki.Flag
 import com.ichi2.anki.MetaDB
+import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.utils.ext.cardStateCustomizer
@@ -16,10 +18,12 @@ import com.ichi2.anki.preferences.reviewer.ViewerAction
 import com.ichi2.anki.settings.enums.DayTheme
 import com.ichi2.anki.settings.enums.NightTheme
 import com.ichi2.anki.utils.CollectionPreferences
+import com.ichi2.anki.utils.ext.flag
 import com.ichi2.themes.Themes
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import org.json.JSONTokener
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -141,6 +145,71 @@ class ReviewerViewModelTest : RobolectricTest() {
             advanceUntilIdle()
 
             assertEquals(0.5f, viewModel.studyBarFlow.value.progress)
+        }
+
+    @Test
+    fun `the progress line is what was studied of everything in the session, and an undo takes it back`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            viewModel.answerCard(Rating.AGAIN)
+            advanceUntilIdle()
+            // one Card studied, and both are still to come
+            assertEquals(1f / 3, viewModel.studyBarFlow.value.progress)
+
+            viewModel.executeAction(ViewerAction.UNDO)
+            advanceUntilIdle()
+            assertEquals(0f, viewModel.studyBarFlow.value.progress)
+        }
+
+    @Test
+    fun `a Rating shows the Undo chip with its button's interval, and tapping the chip undoes it`() =
+        runTest {
+            val card = addBasicNote().firstCard()
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.GOOD)
+            runCurrent()
+
+            val chip = assertIs<StudyBarNotice.Rated>(viewModel.studyBarNotices.current.value)
+            assertEquals(Rating.GOOD, chip.rating)
+
+            // a new Card's Good is its second learning step: 10 minutes, in the Engine's words
+            // (which isolate the number for right-to-left text)
+            fun String.withoutIsolates() = filterNot { it == '\u2068' || it == '\u2069' }
+            assertEquals("<10m", chip.interval.withoutIsolates())
+            assertEquals("10 minutes", chip.spokenInterval.withoutIsolates())
+            assertEquals(1, col.getCard(card.id).reps)
+
+            viewModel.onUndoChipClicked()
+            runCurrent()
+
+            assertEquals(0, col.getCard(card.id).reps)
+            assertIs<StudyBarNotice.Message>(viewModel.studyBarNotices.current.value, "the undo is confirmed in the slot")
+        }
+
+    @Test
+    fun `with answer feedback off a Rating shows no Undo chip`() =
+        runTest {
+            editPreferences { putBoolean(targetContext.getString(R.string.show_answer_feedback_key), false) }
+            val card = addBasicNote().firstCard()
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.GOOD)
+            runCurrent()
+
+            assertNull(viewModel.studyBarNotices.current.value)
+            viewModel.onUndoChipClicked()
+            runCurrent()
+            assertEquals(1, col.getCard(card.id).reps, "with no chip there is nothing to undo from it")
         }
 
     @Test
@@ -321,5 +390,68 @@ class ReviewerViewModelTest : RobolectricTest() {
                 advanceUntilIdle()
                 assertEquals(1, col.getCard(card.id).reps)
             }
+        }
+
+    @Test
+    fun `undo right after switching to a Deck does not undo the Deck switch or end the session`() =
+        runTest {
+            val done = addDeck("Done")
+            val next = addDeck("Next")
+            val card = addBasicNote("front").firstCard()
+            col.setDeck(listOf(card.id), next)
+            col.decks.select(done)
+            // Selecting the next Deck (as Continue or Study All does) pushes "Select Deck" onto the undo stack.
+            col.decks.select(next)
+
+            val viewModel = startStudying()
+            assertNull(viewModel.undoLabelFlow.value, "Deck selection must not be offered as Undo")
+
+            viewModel.executeAction(ViewerAction.UNDO)
+            advanceUntilIdle()
+            assertEquals(next, col.decks.selected(), "Undo must not switch back to the finished Deck")
+            assertNull(viewModel.finishResultFlow.value, "session must stay open")
+
+            // After answering a Card, Undo reverts the Rating and then stops at the Deck switch.
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            viewModel.answerCard(Rating.AGAIN)
+            advanceUntilIdle()
+            assertNotNull(viewModel.undoLabelFlow.value)
+
+            viewModel.executeAction(ViewerAction.UNDO)
+            advanceUntilIdle()
+            assertEquals(0, col.getCard(card.id).reps)
+            assertEquals(next, col.decks.selected())
+            assertNull(viewModel.undoLabelFlow.value, "Undo must stop before the Deck selection")
+
+            viewModel.executeAction(ViewerAction.UNDO)
+            advanceUntilIdle()
+            assertEquals(next, col.decks.selected())
+            assertNull(viewModel.finishResultFlow.value)
+        }
+
+    @Test
+    fun `flagging a Card after rating drops the Undo chip and prevents undoing the flag`() =
+        runTest {
+            val first = addBasicNote("first").firstCard()
+            val second = addBasicNote("second").firstCard()
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.EASY)
+            runCurrent()
+            assertIs<StudyBarNotice.Rated>(viewModel.studyBarNotices.current.value)
+
+            // Another undoable action starts while the Undo chip is showing.
+            viewModel.executeAction(ViewerAction.FLAG_RED)
+            runCurrent()
+            assertNull(viewModel.studyBarNotices.current.value, "Undo chip must drop once another undoable action runs")
+
+            // Tapping the chip cannot undo the flag either.
+            viewModel.onUndoChipClicked()
+            advanceUntilIdle()
+            assertEquals(Flag.RED, col.getCard(second.id).flag, "the flag must not be undone by the Rating's chip")
+            assertEquals(1, col.getCard(first.id).reps)
         }
 }

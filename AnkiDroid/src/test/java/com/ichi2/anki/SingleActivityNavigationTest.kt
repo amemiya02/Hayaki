@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -199,13 +200,14 @@ class SingleActivityNavigationTest : RobolectricTest() {
         val editor = Intent(targetContext, NoteEditorActivity::class.java).putExtras(shared).setAction(shared.action)
         val incoming = DeckPicker.getEntryIntent(targetContext, editor, shared)
         val controller = startActivityControllerNormallyOpenCollectionWithIntent(DeckPicker::class.java, incoming)
-        val startEmpty = composeRule.onNodeWithText(controller.get().getString(CommonString.paper_welcome_start_empty))
-        startEmpty.assertIsDisplayed()
+        val createDeck = composeRule.onNodeWithText(controller.get().getString(CommonString.paper_welcome_create_deck))
+        createDeck.performScrollTo().assertIsDisplayed()
         controller.recreate()
         advanceRobolectricLooper()
 
         val host = controller.get()
-        startEmpty.performClick()
+        // the shared text takes the place of a first Deck
+        createDeck.performScrollTo().performClick()
         composeRule.waitUntil(10_000) {
             advanceRobolectricLooper()
             host.currentScreenFragment is NoteEditorPaneFragment
@@ -333,8 +335,10 @@ class SingleActivityNavigationTest : RobolectricTest() {
         setIntroductionSlidesShown(false)
         val deckPicker = startActivityNormallyOpenCollectionWithIntent(DeckPicker::class.java, Intent())
         assertNull(shadowOf(deckPicker).nextStartedActivity)
-        composeRule.onNodeWithText(deckPicker.getString(CommonString.paper_welcome_start_empty)).performClick()
+        composeRule.onNodeWithText(deckPicker.getString(CommonString.paper_welcome_create_deck)).performScrollTo().performClick()
         advanceRobolectricLooper()
+
+        composeRule.onAllNodesWithText(deckPicker.getString(CommonString.paper_dialog_deck_name)).onFirst().assertExists()
 
         composeRule.onAllNodesWithText("Decks").onFirst().assertIsDisplayed()
         assertFalse(deckPicker.isFinishing)

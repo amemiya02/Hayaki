@@ -23,10 +23,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -39,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -47,13 +47,11 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.ContentInfoCompat
-import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.fragment.app.commitNow
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.GeneralClickAction
@@ -67,7 +65,6 @@ import anki.scheduler.CardAnswer.Rating
 import app.cash.turbine.test
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
-import com.ichi2.anki.DeckPickerFloatingActionMenu.CloseAnimation
 import com.ichi2.anki.browser.CardBrowserFragment
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import com.ichi2.anki.common.crashreporting.CrashReporter
@@ -84,6 +81,7 @@ import com.ichi2.anki.dialogs.DeckPickerContextMenu.DeckPickerContextMenuOption
 import com.ichi2.anki.dialogs.DeckPickerContextMenuResult
 import com.ichi2.anki.dialogs.SyncErrorDialog
 import com.ichi2.anki.dialogs.setDeckPickerContextMenuResult
+import com.ichi2.anki.introduction.WelcomeFragment
 import com.ichi2.anki.libanki.Consts.DEFAULT_DECK_ID
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.navigation.AnkiDroidNavigator
@@ -91,6 +89,7 @@ import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.preferences.AdvancedSettingsFragment
 import com.ichi2.anki.preferences.PreferencesFragment
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
+import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.study.FinishedFragment
 import com.ichi2.anki.ui.internationalization.sentenceCase
@@ -105,11 +104,9 @@ import com.ichi2.testutils.dispatchTouch
 import com.ichi2.testutils.ext.addBasicNoteWithOp
 import com.ichi2.testutils.ext.menu
 import com.ichi2.testutils.ext.snackbarText
-import com.ichi2.testutils.ext.text
 import com.ichi2.testutils.revokeWritePermissions
 import com.ichi2.testutils.withWritePermissions
 import com.ichi2.ui.AccessibleSearchView
-import com.ichi2.ui.BadgeDrawable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -149,7 +146,6 @@ import org.robolectric.shadows.ShadowLooper
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -1424,253 +1420,91 @@ class DeckPickerTest : RobolectricTest() {
         }
 
     @Test
-    fun `sync icon is plain while no sync server is set`() =
+    fun `sync is offered only with an account`() =
         deckPicker {
             ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
             assertThat(viewModel.optionsMenuState?.syncIcon, equalTo(SyncIconState.NotLoggedIn))
-            val sync = MenuItemCompat.getActionProvider(menu().findItem(R.id.action_sync)) as SyncActionProvider
-            assertThat("no warning badge: without a server, no sync is needed", sync.icon, not(instanceOf(BadgeDrawable::class.java)))
+            assertFalse(menu().findItem(R.id.action_sync).isVisible, "without an account")
+
+            Prefs.hkey = "hkey"
+            updateMenuFromState(menu())
+
+            assertTrue(menu().findItem(R.id.action_sync).isVisible, "with an account")
         }
 
     @Test
-    fun `baseSnackbarBuilder has no anchor when FAB is hidden`() =
+    fun `every action of the former add menu is in the toolbar`() =
         deckPicker {
-            val fab = findViewById<View>(R.id.fab_main)
-            fab.visibility = View.GONE
-
-            val snackbar = showSnackbar("test")
-
-            snackbar?.let { baseSnackbarBuilder.invoke(it) }
-
-            assertThat(
-                "anchorView must be null when FAB is not visible",
-                snackbar?.anchorView,
-                nullValue(),
+            ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+            val offered =
+                listOf(
+                    R.id.action_add_note,
+                    R.id.action_create_deck,
+                    R.id.action_create_filtered_deck,
+                    R.id.action_get_shared_decks,
+                ).map { menu().findItem(it) }
+            assertTrue(offered.all { it.isVisible })
+            assertEquals(
+                listOf(
+                    getString(CommonString.menu_add_note),
+                    with(targetContext) { TR.sentenceCase.createDeck },
+                    getString(CommonString.new_dynamic_deck),
+                    getString(CommonString.menu_get_shared_decks),
+                ),
+                offered.map { it.title.toString() },
             )
         }
 
     @Test
-    fun `baseSnackbarBuilder anchors to FAB when visible`() =
+    fun `double tapping Add opens one Note Editor`() =
         deckPicker {
-            val fab = findViewById<View>(R.id.fab_main)
-            fab.visibility = View.VISIBLE
-
-            val snackbar = showSnackbar("test")
-            snackbar?.let { baseSnackbarBuilder.invoke(it) }
-
-            assertThat(
-                "anchorView is the FAB when visible",
-                snackbar?.anchorView,
-                equalTo(fab),
-            )
-        }
-
-    @Test
-    fun `FAB opens menu on accessibility click`() =
-        deckPicker {
-            val fab = findViewById<View>(R.id.fab_main)
-            assertThat("menu starts closed", floatingActionMenu.isFABOpen, equalTo(false))
-            // TalkBack activate a focused control, which routes to [View.performClick]
-            fab.performClick()
-            assertThat("FAB menu opens on click", floatingActionMenu.isFABOpen, equalTo(true))
-        }
-
-    @Test
-    fun `tapping Add in the open menu opens the Note Editor`() = assertAddingNoteByTouch(doubleTap = false)
-
-    @Test
-    fun `double tapping the closed Add button opens the Note Editor`() = assertAddingNoteByTouch(doubleTap = true)
-
-    private fun assertAddingNoteByTouch(doubleTap: Boolean) =
-        deckPicker {
-            if (!doubleTap) floatingActionMenu.showFloatingActionMenu()
             viewModel.flowOfNavigate.test {
-                val button = composeRule.onNodeWithTag("deck-add")
-                if (doubleTap) button.performTouchInput { doubleClick() } else button.performTouchInput { click() }
+                val add = menu().findItem(R.id.action_add_note)
+                repeat(2) {
+                    assertTrue(onOptionsItemSelected(add))
+                    // the taps are separate events: the first one opens the editor in between
+                    ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+                }
+
                 val intent = AnkiDroidNavigator.toIntent(awaitItem())
                 assertEquals("com.ichi2.anki.NoteEditorActivity", intent.component!!.className)
-                assertFalse(floatingActionMenu.isFABOpen, "Adding a note saves a closed menu state")
+                expectNoEvents()
             }
         }
 
     @Test
-    fun `selecting Add during FAB reopening keeps menu buttons visible`() =
-        deckPicker {
-            floatingActionMenu.showFloatingActionMenu()
-            shadowOf(mainLooper).idleFor(java.time.Duration.ofMillis(200))
-            floatingActionMenu.closeFloatingActionMenu(style = CloseAnimation.SHORT)
-            shadowOf(mainLooper).idleFor(java.time.Duration.ofMillis(200))
-            assertEquals(View.GONE, floatingActionButtonBinding.addDeckButton.visibility)
+    fun `snackbars sit above the Study button, and above the bottom bar without it`() {
+        assumeTrue("Not running on tablet", qualifiers != "xlarge")
+        withBottomNavigationEnabled {
+            deckPicker {
+                val button = studyActionBinding.button
 
-            floatingActionMenu.showFloatingActionMenu()
-            // Select Add before the opening animations have finished.
-            floatingActionButtonBinding.fabMain.performClick()
-            shadowOf(mainLooper).idleFor(java.time.Duration.ofMillis(200))
-
-            with(floatingActionButtonBinding) {
-                assertTrue(fabMain.isExtended)
-                assertEquals(View.VISIBLE, addDeckButton.visibility)
-                assertEquals(View.VISIBLE, addFilteredDeckButton.visibility)
-                assertEquals(View.VISIBLE, addSharedButton.visibility)
-            }
-        }
-
-    @Test
-    fun `Add menu resets on resume without stopping in multi-window`() {
-        ActivityScenario.launch(DeckPicker::class.java).use { scenario ->
-            val events = mutableListOf<Lifecycle.Event>()
-            scenario.onActivity { deckPicker ->
-                deckPicker.lifecycle.addObserver(LifecycleEventObserver { _, event -> events.add(event) })
-                deckPicker.floatingActionMenu.showFloatingActionMenu()
-                advanceRobolectricLooper()
-                with(deckPicker.floatingActionButtonBinding) {
-                    val expandedColor = fabMain.backgroundTintList
-                    fabMain.performClick()
-                    assertTrue(fabMain.isExtended)
-                    assertEquals(expandedColor, fabMain.backgroundTintList)
-                    assertEquals(View.VISIBLE, fabBGLayout.visibility)
+                button.isVisible = true
+                showSnackbar("test")!!.let { snackbar ->
+                    baseSnackbarBuilder.invoke(snackbar)
+                    assertThat(snackbar.anchorView, equalTo(button))
                 }
-            }
 
-            // A visible activity can be paused without being stopped in multi-window mode.
-            scenario.moveToState(Lifecycle.State.STARTED)
-            scenario.onActivity { deckPicker ->
-                assertTrue(deckPicker.floatingActionButtonBinding.fabMain.isExtended)
-            }
-            scenario.moveToState(Lifecycle.State.RESUMED)
-
-            scenario.onActivity { deckPicker ->
-                assertTrue(Lifecycle.Event.ON_PAUSE in events)
-                assertFalse(Lifecycle.Event.ON_STOP in events)
-                with(deckPicker.floatingActionButtonBinding) {
-                    assertFalse(fabMain.isExtended)
-                    assertEquals(View.GONE, fabBGLayout.visibility)
-                    assertEquals(View.GONE, addDeckButton.visibility)
-                    assertEquals(View.GONE, addFilteredDeckButton.visibility)
-                    assertEquals(View.GONE, addSharedButton.visibility)
-                    fabMain.performClick()
-                    assertTrue(deckPicker.floatingActionMenu.isFABOpen)
-                    assertEquals(View.VISIBLE, fabBGLayout.visibility)
+                button.isVisible = false
+                showSnackbar("test")!!.let { snackbar ->
+                    baseSnackbarBuilder.invoke(snackbar)
+                    assertThat(snackbar.anchorView, equalTo(binding.bottomNavigation))
                 }
             }
         }
     }
 
     @Test
-    fun `FAB menu opens on ENTER key`() =
+    fun `the Study button shows only while a Deck has Cards left`() =
         deckPicker {
-            val fab = findViewById<View>(R.id.fab_main)
+            advanceRobolectricLooper()
+            assertFalse(studyActionBinding.button.isVisible, "no Deck has Cards")
 
-            assertThat("menu starts closed", floatingActionMenu.isFABOpen, equalTo(false))
-
-            fab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-
-            assertThat("ENTER key opens the FAB menu", floatingActionMenu.isFABOpen, equalTo(true))
-        }
-
-    @Test
-    fun `FAB menu closes on ESCAPE key`() =
-        deckPicker {
-            val fab = findViewById<View>(R.id.fab_main)
-            floatingActionMenu.showFloatingActionMenu()
-            assertThat("menu is open", floatingActionMenu.isFABOpen, equalTo(true))
-
-            fab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE))
-
-            assertThat(
-                "ESCAPE key closes the FAB menu",
-                floatingActionMenu.isFABOpen,
-                equalTo(false),
-            )
-        }
-
-    @Test
-    fun `FAB menu closes when clicking background inside menu container`() =
-        deckPicker {
-            floatingActionMenu.showFloatingActionMenu()
-            assertThat("menu is open", floatingActionMenu.isFABOpen, equalTo(true))
-
-            // Click the background inside the FAB menu container
-            // (simulating, for example, tapping to the left of narrower buttons such as the "Add" button)
-            val linearLayout = floatingActionButtonBinding.fabLinearLayout
-            linearLayout.performClick()
-
-            assertThat(
-                "clicking the background inside the FAB menu container closes the menu",
-                floatingActionMenu.isFABOpen,
-                equalTo(false),
-            )
-        }
-
-    @Test
-    fun `expanded FAB menu is restored after recreation`() {
-        ActivityScenario.launch(DeckPicker::class.java).use { scenario ->
-            lateinit var originalActivity: DeckPicker
-            scenario.onActivity { deckPicker ->
-                originalActivity = deckPicker
-                deckPicker.floatingActionMenu.showFloatingActionMenu()
-            }
-
-            scenario.recreate()
+            addBasicNoteWithOp()
+            viewModel.reloadDeckCounts().join()
             advanceRobolectricLooper()
 
-            scenario.onActivity { deckPicker ->
-                assertNotSame(originalActivity, deckPicker)
-                assertTrue(deckPicker.floatingActionMenu.isFABOpen)
-                with(deckPicker.floatingActionButtonBinding) {
-                    assertEquals(View.VISIBLE, addSharedButton.visibility)
-                    assertEquals(View.VISIBLE, addDeckButton.visibility)
-                    assertEquals(View.VISIBLE, addFilteredDeckButton.visibility)
-                }
-
-                deckPicker.invalidateOptionsMenu()
-                advanceRobolectricLooper()
-                assertTrue(deckPicker.floatingActionMenu.isFABOpen)
-
-                deckPicker.onBackPressedDispatcher.onBackPressed()
-
-                assertFalse(deckPicker.floatingActionMenu.isFABOpen)
-            }
-        }
-    }
-
-    @Test
-    fun `expanding the FAB menu shows the correct labels`() =
-        deckPicker {
-            floatingActionMenu.showFloatingActionMenu()
-            advanceRobolectricLooper()
-
-            val binding = floatingActionButtonBinding
-            assertThat(binding.fabMain.text.toString(), equalTo(getString(CommonString.menu_add)))
-            assertThat(
-                binding.addSharedButton.text.toString(),
-                equalTo(getString(CommonString.menu_get_shared_decks)),
-            )
-            assertThat(
-                binding.addFilteredDeckButton.text.toString(),
-                equalTo(getString(CommonString.new_dynamic_deck)),
-            )
-            // 'Create deck' uses a backend string rather than an android:text resource
-            assertThat(
-                binding.addDeckButton.text.toString(),
-                equalTo(with(targetContext) { TR.sentenceCase.createDeck }),
-            )
-        }
-
-    @Test
-    fun `expanding the FAB menu re-extends the Create deck button`() =
-        deckPicker {
-            val addDeckButton = floatingActionButtonBinding.addDeckButton
-            addDeckButton.isExtended = false
-
-            floatingActionMenu.showFloatingActionMenu()
-            advanceRobolectricLooper()
-
-            assertTrue(!addDeckButton.text.isNullOrBlank(), "Create deck button must have a label")
-            assertTrue(
-                addDeckButton.isExtended,
-                "Create deck button must be extended so its label is visible",
-            )
+            assertTrue(studyActionBinding.button.isVisible, "a new Card is left")
         }
 
     @Test
@@ -1833,7 +1667,8 @@ class DeckPickerTest : RobolectricTest() {
                 advanceRobolectricLooperUntil { composeRule.onAllNodesWithText("Inside result").fetchSemanticsNodes().isNotEmpty() }
                 composeRule.onNodeWithText("Outside result").assertDoesNotExist()
 
-                composeRule.onNodeWithContentDescription("All decks").performClick()
+                val deckChip = hasContentDescription(TR.decksDeck(), substring = true)
+                composeRule.onNode(deckChip).performScrollTo().performClick()
                 val defaultChoice = hasText("Default") and isToggleable()
                 composeRule.waitUntil(10_000) { composeRule.onAllNodes(defaultChoice).fetchSemanticsNodes().isNotEmpty() }
                 composeRule.onNode(defaultChoice).performClick()
@@ -1868,7 +1703,8 @@ class DeckPickerTest : RobolectricTest() {
     @Test
     fun `On a new startup, the App Intro is displayed`() =
         deckPicker(skipIntroduction = false) {
-            composeRule.onNodeWithText(getString(CommonString.paper_welcome_start_empty)).assertIsDisplayed()
+            composeRule.onNodeWithText(getString(CommonString.paper_welcome_title)).assertIsDisplayed()
+            assertThat(currentScreenFragment, instanceOf(WelcomeFragment::class.java))
             assertThat(Shadows.shadowOf(this).nextStartedActivity, nullValue())
         }
 
@@ -1891,7 +1727,7 @@ class DeckPickerTest : RobolectricTest() {
         val controller = Robolectric.buildActivity(DeckPicker::class.java, Intent()).setup()
         saveControllerForCleanup(controller)
         val deckPicker = controller.get()
-        val welcome = deckPicker.getString(CommonString.paper_welcome_start_empty)
+        val welcome = deckPicker.getString(CommonString.paper_welcome_title)
         composeRule.onNodeWithText(welcome).assertIsDisplayed()
 
         val current = deckPicker.resources.configuration
@@ -1903,6 +1739,7 @@ class DeckPickerTest : RobolectricTest() {
             }
         assertDoesNotThrow { controller.configurationChange(rotated, deckPicker.resources.displayMetrics) }
         composeRule.onNodeWithText(welcome).assertIsDisplayed()
+        assertThat(controller.get().currentScreenFragment, instanceOf(WelcomeFragment::class.java))
     }
 
     @Test

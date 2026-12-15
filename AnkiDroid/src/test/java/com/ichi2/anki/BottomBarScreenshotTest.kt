@@ -7,14 +7,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.view.isVisible
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import org.junit.Rule
 import org.junit.Test
-import com.ichi2.anki.common.android.R as CommonR
 
 /**
  * The phone's bottom bar and the More surface against the Core Loop Mockup
@@ -31,10 +29,7 @@ class BottomBarScreenshotTest : ScreenshotTest() {
 
     @Test
     fun decks() =
-        withDeckPicker(deckCount = 3) { deckPicker ->
-            // The add button belongs to the deck list (tickets 17 and 18): in Dark and Black the
-            // accessibility check reports its label colour, which is not this ticket's to change
-            deckPicker.floatingActionButtonBinding.root.isVisible = false
+        withDeckPicker(deckCount = 3) {
             composeRule.waitUntil(10_000) {
                 advanceRobolectricLooper()
                 composeRule.onAllNodesWithText("Test Deck 0").fetchSemanticsNodes().isNotEmpty()
@@ -47,7 +42,7 @@ class BottomBarScreenshotTest : ScreenshotTest() {
         withDeckPicker(deckCount = 3) {
             composeRule.onNodeWithTag("tab-more").performClick()
             advanceRobolectricLooper()
-            composeRule.onNodeWithText(targetContext.getString(CommonR.string.help)).assertExists()
+            composeRule.onNodeWithText(targetContext.getString(R.string.settings_studying)).assertExists()
             captureScreen("more")
         }
 }

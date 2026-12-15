@@ -17,22 +17,22 @@ import org.junit.Test
 class AnkiPageAppearanceTest : InstrumentedTest() {
     @Test
     fun statisticsUsesTheLightPalette() {
-        checkStatistics(AppTheme.DAY, NightTheme.DARK, HayakiTheme.HAYAKI, "242, 245, 244", "29, 29, 29", "#2C776E", "light")
+        checkStatistics(AppTheme.DAY, NightTheme.DARK, HayakiTheme.HAYAKI, "243, 245, 248", "20, 25, 34", "#2E4266", "light")
     }
 
     @Test
     fun statisticsUsesTheDarkPalette() {
-        checkStatistics(AppTheme.NIGHT, NightTheme.DARK, HayakiTheme.HAYAKI, "24, 30, 29", "230, 230, 230", "#7ED6CA", "dark")
+        checkStatistics(AppTheme.NIGHT, NightTheme.DARK, HayakiTheme.HAYAKI, "14, 17, 22", "236, 239, 244", "#ECEEF2", "dark")
     }
 
     @Test
     fun statisticsUsesTheBlackPalette() {
-        checkStatistics(AppTheme.NIGHT, NightTheme.BLACK, HayakiTheme.HAYAKI, "0, 0, 0", "230, 230, 230", "#7ED6CA", "dark")
+        checkStatistics(AppTheme.NIGHT, NightTheme.BLACK, HayakiTheme.HAYAKI, "0, 0, 0", "236, 239, 244", "#ECEEF2", "dark")
     }
 
     @Test
     fun statisticsUsesTheSelectedTheme() {
-        checkStatistics(AppTheme.DAY, NightTheme.DARK, HayakiTheme.SAKURA, "247, 243, 244", "29, 29, 29", "#B04663", "light")
+        checkStatistics(AppTheme.DAY, NightTheme.DARK, HayakiTheme.SAKURA, "246, 243, 246", "20, 25, 34", "#80183C", "light")
     }
 
     private fun checkStatistics(

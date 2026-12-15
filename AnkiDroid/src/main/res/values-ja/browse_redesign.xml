@@ -17,6 +17,12 @@
     <string name="browse_state_marked">マーク済み</string>
     <string name="browse_state_due">期限到来</string>
     <string name="browse_sort">並べ替え</string>
+    <string name="browse_filter_due_today">今日が期限</string>
+    <string name="browse_filter_flagged">フラグ付き</string>
+    <string name="browse_filter_added_today">今日追加</string>
+    <string name="browse_sorted_by">%1$s順</string>
+    <string name="browse_due_in">%1$s後</string>
+    <string name="browse_due_ago">%1$s前</string>
     <string name="browse_done">完了</string>
     <string name="browse_history_edit">検索式を編集</string>
     <string name="browse_sort_direction">順序</string>
@@ -37,6 +43,7 @@
     <string name="browse_mark_selection_note">対応するノートのマークタグを切り替えます</string>
     <string name="browse_reposition_new_cards">新規カードのみ</string>
     <string name="browse_back_from_columns">ブラウザーに戻る</string>
+    <string name="browse_columns_default_explanation">各行には並べ替えフィールド、解答とデッキ、期限が表示されます。下の列を変更すると、表示する内容を選べます。</string>
     <string name="browse_columns_explanation">最初の列が各行のタイトルになります。残りの列はこの順番でタイトルの下に表示されます。</string>
     <string name="browse_columns_shown">表示中</string>
     <string name="browse_columns_row_title">各行のタイトル</string>

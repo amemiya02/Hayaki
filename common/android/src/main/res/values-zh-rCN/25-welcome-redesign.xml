@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_welcome_start_empty">从空白开始</string>
-    <string name="paper_welcome_import">导入集合或牌组</string>
-    <string name="paper_welcome_import_hint">.apkg · .colpkg</string>
+    <string name="paper_welcome_title">欢迎使用 Hayaki</string>
+    <string name="paper_welcome_body">导入你的 Anki 集合，或新建一个。</string>
+    <string name="paper_welcome_import">导入文件</string>
+    <string name="paper_welcome_import_hint">.colpkg 会替换你的集合，.apkg 会添加牌组</string>
+    <string name="paper_welcome_shared_decks">获取共享牌组</string>
+    <string name="paper_welcome_create_deck">新建牌组</string>
+    <string name="paper_welcome_sync_server">使用自托管同步服务器</string>
     <string name="paper_welcome_sync">与 AnkiWeb 同步</string>
     <string name="paper_welcome_migration_title">从文件导入</string>
     <string name="paper_welcome_migration_sync">同步集合</string>

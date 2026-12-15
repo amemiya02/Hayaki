@@ -13,7 +13,6 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.annotation.CallSuper
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,15 +59,22 @@ abstract class PageFragment :
     protected open val bottomInsetHandledByHost = false
     protected open val selectDeck: (() -> Unit)? = null
 
-    /** Whether [pageTitle] is a Deck name, shown as its path */
-    protected open val titleIsDeckName = false
     protected open val save: (() -> Unit)? = null
 
+    /** The page's app bar */
     @Composable
-    protected open fun PageHeading() { }
+    protected open fun PageHeader() {
+        AttachmentAppBar(
+            title = pageTitle,
+            onBack = backAction,
+            onSave = save,
+            onTitleClick = selectDeck,
+        )
+    }
 
-    @Composable
-    protected open fun PageActions() { }
+    /** Leaves the page, or null where it is a tab */
+    protected val backAction: (() -> Unit)?
+        get() = if (showBack) ({ requireActivity().onBackPressedDispatcher.onBackPressed() }) else null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -80,18 +86,7 @@ abstract class PageFragment :
             ComposeView(context).apply {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
-                    AnkiDroidTheme {
-                        Column {
-                            PageHeading()
-                            AttachmentAppBar(
-                                title = pageTitle,
-                                onBack = if (showBack) ({ requireActivity().onBackPressedDispatcher.onBackPressed() }) else null,
-                                onSave = save,
-                                onTitleClick = selectDeck,
-                                titleIsDeckName = titleIsDeckName,
-                            ) { PageActions() }
-                        }
-                    }
+                    AnkiDroidTheme { PageHeader() }
                 }
             }
         val appBar =

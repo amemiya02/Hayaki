@@ -6,6 +6,8 @@
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="DuplicateCrowdInStrings">
     <style name="Base.Theme.Dark.Black" parent="Theme_Dark">
+        <!-- Anki's signals (New, Learning, Due, Hard) for this appearance; no Theme overrides them -->
+        <item name="signalAppearance">black</item>
         <item name="foundationBackground">@color/foundation_black_background</item>
         <item name="foundationStudyCanvas">@color/foundation_black_study_canvas</item>
         <item name="foundationOutline">@color/foundation_black_outline</item>

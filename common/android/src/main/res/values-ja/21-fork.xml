@@ -10,33 +10,56 @@
     <string name="about_fork_description"><![CDATA[<a href="%1$s">AnkiDroid</a> · <a href="%2$s">貢献者</a>]]></string>
 
 
-    <string name="finished_title_later">ひとまず終了</string>
-    <string name="finished_title_limit">1日の上限に達しました</string>
     <string name="finished_title_done">今日はここまで</string>
-    <string name="finished_next_day">明日の %s から次のカードを学習できます。</string>
-    <string name="finished_unbury">非表示を解除して続ける</string>
-    <string name="finished_done">完了</string>
-    <string name="finished_reviewed">学習回数</string>
+    <string name="finished_title">「%1$s」は今日の分が完了</string>
+    <string name="finished_continue">「%1$s」へ進む</string>
+    <string name="finished_back">デッキ一覧に戻る</string>
+    <string name="finished_new_limit">新規カードの上限に達しました</string>
+    <string name="finished_review_limit">復習の上限に達しました</string>
+    <string name="finished_limit_progress">%1$d / %2$d</string>
+    <plurals name="finished_buried_cards">
+        <item quantity="other">非表示のカード %d 枚</item>
+    </plurals>
+    <string name="finished_about_deck">このデッキについて</string>
+    <string name="finished_cards_studied">学習したカード</string>
     <string name="finished_time_spent">学習時間</string>
+    <string name="finished_good_or_easy">%1$sまたは%2$s</string>
     <string name="finished_rating_count">%1$s %2$d</string>
-    <string name="finished_title_learning">今日中に学習できるカードがあります</string>
-    <string name="finished_title_buried">今日は非表示になっているカードがあります</string>
+    <string name="next_card_in">次のカードは %1$s 後</string>
+    <string name="new_day_at">新しい日は %1$s に始まります</string>
+    <plurals name="today_cards_left">
+        <item quantity="other">残り %d 枚</item>
+    </plurals>
+    <string name="today_minutes">約 %1$d 分</string>
+    <string name="today_time">約 %1$s</string>
+    <plurals name="today_studied">
+        <item quantity="other">%d 枚学習済み</item>
+    </plurals>
+    <string name="today_caught_up">今日の分は完了</string>
+    <string name="today_next_tomorrow">次のカードは明日 %1$s</string>
+    <string name="queue_count">%2$s %1$s</string>
+    <string name="spoken_separator">、</string>
+    <string name="spoken_sentence">%1$s。</string>
+    <string name="study_bar_current_queue">現在：%1$s</string>
+    <string name="study_action">学習</string>
+    <plurals name="study_action_count">
+        <item quantity="other">%d 枚を学習</item>
+    </plurals>
+    <plurals name="study_action_detail">
+        <item quantity="other">%1$d 枚 · %2$s</item>
+    </plurals>
+    <string name="study_deck">「%1$s」を学習</string>
 
-    <plurals name="deck_list_due_today">
-        <item quantity="other">今日学習するカード %d 枚</item>
-    </plurals>
-    <plurals name="deck_list_studied_today">
-        <item quantity="other">学習済み %d 枚</item>
-    </plurals>
+    <string name="deck_list_done">完了</string>
     <string name="deck_list_count_description">%1$s：%2$d</string>
-    <string name="deck_list_nothing_due">今日学習するカードはもうありません</string>
-    <string name="deck_list_study_all">すべて学習</string>
-    <string name="deck_list_empty_title">デッキがまだありません</string>
-    <string name="deck_list_import_file">ファイルをインポート</string>
-    <string name="deck_list_create_deck">デッキを作成</string>
     <string name="deck_list_deck_actions">デッキの操作</string>
+    <string name="deck_list_filtered_deck">フィルターデッキ</string>
     <string name="export_collection_replaces">コレクションパッケージをインポートすると、もう一方のアプリの内容がすべて置き換わります。そのアプリが AnkiWeb と同期している場合、次の同期は一方向のアップロードとなり、AnkiWeb 上の内容が置き換わります。</string>
     <string name="export_deck_merges">デッキパッケージをインポートすると、もう一方のアプリにある内容に統合されます。ほかの内容は置き換わらず、次の同期は通常どおり行われます。</string>
+    <!-- The Undo chip, in the study bar after a Rating -->
+    <string name="undo_rating">「%1$s」を取り消す</string>
+    <string name="undo_rating_a11y">「%1$s」で評価しました。次の復習は %2$s 後。ダブルタップで取り消し。</string>
+    <string name="added_to_deck">「%1$s」に追加しました</string>
     <!-- In-app updater -->
     <string name="update_check_auto">アップデートを自動で確認</string>
     <string name="update_available_title">Hayaki %s が利用できます</string>

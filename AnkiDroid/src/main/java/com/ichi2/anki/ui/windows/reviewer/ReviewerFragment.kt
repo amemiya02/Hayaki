@@ -166,7 +166,8 @@ class ReviewerFragment :
         lazy {
             AnkiDroidJsAPI(
                 context = requireContext(),
-                showMessage = { if (view != null) showSnackbar(it) },
+                // a Card Template's messages take the study bar's notice slot, off the Card
+                showMessage = { viewModel.studyBarNotices.showMessage(it) },
                 cardApi =
                     object : AnkiDroidJsAPI.CardApi {
                         override val isDisplayingAnswer: Boolean get() = viewModel.showingAnswer.value
@@ -394,12 +395,6 @@ class ReviewerFragment :
 
         binding.webViewContainer.setFrameStyle()
 
-        if (Prefs.showAnswerFeedback) {
-            viewModel.answerFeedbackFlow.collectInViewLifecycle { rating ->
-                binding.answerFeedback.show(rating)
-            }
-        }
-
         // an auto-advancing session must not fall asleep in the middle
         val keepScreenOn = Prefs.keepScreenOn
         viewModel.isAutoAdvanceEnabledFlow.collectInViewLifecycle { isAutoAdvancing ->
@@ -606,7 +601,8 @@ class ReviewerFragment :
         binding.studyBarTitles.setContent {
             AnkiDroidTheme {
                 val state by viewModel.studyBarFlow.collectAsStateWithLifecycle()
-                StudyBarTitles(state)
+                val notice by viewModel.studyBarNotices.current.collectAsStateWithLifecycle()
+                StudyBarTitles(state, notice = notice, onUndo = viewModel::onUndoChipClicked)
             }
         }
         binding.studyProgress.setContent {
@@ -704,6 +700,9 @@ class ReviewerFragment :
         binding.reviewerMenuView.updateLayoutParams<ConstraintLayout.LayoutParams> {
             width = if (inToolbar) 0 else ConstraintLayout.LayoutParams.WRAP_CONTENT
             matchConstraintPercentWidth = if (inToolbar) 0.16F else 1F
+        }
+        binding.studyBarTitles.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            endToStart = if (inToolbar) answerArea.id else binding.timer.id
         }
     }
 
@@ -885,8 +884,53 @@ class ReviewerFragment :
     }
 
     private fun setupActions() {
-        viewModel.actionFeedbackFlow.collectInViewLifecycle { message ->
-            showSnackbar(message, duration = 500)
+        // Without the study bar there is no slot for a notice: show it as a snackbar instead.
+        var lastSnackbarNotice: StudyBarNotice? = null
+        var activeSnackbar: Snackbar? = null
+        viewModel.studyBarNotices.current.collectInViewLifecycle { notice ->
+            if (notice == null || binding.studyBar.isVisible) {
+                activeSnackbar?.dismiss()
+                activeSnackbar = null
+                lastSnackbarNotice = null
+                return@collectInViewLifecycle
+            }
+            if (notice === lastSnackbarNotice) return@collectInViewLifecycle
+            lastSnackbarNotice = notice
+            val snackbar =
+                when (notice) {
+                    is StudyBarNotice.Rated -> {
+                        val rating =
+                            getString(
+                                when (notice.rating) {
+                                    Rating.AGAIN -> CommonString.ease_button_again
+                                    Rating.HARD -> CommonString.ease_button_hard
+                                    Rating.GOOD -> CommonString.ease_button_good
+                                    Rating.EASY, Rating.UNRECOGNIZED -> CommonString.ease_button_easy
+                                },
+                            )
+                        val text = if (notice.interval.isNotEmpty()) "$rating · ${notice.interval}" else rating
+                        showSnackbar(text, duration = StudyBarNotices.CHIP_VISIBLE.inWholeMilliseconds.toInt()) {
+                            setAction(CollectionManager.TR.undoUndo()) { viewModel.onUndoChipClicked() }
+                        }
+                    }
+                    is StudyBarNotice.Message -> {
+                        val duration =
+                            if (notice.isLeech) {
+                                Snackbar.LENGTH_INDEFINITE
+                            } else {
+                                StudyBarNotices.MESSAGE_HOLD.inWholeMilliseconds.toInt()
+                            }
+                        showSnackbar(notice.text, duration = duration)
+                    }
+                }
+            activeSnackbar = snackbar
+            snackbar?.addCallback(
+                object : Snackbar.Callback() {
+                    override fun onShown(sb: Snackbar) {
+                        if (activeSnackbar !== sb) sb.dismiss()
+                    }
+                },
+            )
         }
 
         viewModel.editNoteTagsFlow.collectInViewLifecycle { noteId ->

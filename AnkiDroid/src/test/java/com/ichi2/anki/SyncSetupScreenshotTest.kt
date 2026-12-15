@@ -88,7 +88,7 @@ class SyncSetupScreenshotTest : ScreenshotTest() {
         Prefs.username = "paper"
         Prefs.syncNotifsRequestShown = true
         ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext)).use {
-            button(CommonString.pref_cat_sync).performScrollTo().performClick()
+            compose.onNode(hasText("paper", substring = true) and hasClickAction()).performClick()
             compose.onNodeWithText(label(CommonString.paper_sync_signed_in_as)).assertIsDisplayed()
             compose.onNodeWithText("paper", substring = true).assertIsDisplayed()
             compose.onNodeWithText(TEST_SYNC_SERVER, substring = true).assertIsDisplayed()

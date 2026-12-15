@@ -5,7 +5,7 @@
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty">No matching settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_studying">Studying</string>
+    <string name="settings_studying">Reviewer</string>
     <string name="settings_backups">Backups</string>
     <string name="settings_general_summary">Language, deck for new cards, back button</string>
     <string name="settings_appearance_summary">Theme, deck list background</string>
@@ -54,4 +54,9 @@
     <string name="settings_toolbar_drag_hint">Drag an action by its handle to choose where it appears.</string>
     <string name="settings_toolbar_move_action">Move %1$s</string>
     <string name="settings_previewer">Previewer</string>
+    <string name="more_section_collection">Collection</string>
+    <string name="more_section_app">App</string>
+    <string name="more_reminders">Reminders</string>
+    <string name="more_transfer_guide">Transfer guide</string>
+    <string name="more_last_synced">Last synced: %s</string>
 </resources>

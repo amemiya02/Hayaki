@@ -73,7 +73,7 @@ class DialogPatternsScreenshotTest : ComposeScreenshotTest() {
             beforeCapture = { composeRule.onNode(hasSetTextAction()).performTextReplacement("日本語 · N3 語彙") },
         ) {
             TextInputDialog(
-                title = stringResource(CommonString.deck_list_create_deck),
+                title = stringResource(CommonString.paper_welcome_create_deck),
                 label = stringResource(CommonString.paper_dialog_deck_name),
                 confirmText = stringResource(CommonString.dialog_positive_create),
                 onConfirm = {},

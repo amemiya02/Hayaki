@@ -4,6 +4,7 @@ package com.ichi2.anki.study
 import android.app.Activity
 import android.os.Bundle
 import android.os.Looper
+import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,9 +14,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
@@ -23,6 +26,7 @@ import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.StudyOptionsActivity
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
@@ -33,6 +37,7 @@ import com.ichi2.anki.pages.DeckOptions
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.withDeckPicker
+import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.testutils.AnkiFragmentScenario
 import com.ichi2.testutils.EmptyAnkiActivity
 import com.ichi2.testutils.dispatchInsets
@@ -54,7 +59,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import androidx.compose.ui.test.isDialog as isPaperDialog
-import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
 class FinishedFragmentTest : RobolectricTest() {
@@ -79,13 +83,16 @@ class FinishedFragmentTest : RobolectricTest() {
     fun `unburying returns to studying the Deck`() =
         runTest {
             val note = addBasicNote()
+            // the Engine unburies once a day, when it first builds the Deck tree
+            col.sched.deckDueTree()
             col.sched.buryCards(listOf(note.firstCard().id))
 
             launchFragmentInContainer<FinishedFragment>().use { scenario ->
                 val activity = scenario.withFragment { requireActivity() }
                 advanceUntilIdle()
 
-                clickText(targetContext.getString(CommonR.string.finished_unbury))
+                composeRule.onNodeWithText("1 buried card", useUnmergedTree = true).assertExists()
+                clickText(TR.studyingUnbury())
                 advanceUntilIdle()
                 shadowOf(Looper.getMainLooper()).idle()
 
@@ -96,16 +103,17 @@ class FinishedFragmentTest : RobolectricTest() {
         }
 
     @Test
-    fun `Done closes a visit without recording a session`() =
+    fun `Back to Decks closes a visit without a session`() =
         runTest {
             launchFragmentInContainer<FinishedFragment>().use { scenario ->
                 val activity = scenario.withFragment { requireActivity() }
                 advanceUntilIdle()
 
-                composeRule.onNodeWithText("Done for today").assertIsDisplayed()
-                composeRule.onNodeWithText("Reviewed").assertDoesNotExist()
+                composeRule.onNodeWithText("Default is done for today").assertIsDisplayed()
+                composeRule.onNodeWithText("New day starts at", substring = true).assertIsDisplayed()
+                composeRule.onNodeWithText("Cards studied").assertDoesNotExist()
                 composeRule.onNodeWithText("Time spent").assertDoesNotExist()
-                clickText(targetContext.getString(CommonR.string.finished_done))
+                clickText("Back to Decks")
 
                 assertTrue(activity.isFinishing)
                 assertNull(shadowOf(activity).nextStartedActivity)
@@ -113,7 +121,146 @@ class FinishedFragmentTest : RobolectricTest() {
         }
 
     @Test
-    fun `Done and session figures are reachable at 200 percent text on phones and tablets`() =
+    fun `Continue studies the next Deck with Cards`() =
+        runTest {
+            val next = addDeck("Geography")
+            repeat(4) { col.setDeck(listOf(addBasicNote("front $it").firstCard().id), next) }
+            col.decks.select(Consts.DEFAULT_DECK_ID)
+
+            launchFragmentInContainer<FinishedFragment>().use { scenario ->
+                val activity = scenario.withFragment { requireActivity() }
+                advanceUntilIdle()
+
+                composeRule.onNodeWithText("Back to Decks").assertDoesNotExist()
+                clickText("Continue with Geography · 4")
+                advanceUntilIdle()
+                shadowOf(Looper.getMainLooper()).idle()
+
+                assertEquals(next, col.decks.selected())
+                assertEquals(CardViewerActivity::class.java.name, shadowOf(activity).nextStartedActivity?.component?.className)
+                assertTrue(activity.isFinishing)
+            }
+        }
+
+    @Test
+    fun `a reached daily limit says how many Cards it allowed`() =
+        runTest {
+            updateDeckConfig(Consts.DEFAULT_DECK_ID) { new.perDay = 2 }
+            repeat(3) { addBasicNote("front $it") }
+            repeat(2) { col.sched.answerCard(assertNotNull(col.sched.card), Rating.EASY) }
+
+            launchFragmentInContainer<FinishedFragment>().use {
+                advanceUntilIdle()
+
+                composeRule.onNodeWithText("New card limit reached · 2 of 2").assertIsDisplayed()
+            }
+        }
+
+    @Test
+    fun `once the next learning Card is ready the Deck can be studied again`() {
+        val actions = RecordedActions()
+        val now = TimeManager.time.intTimeMS()
+        showFinished(finished.copy(nextCards = NextCards.LaterToday(now + 90_000), nextDeck = NextDeck(2, "Geography", cards = 4)), actions)
+
+        composeRule.onNodeWithText("Next card in 2 min").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue with Geography · 4").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(31_000)
+        composeRule.onNodeWithText("Next card in 1 min").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(60_000)
+        composeRule.onNodeWithText("Next card in", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Study").performClick()
+
+        assertEquals(listOf("next card ready", "study 1"), actions.events)
+    }
+
+    @Test
+    fun `with only buried Cards left, Unbury comes first`() {
+        val actions = RecordedActions()
+        showFinished(finished.copy(buriedCards = 3), actions)
+
+        val unbury = composeRule.onNodeWithText("3 buried cards").assertIsDisplayed()
+        val customStudy = composeRule.onNodeWithText("Custom study")
+        assertTrue(unbury.fetchSemanticsNode().boundsInRoot.bottom <= customStudy.fetchSemanticsNode().boundsInRoot.top)
+        unbury.performClick()
+
+        assertEquals(listOf("unbury"), actions.events)
+    }
+
+    @Test
+    fun `the Deck's description is folded away until asked for`() {
+        showFinished(finished.copy(deckDescription = "<b>Core</b> words"), RecordedActions())
+
+        composeRule.onNodeWithText("Core words").assertDoesNotExist()
+        composeRule.onNodeWithText("About this Deck").performScrollTo().performClick()
+        composeRule.onNodeWithText("Core words").assertExists()
+        composeRule.onNodeWithText("About this Deck").performSemanticsAction(SemanticsActions.Collapse)
+        composeRule.onNodeWithText("Core words").assertDoesNotExist()
+    }
+
+    private val finished =
+        FinishedState(
+            deckId = 1,
+            deckName = "N3 語彙",
+            isFiltered = false,
+            cardsReady = 0,
+            nextCards = NextCards.NextDay(0),
+            newLimit = null,
+            reviewLimit = null,
+            buriedCards = 0,
+            nextDeck = null,
+            deckDescription = "",
+        )
+
+    private fun showFinished(
+        state: FinishedState,
+        actions: FinishedActions,
+    ) {
+        val controller = Robolectric.buildActivity(EmptyAnkiActivity::class.java)
+        saveControllerForCleanup(controller)
+        controller.setup().get().setContent { AnkiDroidTheme { FinishedScreen(state, actions) } }
+        composeRule.waitForIdle()
+    }
+
+    private class RecordedActions : FinishedActions {
+        val events = mutableListOf<String>()
+
+        override fun onBack() {
+            events += "back"
+        }
+
+        override fun onStudy(deckId: Long) {
+            events += "study $deckId"
+        }
+
+        override fun onCustomStudy() {
+            events += "custom study"
+        }
+
+        override fun onDeckOptions() {
+            events += "deck options"
+        }
+
+        override fun onUnbury() {
+            events += "unbury"
+        }
+
+        override fun onRebuild() {
+            events += "rebuild"
+        }
+
+        override fun onEmpty() {
+            events += "empty"
+        }
+
+        override fun onNextCardReady() {
+            events += "next card ready"
+        }
+    }
+
+    @Test
+    fun `session figures and Back to Decks are reachable at 200 percent text on phones and tablets`() =
         runTest {
             for (size in listOf("w320dp-h600dp", "w1280dp-h800dp")) {
                 RuntimeEnvironment.setQualifiers(size)
@@ -131,16 +278,18 @@ class FinishedFragmentTest : RobolectricTest() {
                 Robolectric.buildActivity(SingleFragmentActivity::class.java, restoredIntent).use { controller ->
                     controller.setup(savedState)
                     advanceUntilIdle()
-                    composeRule.onNodeWithText("Reviewed").performScrollTo().assertIsDisplayed()
+                    composeRule.onNodeWithText("Cards studied").performScrollTo().assertIsDisplayed()
                     composeRule.onNodeWithText("6").assertExists()
                     composeRule.onNodeWithContentDescription("2 minutes", substring = true).assertExists()
+                    composeRule.onNodeWithText("83%").assertExists()
+                    composeRule.onNodeWithText("Good or Easy").assertExists()
                     composeRule.onNodeWithText("Again 1").assertExists()
                     composeRule.onNodeWithText("Hard 0").assertExists()
                     composeRule.onNodeWithText("Good 3").assertExists()
                     composeRule.onNodeWithText("Easy 2").assertExists()
-                    val done = composeRule.onNodeWithText("Done").performScrollTo().assertIsDisplayed()
-                    assertTrue(done.fetchSemanticsNode().boundsInRoot.width < 820.dp.toPx(controller.get()))
-                    done.performClick()
+                    val back = composeRule.onNodeWithText("Back to Decks").performScrollTo().assertIsDisplayed()
+                    assertTrue(back.fetchSemanticsNode().boundsInRoot.width < 820.dp.toPx(controller.get()))
+                    back.performClick()
                     assertTrue(controller.get().isFinishing)
                 }
             }
@@ -180,7 +329,7 @@ class FinishedFragmentTest : RobolectricTest() {
         }
 
     @Test
-    fun `a filtered Deck offers no custom study`() =
+    fun `a filtered Deck offers Rebuild and Empty, and no custom study`() =
         runTest {
             addBasicNote()
             val filtered = addDynamicDeck("Filtered", "")
@@ -192,7 +341,9 @@ class FinishedFragmentTest : RobolectricTest() {
 
                 composeRule.onNodeWithText("Deck options").assertExists()
                 composeRule.onNodeWithText("Custom study").assertDoesNotExist()
-                composeRule.onNodeWithText(TR.studyingThisIsASpecialDeckFor()).assertExists()
+                composeRule.onNodeWithText(TR.actionsRebuild()).assertExists()
+                composeRule.onNodeWithText(getResourceString(CommonString.empty_cram_label)).assertExists()
+                composeRule.onNodeWithText("This is a special deck", substring = true).assertExists()
             }
         }
 
@@ -339,7 +490,7 @@ class FinishedFragmentTest : RobolectricTest() {
     private fun clickText(text: String) {
         composeRule.waitForIdle()
         val node = composeRule.onNodeWithText(text)
-        // Done can be pinned below the scrolling content.
+        // dialogs do not scroll
         runCatching { node.performScrollTo() }
         node.performClick()
         composeRule.waitForIdle()

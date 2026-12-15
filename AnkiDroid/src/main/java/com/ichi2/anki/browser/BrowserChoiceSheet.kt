@@ -130,7 +130,13 @@ internal fun BrowserChoiceSheet(
                             flagNames[flag]?.let { label ->
                                 TextButton(onClick = { onFlag(flag) }) {
                                     FlagMark(flag)
-                                    Text(label, Modifier.padding(start = 12.dp), style = foundation.type.body)
+                                    // a list of choices: the name in ink, the Flag's own colour on its mark
+                                    Text(
+                                        label,
+                                        Modifier.padding(start = 12.dp),
+                                        style = foundation.type.body,
+                                        color = foundation.colors.onBackground,
+                                    )
                                 }
                             }
                         }

@@ -62,6 +62,10 @@ internal class ReviewSession(
         }
     }
 
+    /** The Ratings given in this session which were not undone */
+    @Synchronized
+    fun reviewCount(): Int = reviews.count { it.applied }
+
     @Synchronized
     fun summary(): ReviewSessionSummary? {
         val applied = reviews.filter { it.applied }

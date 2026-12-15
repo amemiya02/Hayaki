@@ -203,8 +203,11 @@ class DeckPickerViewModel :
     /** "Studied N cards in 0 seconds today */
     val flowOfStudiedTodayStats = MutableStateFlow("")
 
-    /** How many Cards were answered today, counted as the Engine counts them for [flowOfStudiedTodayStats] */
-    private val flowOfStudiedTodayCount = MutableStateFlow(0)
+    /**
+     * What the Today strip says besides the counts: the Cards answered today, counted as the Engine
+     * counts them for [flowOfStudiedTodayStats], the time left and when the next Cards come
+     */
+    private val flowOfTodayDetails = MutableStateFlow(TodayDetails())
 
     /**
      * Everything the deck list draws: the Decks, the total due today and today's study count.
@@ -215,21 +218,17 @@ class DeckPickerViewModel :
             flowOfDeckList,
             flowOfDeckListInInitialState,
             flowOfDeckDueTree,
-            flowOfStudiedTodayCount,
-        ) { deckList, inInitialState, tree, studiedToday ->
+            flowOfTodayDetails,
+        ) { deckList, inInitialState, tree, today ->
             if (tree == null || inInitialState == null) return@combine null
             DeckListScreenState(
                 decks = deckList.data,
                 isEmptyCollection = inInitialState,
-                // Sum the top-level decks: the root's aggregate is capped (see flowOfCardsDue)
-                queuesToday =
-                    Counts(
-                        new = tree.children.sumOf { it.newCount },
-                        lrn = tree.children.sumOf { it.lrnCount },
-                        rev = tree.children.sumOf { it.revCount },
-                    ),
-                studiedToday = studiedToday,
+                queuesToday = tree.countsToday(),
+                studiedToday = today.studied,
                 currentStudyDeck = deckList.currentStudyDeck.takeIf { deckList.data.isNotEmpty() },
+                minutesLeft = today.minutesLeft,
+                nextCards = today.nextCards,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
@@ -533,7 +532,7 @@ class DeckPickerViewModel :
                 // TODO: This is in the wrong place
                 // Backend returns studiedToday() with newlines for HTML formatting,so we replace them with spaces.
                 flowOfStudiedTodayStats.value = withCol { sched.studiedToday().replace("\n", " ") }
-                flowOfStudiedTodayCount.value = withCol { cardsStudiedToday() }
+                dueTree?.let { tree -> flowOfTodayDetails.value = withCol { todayDetails(tree.countsToday()) } }
 
                 /**
                  * Checks the current scheduler version and prompts the upgrade dialog if using the legacy version.
@@ -945,7 +944,16 @@ data class EmptyCardsResult(
     fun toHumanReadableString() = TR.emptyCardsDeletedCount(cardsDeleted)
 }
 
-fun DeckNode.onlyHasDefaultDeck() = children.singleOrNull()?.did == DEFAULT_DECK_ID
+/** Whether the Default Deck, which Anki always keeps, is the only Deck: it holds no others either */
+fun DeckNode.onlyHasDefaultDeck() = children.singleOrNull()?.let { it.did == DEFAULT_DECK_ID && it.children.isEmpty() } == true
+
+/** Sums the top-level Decks: the root's own aggregate is capped. See [DeckNode.totalCardsDue] */
+private fun DeckNode.countsToday() =
+    Counts(
+        new = children.sumOf { it.newCount },
+        lrn = children.sumOf { it.lrnCount },
+        rev = children.sumOf { it.revCount },
+    )
 
 /**
  * Data for creating a deck shortcut

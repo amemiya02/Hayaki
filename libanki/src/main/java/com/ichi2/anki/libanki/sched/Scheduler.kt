@@ -19,6 +19,7 @@ import anki.scheduler.BuryOrSuspendCardsRequest
 import anki.scheduler.CardAnswer
 import anki.scheduler.CardAnswer.Rating
 import anki.scheduler.CongratsInfoResponse
+import anki.scheduler.CountsForDeckTodayResponse
 import anki.scheduler.CustomStudyDefaultsResponse
 import anki.scheduler.CustomStudyRequest
 import anki.scheduler.QueuedCards
@@ -487,6 +488,10 @@ open class Scheduler(
     fun deckLimit(): String = Utils.ids2str(col.decks.active())
 
     fun congratulationsInfo(): CongratsInfoResponse = col.backend.congratsInfo()
+
+    /** The new Cards and reviews of [deckId] which were studied today, as its daily limits count them. */
+    @LibAnkiAlias("counts_for_deck_today")
+    fun countsForDeckToday(deckId: DeckId): CountsForDeckTodayResponse = col.backend.countsForDeckToday(deckId)
 
     fun haveManuallyBuried(): Boolean = congratulationsInfo().haveUserBuried
 

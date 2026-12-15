@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_welcome_start_empty">Start with no Decks</string>
-    <string name="paper_welcome_import">Import a collection or Deck</string>
-    <string name="paper_welcome_import_hint">.apkg · .colpkg</string>
+    <string name="paper_welcome_title">Welcome to Hayaki</string>
+    <string name="paper_welcome_body">Bring your Anki collection, or start a new one.</string>
+    <string name="paper_welcome_import">Import a file</string>
+    <string name="paper_welcome_import_hint">.colpkg replaces your collection, .apkg adds Decks</string>
+    <string name="paper_welcome_shared_decks" comment="Welcome screen row title to browse decks shared on AnkiWeb">Get Shared Decks</string>
+    <string name="paper_welcome_create_deck">Create a Deck</string>
+    <string name="paper_welcome_sync_server">Use a self-hosted sync server</string>
     <string name="paper_welcome_sync">Sync with AnkiWeb</string>
     <string name="paper_welcome_migration_title">Import from a file</string>
     <string name="paper_welcome_migration_sync">Sync your collection</string>

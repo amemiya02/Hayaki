@@ -44,8 +44,8 @@ class DeckListTest : RobolectricTest() {
         col.sched.answerCard(assertNotNull(col.sched.card), anki.scheduler.CardAnswer.Rating.EASY)
 
         deckPicker {
-            composeRule.onNodeWithText("Done for today", useUnmergedTree = true).assertIsDisplayed()
-            tapDeck("Spanish", getString(CommonString.finished_done))
+            composeRule.onNodeWithText("Done", useUnmergedTree = true).assertIsDisplayed()
+            tapDeck("Spanish", getString(CommonString.finished_back))
         }
     }
 
@@ -69,8 +69,8 @@ class DeckListTest : RobolectricTest() {
         repeat(2) { col.setDeck(listOf(addBasicNote("front $it").firstCard().id), spanish) }
 
         deckPicker {
-            composeRule.onNodeWithText("2 cards to study today").assertIsDisplayed()
-            composeRule.onNodeWithText("0 studied so far").assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("2 cards left, about 1 minute. 2 new, 0 learning, 0 due.").assertIsDisplayed()
+            composeRule.onNodeWithText("Study 2", useUnmergedTree = true).assertIsDisplayed()
         }
     }
 

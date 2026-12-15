@@ -21,10 +21,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,6 +49,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.search.CardBrowserSearchViewModel
+import com.ichi2.anki.browser.search.QuickFilter
 import com.ichi2.anki.browser.search.SavedSearch
 import com.ichi2.anki.browser.search.SearchFilters
 import com.ichi2.anki.browser.search.SearchRequest
@@ -100,10 +102,12 @@ internal fun BrowserSearchPage(
     text: String,
     mode: CardsOrNotes,
     filters: SearchFilters,
+    quickFilters: Set<QuickFilter>,
     flagNames: Map<Flag, String>,
     search: CardBrowserSearchViewModel,
     onClose: () -> Unit,
     onChip: (BrowserSheet) -> Unit,
+    onQuickFilter: (QuickFilter) -> Unit,
     onSubmit: () -> Unit,
     onSaved: (SavedSearch) -> Unit,
     onRecent: (SearchRequest) -> Unit,
@@ -124,40 +128,52 @@ internal fun BrowserSearchPage(
         keyboard?.show()
     }
     Column(Modifier.fillMaxSize().padding(horizontal = foundation.spacing.screenMargin)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BrowserIcon(CommonR.drawable.symbol_arrow_back, stringResource(CommonString.dialog_cancel), onClose)
-            OutlinedTextField(
-                value = text,
-                onValueChange = search::updateBrowserDraft,
-                modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = hint },
-                placeholder = { Text(hint, style = foundation.type.lead) },
-                textStyle = foundation.type.lead,
-                singleLine = true,
-                shape = foundation.shapes.extraSmall,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                colors =
-                    OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.emphasis,
-                        unfocusedBorderColor = colors.onBackgroundMuted,
-                        cursorColor = colors.emphasis,
-                    ),
-                trailingIcon = {
+        // the open state of the results' search bar: the same shape, with Back in place of its icon
+        TextField(
+            value = text,
+            onValueChange = search::updateBrowserDraft,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .focusRequester(focus)
+                    .semantics { contentDescription = hint },
+            placeholder = { Text(hint, style = foundation.type.lead) },
+            textStyle = foundation.type.lead,
+            singleLine = true,
+            shape = CircleShape,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedPlaceholderColor = colors.onBackgroundMuted,
+                    unfocusedPlaceholderColor = colors.onBackgroundMuted,
+                    cursorColor = colors.emphasis,
+                ),
+            leadingIcon = { BrowserIcon(CommonR.drawable.symbol_arrow_back, stringResource(CommonString.dialog_cancel), onClose) },
+            trailingIcon = {
+                Row {
                     if (text.isNotEmpty()) {
                         BrowserIcon(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { search.updateBrowserDraft("") }
                     }
-                },
-            )
-            BrowserIcon(CommonR.drawable.symbol_search, stringResource(R.string.browse_hide_keyboard), onSubmit)
-        }
+                    BrowserIcon(CommonR.drawable.symbol_search, stringResource(R.string.browse_hide_keyboard), onSubmit)
+                }
+            },
+        )
         // the chips scroll edge to edge, past the page's margins
         BrowserChips(
             filters = filters,
+            quickFilters = quickFilters,
             flagNames = flagNames,
             onClick = {
                 keyboard?.hide()
                 onChip(it)
             },
+            onQuickFilter = onQuickFilter,
             contentPadding = PaddingValues(horizontal = foundation.spacing.screenMargin),
             modifier = Modifier.bleed(foundation.spacing.screenMargin),
         )
@@ -243,7 +259,7 @@ private fun BrowserSearchSection(
         ) {
             Text(label, Modifier.weight(1f), color = foundation.colors.onBackgroundMuted, style = foundation.type.caption)
             if (action != null) {
-                TextButton(onAction) { Text(action, style = foundation.type.caption, color = foundation.colors.emphasis) }
+                TextButton(onAction) { Text(action, style = foundation.type.label, color = foundation.colors.emphasis) }
             }
         }
         HorizontalDivider(color = foundation.colors.outline)

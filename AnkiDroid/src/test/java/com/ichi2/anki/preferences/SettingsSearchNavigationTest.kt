@@ -59,9 +59,9 @@ class SettingsSearchNavigationTest : RobolectricTest() {
     @Test
     fun searchingForReviewRemindersOpensTheScreen() {
         openSettings().use {
-            val title = targetContext.getString(CommonString.review_reminders_title)
-            search(title)
-            result(title).assertIsDisplayed().performClick()
+            // the row is "Reminders"; the name of its screen finds it too
+            search(targetContext.getString(CommonString.review_reminders_title))
+            result(targetContext.getString(R.string.more_reminders)).assertIsDisplayed().performClick()
             advanceRobolectricLooper()
             compose.onNodeWithContentDescription(targetContext.getString(CommonString.add_reminder)).assertIsDisplayed()
         }

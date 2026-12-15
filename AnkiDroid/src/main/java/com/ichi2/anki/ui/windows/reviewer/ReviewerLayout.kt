@@ -13,7 +13,6 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Space
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.compose.ui.platform.ComposeView
@@ -67,11 +66,6 @@ internal class ReviewerLayout(
             visibility = GONE
             setImageResource(R.drawable.symbol_star)
             imageTintList = ColorStateList.valueOf(color(CommonR.attr.foundationEmphasis))
-        }
-    val answerFeedback =
-        AnswerFeedbackView(context).apply {
-            id = R.id.answer_feedback
-            visibility = GONE
         }
     val bottomLayout = column(R.id.bottom_layout)
     val typeAnswerContainer = card(R.id.type_answer_container).apply { visibility = GONE }
@@ -187,8 +181,6 @@ internal class ReviewerLayout(
         val icon = resources.getDimensionPixelSize(R.dimen.reviewer_mark_flag)
         cardIndicators.addView(flagIcon, LinearLayout.LayoutParams(icon, icon).apply { marginEnd = dp(2) })
         cardIndicators.addView(markIcon, icon, icon)
-        cardIndicators.addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
-        cardIndicators.addView(answerFeedback, icon, icon)
     }
 
     private fun addAnswerControls() {

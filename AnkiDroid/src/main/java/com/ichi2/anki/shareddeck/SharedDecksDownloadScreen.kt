@@ -364,7 +364,7 @@ private fun StatCard(
     TonalCard(modifier = modifier) {
         Column(modifier = Modifier.padding(MaterialTheme.dimensions.sectionGap)) {
             Text(
-                text = label.uppercase(),
+                text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -415,14 +415,15 @@ private fun InfoCard() {
                     Modifier
                         .size(InfoBadgeSize)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary)
+                        // a neutral check: the accent marks only actions, green means Due (docs/redesign/ink-and-signal.md §4.1)
+                        .background(MaterialTheme.colorScheme.surface)
                         .padding(dimensions.space50),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.symbol_check),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(

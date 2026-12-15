@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.libanki.sched.CurrentQueueState
 
@@ -11,6 +12,16 @@ data class AnswerButtonsNextTime(
     val good: String,
     val easy: String,
 ) {
+    /** The time shown on [rating]'s button */
+    fun forRating(rating: Rating): String =
+        when (rating) {
+            Rating.AGAIN -> again
+            Rating.HARD -> hard
+            Rating.GOOD -> good
+            Rating.EASY -> easy
+            Rating.UNRECOGNIZED -> throw IllegalArgumentException("Invalid rating")
+        }
+
     companion object {
         suspend fun from(state: CurrentQueueState): AnswerButtonsNextTime {
             val (again, hard, good, easy) = withCol { sched.describeNextStates(state.states) }

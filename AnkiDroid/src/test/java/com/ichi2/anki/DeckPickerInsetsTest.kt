@@ -93,26 +93,29 @@ class DeckPickerInsetsTest : RobolectricTest() {
         }
 
     @Test
-    fun `FAB is above the navigation bar`() =
+    fun `FAB is above the navigation bar`() {
+        // the Study button shows only while Cards are due
+        addBasicNote()
         withDeckPicker(deckCount = 2) { deckPicker ->
             deckPicker.awaitDecks()
+            compose.waitUntil(10_000) { deckPicker.studyActionBinding.button.run { isShown && height > 0 } }
             deckPicker.dispatchInsets(navBarBottom = 48.dp)
             deckPicker.layoutForTest()
 
-            val fabColumnPadding = 12.dp.toPx(targetContext)
             val fabMargin = 16.dp.toPx(targetContext)
             assertThat(
                 "the FAB clears the navigation bar and the bottom bar above it",
                 deckPicker.fabDistanceToWindowBottom,
-                equalTo(requireNotNull(deckPicker.binding.bottomNavigation).height + fabColumnPadding + fabMargin),
+                equalTo(requireNotNull(deckPicker.binding.bottomNavigation).height + fabMargin),
             )
         }
+    }
 
     /** The gap, in pixels, between the bottom of the FAB and the bottom of its container. */
     private val DeckPicker.fabDistanceToWindowBottom: Int
         get() {
-            val fab = floatingActionButtonBinding.fabMain
-            val container = floatingActionButtonBinding.root
+            val fab = studyActionBinding.button
+            val container = studyActionBinding.root
             val fabBottom = fab.locationInWindow().y + fab.height
             val containerBottom = container.locationInWindow().y + container.height
             return containerBottom - fabBottom

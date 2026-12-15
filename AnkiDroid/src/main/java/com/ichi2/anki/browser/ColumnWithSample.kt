@@ -51,8 +51,7 @@ class ColumnWithSample(
             val originalKeys =
                 BrowserColumnCollection
                     .load(AnkiDroidApp.sharedPrefs(), cardsOrNotes)
-                    .backendKeys
-                    .toList()
+                    .engineKeys(cardsOrNotes)
 
             return try {
                 val allKeys = CardBrowserColumn.entries.map { it.ankiColumnKey }

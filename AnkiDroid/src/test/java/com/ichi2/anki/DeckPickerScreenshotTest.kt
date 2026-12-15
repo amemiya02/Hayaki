@@ -17,8 +17,11 @@ import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.time.SECONDS_PER_DAY
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.settings.PrefsRepository
 import com.ichi2.testutils.BackupManagerTestUtilities
+import com.ichi2.themes.HayakiTheme
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,9 +40,17 @@ class DeckPickerScreenshotTest : DeckListScreenshotTest() {
     @Test
     fun decks() {
         seedMockupDecks()
-        // At 200% the summary and its Study button push the last Deck under the add button; at the
-        // end of the list it clears it (at other sizes the list fits and nothing scrolls)
-        showDeckList("decks") { scrollDeckListToEnd() }
+        showDeckList("decks")
+    }
+
+    /** The Mockup's Decks in a Theme other than Hayaki: its accent marks actions and the current Deck only */
+    @Test
+    fun decks_matcha() {
+        // at 200% the last Deck lies behind the bottom bar, where its contrast cannot be measured
+        assumeTrue(fontSize == FontSizeConfig.NORMAL)
+        PrefsRepository(targetContext).hayakiTheme = HayakiTheme.MATCHA
+        seedMockupDecks()
+        showDeckList("decks_matcha")
     }
 
     /** Long names wrap beside their own counts. */
@@ -54,24 +65,36 @@ class DeckPickerScreenshotTest : DeckListScreenshotTest() {
         expand("日本語能力試験 N2 文法・語彙・読解 総合対策")
         col.decks.select(current)
 
-        // At 200% the Decks run under the add button; at the end of the list they clear it
+        // At 200% the Decks run under the Study button; at the end of the list they clear it
         showDeckList("long_names") { scrollDeckListToEnd() }
     }
 
-    /** The add button opened: Add (a Note) with creating a Deck, a filtered Deck and getting shared Decks beside it */
+    /** Everything studied for today: the strip says when there is more, and no Study button shows */
     @Test
-    fun add_menu() {
-        seedMockupDecks()
-        showDeckList("add_menu") {
-            floatingActionMenu.showFloatingActionMenu()
-            advanceRobolectricLooper()
-        }
+    fun caught_up() {
+        studiedToday(9, deck = addDeck("Anatomy"))
+        showDeckList("caught_up")
     }
 
     /** A Newcomer with no Decks */
     @Test
     fun empty() {
         showDeckList("empty")
+    }
+}
+
+/**
+ * The deck list scrolled: the Study button keeps only its icon, and the headings stay at the top.
+ * The contrast check would measure the Deck that has slid half under the headings, so it is not run.
+ */
+@IncludeLanguages(SIMPLIFIED_CHINESE, JAPANESE, ARABIC)
+@IncludeFontSizes(PERCENT_200)
+class DeckPickerScrolledScreenshotTest : DeckListScreenshotTest() {
+    @Test
+    fun scrolled() {
+        seedMockupDecks()
+        repeat(12) { deck("Deck ${it + 1}", new = it, learning = 0, due = 2 * it) }
+        showDeckList("scrolled") { scrollDeckListToEnd() }
     }
 }
 

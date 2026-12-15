@@ -97,7 +97,11 @@ internal fun BrowserColumnsPage(
         if (columns.isNotEmpty()) {
             key(mode) {
                 var shown by remember { mutableStateOf(vm.columnsForMode(mode)) }
-                BrowserColumnList(shown, { columns.getValue(it.ankiColumnKey).getLabel(mode) }) { updated ->
+                BrowserColumnList(
+                    shown = shown,
+                    isDefault = BrowserColumnCollection(shown).isDefault(mode),
+                    labelFor = { columns.getValue(it.ankiColumnKey).getLabel(mode) },
+                ) { updated ->
                     if (vm.updateActiveColumns(updated, mode)) shown = updated
                 }
             }
@@ -105,9 +109,11 @@ internal fun BrowserColumnsPage(
     }
 }
 
+/** @param isDefault whether the rows are still the standard ones, which [shown] does not describe */
 @Composable
 private fun BrowserColumnList(
     shown: List<CardBrowserColumn>,
+    isDefault: Boolean,
     labelFor: (CardBrowserColumn) -> String,
     onChange: (List<CardBrowserColumn>) -> Unit,
 ) {
@@ -153,7 +159,7 @@ private fun BrowserColumnList(
     ) {
         item {
             Text(
-                stringResource(R.string.browse_columns_explanation),
+                stringResource(if (isDefault) R.string.browse_columns_default_explanation else R.string.browse_columns_explanation),
                 Modifier.padding(vertical = 8.dp),
                 color = colors.onBackgroundMuted,
                 style = foundation.type.body,

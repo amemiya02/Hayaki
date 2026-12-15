@@ -111,7 +111,11 @@ class PreferencesFragment : Fragment() {
         val initialClass = arguments?.getString(EXTRA_INITIAL_FRAGMENT)
         return when {
             initialClass != null && !(settingsIsSplit && initialClass == HeaderFragment::class.jvmName) ->
-                FragmentFactoryUtils.instantiate<Fragment>(requireActivity(), initialClass)
+                FragmentFactoryUtils.instantiate<Fragment>(requireActivity(), initialClass).apply {
+                    this@PreferencesFragment.arguments?.getString(ARG_SETTINGS_SEARCH_TARGET)?.let { target ->
+                        arguments = Bundle().apply { putString(ARG_SETTINGS_SEARCH_TARGET, target) }
+                    }
+                }
             settingsIsSplit -> GeneralSettingsFragment()
             else -> HeaderFragment()
         }
@@ -128,10 +132,11 @@ class PreferencesFragment : Fragment() {
     }
 
     internal fun openSearchResult(result: SettingsSearchEntry) {
-        val fragment = FragmentFactoryUtils.instantiate<Fragment>(requireActivity(), result.destination.jvmName)
+        val destination = requireNotNull(result.destination) { "${result.title} is not a settings page" }
+        val fragment = FragmentFactoryUtils.instantiate<Fragment>(requireActivity(), destination.jvmName)
         fragment.arguments = Bundle().apply { putString(ARG_SETTINGS_SEARCH_TARGET, result.key) }
         val group = SettingsGroup.forFragment(fragment)
-        if (settingsIsSplit && group != null && group.destination != result.destination) {
+        if (settingsIsSplit && group != null && group.destination != destination) {
             openGroup(group)
             openSubpage(fragment)
         } else {
@@ -157,14 +162,25 @@ class PreferencesFragment : Fragment() {
 
 class PreferencesActivity : SingleFragmentActivity() {
     companion object {
-        /** Builds an [Intent] which opens [PreferencesFragment], optionally at [initialFragment]. */
+        /**
+         * Builds an [Intent] which opens [PreferencesFragment], optionally at [initialFragment].
+         *
+         * @param searchTarget the setting on [initialFragment] to scroll to and mark
+         */
         fun getIntent(
             context: Context,
             initialFragment: KClass<out Fragment>? = null,
+            searchTarget: String? = null,
         ): Intent =
             Intent(context, PreferencesActivity::class.java).apply {
                 putExtra(EXTRA_FRAGMENT_NAME, PreferencesFragment::class.jvmName)
-                putExtra(EXTRA_FRAGMENT_ARGS, Bundle().apply { putString(EXTRA_INITIAL_FRAGMENT, initialFragment?.jvmName) })
+                putExtra(
+                    EXTRA_FRAGMENT_ARGS,
+                    Bundle().apply {
+                        putString(EXTRA_INITIAL_FRAGMENT, initialFragment?.jvmName)
+                        putString(ARG_SETTINGS_SEARCH_TARGET, searchTarget)
+                    },
+                )
             }
     }
 }

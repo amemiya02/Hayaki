@@ -49,8 +49,11 @@ import com.ichi2.anki.browser.RepositionCardsRequest.NoRepositionableCardsError
 import com.ichi2.anki.browser.RepositionCardsRequest.RepositionData
 import com.ichi2.anki.browser.search.CardBrowserSearchViewModel
 import com.ichi2.anki.browser.search.CardBrowserSearchViewModel.UserMessage
+import com.ichi2.anki.browser.search.QuickFilter
 import com.ichi2.anki.browser.search.SearchRequest
 import com.ichi2.anki.browser.search.SearchString
+import com.ichi2.anki.browser.search.populateChips
+import com.ichi2.anki.browser.search.toggle
 import com.ichi2.anki.common.annotations.NeedsTest
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.destinations.navigate
@@ -109,6 +112,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.ankiweb.rsdroid.Translations
 import timber.log.Timber
 import com.ichi2.anki.common.android.R as CommonR
@@ -177,6 +182,9 @@ class CardBrowserFragment :
 
     internal val flagNameRevision = MutableStateFlow(0)
     internal val sheetRequests = MutableSharedFlow<BrowserSheet>(extraBufferCapacity = 1)
+    private val quickFilterMutex = Mutex()
+    private var pendingQuickFilterTarget: SearchRequest? = null
+    private val pendingQuickFilterSeen = mutableSetOf<SearchRequest>()
 
     internal fun openSearch() {
         if (!isVisible || activityViewModel.isInMultiSelectMode) return
@@ -191,6 +199,33 @@ class CardBrowserFragment :
         launchCatchingTask {
             val text = if (request.isEmpty) "" else withCol { request.toSearchString() }.getOrNull()?.value ?: request.query
             searchViewModel.updateBrowserDraft(text)
+        }
+    }
+
+    /** Writes [filter]'s term into the search being typed, or takes it out; otherwise searches with the result */
+    internal fun toggleQuickFilter(filter: QuickFilter) {
+        launchCatchingTask {
+            quickFilterMutex.withLock {
+                if (searchViewModel.isScreenOpenFlow.value) {
+                    val draft = SearchRequest(searchViewModel.searchTextFlow.value)
+                    val updated = withCol { draft.populateChips().toggle(filter) }
+                    val text = if (updated.isEmpty) "" else withCol { updated.toSearchString() }.getOrNull()?.value ?: updated.query
+                    searchViewModel.updateBrowserDraft(text)
+                } else {
+                    val live = activityViewModel.searchRequestFlow.value
+                    val base =
+                        pendingQuickFilterTarget?.takeIf { live in pendingQuickFilterSeen }
+                            ?: live.also {
+                                pendingQuickFilterTarget = null
+                                pendingQuickFilterSeen.clear()
+                            }
+                    val updated = withCol { base.populateChips().toggle(filter) }
+                    pendingQuickFilterSeen.add(live)
+                    pendingQuickFilterSeen.add(base)
+                    pendingQuickFilterTarget = updated
+                    searchViewModel.submitCurrentSearch(updated)
+                }
+            }
         }
     }
 
@@ -443,6 +478,12 @@ class CardBrowserFragment :
     }
 
     private fun setupComposeFlows() {
+        activityViewModel.searchRequestFlow.collectInLifecycle { current ->
+            if (current == pendingQuickFilterTarget || current !in pendingQuickFilterSeen) {
+                pendingQuickFilterTarget = null
+                pendingQuickFilterSeen.clear()
+            }
+        }
         activityViewModel.flowOfSearchState.collectInLifecycle { state ->
             if (state is SearchState.Error) requireContext().showSearchError(state.error)
         }

@@ -19,8 +19,13 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
  */
 
 fun closeGetStartedScreenIfExists() {
-    val packageName = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    device.findObject(By.res(packageName, "start_with_no_decks"))?.click()
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val createDeck = device.findObject(By.res(context.packageName, "welcome_create_deck")) ?: return
+    createDeck.click()
+    // leaves Welcome, then asks for the name of the Deck; tap Cancel so an open IME cannot swallow Back
+    device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000)
+    val cancel = context.getString(CommonString.dialog_cancel)
+    checkNotNull(device.wait(Until.findObject(By.text(cancel)), 5_000)) { "Cancel button '$cancel' not shown" }.click()
 }
 
 fun closeBackupCollectionDialogIfExists() {

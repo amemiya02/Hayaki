@@ -2,6 +2,8 @@
 
 package com.ichi2.anki.browser
 
+import android.os.Handler
+import android.os.Looper
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -10,14 +12,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -31,13 +34,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,8 +52,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -70,6 +73,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -77,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
@@ -85,12 +90,14 @@ import com.ichi2.anki.R
 import com.ichi2.anki.browser.CardBrowserViewModel.ChangeMultiSelectMode.SingleSelectCause
 import com.ichi2.anki.browser.CardBrowserViewModel.RowSelection
 import com.ichi2.anki.browser.CardBrowserViewModel.SearchState
+import com.ichi2.anki.browser.search.QuickFilter
 import com.ichi2.anki.browser.search.SearchFilters
 import com.ichi2.anki.browser.search.SearchRequest
 import com.ichi2.anki.browser.search.populateChips
+import com.ichi2.anki.browser.search.quickFilters
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.formatCardCount
 import com.ichi2.anki.model.CardsOrNotes
-import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
@@ -134,24 +141,28 @@ internal fun CardBrowserScreen(
                 override fun sizeOf(
                     key: CardOrNoteId,
                     value: BrowserResultRow,
-                ): Int = (value.title.length + value.details.length) * 2 + 128
+                ): Int = value.size
             }
         }
+    val listedTemplates = remember(results) { ListedTemplates() }
+    val showTemplates by remember(listedTemplates) { derivedStateOf { listedTemplates.areSeveral } }
     val flagNames by produceState<Map<Flag, String>>(emptyMap(), host.flagNameRevision.collectAsState().value) {
         value = Flag.queryDisplayNames(context)
     }
-    val displayRequest by produceState(request, request) {
-        value = withCol { request.populateChips() }
-    }
+    val (displayRequest, quickFilters) =
+        produceState(request to emptySet<QuickFilter>(), request) {
+            value = withCol { request.populateChips().let { it to it.quickFilters() } }
+        }.value
     val submittedText by produceState(request.query, request) {
         value = if (request.isEmpty) "" else withCol { request.toSearchString() }.getOrNull()?.value ?: request.query
     }
-    val draftRequest by produceState(SearchRequest(query), query, searchOpen) {
-        if (searchOpen) {
-            delay(100)
-            value = withCol { SearchRequest(query).populateChips() }
-        }
-    }
+    val (draftRequest, draftQuickFilters) =
+        produceState(SearchRequest(query) to emptySet<QuickFilter>(), query, searchOpen) {
+            if (searchOpen) {
+                delay(100)
+                value = withCol { SearchRequest(query).populateChips().let { it to it.quickFilters() } }
+            }
+        }.value
 
     fun closeSearch() {
         keyboard?.hide()
@@ -176,6 +187,24 @@ internal fun CardBrowserScreen(
 
     LaunchedEffect(vm) {
         vm.flowOfCardStateChanged.collect { revision++ }
+    }
+    // "in 6m" and "Today" age while Browse stays open and while the app is in the background
+    var leftAt by remember { mutableLongStateOf(Long.MAX_VALUE) }
+    LifecycleResumeEffect(Unit) {
+        if (TimeManager.time.intTimeMS() - leftAt > MILLIS_BEFORE_LABELS_AGE) revision++
+        val handler = Handler(Looper.getMainLooper())
+        val tick =
+            object : Runnable {
+                override fun run() {
+                    revision++
+                    handler.postDelayed(this, MILLIS_BEFORE_LABELS_AGE)
+                }
+            }
+        handler.postDelayed(tick, MILLIS_BEFORE_LABELS_AGE)
+        onPauseOrDispose {
+            handler.removeCallbacks(tick)
+            leftAt = TimeManager.time.intTimeMS()
+        }
     }
     LaunchedEffect(vm) {
         vm.flowOfSelectedRows.collect { selectionRevision++ }
@@ -207,10 +236,12 @@ internal fun CardBrowserScreen(
                 text = query,
                 mode = mode,
                 filters = draftRequest.filters,
+                quickFilters = draftQuickFilters,
                 flagNames = flagNames,
                 search = search,
                 onClose = ::closeSearch,
                 onChip = { sheet = it },
+                onQuickFilter = host::toggleQuickFilter,
                 onSubmit = {
                     keyboard?.hide()
                     search.submitBrowserSearch(query)
@@ -308,25 +339,27 @@ internal fun CardBrowserScreen(
                             // the chips scroll edge to edge, starting on the screen margin
                             BrowserChips(
                                 filters = displayRequest.filters,
+                                quickFilters = quickFilters,
                                 flagNames = flagNames,
                                 onClick = { sheet = it },
+                                onQuickFilter = {
+                                    if (selectionMode) endSelection()
+                                    host.toggleQuickFilter(it)
+                                },
+                                mode = mode,
+                                onMode = {
+                                    if (mode != it) {
+                                        if (selectionMode) endSelection()
+                                        vm.setCardsOrNotes(it)
+                                    }
+                                },
                                 contentPadding = PaddingValues(horizontal = foundation.spacing.screenMargin),
                             )
-                            Column(Modifier.padding(horizontal = foundation.spacing.screenMargin)) {
-                                BrowserResultControls(
-                                    state = state,
-                                    mode = mode,
-                                    sort = sort,
-                                    onSort = { sheet = BrowserSheet.SORT },
-                                    onMode = {
-                                        if (mode != it) {
-                                            if (selectionMode) endSelection()
-                                            vm.setCardsOrNotes(it)
-                                        }
-                                    },
-                                )
-                                HorizontalDivider(color = colors.outline, thickness = foundation.shapes.hairline)
-                            }
+                            BrowserResultSummary(
+                                state = state,
+                                sort = sort,
+                                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
+                            )
                         }
                         if (state is SearchState.Completed && results.ids.isEmpty()) {
                             item {
@@ -360,16 +393,20 @@ internal fun CardBrowserScreen(
                             val row by produceState(rowCache.get(id), id, rowCache) {
                                 value =
                                     rowCache.get(id)
-                                        ?: loadBrowserResultRow(id, results.mode, vm.showMediaFilenames, columns.columns)?.also {
+                                        ?: loadBrowserResultRow(id, results.mode, vm.showMediaFilenames, columns)?.also {
                                             rowCache.put(id, it)
                                         }
+                                value?.let { listedTemplates.add(it.template) }
                             }
                             BrowserResult(
                                 row = row,
                                 flagNames = flagNames,
+                                isFirst = index == 0,
+                                isLast = index == results.ids.lastIndex,
                                 isSelected = remember(id, selectionMode, selectionRevision) { selectionMode && id in vm.selectedRows },
                                 isInSelection = selectionMode,
                                 isInPane = id == paneRow,
+                                showTemplate = showTemplates,
                                 truncated = truncated,
                                 fontScale = vm.rowFontScale,
                                 onClick = { vm.onTap(selectedSelection(id, index + 1)) },
@@ -444,73 +481,69 @@ internal fun CardBrowserScreen(
     }
 }
 
-/** The result count and the sort, then the Cards and Notes switch at the end */
+/** How many results there are, and the column they are sorted by */
 @Composable
-private fun BrowserResultControls(
+private fun BrowserResultSummary(
     state: SearchState,
-    mode: CardsOrNotes,
     sort: SortChangeNotification?,
-    onSort: () -> Unit,
-    onMode: (CardsOrNotes) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    // on a narrow screen the sort wraps under the count
+    FlowRow(
+        // the same inset as the text of the rows below
+        modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp).heightIn(min = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        // the count and the sort share the start; on a narrow screen the sort wraps under the count
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state is SearchState.Completed) {
-                Text(
-                    state.formatCardCount(LocalResources.current),
-                    color = colors.onBackgroundMuted,
-                    style = foundation.type.body,
-                    modifier = Modifier.padding(end = 4.dp),
-                )
-            } else if (state == SearchState.Searching || state == SearchState.Initializing) {
-                LinearProgressIndicator(
-                    modifier = Modifier.padding(end = 8.dp).size(width = 54.dp, height = 2.dp),
-                    color = colors.progressFill,
-                    trackColor = colors.progressTrack,
-                )
+        if (state is SearchState.Completed) {
+            Text(
+                state.formatCardCount(LocalResources.current),
+                color = colors.onBackgroundMuted,
+                style = foundation.type.body,
+            )
+            (sort as? SortChangeNotification.CollectionOrdering)?.let { ordering ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("·", Modifier.clearAndSetSemantics {}, color = colors.onBackgroundMuted, style = foundation.type.body)
+                    Text(
+                        stringResource(R.string.browse_sorted_by, ordering.columnLabel),
+                        modifier = Modifier.weight(1f, fill = false),
+                        color = colors.onBackgroundMuted,
+                        style = foundation.type.body,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        painterResource(if (ordering.reverse) R.drawable.symbol_arrow_downward_alt else R.drawable.symbol_arrow_upward_alt),
+                        contentDescription =
+                            stringResource(
+                                if (ordering.reverse) CommonString.sort_pill_a11y_descending else CommonString.sort_pill_a11y_ascending,
+                            ),
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.onBackgroundMuted,
+                    )
+                }
             }
-            val sortLabel = stringResource(R.string.browse_sort)
-            TextButton(
-                onClick = onSort,
-                modifier = Modifier.semantics { contentDescription = sortLabel },
-                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-            ) {
-                val ordering = sort as? SortChangeNotification.CollectionOrdering
-                val icon =
-                    when (ordering?.reverse) {
-                        true -> R.drawable.symbol_arrow_downward_alt
-                        false -> R.drawable.symbol_arrow_upward_alt
-                        null -> R.drawable.symbol_sort
-                    }
-                Icon(painterResource(icon), null, Modifier.size(ButtonDefaults.IconSize), tint = colors.onBackground)
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(
-                    ordering?.columnLabel ?: sortLabel,
-                    color = colors.onBackground,
-                    style = foundation.type.button,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        } else if (state == SearchState.Searching || state == SearchState.Initializing) {
+            LinearProgressIndicator(
+                modifier = Modifier.size(width = 54.dp, height = 2.dp),
+                color = colors.progressFill,
+                trackColor = colors.progressTrack,
+            )
         }
-        BrowserModeSwitch(mode, onMode)
     }
 }
 
-/** Cards or Notes: Material 3's segmented button */
+/**
+ * Cards or Notes: Material 3's segmented button
+ *
+ * @param asChip as tall as the chips it sits beside
+ */
 @Composable
 internal fun BrowserModeSwitch(
     mode: CardsOrNotes,
+    asChip: Boolean = false,
     onMode: (CardsOrNotes) -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
@@ -521,55 +554,58 @@ internal fun BrowserModeSwitch(
                 selected = mode == option,
                 onClick = { onMode(option) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(stringResource(label), style = foundation.type.button, maxLines = 1) },
+                modifier = if (asChip) Modifier.heightIn(min = FilterChipDefaults.Height) else Modifier,
+                contentPadding = if (asChip) PaddingValues(horizontal = 12.dp) else SegmentedButtonDefaults.ContentPadding,
+                label = {
+                    Text(
+                        stringResource(label),
+                        // the buttons share their least width, at which Chinese and Japanese could break anywhere
+                        modifier = Modifier.width(IntrinsicSize.Max),
+                        style = foundation.type.button,
+                        maxLines = 1,
+                    )
+                },
             )
         }
     }
 }
 
 /**
- * The search's filters as Material 3 filter chips, each opening its choices: Decks, Card state,
- * Flags and Tags. A chip with a choice is selected and names it; a Deck goes by its own name, as
- * the search above already shows its path. The row scrolls sideways, inside [contentPadding].
+ * The search's filters as Material 3 chips, in one row which scrolls sideways inside [contentPadding].
+ *
+ * First the [quick filters][QuickFilter], each on while the search holds its term. Then the filters
+ * which open a list of choices: one with a choice is selected and names it, and a Deck goes by its own
+ * name, as the search above already shows its path.
+ *
+ * @param mode the results' Cards and Notes switch, which starts the row, with Sort after Deck. Null on
+ * the search page, where there are no results yet.
  */
 @Composable
 internal fun BrowserChips(
     filters: SearchFilters,
+    quickFilters: Set<QuickFilter>,
     flagNames: Map<Flag, String>,
     onClick: (BrowserSheet) -> Unit,
+    onQuickFilter: (QuickFilter) -> Unit,
     modifier: Modifier = Modifier,
+    mode: CardsOrNotes? = null,
+    onMode: (CardsOrNotes) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
 ) {
-    val foundation = MaterialTheme.foundation
-
     @Composable
-    fun chip(
+    fun choices(
         value: List<String>,
-        fallback: String,
+        label: String,
         sheet: BrowserSheet,
     ) {
-        val checked = value.isNotEmpty()
-        val text = value.firstOrNull()?.let { first -> if (value.size == 1) first else "$first +${value.size - 1}" } ?: fallback
-        FilterChip(
-            selected = checked,
+        val separator = stringResource(CommonString.spoken_separator)
+        val text = value.firstOrNull()?.let { first -> if (value.size == 1) first else "$first +${value.size - 1}" } ?: label
+        BrowserChip(
+            text = text,
+            description = (listOf(label) + value).joinToString(separator),
+            selected = value.isNotEmpty(),
+            opensChoices = true,
             onClick = { onClick(sheet) },
-            label = {
-                Text(
-                    text,
-                    style = foundation.type.button,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = CHIP_LABEL_MAX_WIDTH),
-                )
-            },
-            modifier = Modifier.semantics { contentDescription = fallback },
-            leadingIcon =
-                if (checked) {
-                    { Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
-                } else {
-                    null
-                },
-            trailingIcon = { Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, Modifier.size(FilterChipDefaults.IconSize)) },
         )
     }
 
@@ -577,22 +613,77 @@ internal fun BrowserChips(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(top = 4.dp)
                 .horizontalScroll(rememberScrollState())
                 .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        chip(
-            filters.decks.map { it.name.substringAfterLast("::") },
-            with(LocalContext.current) { TR.sentenceCase.allDecks },
-            BrowserSheet.DECKS,
-        )
-        chip(filters.cardStates.sortedBy { it.code }.map { it.label }, stringResource(R.string.browse_card_state), BrowserSheet.STATES)
-        chip(filters.flags.sortedBy { it.code }.mapNotNull(flagNames::get), TR.browsingSidebarFlags(), BrowserSheet.FLAGS)
-        chip(filters.tags, stringResource(CommonString.card_details_tags), BrowserSheet.TAGS)
+        if (mode != null) BrowserModeSwitch(mode, asChip = true, onMode = onMode)
+        QuickFilter.entries.forEach { filter ->
+            BrowserChip(
+                text = filter.label(),
+                selected = filter in quickFilters,
+                onClick = { onQuickFilter(filter) },
+            )
+        }
+        choices(filters.decks.map { it.name.substringAfterLast("::") }, TR.decksDeck(), BrowserSheet.DECKS)
+        if (mode != null) choices(emptyList(), stringResource(R.string.browse_sort), BrowserSheet.SORT)
+        // the states with a chip of their own show there
+        val otherStates = filters.cardStates.filter { it !in QuickFilter.states }
+        choices(otherStates.sortedBy { it.code }.map { it.label }, stringResource(R.string.browse_card_state), BrowserSheet.STATES)
+        choices(filters.flags.sortedBy { it.code }.mapNotNull(flagNames::get), TR.browsingSidebarFlags(), BrowserSheet.FLAGS)
+        choices(filters.tags, stringResource(CommonString.card_details_tags), BrowserSheet.TAGS)
     }
 }
+
+@Composable
+private fun QuickFilter.label(): String =
+    when (this) {
+        QuickFilter.DueToday -> stringResource(R.string.browse_filter_due_today)
+        QuickFilter.Flagged -> stringResource(R.string.browse_filter_flagged)
+        QuickFilter.AddedToday -> stringResource(R.string.browse_filter_added_today)
+        QuickFilter.New, QuickFilter.Learning, QuickFilter.Suspended -> checkNotNull(state).label
+    }
+
+@Composable
+private fun BrowserChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    description: String = text,
+    opensChoices: Boolean = false,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Text(
+                text,
+                style = MaterialTheme.foundation.type.button,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = CHIP_LABEL_MAX_WIDTH),
+            )
+        },
+        modifier = if (opensChoices) Modifier.semantics { contentDescription = description } else Modifier,
+        leadingIcon =
+            if (selected) {
+                { Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
+            } else {
+                null
+            },
+        trailingIcon =
+            if (opensChoices) {
+                { Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, Modifier.size(FilterChipDefaults.IconSize)) }
+            } else {
+                null
+            },
+    )
+}
+
+/** Labels are to the minute at best, so a shorter absence leaves them true */
+private const val MILLIS_BEFORE_LABELS_AGE = 60_000L
 
 /** A chip's label is cut at this width, so one long choice never hides the chips after it */
 private val CHIP_LABEL_MAX_WIDTH = 160.dp

@@ -8,6 +8,7 @@ import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.OnErrorListener
 import com.ichi2.anki.common.destinations.DeckOptionsDestination
 import com.ichi2.anki.launchCatchingIO
+import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.study.FinishedState
 import com.ichi2.anki.study.StudyAvailability
@@ -37,6 +38,35 @@ class CongratsViewModel :
     /** Reads [finishedState] again from the collection. */
     suspend fun loadFinishedState() {
         _finishedState.value = withCol { finishedState() }
+    }
+
+    /** Emits when the selected Deck should be studied */
+    val openStudy = MutableSharedFlow<Unit>()
+
+    /** Studies [deckId]: the finished Deck, which has Cards again, or the next one. */
+    fun onStudy(deckId: DeckId) {
+        launchCatchingIO {
+            withCol { decks.select(deckId) }
+            openStudy.emit(Unit)
+        }
+    }
+
+    fun onNextCardReady() {
+        launchCatchingIO { loadFinishedState() }
+    }
+
+    fun onRebuild() {
+        launchCatchingIO {
+            undoableOp(handler = this) { sched.rebuildFilteredDeck(decks.getCurrentId()) }
+            loadFinishedState()
+        }
+    }
+
+    fun onEmpty() {
+        launchCatchingIO {
+            undoableOp(handler = this) { sched.emptyFilteredDeck(decks.getCurrentId()) }
+            loadFinishedState()
+        }
     }
 
     fun onUnbury() {

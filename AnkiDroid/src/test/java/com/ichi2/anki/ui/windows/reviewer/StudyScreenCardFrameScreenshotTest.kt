@@ -2,12 +2,16 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
+import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
@@ -18,7 +22,9 @@ import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.ScreenshotTest
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.settings.Prefs
+import com.ichi2.anki.settings.PrefsRepository
 import com.ichi2.testutils.ext.clear
+import com.ichi2.themes.HayakiTheme
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -64,10 +70,50 @@ class StudyScreenCardFrameScreenshotTest : ScreenshotTest() {
             captureScreen("answer")
         }
 
+    /** The answer in a Theme other than Hayaki: its accent marks Show Answer only, never a signal */
+    @Test
+    fun answer_matcha() {
+        PrefsRepository(targetContext).hayakiTheme = HayakiTheme.MATCHA
+        studying {
+            composeRule.onNodeWithText(showAnswer).performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                ShadowLooper.idleMainLooper()
+                runCatching { composeRule.onNodeWithText(again, substring = true).assertIsDisplayed() }.isSuccess
+            }
+            captureScreen("answer_matcha")
+        }
+    }
+
+    /** After a Rating the Undo chip stands in for the counts, and nothing covers the next Card */
+    @Test
+    fun rated() =
+        studying { viewModel ->
+            // Answer through the view model: the buttons' double-tap guard waits on a clock that
+            // Robolectric does not move, and a tapped Show Answer keeps its focus layer here.
+            viewModel.onShowAnswer()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                ShadowLooper.idleMainLooper()
+                runCatching { composeRule.onNodeWithText(good, substring = true).assertIsDisplayed() }.isSuccess
+            }
+            // Robolectric's WebView runs no Card Template scheduler: tell the study screen it ran
+            viewModel.onStateMutationCallback()
+            viewModel.answerCard(Rating.GOOD)
+            // the next Card is up, its question showing, with the chip in place of the counts
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                ShadowLooper.idleMainLooper()
+                !viewModel.showingAnswer.value && composeRule.onAllNodes(undoChip).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitForIdle()
+            ShadowLooper.idleMainLooper()
+            captureScreen("rated")
+        }
+
     private val showAnswer get() = targetContext.getString(CommonR.string.show_answer)
     private val again get() = targetContext.getString(CommonR.string.ease_button_again)
+    private val good get() = targetContext.getString(CommonR.string.ease_button_good)
+    private val undoChip = hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
-    private fun studying(block: () -> Unit) {
+    private fun studying(block: (ReviewerViewModel) -> Unit) {
         val did = addDeck("中文::HSK 4", setAsSelected = true)
         listOf("熟悉" to "shúxī — familiar with", "认真" to "rènzhēn — serious", "安排" to "ānpái — arrange")
             .forEach { (front, back) ->
@@ -76,12 +122,16 @@ class StudyScreenCardFrameScreenshotTest : ScreenshotTest() {
             }
         ActivityScenario.launch<CardViewerActivity>(ReviewerFragment.getIntent(targetContext)).use { scenario ->
             // Robolectric's WebView never finishes loading the page: tell the study screen it did
-            scenario.onActivity { (it.fragment as ReviewerFragment).viewModel.onPageFinished(false) }
+            lateinit var viewModel: ReviewerViewModel
+            scenario.onActivity {
+                viewModel = (it.fragment as ReviewerFragment).viewModel
+                viewModel.onPageFinished(false)
+            }
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 ShadowLooper.idleMainLooper()
-                composeRule.onAllNodesWithText("HSK 4", substring = true).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithContentDescription("HSK 4", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
-            block()
+            block(viewModel)
         }
     }
 }

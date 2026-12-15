@@ -38,9 +38,9 @@ class ThemesTest : RobolectricTest() {
         targetContext.sharedPrefs().edit { putString("hayaki.theme", "sakura") }
         val prefs = PrefsRepository(targetContext)
         for ((appearance, nightTheme, accent) in listOf(
-            Triple(AppTheme.DAY, NightTheme.DARK, 0xFFB04663.toInt()),
-            Triple(AppTheme.NIGHT, NightTheme.DARK, 0xFFFF9DB7.toInt()),
-            Triple(AppTheme.NIGHT, NightTheme.BLACK, 0xFFFF9DB7.toInt()),
+            Triple(AppTheme.DAY, NightTheme.DARK, 0xFF80183C.toInt()),
+            Triple(AppTheme.NIGHT, NightTheme.DARK, 0xFFFFE8ED.toInt()),
+            Triple(AppTheme.NIGHT, NightTheme.BLACK, 0xFFFFE8ED.toInt()),
         )) {
             prefs.appTheme = appearance
             prefs.nightTheme = nightTheme

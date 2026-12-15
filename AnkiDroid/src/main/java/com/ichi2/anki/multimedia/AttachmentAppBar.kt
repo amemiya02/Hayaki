@@ -26,8 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
-import com.ichi2.anki.libanki.Decks
-import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.compose.theme.foundation
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
@@ -38,8 +36,6 @@ internal fun AttachmentAppBar(
     onBack: (() -> Unit)?,
     onSave: (() -> Unit)? = null,
     onTitleClick: (() -> Unit)? = null,
-    // the title names a Deck: its path is split into levels, as the study bar shows it
-    titleIsDeckName: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
     val foundation = MaterialTheme.foundation
@@ -82,11 +78,7 @@ internal fun AttachmentAppBar(
                         ).padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (titleIsDeckName) {
-                    DeckPath(Decks.path(title), modifier = Modifier.weight(1f), maxLines = DECK_TITLE_LINES)
-                } else {
-                    Text(title, modifier = Modifier.weight(1f), color = foundation.colors.onBackground, style = foundation.type.studyTitle)
-                }
+                Text(title, modifier = Modifier.weight(1f), color = foundation.colors.onBackground, style = foundation.type.studyTitle)
                 if (onTitleClick != null) {
                     Icon(painterResource(com.ichi2.anki.R.drawable.symbol_arrow_drop_down), null, tint = foundation.colors.onBackground)
                 }
@@ -105,6 +97,3 @@ internal fun AttachmentAppBar(
         HorizontalDivider(thickness = foundation.shapes.hairline, color = foundation.colors.outline)
     }
 }
-
-/** A Deck path in the title wraps once between its levels, then gives way to its last level */
-private const val DECK_TITLE_LINES = 2

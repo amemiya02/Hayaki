@@ -30,13 +30,12 @@ import org.junit.runners.MethodSorters
  * 3. The `device.wait` + `device.waitForIdle()` calls wait for DeckPicker to
  *    fully render before the trace window closes.
  *
- * On a fresh install, [com.ichi2.anki.IntroductionActivity] appears before
- * DeckPicker. The journey handles this by tapping the "Start with no Decks" button
- * (resource id `start_with_no_decks`) if it is present, so the profile captures the
- * full path to DeckPicker regardless of device state.
+ * On a fresh install, Welcome appears before the deck list. The journey handles this by
+ * tapping "Create a Deck" (resource id `welcome_create_deck`) if it is present and dismissing
+ * the name dialog, so the profile captures the full path to DeckPicker regardless of device state.
  *
  * That first launch only goes into the baseline profile. [launchWithDecks] runs
- * after it, adds two decks and records launches that wait for a deck row, which
+ * after it, adds a deck and its parent and records launches that wait for a deck row, which
  * feed both profiles.
  *
  * Run on a connected API 28+ physical device with:
@@ -66,10 +65,16 @@ class BaselineProfileGenerator {
             // Launches IntentHandler (MAIN/LAUNCHER), which routes to DeckPicker.
             startActivityAndWait()
 
-            // On a fresh install, IntroductionActivity appears before DeckPicker.
-            // Dismiss it by tapping "Start with no Decks" so the profile always captures
-            // the full path through to DeckPicker, regardless of device state.
-            device.findObject(By.res(targetPackage, "start_with_no_decks"))?.click()
+            // On a fresh install, Welcome appears before the deck list. Leave it by tapping
+            // "Create a Deck" so the profile always captures the full path through to
+            // DeckPicker, regardless of device state.
+            device.findObject(By.res(targetPackage, "welcome_create_deck"))?.let {
+                it.click()
+                device.wait(Until.hasObject(By.clazz("android.widget.EditText")), 5_000)
+                val app = InstrumentationRegistry.getInstrumentation().context.createPackageContext(targetPackage, 0)
+                val cancel = app.getString(app.resources.getIdentifier("dialog_cancel", "string", targetPackage))
+                checkNotNull(device.wait(Until.findObject(By.text(cancel)), 5_000)).click()
+            }
 
             // Wait for DeckPicker to fully render so all startup classes are captured.
             device.wait(Until.hasObject(By.pkg(targetPackage).depth(0)), 5_000)
@@ -97,22 +102,16 @@ class BaselineProfileGenerator {
             fun id(name: String) = "$targetPackage:id/$name"
 
             startApp(targetPackage)
-            val firstScreen = onElement { viewIdResourceName in setOf(id("start_with_no_decks"), id("fab_main")) }
-            if (firstScreen.resourceName == id("start_with_no_decks")) firstScreen.click()
-
-            val deckList = onElement { viewIdResourceName in setOf(id("deck_name"), id("no_decks_placeholder")) }
-            if (deckList.resourceName == id("deck_name")) return@uiAutomator
+            val firstScreen = onElement { viewIdResourceName in setOf(id("welcome_create_deck"), id("deck_name")) }
+            if (firstScreen.resourceName == id("deck_name")) return@uiAutomator
+            firstScreen.click()
 
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val device = UiDevice.getInstance(instrumentation)
             val app = instrumentation.context.createPackageContext(targetPackage, 0)
             val create = app.getString(app.resources.getIdentifier("dialog_positive_create", "string", targetPackage))
-            for (name in listOf("Japanese::Vocabulary", "Spanish")) {
-                onElement { viewIdResourceName == id("fab_main") }.click()
-                onElement { viewIdResourceName == id("add_deck_button") }.click()
-                checkNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)).text = name
-                checkNotNull(device.wait(Until.findObject(By.text(create).enabled(true)), 5_000)).click()
-            }
+            checkNotNull(device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000)).text = "Japanese::Vocabulary"
+            checkNotNull(device.wait(Until.findObject(By.text(create).enabled(true)), 5_000)).click()
             onElement { viewIdResourceName == id("deck_name") }
         }
 }

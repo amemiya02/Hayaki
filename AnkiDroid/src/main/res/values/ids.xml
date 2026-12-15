@@ -67,7 +67,6 @@
     <item type="id" name="browser_appearance_screen"/>
     <item type="id" name="card_template_screen"/>
     <item type="id" name="answer_area" />
-    <item type="id" name="answer_feedback" />
     <item type="id" name="back_button" />
     <item type="id" name="bottom_layout" />
     <item type="id" name="card_indicators" />
@@ -101,9 +100,6 @@
     <item type="id" name="previewer_frame"/>
     <item type="id" name="previewer_frame_layout"/>
     <item type="id" name="toolbar_layout_dialog"/>
-    <item type="id" name="add_deck_button"/>
-    <item type="id" name="add_filtered_deck_button"/>
-    <item type="id" name="add_shared_button"/>
     <item type="id" name="background"/>
     <item type="id" name="bottom_navigation"/>
     <item type="id" name="card_browser_frame"/>
@@ -116,8 +112,6 @@
     <item type="id" name="deckpicker_view"/>
     <item type="id" name="deckpicker_xl_view"/>
     <item type="id" name="drawer_layout"/>
-    <item type="id" name="fabBGLayout"/>
-    <item type="id" name="fabLinearLayout"/>
     <item type="id" name="fab_main"/>
     <item type="id" name="floating_action_button"/>
     <item type="id" name="navdrawer_items_container"/>

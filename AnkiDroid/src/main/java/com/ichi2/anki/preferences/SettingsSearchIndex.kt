@@ -7,6 +7,8 @@ import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.DeckPicker
+import com.ichi2.anki.MoreRow
 import com.ichi2.anki.R
 import com.ichi2.anki.deckpicker.BackgroundImage
 import com.ichi2.anki.preferences.reviewer.ReviewerMenuSettingsFragment
@@ -16,14 +18,16 @@ import com.ichi2.themes.HayakiTheme
 import java.text.Normalizer
 import kotlin.reflect.KClass
 
+/** A row or a setting that the search of More finds: it opens [destination], or carries out the action of [row]. */
 internal data class SettingsSearchEntry(
     val title: String,
     val path: String,
-    val destination: KClass<out Fragment>,
+    val destination: KClass<out Fragment>?,
     val key: String? = null,
     val details: List<String> = emptyList(),
+    val row: MoreRow? = null,
 ) {
-    val id get() = "${destination.qualifiedName}/${key ?: title}"
+    val id get() = row?.name ?: "${destination?.qualifiedName}/${key ?: title}"
 
     fun matchedDetails(query: String): String? =
         if (title.matches(query.searchTerms())) null else details.firstOrNull { it.matches(query.searchTerms()) }
@@ -32,7 +36,7 @@ internal data class SettingsSearchEntry(
 internal fun List<SettingsSearchEntry>.matchingSettings(query: String): List<SettingsSearchEntry> {
     val terms = query.searchTerms()
     if (terms.isEmpty()) return emptyList()
-    return filter { entry -> (listOf(entry.title) + entry.details).joinToString(" ").matches(terms) }
+    return filter { entry -> (listOf(entry.title, entry.path) + entry.details).joinToString(" ").matches(terms) }
         .sortedByDescending { it.title.matches(terms) }
 }
 
@@ -48,51 +52,75 @@ private fun String.matches(terms: List<String>): Boolean {
 
 private fun String.searchable(): String = Normalizer.normalize(lowercase(), Normalizer.Form.NFKD).replace(marks, "")
 
-/** Indexes setting titles, summaries and choices without opening their screens. */
+/** Indexes the [rows] of More and every setting on their pages, without opening their screens. */
 internal fun buildSettingsSearchIndex(
     fragment: Fragment,
-    groups: List<SettingsGroup>,
+    rows: List<MoreRow>,
+): List<SettingsSearchEntry> {
+    val context = fragment.requireContext()
+    // the account card stands above the rows and opens these pages
+    val accountPages = SettingsGroup.visibleGroups().filter { it == SettingsGroup.SYNC || it == SettingsGroup.SWITCH_PROFILE }
+    return buildList {
+        accountPages.forEach { addAll(fragment.settingsGroupSearchEntries(it, TR.studyingMore())) }
+        for (row in rows) {
+            val section = context.getString(row.section.title)
+            if (row.group != null) {
+                addAll(fragment.settingsGroupSearchEntries(row.group, section))
+            } else {
+                add(SettingsSearchEntry(row.title(context), section, destination = null, row = row))
+            }
+        }
+    }.distinctBy { it.id }
+}
+
+private fun Fragment.settingsGroupSearchEntries(
+    group: SettingsGroup,
+    path: String,
 ): List<SettingsSearchEntry> =
-    with(fragment.requireContext()) {
-        groups
-            .flatMap { group ->
-                val title = getString(group.title)
-                val groupEntry = SettingsSearchEntry(title, getString(CommonString.settings), group.destination)
-                val entries =
-                    when (group) {
-                        SettingsGroup.GENERAL -> remainingSettingsSearchEntries(R.xml.preferences_general, title, group.destination)
-                        SettingsGroup.APPEARANCE -> appearanceSearchEntries(title)
-                        SettingsGroup.STUDYING -> studyingSearchEntries(title) + toolbarSearchEntries(title)
-                        SettingsGroup.CONTROLS -> controlsSearchEntries(title, fragment::controlPreferenceTitle)
-                        SettingsGroup.ACCESSIBILITY ->
-                            remainingSettingsSearchEntries(
-                                R.xml.preferences_accessibility,
-                                title,
-                                group.destination,
-                            )
-                        SettingsGroup.SYNC -> syncSearchEntries(title)
-                        SettingsGroup.REVIEW_REMINDERS ->
-                            listOf(
-                                SettingsSearchEntry(
-                                    getString(CommonString.schedule_reminders_notification_settings_menu),
-                                    title,
-                                    group.destination,
-                                ),
-                            )
-                        SettingsGroup.BACKUPS -> remainingSettingsSearchEntries(R.xml.preferences_backup_limits, title, group.destination)
-                        SettingsGroup.ADVANCED -> remainingSettingsSearchEntries(R.xml.preferences_advanced, title, group.destination)
-                        SettingsGroup.ABOUT -> aboutSearchEntries(title)
-                        SettingsGroup.DEVELOPER ->
-                            remainingSettingsSearchEntries(
-                                R.xml.preferences_developer_options,
-                                title,
-                                group.destination,
-                            )
-                        SettingsGroup.SWITCH_PROFILE -> emptyList()
-                    }
-                listOf(groupEntry) + entries
-            }.distinctBy { it.id }
+    with(requireContext()) {
+        val title = getString(group.title)
+        val details =
+            listOfNotNull(
+                getString(CommonString.review_reminders_title).takeIf { group == SettingsGroup.REVIEW_REMINDERS },
+                getString(group.summary),
+            )
+        val entries =
+            when (group) {
+                SettingsGroup.GENERAL -> remainingSettingsSearchEntries(R.xml.preferences_general, title, group.destination)
+                SettingsGroup.APPEARANCE -> appearanceSearchEntries(title)
+                SettingsGroup.STUDYING -> studyingSearchEntries(title) + toolbarSearchEntries(title)
+                SettingsGroup.CONTROLS -> controlsSearchEntries(title, this@settingsGroupSearchEntries::controlPreferenceTitle)
+                SettingsGroup.ACCESSIBILITY ->
+                    remainingSettingsSearchEntries(R.xml.preferences_accessibility, title, group.destination)
+                SettingsGroup.SYNC -> syncSearchEntries(title)
+                SettingsGroup.REVIEW_REMINDERS ->
+                    listOf(
+                        SettingsSearchEntry(
+                            getString(CommonString.schedule_reminders_notification_settings_menu),
+                            title,
+                            group.destination,
+                        ),
+                    )
+                SettingsGroup.BACKUPS -> backupSearchEntries(title)
+                SettingsGroup.ADVANCED -> remainingSettingsSearchEntries(R.xml.preferences_advanced, title, group.destination)
+                SettingsGroup.ABOUT -> aboutSearchEntries(title)
+                SettingsGroup.DEVELOPER ->
+                    remainingSettingsSearchEntries(R.xml.preferences_developer_options, title, group.destination)
+                SettingsGroup.TRANSFER_GUIDE, SettingsGroup.SWITCH_PROFILE -> emptyList()
+            }
+        listOf(SettingsSearchEntry(title, path, group.destination, details = details)) + entries
     }
+
+/** Creating and restoring a backup need [DeckPicker], see [BackupLimitsSettingsFragment]. */
+private fun Context.backupSearchEntries(path: String): List<SettingsSearchEntry> {
+    val page = BackupLimitsSettingsFragment::class
+    val actions =
+        listOf(
+            SettingsSearchEntry(getString(CommonString.menu_create_backup), path, page, BackupLimitsSettingsFragment.CREATE_BACKUP),
+            SettingsSearchEntry(getString(CommonString.backup_restore), path, page, BackupLimitsSettingsFragment.RESTORE_BACKUP),
+        )
+    return actions.filter { this is DeckPicker } + remainingSettingsSearchEntries(R.xml.preferences_backup_limits, path, page)
+}
 
 private fun Context.appearanceSearchEntries(path: String): List<SettingsSearchEntry> {
     fun appearance(

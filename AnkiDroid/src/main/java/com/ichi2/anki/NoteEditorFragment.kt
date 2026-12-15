@@ -73,7 +73,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import anki.notes.NoteFieldsCheckResponse
 import anki.search.SearchNode
-import com.google.android.material.snackbar.Snackbar
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.NoteEditorFragment.Companion.NoteEditorCaller.Companion.fromValue
@@ -1355,7 +1354,7 @@ class NoteEditorFragment :
     // SAVE NOTE METHODS
     // ----------------------------------------------------------------------------
 
-    private fun onNoteAdded(count: Int) {
+    private fun onNoteAdded() {
         changed = true
         sourceText = null
         val sharedNote = caller == NoteEditorCaller.NOTEEDITOR_INTENT_ADD || caller == NoteEditorCaller.INSTANT_NOTE_EDITOR
@@ -1372,11 +1371,12 @@ class NoteEditorFragment :
             return
         }
 
+        val message = getString(CommonString.added_to_deck, selectedDeckName.replace("::", " › "))
         fieldState.clearHiddenFields()
         refreshNoteData(FieldChangeType.onNoteAdded(shouldReplaceNewlines()))
-        // backend text ends with dot
-        val successMessage = TR.importingCardsAdded(count).replace(".", "")
-        showSnackbar(successMessage, Snackbar.LENGTH_SHORT)
+        showSnackbar(message, ADDED_MESSAGE_MILLIS) {
+            setAction(TR.undoUndo()) { launchCatchingTask { undoAndShowSnackbar() } }
+        }
 
         if (!editFields!!.isEmpty()) {
             editFields!!.first().focusWithKeyboard()
@@ -1391,17 +1391,15 @@ class NoteEditorFragment :
     private suspend fun saveNoteWithProgress() {
         val destinationDeckId = deckId
         // adding current note to collection
-        val changes =
-            requireActivity().withProgress(resources.getString(CommonString.saving_facts)) {
-                undoableOp {
-                    addNote(editorNote!!, destinationDeckId)
-                }
+        requireActivity().withProgress(resources.getString(CommonString.saving_facts)) {
+            undoableOp {
+                addNote(editorNote!!, destinationDeckId)
             }
+        }
         if (caller == NoteEditorCaller.NOTEEDITOR_INTENT_ADD) {
             Prefs.lastSharedDeckId = destinationDeckId
         }
-        // update UI based on the result, noOfAddedCards
-        onNoteAdded(changes.count)
+        onNoteAdded()
     }
 
     @VisibleForTesting
@@ -2920,6 +2918,9 @@ class NoteEditorFragment :
         }
 
         const val RESULT_UPDATED_IO_NOTE = 11
+
+        /** How long "Added to {Deck}" and its Undo stay */
+        private const val ADDED_MESSAGE_MILLIS = 4000
 
         // preferences keys
         private const val PREF_NOTE_EDITOR_NEWLINE_REPLACE = "noteEditorNewlineReplace"

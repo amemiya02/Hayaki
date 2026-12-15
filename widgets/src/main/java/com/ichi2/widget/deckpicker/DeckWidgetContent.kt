@@ -111,7 +111,8 @@ internal fun EmptyDeckWidget(
                 ImageProvider(CommonR.drawable.symbol_warning),
                 contentDescription = null,
                 modifier = GlanceModifier.size(if (compact) 13.dp else 20.dp),
-                colorFilter = ColorFilter.tint(ColorProvider(appearance.colors.emphasis)),
+                // monochrome: a status, not an action, so not in the accent (docs/redesign/ink-and-signal.md §4.1, §4.8)
+                colorFilter = ColorFilter.tint(ColorProvider(appearance.colors.onBackgroundMuted)),
             )
             Spacer(GlanceModifier.height(2.dp))
             WidgetText(

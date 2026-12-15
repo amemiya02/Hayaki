@@ -41,7 +41,9 @@ class BrowserColumnsScreenTest : RobolectricTest() {
         ActivityScenario.launch(CardBrowser::class.java).use {
             waitForText("Ginkgo")
             openColumns()
+            composeRule.onNodeWithText("Each row shows the sort field", substring = true).assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Hide Due").performClick()
+            composeRule.onNodeWithText("The first column is the row’s title", substring = true).assertIsDisplayed()
             composeRule.onNodeWithContentDescription("Reorder Card Type").performClick()
             composeRule.onNodeWithText("Move up").performClick()
 

@@ -314,9 +314,15 @@ internal fun NoteEditorFieldFooter(
 ) {
     val foundation = MaterialTheme.foundation
     val strong = focused || duplicate
+    // Focus is a selection, in the accent; a duplicate is a status, in ink (docs/redesign/ink-and-signal.md §4.1 rule 2)
     HorizontalDivider(
         thickness = if (strong) foundation.shapes.currentTabRule else foundation.shapes.hairline,
-        color = if (strong) foundation.colors.emphasis else foundation.colors.onBackgroundMuted,
+        color =
+            when {
+                duplicate -> foundation.colors.onBackground
+                focused -> foundation.colors.emphasis
+                else -> foundation.colors.onBackgroundMuted
+            },
     )
     if (duplicate) {
         Row(
@@ -327,12 +333,12 @@ internal fun NoteEditorFieldFooter(
             Icon(
                 painterResource(R.drawable.symbol_warning),
                 contentDescription = null,
-                tint = foundation.colors.emphasis,
+                tint = foundation.colors.onBackground,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = stringResource(R.string.note_editor_duplicate_first_field),
-                color = foundation.colors.emphasis,
+                color = foundation.colors.onBackground,
                 style = foundation.type.caption,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )

@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_welcome_start_empty">ابدأ بلا رزم</string>
-    <string name="paper_welcome_import">استورد مجموعة أو رزمة</string>
-    <string name="paper_welcome_import_hint">‎.apkg · ‎.colpkg</string>
+    <string name="paper_welcome_title">مرحبًا بك في Hayaki</string>
+    <string name="paper_welcome_body">أحضر مجموعة Anki الخاصة بك، أو ابدأ مجموعة جديدة.</string>
+    <string name="paper_welcome_import">استيراد ملف</string>
+    <string name="paper_welcome_import_hint">‎.colpkg يستبدل مجموعتك، و‎.apkg يضيف رزمًا</string>
+    <string name="paper_welcome_shared_decks">احصل على رزم مشاركة</string>
+    <string name="paper_welcome_create_deck">إنشاء رزمة</string>
+    <string name="paper_welcome_sync_server">استخدام خادم مزامنة مستضاف ذاتيًا</string>
     <string name="paper_welcome_sync">المزامنة مع AnkiWeb</string>
     <string name="paper_welcome_migration_title">الاستيراد من ملف</string>
     <string name="paper_welcome_migration_sync">زامن مجموعتك</string>

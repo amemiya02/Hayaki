@@ -5,7 +5,7 @@
     <string name="settings_search_clear">مسح البحث</string>
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
     <string name="settings_appearance">المظهر</string>
-    <string name="settings_studying">الدراسة</string>
+    <string name="settings_studying">شاشة المراجعة</string>
     <string name="settings_backups">النسخ الاحتياطية</string>
     <string name="settings_general_summary">اللغة ورزمة البطاقات الجديدة وزر الرجوع</string>
     <string name="settings_appearance_summary">السمة وخلفية قائمة الرزم</string>
@@ -47,4 +47,9 @@
     <string name="settings_toolbar_drag_hint">اسحب الإجراء من مقبضه لاختيار موضع ظهوره.</string>
     <string name="settings_toolbar_move_action">نقل %1$s</string>
     <string name="settings_previewer">المعاينة</string>
+    <string name="more_section_collection">المجموعة</string>
+    <string name="more_section_app">التطبيق</string>
+    <string name="more_reminders">التذكيرات</string>
+    <string name="more_transfer_guide">دليل النقل</string>
+    <string name="more_last_synced">آخر مزامنة: %s</string>
 </resources>

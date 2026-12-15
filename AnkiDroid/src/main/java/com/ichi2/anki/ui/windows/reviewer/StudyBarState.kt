@@ -2,6 +2,9 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import anki.scheduler.CardAnswer.Rating
+import com.ichi2.anki.libanki.UndoStepCounter
+
 /**
  * What the study bar above the Card shows.
  *
@@ -16,3 +19,34 @@ data class StudyBarState(
     val minutesLeft: Int? = null,
     val progress: Float? = null,
 )
+
+/**
+ * What briefly takes the place of the counts line in the study bar, so that nothing is drawn
+ * over the Card. Each notice is its own event: two equal messages in a row both show.
+ */
+sealed class StudyBarNotice {
+    /**
+     * The Undo chip after a Rating: "↶ Good · 3d". Tapping it undoes the Rating.
+     *
+     * @param interval when the Card comes back, as its Rating button showed it: `3d`, `<10m`
+     * @param spokenInterval the same in words, for screen readers: `3 days`
+     * @param undoStep the collection's undo counter right after this Rating; 0 when unknown
+     */
+    class Rated(
+        val rating: Rating,
+        val interval: String,
+        val spokenInterval: String,
+        val undoStep: UndoStepCounter = 0,
+    ) : StudyBarNotice()
+
+    /**
+     * A message that would otherwise cover the Card: a leech, a Card Template's toast, "Card buried".
+     *
+     * @param isLeech a leech warning: it is set in the Learning colour and stays until the next
+     * Rating, instead of [StudyBarNotices.MESSAGE_HOLD]
+     */
+    class Message(
+        val text: String,
+        val isLeech: Boolean = false,
+    ) : StudyBarNotice()
+}

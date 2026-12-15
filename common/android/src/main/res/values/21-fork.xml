@@ -17,36 +17,67 @@
     <string name="about_fork_description" comment="%1$s is the address of AnkiDroid's source code, %2$s the list of its contributors"><![CDATA[<a href="%1$s">AnkiDroid</a> · <a href="%2$s">Contributors</a>]]></string>
     <!-- The More page on phones (ticket 15); its tab labels are the Engine's translations -->
     <!-- The finished screen (ticket 16); the rest of its text is the Engine's -->
-    <string name="finished_title_later" comment="Finished screen title: nothing left right now, more later">Finished for now</string>
-    <string name="finished_title_limit" comment="Finished screen title: a daily limit stopped the session">Daily limit reached</string>
-    <string name="finished_title_done" comment="Finished screen title: nothing left until tomorrow">Done for today</string>
-    <string name="finished_next_day" comment="%s is a time of day, e.g. 4:00 AM, when the next day's Cards become available">More cards will be ready tomorrow from %s.</string>
-    <string name="finished_unbury" comment="Button on the finished screen which unburies Cards and returns to studying">Unbury and keep studying</string>
-    <string name="finished_done" comment="Closes the finished screen at the end of a review session">Done</string>
-    <string name="finished_reviewed">Reviewed</string>
+    <string name="finished_title_done" comment="The small deck widget: nothing left until tomorrow">Done for today</string>
+    <string name="finished_title" comment="Finished screen title. %1$s is the Deck's name">%1$s is done for today</string>
+    <string name="finished_continue" comment="Main button of the finished screen: studies the next Deck with Cards due. %1$s is its name">Continue with %1$s</string>
+    <string name="finished_back" comment="Main button of the finished screen when no other Deck has Cards due: returns to the deck list">Back to Decks</string>
+    <string name="finished_new_limit" comment="Finished screen: a Deck's daily limit for new Cards stopped the session">New card limit reached</string>
+    <string name="finished_review_limit" comment="Finished screen: a Deck's daily review limit stopped the session">Review limit reached</string>
+    <string name="finished_limit_progress" comment="After a daily limit on the finished screen: %1$d Cards studied of the %2$d it allows">%1$d of %2$d</string>
+    <plurals name="finished_buried_cards" comment="Beside Unbury on the finished screen: Cards of this Deck which are buried until tomorrow">
+        <item quantity="one">%d buried card</item>
+        <item quantity="other">%d buried cards</item>
+    </plurals>
+    <string name="finished_about_deck" comment="Opens the Deck's description on the finished screen">About this Deck</string>
+    <string name="finished_cards_studied" comment="Under the number of Cards answered in this session">Cards studied</string>
     <string name="finished_time_spent">Time spent</string>
+    <string name="finished_good_or_easy" comment="Under the share of answers that were one of these two Ratings. %1$s is Good, %2$s Easy">%1$s or %2$s</string>
     <string name="finished_rating_count">%1$s %2$d</string>
-    <string name="finished_title_learning">More cards later today</string>
-    <string name="finished_title_buried">Cards buried for today</string>
+    <!-- When there is something to study again: the finished screen and the Today strip -->
+    <string name="next_card_in" comment="%1$s is a length of time, e.g. 8 min">Next card in %1$s</string>
+    <string name="new_day_at" comment="%1$s is a time of day, e.g. 04:00, when the next day's Cards become available">New day starts at %1$s</string>
+    <!-- The Today strip, above the deck list, over every Deck -->
+    <plurals name="today_cards_left" comment="New, learning and due Cards left today">
+        <item quantity="one">%d card left</item>
+        <item quantity="other">%d cards left</item>
+    </plurals>
+    <string name="today_minutes" comment="After today_cards_left: how long they will take. %1$d is a number of minutes below 60">about %1$d min</string>
+    <string name="today_time" comment="How long the Cards left will take. %1$s is a length of time, e.g. 2 hr, 5 min; read by screen readers as 14 minutes">about %1$s</string>
+    <plurals name="today_studied" comment="Cards answered today">
+        <item quantity="one">%d studied</item>
+        <item quantity="other">%d studied</item>
+    </plurals>
+    <string name="today_caught_up" comment="No Deck has a Card left to study now">All caught up</string>
+    <string name="today_next_tomorrow" comment="%1$s is a time of day, e.g. 04:00">Next cards tomorrow at %1$s</string>
+    <string name="queue_count" comment="Cards left in a queue, in the Today strip and the study bar. %1$s is the number, %2$s is New, Learning or Due in lower case">%1$s %2$s</string>
+    <!-- How screen readers hear several facts as one item: a comma between them, then a full stop -->
+    <string name="spoken_separator" comment="Separator read by screen readers between facts combined into one announcement">", "</string>
+    <string name="spoken_sentence">"%1$s. "</string>
+    <string name="study_bar_current_queue" comment="Read by screen readers. %1$s is New, Learning or Due: the queue of the Card shown">current: %1$s</string>
+    <!-- The Study action -->
+    <string name="study_action" comment="Label of the floating Study button on Decks">Study</string>
+    <plurals name="study_action_count" comment="The button that studies every Deck with Cards left today; %d is how many there are">
+        <item quantity="one">Study %d</item>
+        <item quantity="other">Study %d</item>
+    </plurals>
+    <plurals name="study_action_detail" comment="Read by screen readers for the Study button: the Cards left and how long they will take. %2$s is a length of time, e.g. 14 min">
+        <item quantity="one">%1$d card · %2$s</item>
+        <item quantity="other">%1$d cards · %2$s</item>
+    </plurals>
+    <string name="study_deck" comment="Studies one Deck. %1$s is its name">Study %1$s</string>
     <!-- The deck list (ticket 17); its column headings are the Engine's -->
-    <plurals name="deck_list_due_today" comment="The deck list's summary: new, learning and due Cards left today over every Deck">
-        <item quantity="one">%d card to study today</item>
-        <item quantity="other">%d cards to study today</item>
-    </plurals>
-    <plurals name="deck_list_studied_today" comment="Beside the deck list's summary: Cards answered today">
-        <item quantity="one">%d studied so far</item>
-        <item quantity="other">%d studied so far</item>
-    </plurals>
+    <string name="deck_list_done" comment="In place of a Deck's counts when none of its Cards are left today">Done</string>
     <string name="deck_list_count_description" comment="A count on the deck list. %1$s is New, Learning or Due; %2$d the count">%1$s: %2$d</string>
-    <string name="deck_list_nothing_due" comment="The deck list's summary when no Deck has a Card left to study today">Nothing left to study today</string>
-    <string name="deck_list_study_all" comment="Studies every Deck with cards left today">Study All</string>
-    <string name="deck_list_empty_title" comment="Heading of the deck list when there are no Decks">No decks yet</string>
-    <string name="deck_list_import_file">Import a file</string>
-    <string name="deck_list_create_deck">Create a deck</string>
     <string name="deck_list_deck_actions" comment="Read by screen readers for a long press on a Deck in the deck list, which opens its menu">Deck actions</string>
+    <string name="deck_list_filtered_deck" comment="Read by screen readers for the funnel after a Filtered Deck's name in the deck list">Filtered deck</string>
     <!-- The export dialog (ticket 18): what importing the package does in the other app -->
     <string name="export_collection_replaces" comment="Under the collection package choices in the export dialog">Importing a collection package replaces everything in the other app. If that app syncs with AnkiWeb, its next sync is a one-way upload that replaces what is on AnkiWeb.</string>
     <string name="export_deck_merges" comment="Under the deck package choices in the export dialog">Importing a deck package merges into what is already in the other app. Nothing else there is replaced, and its next sync is a normal one.</string>
+    <!-- The Undo chip, in the study bar after a Rating -->
+    <string name="undo_rating" comment="Action of the Undo chip in the study bar. %1$s is the Rating just given: Again, Hard, Good or Easy">Undo %1$s</string>
+    <string name="undo_rating_a11y" comment="Read once by screen readers when the Undo chip appears. %1$s is the Rating just given (Again, Hard, Good or Easy); %2$s the time until the Card is due again, in words, e.g. 3 days">Rated %1$s. Next review in %2$s. Double-tap to undo.</string>
+    <!-- Add Note, after a Note is added; its action is Undo -->
+    <string name="added_to_deck" comment="%1$s is the Deck's name">Added to %1$s</string>
     <!-- In-app updater -->
     <string name="update_check_auto">Check for updates automatically</string>
     <string name="update_available_title">Hayaki %s is available</string>

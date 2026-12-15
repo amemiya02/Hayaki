@@ -17,6 +17,12 @@
     <string name="browse_state_marked">Marked</string>
     <string name="browse_state_due" comment="Card Browser search filter for cards that are due for study">Due</string>
     <string name="browse_sort">Sort</string>
+    <string name="browse_filter_due_today" comment="Card Browser chip which searches for is:due">Due today</string>
+    <string name="browse_filter_flagged" comment="Card Browser chip which searches for Cards with any Flag">Flagged</string>
+    <string name="browse_filter_added_today" comment="Card Browser chip which searches for added:1">Added today</string>
+    <string name="browse_sorted_by" comment="After the number of results, e.g. 248 cards shown · sorted by Due. %1$s is the column's name">sorted by %1$s</string>
+    <string name="browse_due_in" comment="When a Card is due. %1$s is a length of time, e.g. 3d or 3 days">in %1$s</string>
+    <string name="browse_due_ago" comment="When an overdue Card was due. %1$s is a length of time, e.g. 3d or 3 days">%1$s ago</string>
     <string name="browse_done">Done</string>
     <string name="browse_history_edit">Edit search</string>
     <string name="browse_sort_direction">Direction</string>
@@ -37,6 +43,7 @@
     <string name="browse_mark_selection_note">Toggle the marked tag on their notes</string>
     <string name="browse_reposition_new_cards">New cards only</string>
     <string name="browse_back_from_columns">Back to Browse</string>
+    <string name="browse_columns_default_explanation" comment="While the columns are the ones Anki starts with">Each row shows the sort field, the answer and deck, and when it is due. Change these columns to choose what it shows.</string>
     <string name="browse_columns_explanation">The first column is the row’s title. The rest are listed under it, in this order.</string>
     <string name="browse_columns_shown">Shown</string>
     <string name="browse_columns_row_title">Title of each row</string>

@@ -47,7 +47,7 @@ internal enum class SettingsGroup(
     ),
     SYNC(CommonString.pref_cat_sync, R.string.settings_sync_summary, R.drawable.symbol_sync, SyncSettingsFragment::class),
     REVIEW_REMINDERS(
-        CommonString.review_reminders_title,
+        R.string.more_reminders,
         R.string.review_reminders_settings_summary,
         R.drawable.symbol_notifications,
         ScheduleRemindersFragment::class,
@@ -57,6 +57,12 @@ internal enum class SettingsGroup(
         R.string.settings_backups_summary,
         R.drawable.symbol_settings_backup_restore,
         BackupLimitsSettingsFragment::class,
+    ),
+    TRANSFER_GUIDE(
+        R.string.more_transfer_guide,
+        CommonString.paper_sync_from_ankiweb,
+        R.drawable.symbol_swap_horiz,
+        TransferGuideFragment::class,
     ),
     ADVANCED(
         CommonString.pref_cat_advanced,

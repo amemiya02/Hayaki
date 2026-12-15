@@ -15,6 +15,11 @@
         app:actionProviderClass="com.ichi2.anki.SyncActionProvider"
         app:showAsAction="always"/>
     <item
+        android:id="@+id/action_add_note"
+        android:icon="@drawable/symbol_add"
+        android:title="@string/menu_add_note"
+        app:showAsAction="always"/>
+    <item
         android:id="@+id/action_deck_rename"
         android:icon="@drawable/symbol_edit"
         tools:title="Rename deck"
@@ -24,6 +29,16 @@
         android:icon="@drawable/symbol_delete"
         tools:title="Delete deck"
         app:showAsAction="always"/>
+    <!-- TR.decksCreateDeck() -->
+    <item
+        android:id="@+id/action_create_deck"
+        tools:title="Create deck"/>
+    <item
+        android:id="@+id/action_create_filtered_deck"
+        android:title="@string/new_dynamic_deck"/>
+    <item
+        android:id="@+id/action_get_shared_decks"
+        android:title="@string/menu_get_shared_decks"/>
     <item
         android:id="@+id/action_undo"
         android:icon="@drawable/symbol_undo"
@@ -52,16 +67,6 @@
                 tools:title="Empty cards"/>
         </menu>
     </item>
-    <!-- Backend string TR.qtAccelCreateBackup() has an & in it -->
-    <item
-        android:id="@+id/action_create_backup"
-        android:menuCategory="secondary"
-        android:title="@string/menu_create_backup"
-        />
-    <item
-        android:id="@+id/action_restore_backup"
-        android:menuCategory="secondary"
-        android:title="@string/backup_restore"/>
     <item
         android:id="@+id/action_model_browser_open"
         android:menuCategory="secondary"

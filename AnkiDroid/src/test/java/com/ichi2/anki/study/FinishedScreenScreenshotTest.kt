@@ -2,8 +2,9 @@
 
 package com.ichi2.anki.study
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ActivityScenario
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CheckAccessibility
@@ -44,16 +45,17 @@ class FinishedScreenScreenshotTest : ScreenshotTest() {
         col.decks.save(config)
         addCards(did, 2)
         repeat(2) { col.sched.answerCard(assertNotNull(col.sched.card), Rating.AGAIN) }
-        finished("later")
+        finished("later", ReviewSessionSummary(again = 2, hard = 0, good = 0, easy = 0, elapsedMillis = 14_000))
     }
 
     @Test
     fun limit() {
         val did = hsk4()
         val config = col.decks.configDictForDeckId(did)
-        config.new.perDay = 0
+        config.new.perDay = 1
         col.decks.save(config)
         addCards(did, 2)
+        col.sched.answerCard(assertNotNull(col.sched.card), Rating.EASY)
         finished("limit")
     }
 
@@ -62,6 +64,8 @@ class FinishedScreenScreenshotTest : ScreenshotTest() {
         val did = hsk4()
         val cards = addCards(did, 2)
         col.sched.answerCard(assertNotNull(col.sched.card), Rating.EASY)
+        // the Engine unburies once a day, when it first builds the Deck tree
+        col.sched.deckDueTree()
         col.sched.buryCards(listOf(cards.last()))
         finished("buried")
     }
@@ -72,6 +76,18 @@ class FinishedScreenScreenshotTest : ScreenshotTest() {
         addCards(did, 1)
         col.sched.answerCard(assertNotNull(col.sched.card), Rating.EASY)
         finished("done")
+    }
+
+    /** The end of a session, with another Deck to go on with */
+    @Test
+    fun session_continue() {
+        val did = hsk4()
+        val next = addDeck("日本語::N3 語彙")
+        repeat(4) { col.setDeck(listOf(addBasicNote("語彙 $it", "goi").firstCard().id), next) }
+        col.decks.select(did)
+        addCards(did, 1)
+        col.sched.answerCard(assertNotNull(col.sched.card), Rating.EASY)
+        finished("session_continue", ReviewSessionSummary(again = 2, hard = 3, good = 14, easy = 5, elapsedMillis = 372_000))
     }
 
     @Test
@@ -93,12 +109,15 @@ class FinishedScreenScreenshotTest : ScreenshotTest() {
             addBasicNote(front, back).firstCard().id.also { col.setDeck(listOf(it), did) }
         }
 
-    private fun finished(name: String) {
-        val intent = FinishedFragment.getIntent(targetContext)
+    private fun finished(
+        name: String,
+        sessionSummary: ReviewSessionSummary? = null,
+    ) {
+        val intent = FinishedFragment.getIntent(targetContext, sessionSummary = sessionSummary)
         ActivityScenario.launch<SingleFragmentActivity>(intent).use {
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 ShadowLooper.idleMainLooper()
-                composeRule.onAllNodesWithText("中文", substring = true).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes().isNotEmpty()
             }
             captureScreen(name)
         }

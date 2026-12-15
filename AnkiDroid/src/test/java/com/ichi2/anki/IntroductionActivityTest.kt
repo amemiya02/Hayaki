@@ -18,6 +18,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.edit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ichi2.anki.introduction.EXTRA_CREATE_DECK
+import com.ichi2.anki.introduction.EXTRA_SHARED_DECKS
+import com.ichi2.anki.introduction.EXTRA_SYNC_SERVER_SETUP
 import com.ichi2.anki.ui.windows.permissions.PermissionsActivity
 import com.ichi2.testutils.withDeniedPermissions
 import kotlinx.coroutines.test.runTest
@@ -42,7 +45,7 @@ class IntroductionActivityTest : RobolectricTest() {
         getPreferences().edit { remove("lastVersion") }
         val first = startRegularActivity<DeckPicker>()
         assertNull(shadowOf(first).nextStartedActivity)
-        choice(CommonString.paper_welcome_start_empty).assertIsDisplayed()
+        choice(CommonString.paper_welcome_create_deck).performScrollTo().assertIsDisplayed()
         first.finish()
 
         setIntroductionSlidesShown(true)
@@ -96,12 +99,21 @@ class IntroductionActivityTest : RobolectricTest() {
         }
 
     @Test
-    fun `Start with no Decks opens the deck list and completes first run`() =
-        withWelcome { scenario ->
-            choice(CommonString.paper_welcome_start_empty).performClick()
+    fun `Create a Deck, Get Shared Decks and a sync server open from the deck list`() {
+        val choices =
+            mapOf(
+                CommonString.paper_welcome_create_deck to EXTRA_CREATE_DECK,
+                CommonString.paper_welcome_shared_decks to EXTRA_SHARED_DECKS,
+                CommonString.paper_welcome_sync_server to EXTRA_SYNC_SERVER_SETUP,
+            )
+        for ((label, extra) in choices) {
+            withWelcome { scenario ->
+                choice(label).performScrollTo().performClick()
 
-            scenario.assertDeckPickerIntent()
+                scenario.assertDeckPickerIntent(extra)
+            }
         }
+    }
 
     @Test
     fun `recreation preserves the AnkiWeb steps and Choose the file opens the importer`() =
@@ -118,13 +130,13 @@ class IntroductionActivityTest : RobolectricTest() {
             scenario.assertDeckPickerIntent(DeckPicker.EXTRA_IMPORT)
         }
 
-    private fun ActivityScenario<IntroductionActivity>.assertDeckPickerIntent(extra: String? = null) {
+    private fun ActivityScenario<IntroductionActivity>.assertDeckPickerIntent(extra: String) {
         assertTrue(targetContext.hasShownAppIntro())
         // IntroductionActivity finishes after starting DeckPicker. Use the shared app shadow to read its launch.
         val intent = assertNotNull(shadowOf(targetContext.applicationContext as Application).nextStartedActivity)
         assertEquals(DeckPicker::class.java.name, intent.component?.className)
-        assertEquals(extra == DeckPicker.EXTRA_IMPORT, intent.getBooleanExtra(DeckPicker.EXTRA_IMPORT, false))
-        assertEquals(extra == DeckPicker.EXTRA_SYNC_SETUP, intent.getBooleanExtra(DeckPicker.EXTRA_SYNC_SETUP, false))
+        assertEquals(setOf(extra), intent.extras?.keySet())
+        assertTrue(intent.getBooleanExtra(extra, false))
         assertFalse(intent.hasExtra(DeckPicker.EXTRA_SYNC_FROM_LOGIN))
     }
 

@@ -14,7 +14,7 @@
     <string name="sync_error">Sync error</string>
     <string name="vague_error" comment="Network error dialog title">Error</string>
 
-    <string name="menu_get_shared_decks">Get shared decks</string>
+    <string name="menu_get_shared_decks" comment="Menu item to download decks shared on AnkiWeb">Get shared decks</string>
     <string name="not_logged_in_title">Log in to AnkiWeb</string>
 
     <!-- MyAccount.kt -->

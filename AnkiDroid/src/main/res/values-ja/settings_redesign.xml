@@ -5,7 +5,7 @@
     <string name="settings_search_clear">検索をクリア</string>
     <string name="settings_search_empty">一致する設定がありません</string>
     <string name="settings_appearance">外観</string>
-    <string name="settings_studying">学習</string>
+    <string name="settings_studying">学習画面</string>
     <string name="settings_backups">バックアップ</string>
     <string name="settings_general_summary">言語、新規カードのデッキ、戻るボタン</string>
     <string name="settings_appearance_summary">テーマ、デッキ一覧の背景</string>
@@ -52,4 +52,9 @@
     <string name="settings_toolbar_drag_hint">項目のハンドルをドラッグして、表示する場所を選びます。</string>
     <string name="settings_toolbar_move_action">%1$sを移動</string>
     <string name="settings_previewer">プレビュー</string>
+    <string name="more_section_collection">コレクション</string>
+    <string name="more_section_app">アプリ</string>
+    <string name="more_reminders">リマインダー</string>
+    <string name="more_transfer_guide">移行ガイド</string>
+    <string name="more_last_synced">最終同期：%s</string>
 </resources>

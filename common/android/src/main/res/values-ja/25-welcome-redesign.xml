@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_welcome_start_empty">デッキなしで始める</string>
-    <string name="paper_welcome_import">コレクションやデッキをインポート</string>
-    <string name="paper_welcome_import_hint">.apkg · .colpkg</string>
+    <string name="paper_welcome_title">Hayaki へようこそ</string>
+    <string name="paper_welcome_body">Anki のコレクションを持ち込むか、新しく始めましょう。</string>
+    <string name="paper_welcome_import">ファイルをインポート</string>
+    <string name="paper_welcome_import_hint">.colpkg はコレクションを置き換え、.apkg はデッキを追加します</string>
+    <string name="paper_welcome_shared_decks">共有デッキを入手</string>
+    <string name="paper_welcome_create_deck">デッキを作成</string>
+    <string name="paper_welcome_sync_server">自分の同期サーバーを使う</string>
     <string name="paper_welcome_sync">AnkiWeb と同期</string>
     <string name="paper_welcome_migration_title">ファイルからインポート</string>
     <string name="paper_welcome_migration_sync">コレクションを同期</string>

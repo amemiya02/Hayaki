@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.Lifecycle
@@ -111,7 +112,7 @@ class CardBrowserFragmentTest : RobolectricTest() {
 
         composeRule.waitUntilDoesNotExist(hasSetTextAction(), 10_000)
         composeRule.onNodeWithText("Blue flower").assertIsDisplayed()
-        composeRule.onNodeWithText("Blue").assertIsDisplayed()
+        composeRule.onNodeWithText("Blue").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -129,12 +130,11 @@ class CardBrowserFragmentTest : RobolectricTest() {
         col.config.set("sortBackwards", true)
         getBrowserWithNotes(noteCount = 1)
 
-        composeRule.onNodeWithText("Created").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Sort").performClick()
+        composeRule.onNodeWithText("sorted by Created").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Sort").performScrollTo().performClick()
         composeRule.onNodeWithText("No sorting").performClick()
         composeRule.onNodeWithText("Done").performClick()
-        composeRule.waitUntilDoesNotExist(hasText("Created"), 10_000)
-        composeRule.onNodeWithText("Sort").assertIsDisplayed()
+        composeRule.waitUntilDoesNotExist(hasText("sorted by Created"), 10_000)
     }
 
     private fun openSearch() {

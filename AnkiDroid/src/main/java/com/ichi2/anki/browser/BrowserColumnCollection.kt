@@ -31,10 +31,26 @@ class BrowserColumnCollection(
     val backendKeys: Iterable<String> get() = columns.map { it.ankiColumnKey }
     val count = columns.size
 
+    /**
+     * Whether the user has kept the columns Anki starts with in [mode]. The results then show the
+     * standard row (sort field, answer and Deck, when it is due) instead of one built from [columns].
+     */
+    fun isDefault(mode: CardsOrNotes): Boolean = backendKeys.toList() == mode.defaultColumnKeys()
+
+    /**
+     * The columns to ask the Engine for: [backendKeys] and, after them, any other column the standard
+     * row reads. The order is kept, so a column's index here is its cell's index.
+     */
+    fun engineKeys(mode: CardsOrNotes): List<String> =
+        if (isDefault(mode)) (backendKeys + STANDARD_ROW_COLUMNS.map { it.ankiColumnKey }).distinct() else backendKeys.toList()
+
     operator fun get(index: Int) = columns[index]
 
     companion object {
         private const val SEPARATOR_CHAR = '|'
+
+        private val STANDARD_ROW_COLUMNS =
+            listOf(CardBrowserColumn.SFLD, CardBrowserColumn.ANSWER, CardBrowserColumn.DECK, CardBrowserColumn.CARD)
 
         @CheckResult
         fun load(
@@ -122,8 +138,8 @@ class BrowserColumnCollection(
 
         private fun CardsOrNotes.toPreferenceKey() = BrowserConfig.activeColumnsKey(isNotesMode = this == NOTES)
 
-        private fun CardsOrNotes.defaultColumns() =
-            (if (this == CARDS) BrowserDefaults.CARD_COLUMNS else BrowserDefaults.NOTE_COLUMNS)
-                .joinToString(separator = SEPARATOR_CHAR.toString())
+        private fun CardsOrNotes.defaultColumnKeys() = if (this == CARDS) BrowserDefaults.CARD_COLUMNS else BrowserDefaults.NOTE_COLUMNS
+
+        private fun CardsOrNotes.defaultColumns() = defaultColumnKeys().joinToString(separator = SEPARATOR_CHAR.toString())
     }
 }

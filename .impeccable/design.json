@@ -1,81 +1,81 @@
 {
     "schemaVersion": 2,
-    "generatedAt": "2026-11-19T07:20:33Z",
+    "generatedAt": "2026-12-15T00:00:00Z",
     "title": "Design System: Hayaki",
     "extensions": {
         "colorMeta": {
             "primary": {
                 "role": "primary",
-                "displayName": "Baseline Violet",
+                "displayName": "Slate Ink",
                 "tonalRamp": [
-                    "#21005D",
-                    "#381E72",
-                    "#4F378B",
-                    "#6750A4",
-                    "#9A82DB",
-                    "#D0BCFF",
-                    "#EADDFF",
-                    "#F6EDFF"
+                    "#172033",
+                    "#1E2B42",
+                    "#2E4266",
+                    "#435980",
+                    "#6A7FA3",
+                    "#A3B2CC",
+                    "#E3E8F1",
+                    "#ECEEF2"
                 ]
             },
             "on-primary": {
                 "role": "primary",
-                "displayName": "On Violet"
+                "displayName": "On Slate Ink"
             },
             "primary-container": {
                 "role": "primary",
-                "displayName": "Lavender Container",
+                "displayName": "Soft Slate",
                 "tonalRamp": [
-                    "#21005D",
-                    "#381E72",
-                    "#4F378B",
-                    "#6750A4",
-                    "#9A82DB",
-                    "#D0BCFF",
-                    "#EADDFF",
-                    "#F6EDFF"
+                    "#172033",
+                    "#1E2B42",
+                    "#20252F",
+                    "#2A3242",
+                    "#435980",
+                    "#A3B2CC",
+                    "#DCE3EE",
+                    "#E3E8F1"
                 ]
             },
             "on-primary-container": {
                 "role": "primary",
-                "displayName": "On Lavender",
+                "displayName": "On Soft Slate",
                 "tonalRamp": [
-                    "#21005D",
-                    "#381E72",
-                    "#4F378B",
-                    "#6750A4",
-                    "#9A82DB",
-                    "#D0BCFF",
-                    "#EADDFF",
-                    "#F6EDFF"
+                    "#172033",
+                    "#1E2B42",
+                    "#20252F",
+                    "#2A3242",
+                    "#435980",
+                    "#A3B2CC",
+                    "#DCE3EE",
+                    "#E3E8F1"
                 ]
             },
             "secondary-container": {
                 "role": "secondary",
-                "displayName": "Lilac Tonal",
+                "displayName": "Soft Slate (Navigation & Chips)",
                 "tonalRamp": [
-                    "#1D192B",
-                    "#332D41",
-                    "#4A4458",
-                    "#625B71",
-                    "#958DA5",
-                    "#CCC2DC",
-                    "#E8DEF8",
-                    "#F6EDFF"
+                    "#172033",
+                    "#1E2B42",
+                    "#20252F",
+                    "#2A3242",
+                    "#435980",
+                    "#A3B2CC",
+                    "#DCE3EE",
+                    "#E3E8F1"
                 ]
             },
             "on-secondary-container": {
                 "role": "secondary",
-                "displayName": "On Lilac",
+                "displayName": "On Soft Slate",
                 "tonalRamp": [
-                    "#1D192B",
-                    "#332D41",
-                    "#4A4458",
-                    "#625B71",
-                    "#958DA5",
-                    "#CCC2DC",
-                    "#E8DEF8",
-                    "#F6EDFF"
+                    "#172033",
+                    "#1E2B42",
+                    "#20252F",
+                    "#2A3242",
+                    "#435980",
+                    "#A3B2CC",
+                    "#DCE3EE",
+                    "#E3E8F1"
                 ]
             },
             "error": {
@@ -126,128 +126,114 @@
             },
             "surface": {
                 "role": "neutral",
-                "displayName": "Violet-White Surface",
+                "displayName": "Mist",
                 "tonalRamp": [
-                    "#322F35",
-                    "#DED8E1",
-                    "#E6E0E9",
-                    "#ECE6F0",
-                    "#F3EDF7",
-                    "#F7F2FA",
-                    "#FEF7FF",
-                    "#FFFFFF"
+                    "#000000",
+                    "#0E1116",
+                    "#171B22",
+                    "#1C212A",
+                    "#222833",
+                    "#E9EDF2",
+                    "#EEF1F5",
+                    "#F3F5F8"
                 ]
             },
             "on-surface": {
                 "role": "neutral",
                 "displayName": "Ink",
                 "tonalRamp": [
-                    "#1D1B20",
-                    "#322F35",
-                    "#48464C",
-                    "#605D64",
-                    "#938F96",
-                    "#CAC5CD",
-                    "#E6E0E9",
-                    "#F5EFF7"
+                    "#141922",
+                    "#2E3440",
+                    "#4A5262",
+                    "#5F6777",
+                    "#8D95A3",
+                    "#B4BBC7",
+                    "#D9DEE6",
+                    "#ECEFF4"
                 ]
             },
             "on-surface-variant": {
                 "role": "neutral",
                 "displayName": "Muted Ink",
                 "tonalRamp": [
-                    "#1D1A22",
-                    "#322F37",
-                    "#49454F",
-                    "#605D66",
-                    "#79747E",
-                    "#CAC4D0",
-                    "#E7E0EC",
-                    "#F5EEFA"
+                    "#141922",
+                    "#2E3440",
+                    "#4A5262",
+                    "#5F6777",
+                    "#8D95A3",
+                    "#B4BBC7",
+                    "#D9DEE6",
+                    "#ECEFF4"
                 ]
             },
             "outline": {
                 "role": "neutral",
-                "displayName": "Outline",
+                "displayName": "Faint Ink",
                 "tonalRamp": [
-                    "#1D1A22",
-                    "#322F37",
-                    "#49454F",
-                    "#605D66",
-                    "#79747E",
-                    "#CAC4D0",
-                    "#E7E0EC",
-                    "#F5EEFA"
+                    "#141922",
+                    "#2E3440",
+                    "#4A5262",
+                    "#5F6777",
+                    "#8D95A3",
+                    "#B4BBC7",
+                    "#D9DEE6",
+                    "#ECEFF4"
                 ]
             },
             "outline-variant": {
                 "role": "neutral",
                 "displayName": "Hairline",
                 "tonalRamp": [
-                    "#1D1A22",
-                    "#322F37",
-                    "#49454F",
-                    "#605D66",
-                    "#79747E",
-                    "#CAC4D0",
-                    "#E7E0EC",
-                    "#F5EEFA"
+                    "#262A31",
+                    "#2E3440",
+                    "#4A5262",
+                    "#5F6777",
+                    "#8D95A3",
+                    "#B4BBC7",
+                    "#D9DEE6",
+                    "#ECEFF4"
                 ]
             },
             "surface-container-low": {
                 "role": "neutral",
-                "displayName": "Group Tint",
+                "displayName": "Surface",
                 "tonalRamp": [
-                    "#322F35",
-                    "#DED8E1",
-                    "#E6E0E9",
-                    "#ECE6F0",
-                    "#F3EDF7",
-                    "#F7F2FA",
-                    "#FEF7FF",
+                    "#0E1014",
+                    "#14161B",
+                    "#171B22",
+                    "#1C212A",
+                    "#222833",
+                    "#E9EDF2",
+                    "#F3F5F8",
                     "#FFFFFF"
                 ]
             },
             "surface-container": {
                 "role": "neutral",
-                "displayName": "Bar Tint",
+                "displayName": "Bar",
                 "tonalRamp": [
-                    "#322F35",
-                    "#DED8E1",
-                    "#E6E0E9",
-                    "#ECE6F0",
-                    "#F3EDF7",
-                    "#F7F2FA",
-                    "#FEF7FF",
+                    "#0E1014",
+                    "#14161B",
+                    "#171B22",
+                    "#1C212A",
+                    "#222833",
+                    "#E9EDF2",
+                    "#EEF1F5",
                     "#FFFFFF"
                 ]
             },
             "surface-container-high": {
                 "role": "neutral",
-                "displayName": "Raised Tint",
+                "displayName": "Raised",
                 "tonalRamp": [
-                    "#322F35",
-                    "#DED8E1",
-                    "#E6E0E9",
-                    "#ECE6F0",
-                    "#F3EDF7",
-                    "#F7F2FA",
-                    "#FEF7FF",
+                    "#0E1014",
+                    "#14161B",
+                    "#191C22",
+                    "#222833",
+                    "#D9DEE6",
+                    "#E9EDF2",
+                    "#EEF1F5",
                     "#FFFFFF"
-                ]
-            },
-            "progress-track": {
-                "role": "secondary",
-                "displayName": "Progress Track (Lilac Tonal)",
-                "tonalRamp": [
-                    "#1D192B",
-                    "#332D41",
-                    "#4A4458",
-                    "#625B71",
-                    "#958DA5",
-                    "#CCC2DC",
-                    "#E8DEF8",
-                    "#F6EDFF"
                 ]
             },
             "count-new": {
@@ -294,7 +280,7 @@
             },
             "answer-again": {
                 "role": "signal",
-                "displayName": "Again (Learning Red), pending owner confirmation",
+                "displayName": "Again (Learning Red)",
                 "tonalRamp": [
                     "#410E0B",
                     "#601410",
@@ -308,7 +294,7 @@
             },
             "answer-hard": {
                 "role": "signal",
-                "displayName": "Hard Amber, pending owner confirmation",
+                "displayName": "Hard Amber",
                 "tonalRamp": [
                     "#2A1E00",
                     "#4D3800",
@@ -322,7 +308,7 @@
             },
             "answer-good": {
                 "role": "signal",
-                "displayName": "Good (Due Green), pending owner confirmation",
+                "displayName": "Good (Due Green)",
                 "tonalRamp": [
                     "#072711",
                     "#0E4A24",
@@ -336,7 +322,7 @@
             },
             "answer-easy": {
                 "role": "signal",
-                "displayName": "Easy (New Blue), pending owner confirmation",
+                "displayName": "Easy (New Blue)",
                 "tonalRamp": [
                     "#0B2A66",
                     "#133D8F",
@@ -347,6 +333,22 @@
                     "#D3E3FD",
                     "#ECF2FE"
                 ]
+            },
+            "signal-new-tint": {
+                "role": "signal",
+                "displayName": "New / Easy Tint"
+            },
+            "signal-learning-tint": {
+                "role": "signal",
+                "displayName": "Learning / Again Tint"
+            },
+            "signal-due-tint": {
+                "role": "signal",
+                "displayName": "Due / Good Tint"
+            },
+            "signal-hard-tint": {
+                "role": "signal",
+                "displayName": "Hard Tint"
             },
             "flag-red": {
                 "role": "signal",
@@ -378,25 +380,21 @@
             }
         },
         "typographyMeta": {
-            "screen-title": {
-                "displayName": "Screen title",
-                "purpose": "The title of a top-level screen (Material 3 headline large)."
+            "top-bar-title": {
+                "displayName": "Top bar title",
+                "purpose": "Decks, Browse, Stats and More in a small top app bar (title large)."
             },
             "page-title": {
                 "displayName": "Page title",
-                "purpose": "The heading of the finished screen and of an empty screen (headline medium)."
+                "purpose": "The heading of Welcome, an empty screen and the finished screen (headline medium)."
             },
             "dialog-title": {
                 "displayName": "Dialog title",
                 "purpose": "The title of a dialog (headline small)."
             },
-            "summary": {
-                "displayName": "Summary",
-                "purpose": "The line that says what is due today (title large)."
-            },
             "deck-name": {
                 "displayName": "Deck name",
-                "purpose": "A top-level Deck in the deck list (title medium)."
+                "purpose": "A top-level Deck in the deck list (title medium); the current Deck is heavier."
             },
             "deck-name-nested": {
                 "displayName": "Nested Deck name",
@@ -407,7 +405,7 @@
                 "purpose": "The Deck path on the study bar (title medium)."
             },
             "answer": {
-                "displayName": "Answer",
+                "displayName": "Rating",
                 "purpose": "Again, Hard, Good and Easy (title medium)."
             },
             "row-title": {
@@ -432,7 +430,7 @@
             },
             "count": {
                 "displayName": "Count",
-                "purpose": "A new, learning or due count on the deck list, tabular figures (label large)."
+                "purpose": "A New, Learning or Due count on the deck list, tabular figures (label large)."
             },
             "study-count": {
                 "displayName": "Study count",
@@ -440,7 +438,7 @@
             },
             "caption": {
                 "displayName": "Caption",
-                "purpose": "Dates, secondary lines, the time-remaining estimate (body small)."
+                "purpose": "Dates, secondary lines, the remaining time estimate (body small)."
             },
             "label": {
                 "displayName": "Label",
@@ -453,14 +451,9 @@
         },
         "shadows": [
             {
-                "name": "add-button",
+                "name": "study-button",
                 "value": "0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)",
-                "purpose": "Material 3 level 3 (6dp), neutral shadow at 30%: the add-Note FAB only."
-            },
-            {
-                "name": "add-button-action",
-                "value": "0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15)",
-                "purpose": "Material 3 level 2 (3dp): the extended actions the add button opens."
+                "purpose": "Material 3 level 3 (6dp), neutral shadow: the floating Study button only."
             },
             {
                 "name": "dialog-scrim",
@@ -470,19 +463,14 @@
         ],
         "motion": [
             {
-                "name": "emphasized-decelerate",
-                "value": "cubic-bezier(0.05, 0.7, 0.1, 1)",
-                "purpose": "Things arriving at rest: the summary ring moving on after a session."
-            },
-            {
-                "name": "ring-duration",
-                "value": "400ms",
-                "purpose": "The summary ring animating from its last value to the new one."
-            },
-            {
                 "name": "fast-out-slow-in",
                 "value": "cubic-bezier(0.4, 0, 0.2, 1)",
                 "purpose": "Compose's default tween easing, used by expand, navigation indicator and study progress."
+            },
+            {
+                "name": "today-bar-duration",
+                "value": "350ms",
+                "purpose": "The Today bar filling across its four segments."
             },
             {
                 "name": "expand-duration",
@@ -497,12 +485,17 @@
             {
                 "name": "study-progress-duration",
                 "value": "300ms",
-                "purpose": "The study progress gliding forward as Cards leave the session."
+                "purpose": "The 2dp study progress line gliding forward as Cards leave the session."
+            },
+            {
+                "name": "undo-chip",
+                "value": "180ms in, 1600ms hold, 220ms out",
+                "purpose": "The Rating Undo chip appearing in the study bar alongside the next Card."
             },
             {
                 "name": "answer-press",
                 "value": "scale(0.96) over 90ms",
-                "purpose": "An answer button settling under the thumb."
+                "purpose": "A Rating button settling under the thumb."
             },
             {
                 "name": "answer-budget",
@@ -540,113 +533,114 @@
             "name": "Filled Button",
             "kind": "button",
             "refersTo": "button-filled",
-            "description": "The one page action on a screen: 56dp, full width, Baseline Violet, 20dp corners, flat.",
-            "html": "<button class=\"ds-btn-filled\">Back to decks</button>",
-            "css": ".ds-btn-filled { font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; min-height: 56px; min-width: 280px; padding: 8px 16px; border: none; border-radius: 20px; background-color: #6750A4; color: #FFFFFF; cursor: pointer; transition: background-image 150ms; } .ds-btn-filled:hover { background-image: linear-gradient(rgba(255,255,255,0.08), rgba(255,255,255,0.08)); } .ds-btn-filled:focus-visible { outline: none; background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); } .ds-btn-filled:active { background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); }"
+            "description": "The one primary action on a screen: 56dp, full width, Slate Ink accent, 20dp corners, flat.",
+            "html": "<button class=\"ds-btn-filled\">Show answer</button>",
+            "css": ".ds-btn-filled { font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; min-height: 56px; min-width: 280px; padding: 8px 16px; border: none; border-radius: 20px; background-color: #2E4266; color: #FFFFFF; cursor: pointer; transition: background-image 150ms; } .ds-btn-filled:hover { background-image: linear-gradient(rgba(255,255,255,0.08), rgba(255,255,255,0.08)); } .ds-btn-filled:focus-visible { outline: none; background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); } .ds-btn-filled:active { background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); }"
         },
         {
             "name": "Tonal Button",
             "kind": "button",
             "refersTo": "button-tonal",
-            "description": "A secondary action beside the page action: 48dp, Lilac Tonal, leading 20dp icon.",
-            "html": "<button class=\"ds-btn-tonal\"><svg viewBox=\"0 -960 960 960\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M480-100q-70.77 0-132.61-26.77-61.85-26.77-107.85-72.77-46-46-72.77-107.85Q140-369.23 140-440h60q0 117 81.5 198.5T480-160q117 0 198.5-81.5T760-440q0-117-81.5-198.5T480-720h-10.62l63.54 63.54-42.15 43.38-136.92-137.3 137.69-137.31 42.15 43.38L469.38-780H480q70.77 0 132.61 26.77 61.85 26.77 107.85 72.77 46 46 72.77 107.85Q820-510.77 820-440q0 70.77-26.77 132.61-26.77 61.85-72.77 107.85-46 46-107.85 72.77Q550.77-100 480-100Z\"/></svg><span>Unbury and keep studying</span></button>",
-            "css": ".ds-btn-tonal { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; min-height: 48px; min-width: 280px; padding: 8px 16px; border: none; border-radius: 20px; background-color: #E8DEF8; color: #4A4458; cursor: pointer; } .ds-btn-tonal:hover { background-image: linear-gradient(rgba(74,68,88,0.08), rgba(74,68,88,0.08)); } .ds-btn-tonal:focus-visible { outline: none; background-image: linear-gradient(rgba(74,68,88,0.1), rgba(74,68,88,0.1)); } .ds-btn-tonal:active { background-image: linear-gradient(rgba(74,68,88,0.1), rgba(74,68,88,0.1)); }"
+            "description": "A secondary action beside the primary action: 48dp, Soft Slate, 20dp corners, flat.",
+            "html": "<button class=\"ds-btn-tonal\">Unbury</button>",
+            "css": ".ds-btn-tonal { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; min-height: 48px; min-width: 280px; padding: 8px 16px; border: none; border-radius: 20px; background-color: #E3E8F1; color: #1E2B42; cursor: pointer; } .ds-btn-tonal:hover { background-image: linear-gradient(rgba(30,43,66,0.08), rgba(30,43,66,0.08)); } .ds-btn-tonal:focus-visible { outline: none; background-image: linear-gradient(rgba(30,43,66,0.1), rgba(30,43,66,0.1)); } .ds-btn-tonal:active { background-image: linear-gradient(rgba(30,43,66,0.1), rgba(30,43,66,0.1)); }"
         },
         {
-            "name": "Answer Buttons",
+            "name": "Rating Buttons",
             "kind": "custom",
             "refersTo": "answer-button",
-            "description": "Again, Hard, Good, Easy: tonal pills in Raised Tint, interval above the name, names in Anki's colours (pending owner confirmation); a press settles to 96% in 90ms.",
-            "html": "<div class=\"ds-answers\"><button class=\"ds-answer\"><span class=\"ds-answer-time\">&lt;1m</span><span class=\"ds-answer-name ds-answer-again\">Again</span></button><button class=\"ds-answer\"><span class=\"ds-answer-time\">&lt;6m</span><span class=\"ds-answer-name ds-answer-hard\">Hard</span></button><button class=\"ds-answer\"><span class=\"ds-answer-time\">&lt;10m</span><span class=\"ds-answer-name ds-answer-good\">Good</span></button><button class=\"ds-answer\"><span class=\"ds-answer-time\">4d</span><span class=\"ds-answer-name ds-answer-easy\">Easy</span></button></div>",
-            "css": ".ds-answers { display: flex; gap: 8px; width: 360px; } .ds-answer { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: 6px 2px; border: none; border-radius: 20px; background-color: #ECE6F0; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; cursor: pointer; transition: transform 90ms, background-image 90ms; } .ds-answer:hover { background-image: linear-gradient(rgba(29,27,32,0.08), rgba(29,27,32,0.08)); } .ds-answer:focus-visible { outline: none; background-image: linear-gradient(rgba(29,27,32,0.1), rgba(29,27,32,0.1)); } .ds-answer:active { transform: scale(0.96); background-image: linear-gradient(rgba(29,27,32,0.1), rgba(29,27,32,0.1)); } .ds-answer-time { font-size: 12px; line-height: 16px; font-weight: 500; color: #49454F; } .ds-answer-name { font-size: 16px; line-height: 24px; font-weight: 500; } .ds-answer-again { color: #B3261E; } .ds-answer-hard { color: #7A5900; } .ds-answer-good { color: #1B6E3A; } .ds-answer-easy { color: #1F5BC4; }"
+            "description": "Again, Hard, Good, Easy: 64dp tall, 16dp corners, each on its opaque signal tint over Raised; interval in Muted Ink above, name in its signal colour below; Good carries a 1.5dp Due Green border.",
+            "html": "<div class=\"ds-answers\"><button class=\"ds-answer ds-answer-again\"><span class=\"ds-answer-time\">&lt;1m</span><span class=\"ds-answer-name\">Again</span></button><button class=\"ds-answer ds-answer-hard\"><span class=\"ds-answer-time\">&lt;6m</span><span class=\"ds-answer-name\">Hard</span></button><button class=\"ds-answer ds-answer-good\"><span class=\"ds-answer-time\">&lt;10m</span><span class=\"ds-answer-name\">Good</span></button><button class=\"ds-answer ds-answer-easy\"><span class=\"ds-answer-time\">4d</span><span class=\"ds-answer-name\">Easy</span></button></div>",
+            "css": ".ds-answers { display: flex; gap: 8px; width: 360px; } .ds-answer { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; padding: 6px 2px; border: none; border-radius: 16px; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; cursor: pointer; transition: transform 90ms, background-image 90ms; } .ds-answer:active { transform: scale(0.96); } .ds-answer-time { font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: #4A5262; } .ds-answer-name { font-size: 16px; line-height: 24px; font-weight: 500; } .ds-answer-again { background-color: #E4D9DD; color: #B3261E; } .ds-answer-hard { background-color: #DEDEDA; color: #7A5900; } .ds-answer-good { background-color: #D4E0E0; color: #1B6E3A; box-shadow: inset 0 0 0 1.5px #1B6E3A; } .ds-answer-easy { background-color: #D5DEED; color: #1F5BC4; }"
         },
         {
-            "name": "Count Pills",
-            "kind": "chip",
-            "refersTo": "count-pill-new",
-            "description": "New, learning and due counts in aligned 40dp columns; a count above zero sits on a 10% tint of its colour, a zero is muted and bare.",
-            "html": "<div class=\"ds-counts\" role=\"button\" tabindex=\"0\"><span class=\"ds-count-col\"><span class=\"ds-count ds-count-new\">12</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-zero\">0</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-due\">11</span></span></div>",
-            "css": ".ds-counts { display: inline-flex; align-items: center; min-height: 48px; border-radius: 9999px; cursor: pointer; } .ds-counts:hover { background-image: linear-gradient(rgba(29,27,32,0.08), rgba(29,27,32,0.08)); } .ds-counts:focus-visible { outline: none; background-image: linear-gradient(rgba(29,27,32,0.1), rgba(29,27,32,0.1)); } .ds-count-col { width: 44px; display: flex; justify-content: center; } .ds-count { font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; padding: 2px 8px; border-radius: 9999px; } .ds-count-new { color: #1F5BC4; background-color: rgba(31,91,196,0.10); } .ds-count-learning { color: #B3261E; background-color: rgba(179,38,30,0.10); } .ds-count-due { color: #1B6E3A; background-color: rgba(27,110,58,0.10); } .ds-count-zero { color: #49454F; font-weight: 400; background-color: transparent; }"
+            "name": "Today Strip",
+            "kind": "custom",
+            "refersTo": "today-strip",
+            "description": "Three lines and no card: remaining count and time, a 6dp four-segment bar (studied, New, Learning, Due), and the counts in words with signal dots.",
+            "html": "<div class=\"ds-today\"><div class=\"ds-today-line\">36 cards left <span class=\"ds-today-time\">· about 14 min</span></div><div class=\"ds-today-bar\"><span style=\"width:20%;background:#5F6777\"></span><span style=\"width:30%;background:#1F5BC4\"></span><span style=\"width:10%;background:#B3261E\"></span><span style=\"width:40%;background:#1B6E3A\"></span></div><div class=\"ds-today-counts\"><span><i class=\"ds-dot\" style=\"background:#1F5BC4\"></i>12 new</span><span><i class=\"ds-dot\" style=\"background:#B3261E\"></i>3 learning</span><span><i class=\"ds-dot\" style=\"background:#1B6E3A\"></i>21 due</span></div></div>",
+            "css": ".ds-today { width: 328px; display: flex; flex-direction: column; gap: 8px; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; color: #141922; } .ds-today-line { font-size: 16px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-today-time { color: #5F6777; font-weight: 400; } .ds-today-bar { display: flex; gap: 2px; height: 6px; border-radius: 9999px; overflow: hidden; } .ds-today-counts { display: flex; gap: 12px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; color: #4A5262; } .ds-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }"
         },
         {
-            "name": "Today's Summary",
+            "name": "Study Button",
+            "kind": "button",
+            "refersTo": "study-button",
+            "description": "Extended FAB in the accent, 16dp corners, level 3 shadow — the only control that casts a shadow.",
+            "html": "<button class=\"ds-study-fab\"><span>&#9654;</span><span>Study 36</span></button>",
+            "css": ".ds-study-fab { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 20px; border: none; border-radius: 16px; background-color: #2E4266; color: #FFFFFF; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15); }"
+        },
+        {
+            "name": "Deck List",
             "kind": "card",
-            "refersTo": "today-summary",
-            "description": "Lavender Container, 28dp corners: a 64dp progress ring beside what is due today, with the compact Study button for the current Deck.",
-            "html": "<div class=\"ds-summary\"><div class=\"ds-ring\"><svg viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" aria-hidden=\"true\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"none\" stroke=\"rgba(79,55,139,0.16)\" stroke-width=\"6\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"none\" stroke=\"#6750A4\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-dasharray=\"23.7 182.2\" transform=\"rotate(-90 32 32)\"/></svg><span class=\"ds-ring-label\">13%</span></div><div class=\"ds-summary-text\"><div class=\"ds-summary-line\">58 cards to study today</div><div class=\"ds-summary-sub\">9 studied so far</div><button class=\"ds-summary-btn\">Study · N3 語彙</button></div></div>",
-            "css": ".ds-summary { display: flex; align-items: center; gap: 18px; width: 328px; padding: 18px 20px; border-radius: 28px; background-color: #EADDFF; color: #4F378B; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-ring { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; } .ds-ring svg { position: absolute; inset: 0; } .ds-ring-label { font-size: 12px; line-height: 16px; font-weight: 500; } .ds-summary-text { display: flex; flex-direction: column; gap: 2px; } .ds-summary-line { font-size: 22px; line-height: 28px; font-weight: 400; } .ds-summary-sub { font-size: 14px; line-height: 20px; } .ds-summary-btn { align-self: flex-start; margin-top: 10px; min-height: 48px; padding: 8px 20px; border: none; border-radius: 20px; background-color: #6750A4; color: #FFFFFF; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; cursor: pointer; } .ds-summary-btn:hover { background-image: linear-gradient(rgba(255,255,255,0.08), rgba(255,255,255,0.08)); } .ds-summary-btn:focus-visible { outline: none; background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); } .ds-summary-btn:active { background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); }"
-        },
-        {
-            "name": "Deck Group",
-            "kind": "card",
-            "refersTo": "deck-group",
-            "description": "A top-level Deck and its open sub-Decks in one Group Tint container, 16dp outer corners, no inner dividers; the current Deck in Baseline Violet with a dot.",
-            "html": "<div class=\"ds-group\"><div class=\"ds-row ds-row-top\" tabindex=\"0\"><span class=\"ds-mark\"><svg class=\"ds-chev ds-chev-open\" viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m517.85-480-184-184L376-706.15 602.15-480 376-253.85 333.85-296l184-184Z\"/></svg></span><span class=\"ds-name\">日本語</span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-new\">12</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-learning\">3</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-due\">11</span></span></div><div class=\"ds-row ds-row-nested ds-row-current\" tabindex=\"0\"><span class=\"ds-mark\"><span class=\"ds-dot\"></span></span><span class=\"ds-name\">N3 語彙</span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-new\">6</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-learning\">3</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-due\">7</span></span></div><div class=\"ds-row ds-row-nested\" tabindex=\"0\"><span class=\"ds-mark\"></span><span class=\"ds-name\">文法</span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-new\">6</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-zero\">0</span></span><span class=\"ds-count-col\"><span class=\"ds-count ds-count-due\">4</span></span></div></div>",
-            "css": ".ds-group { width: 360px; border-radius: 16px; overflow: hidden; background-color: #F7F2FA; color: #1D1B20; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-row { display: flex; align-items: center; padding-right: 8px; cursor: pointer; } .ds-row:hover { background-image: linear-gradient(rgba(29,27,32,0.08), rgba(29,27,32,0.08)); } .ds-row:focus-visible { outline: none; background-image: linear-gradient(rgba(29,27,32,0.1), rgba(29,27,32,0.1)); } .ds-row-top { min-height: 56px; } .ds-row-nested { min-height: 48px; padding-left: 24px; } .ds-mark { flex: none; width: 48px; height: 48px; display: grid; place-items: center; color: #49454F; } .ds-chev-open { transform: rotate(90deg); transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-dot { width: 6px; height: 6px; border-radius: 50%; background-color: #6750A4; } .ds-name { flex: 1; padding: 8px 8px 8px 0; font-size: 16px; line-height: 24px; } .ds-row-top .ds-name { font-weight: 500; } .ds-row-nested .ds-name { font-weight: 400; } .ds-row-current .ds-name { color: #6750A4; } .ds-count-col { width: 44px; display: flex; justify-content: center; } .ds-count { font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 0; padding: 2px 8px; border-radius: 9999px; } .ds-count-new { color: #1F5BC4; background-color: rgba(31,91,196,0.10); } .ds-count-learning { color: #B3261E; background-color: rgba(179,38,30,0.10); } .ds-count-due { color: #1B6E3A; background-color: rgba(27,110,58,0.10); } .ds-count-zero { color: #49454F; font-weight: 400; background-color: transparent; }"
+            "refersTo": "deck-row",
+            "description": "One segmented list in Surface with 20dp outer corners, 4dp inner corners and 2dp gaps; plain tabular counts in three 48dp columns with no pills; accent bookmark on the current Deck.",
+            "html": "<div class=\"ds-decks\"><div class=\"ds-deck-row ds-deck-first\"><span class=\"ds-deck-mark\">&#9662;</span><span class=\"ds-deck-name\">日本語</span><span class=\"ds-deck-num ds-num-new\">12</span><span class=\"ds-deck-num ds-num-lrn\">3</span><span class=\"ds-deck-num ds-num-due\">11</span></div><div class=\"ds-deck-row ds-deck-nested ds-deck-current\"><span class=\"ds-deck-mark ds-deck-bookmark\">&#9733;</span><span class=\"ds-deck-name\">N3 語彙</span><span class=\"ds-deck-num ds-num-new\">6</span><span class=\"ds-deck-num ds-num-lrn\">3</span><span class=\"ds-deck-num ds-num-due\">7</span></div><div class=\"ds-deck-row ds-deck-nested ds-deck-last\"><span class=\"ds-deck-mark\"></span><span class=\"ds-deck-name\">文法</span><span class=\"ds-deck-done\">&#10003; Done</span></div></div>",
+            "css": ".ds-decks { width: 360px; display: flex; flex-direction: column; gap: 2px; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; color: #141922; } .ds-deck-row { display: flex; align-items: center; min-height: 52px; padding: 0 12px 0 4px; background-color: #FFFFFF; border-radius: 4px; } .ds-deck-first { border-top-left-radius: 20px; border-top-right-radius: 20px; } .ds-deck-last { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; } .ds-deck-nested { padding-left: 20px; } .ds-deck-mark { width: 40px; text-align: center; color: #4A5262; } .ds-deck-bookmark { color: #2E4266; } .ds-deck-name { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; } .ds-deck-nested .ds-deck-name { font-weight: 400; } .ds-deck-current .ds-deck-name { font-weight: 600; } .ds-deck-num { width: 48px; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-num-new { color: #1F5BC4; } .ds-num-lrn { color: #B3261E; } .ds-num-due { color: #1B6E3A; } .ds-deck-done { font-size: 14px; line-height: 20px; color: #4A5262; }"
         },
         {
             "name": "Navigation Bar",
             "kind": "nav",
             "refersTo": "nav-bar",
-            "description": "Material 3 navigation bar: Bar Tint, 80dp, a 64x32dp Lilac Tonal pill behind the current icon, its label at weight 700.",
-            "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-current\" href=\"#\" aria-current=\"page\"><span class=\"ds-nav-pill\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M480-412.31 60.39-636.15 480-860l420 223.85-420 223.84Zm0 156.15L83.39-467.38l62.84-34.47L480-324.46l334.15-177.39L877-467.38 480-256.16ZM480-100 83.39-311.23l62.84-34.46L480-168.31l334.15-177.38L877-311.23 480-100Zm0-380.61 294.92-155.54L480-791.69 185.46-636.15 480-480.61Zm.38-155.54Z\"/></svg></span><span class=\"ds-nav-label\">Decks</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M781.69-136.92 530.46-388.16q-30 24.77-69 38.77-39 14-80.69 14-102.55 0-173.58-71.01-71.03-71.01-71.03-173.54 0-102.52 71.01-173.6 71.01-71.07 173.54-71.07 102.52 0 173.6 71.03 71.07 71.03 71.07 173.58 0 42.85-14.38 81.85-14.39 39-38.39 67.84l251.23 251.23-42.15 42.16ZM380.77-395.38q77.31 0 130.96-53.66 53.66-53.65 53.66-130.96t-53.66-130.96q-53.65-53.66-130.96-53.66t-130.96 53.66Q196.15-657.31 196.15-580t53.66 130.96q53.65 53.66 130.96 53.66Z\"/></svg></span><span class=\"ds-nav-label\">Browse</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M640-180v-236.15h140V-180H640Zm-230 0v-600h140v600H410Zm-230 0v-403.84h140V-180H180Z\"/></svg></span><span class=\"ds-nav-label\">Stats</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M249.23-420q-24.75 0-42.37-17.63-17.63-17.62-17.63-42.37 0-24.75 17.63-42.37Q224.48-540 249.23-540q24.75 0 42.38 17.63 17.62 17.62 17.62 42.37 0 24.75-17.62 42.37Q273.98-420 249.23-420ZM480-420q-24.75 0-42.37-17.63Q420-455.25 420-480q0-24.75 17.63-42.37Q455.25-540 480-540q24.75 0 42.37 17.63Q540-504.75 540-480q0 24.75-17.63 42.37Q504.75-420 480-420Zm230.77 0q-24.75 0-42.38-17.63-17.62-17.62-17.62-42.37 0-24.75 17.62-42.37Q686.02-540 710.77-540q24.75 0 42.37 17.63 17.63 17.62 17.63 42.37 0 24.75-17.63 42.37Q735.52-420 710.77-420Z\"/></svg></span><span class=\"ds-nav-label\">More</span></a></nav>",
-            "css": ".ds-nav { display: flex; width: 360px; min-height: 80px; background-color: #F3EDF7; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 3px; text-decoration: none; color: #49454F; } .ds-nav-pill { width: 64px; height: 32px; display: grid; place-items: center; border-radius: 9999px; transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-nav-item:hover .ds-nav-pill { background-image: linear-gradient(rgba(29,27,32,0.08), rgba(29,27,32,0.08)); } .ds-nav-item:focus-visible { outline: none; } .ds-nav-item:focus-visible .ds-nav-pill { background-image: linear-gradient(rgba(29,27,32,0.1), rgba(29,27,32,0.1)); } .ds-nav-label { font-size: 12px; line-height: 16px; font-weight: 500; } .ds-nav-current .ds-nav-pill { background-color: #E8DEF8; color: #4A4458; } .ds-nav-current .ds-nav-label { color: #1D1B20; font-weight: 700; }"
-        },
-        {
-            "name": "Add Button",
-            "kind": "button",
-            "refersTo": "add-button",
-            "description": "Material 3 primary-container FAB: 56dp, 16dp corners, level 3 shadow; the only surface family that casts one.",
-            "html": "<button class=\"ds-fab\" aria-label=\"Add\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M450-450H220v-60h230v-230h60v230h230v60H510v230h-60v-230Z\"/></svg></button>",
-            "css": ".ds-fab { width: 56px; height: 56px; display: grid; place-items: center; border: none; border-radius: 16px; background-color: #EADDFF; color: #4F378B; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15); transition: box-shadow 150ms; } .ds-fab:hover { background-image: linear-gradient(rgba(79,55,139,0.08), rgba(79,55,139,0.08)); box-shadow: 0 2px 3px rgba(0,0,0,0.3), 0 6px 10px 4px rgba(0,0,0,0.15); } .ds-fab:focus-visible { outline: none; background-image: linear-gradient(rgba(79,55,139,0.1), rgba(79,55,139,0.1)); } .ds-fab:active { background-image: linear-gradient(rgba(79,55,139,0.1), rgba(79,55,139,0.1)); }"
+            "description": "Material 3 navigation bar: Bar (#EEF1F5), 80dp, a 64x32dp Soft Slate pill behind the current icon, its label in Ink at weight 700.",
+            "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-current\" href=\"#\" aria-current=\"page\"><span class=\"ds-nav-pill\">Decks</span><span class=\"ds-nav-label\">Decks</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\">Browse</span><span class=\"ds-nav-label\">Browse</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\">Stats</span><span class=\"ds-nav-label\">Stats</span></a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\">More</span><span class=\"ds-nav-label\">More</span></a></nav>",
+            "css": ".ds-nav { display: flex; width: 360px; min-height: 80px; background-color: #EEF1F5; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 3px; text-decoration: none; color: #4A5262; } .ds-nav-pill { width: 64px; height: 32px; display: grid; place-items: center; border-radius: 9999px; font-size: 11px; } .ds-nav-label { font-size: 12px; line-height: 16px; font-weight: 500; } .ds-nav-current .ds-nav-pill { background-color: #E3E8F1; color: #1E2B42; } .ds-nav-current .ds-nav-label { color: #141922; font-weight: 700; }"
         },
         {
             "name": "Outlined Text Field",
             "kind": "input",
             "refersTo": "text-field",
-            "description": "Material 3 outlined field: 4dp corners, Muted Ink outline at rest, Baseline Violet on focus, Error Red with a message on error.",
+            "description": "Material 3 outlined field: 4dp corners, Faint Ink outline at rest, Slate Ink on focus, Error Red with a message on error.",
             "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Deck name</span><input class=\"ds-field-input\" value=\"Japanese\"></label>",
-            "css": ".ds-field { position: relative; display: block; width: 312px; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background-color: #FEF7FF; font-size: 12px; line-height: 16px; color: #49454F; } .ds-field-input { box-sizing: border-box; width: 100%; height: 56px; padding: 0 16px; border: 1px solid #49454F; border-radius: 4px; background: transparent; font-size: 16px; line-height: 24px; color: #1D1B20; caret-color: #6750A4; } .ds-field-input:hover { border-color: #1D1B20; } .ds-field-input:focus-visible { outline: none; border: 2px solid #6750A4; padding: 0 15px; } .ds-field:focus-within .ds-field-label { color: #6750A4; } .ds-field-input:invalid { border-color: #B3261E; }"
+            "css": ".ds-field { position: relative; display: block; width: 312px; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; } .ds-field-label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background-color: #F3F5F8; font-size: 12px; line-height: 16px; color: #4A5262; } .ds-field-input { box-sizing: border-box; width: 100%; height: 56px; padding: 0 16px; border: 1px solid #5F6777; border-radius: 4px; background: transparent; font-size: 16px; line-height: 24px; color: #141922; caret-color: #2E4266; } .ds-field-input:hover { border-color: #141922; } .ds-field-input:focus-visible { outline: none; border: 2px solid #2E4266; padding: 0 15px; } .ds-field:focus-within .ds-field-label { color: #2E4266; } .ds-field-input:invalid { border-color: #B3261E; }"
         },
         {
             "name": "Dialog",
             "kind": "card",
             "refersTo": "dialog",
-            "description": "Raised Tint, 28dp corners, no outline or shadow; optional round mark (error container when warning), end-aligned actions, destructive action in Error Red.",
-            "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-labelledby=\"ds-dialog-title\"><div class=\"ds-dialog-mark\"><svg viewBox=\"0 -960 960 960\" width=\"24\" height=\"24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M74.62-140 480-840l405.38 700H74.62ZM178-200h604L480-720 178-200Zm302-47.69q13.73 0 23.02-9.29t9.29-23.02q0-13.73-9.29-23.02T480-312.31q-13.73 0-23.02 9.29T447.69-280q0 13.73 9.29 23.02t23.02 9.29Zm-30-104.62h60v-200h-60v200ZM480-460Z\"/></svg></div><div class=\"ds-dialog-title\" id=\"ds-dialog-title\">Delete this deck?</div><div class=\"ds-dialog-body\">Its Cards and their review history will be deleted.</div><div class=\"ds-dialog-actions\"><button class=\"ds-dialog-text\">Cancel</button><button class=\"ds-dialog-destructive\"><svg viewBox=\"0 -960 960 960\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M74.62-140 480-840l405.38 700H74.62ZM178-200h604L480-720 178-200Zm302-47.69q13.73 0 23.02-9.29t9.29-23.02q0-13.73-9.29-23.02T480-312.31q-13.73 0-23.02 9.29T447.69-280q0 13.73 9.29 23.02t23.02 9.29Zm-30-104.62h60v-200h-60v200ZM480-460Z\"/></svg><span>Delete</span></button></div></div>",
-            "css": ".ds-dialog { width: 312px; padding: 24px 24px 16px; border-radius: 28px; background-color: #ECE6F0; color: #1D1B20; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; display: flex; flex-direction: column; gap: 12px; } .ds-dialog-mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background-color: #F9DEDC; color: #8C1D18; } .ds-dialog-title { font-size: 24px; line-height: 32px; font-weight: 400; } .ds-dialog-body { font-size: 14px; line-height: 20px; } .ds-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; } .ds-dialog-text, .ds-dialog-destructive { display: inline-flex; align-items: center; gap: 6px; min-width: 64px; min-height: 48px; padding: 8px 14px; border: none; border-radius: 20px; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; cursor: pointer; } .ds-dialog-text { background: transparent; color: #6750A4; } .ds-dialog-text:hover { background-image: linear-gradient(rgba(103,80,164,0.08), rgba(103,80,164,0.08)); } .ds-dialog-text:focus-visible { outline: none; background-image: linear-gradient(rgba(103,80,164,0.1), rgba(103,80,164,0.1)); } .ds-dialog-destructive { background-color: #B3261E; color: #FFFFFF; } .ds-dialog-destructive:hover { background-image: linear-gradient(rgba(255,255,255,0.08), rgba(255,255,255,0.08)); } .ds-dialog-destructive:focus-visible { outline: none; background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); } .ds-dialog-destructive:active { background-image: linear-gradient(rgba(255,255,255,0.1), rgba(255,255,255,0.1)); }"
+            "description": "Raised (#E9EDF2), 28dp corners, no outline or shadow; monochrome or error icon, end-aligned actions, destructive action in Error Red with safe action focused first.",
+            "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-labelledby=\"ds-dialog-title\"><div class=\"ds-dialog-title\" id=\"ds-dialog-title\">Delete this deck?</div><div class=\"ds-dialog-body\">Its Cards and their review history will be deleted.</div><div class=\"ds-dialog-actions\"><button class=\"ds-dialog-text\">Cancel</button><button class=\"ds-dialog-destructive\">Delete</button></div></div>",
+            "css": ".ds-dialog { width: 312px; padding: 24px 24px 16px; border-radius: 28px; background-color: #E9EDF2; color: #141922; font-family: Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; letter-spacing: 0; display: flex; flex-direction: column; gap: 12px; } .ds-dialog-title { font-size: 24px; line-height: 32px; font-weight: 400; } .ds-dialog-body { font-size: 14px; line-height: 20px; color: #4A5262; } .ds-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; } .ds-dialog-text, .ds-dialog-destructive { display: inline-flex; align-items: center; gap: 6px; min-width: 64px; min-height: 48px; padding: 8px 14px; border: none; border-radius: 20px; font: 500 14px/20px Roboto, 'Noto Sans SC', 'Noto Sans JP', system-ui, sans-serif; cursor: pointer; } .ds-dialog-text { background: transparent; color: #2E4266; } .ds-dialog-destructive { background-color: #B3261E; color: #FFFFFF; }"
         }
     ],
     "narrative": {
-        "northStar": "The Standard, Played Straight",
-        "overview": "Hayaki is a stock Material 3 Android app, finished to the level of Google Calendar, Keep and Tasks. Its look is the category standard and nothing more: one fixed baseline scheme seeded from Baseline Violet, tonal surface containers that group the work, Material's type scale set in the system sans-serif, and the stock control a fluent Android user already trusts wherever one exists. Character comes from finish rather than costume: counts that line up exactly, a progress ring that moves on when a session ends, answer buttons that settle under the thumb.\n\nThe density serves someone who studies every day. Many Decks fit on one screen (56dp top-level rows, 48dp nested rows, 8dp between groups), counts never move when a Chinese or Japanese Deck name runs long, and on the study screen the Card Frame recedes so Card Content leads. Anki's own signal colours survive exactly where Anki uses them, on the new, learning and due counts and on the names of the four answers; everything else stays inside the scheme.\n\nThe system rejects the paper-and-serif costume of the earlier Quiet paper direction and AnkiDroid's flat table of numbers. It also refuses gamification, a generic template look, few Decks per screen, and motion that slows answering.",
+        "northStar": "Ink & Signal",
+        "overview": "Hayaki for Android is a quiet Material 3 app in slate ink on mist. Neutrals carry the interface, Anki's blue, red, green and amber say what a count or Rating means, and one accent marks what to press first. Because the accent never sits near a signal's colour, a colour on screen always means one thing. The specification is docs/redesign/ink-and-signal.md; DESIGN.md records the Android values.\n\nTen Themes are shared with iOS and Desktop across Light, Dark and Black. Every Theme sets only its accent, its soft container and a canvas tint; neutrals and Anki signals are identical across all ten Themes. The Core Loop comes first: the Deck list starts near the top of the screen under a compact Today strip, Study floats within thumb reach, nothing is drawn over the Card during study (Rating feedback, Undo and notices live in the study bar), and the finished screen offers the next Deck.",
         "keyCharacteristics": [
-            "One fixed Material 3 scheme seeded from #6750A4, in Light, Dark and Black (true-black surfaces); never wallpaper colour.",
-            "Tonal grouping: related rows share one surface container, and groups are separated by space, not lines.",
-            "The system sans-serif (Roboto, with the system CJK font for the interface language); hierarchy by size and weight only.",
-            "Stock Material 3 controls with the Foundation's shapes and type; custom drawing only for Anki's counts and answers.",
-            "Flat at rest: only the add button casts a shadow.",
-            "Short, functional motion; nothing between an answer and the next Card takes longer than 120ms."
+            "Ten Themes shared with iOS and Desktop, in Light, Dark and Black. Signals and neutrals stay constant across all ten.",
+            "The Core Loop comes first: the Deck list starts near the top, Study floats within thumb reach, and Finished offers the next Deck.",
+            "Nothing is drawn over the Card. Rating feedback, Undo and notices appear in the study bar.",
+            "System sans-serif (Roboto and the system's CJK fonts) with tabular figures on every count, interval and time.",
+            "Every motion between an answer and the next Card ends within 120ms, and none runs when system animations are disabled."
         ],
         "rules": [
             {
-                "name": "The Fixed Seed Rule",
-                "body": "One Material 3 scheme seeded from #6750A4, in Light, Dark and Black. Wallpaper dynamic colour is never used, and no surface writes a hex value; it reads a role.",
+                "name": "The One Meaning Rule",
+                "body": "Signal hues appear only as text, small marks (dots, bars, the Flag stripe) or tints. They never fill a shape behind white text, and they never decorate.",
                 "section": "colors"
             },
             {
-                "name": "The Anki Signal Rule",
-                "body": "Blue, red, green and amber carry Anki's meanings: new, learning and due, the four answers, and flags. They never decorate. Accents and emphasis stay in the violet scheme.",
+                "name": "The Accent Rule",
+                "body": "The accent marks actions and selection. It never colours a count, a Rating or a status. Progress, badges and \"Done\" are neutral: green means Due, not success.",
                 "section": "colors"
             },
             {
-                "name": "The Earned Pill Rule",
-                "body": "A count wears its colour and a tinted pill only when there is work to do. A zero is Muted Ink at weight 400 with no pill.",
+                "name": "The Distance Rule",
+                "body": "Every Theme's accent stays at least 0.12 (OKLab) from every signal in Light, Dark and Black. generate_colors.py and ThemeAccentTest both fail if one does not.",
+                "section": "colors"
+            },
+            {
+                "name": "The Not-By-Colour-Alone Rule",
+                "body": "In Dark and Black the accent reads like Ink, so colour alone never marks a control. Text buttons use button weight, inline links are underlined, and filled or tonal buttons have their shape.",
+                "section": "colors"
+            },
+            {
+                "name": "The Fixed Palette Rule",
+                "body": "Wallpaper dynamic colour is never used, and no surface writes a hex value; every surface reads a semantic role.",
                 "section": "colors"
             },
             {
                 "name": "The Size-and-Weight Rule",
-                "body": "Hierarchy comes from size and weight only. No style is italic, set in capitals or letter-spaced, and every role sets letter-spacing to 0 in place of Material's default tracking, because Chinese and Japanese have no italics or capitals to fall back on.",
+                "body": "Hierarchy comes from size and weight only. Nothing is italic, all capitals or letter-spaced, and every role sets letter-spacing to 0 because Chinese and Japanese have no italics or capitals.",
                 "section": "typography"
             },
             {
@@ -656,54 +650,57 @@
             },
             {
                 "name": "The Group-Not-Hairline Rule",
-                "body": "Related rows share one surface container with rounded outer corners. Groups are set apart by 8dp of space, and rows inside a group have no dividers.",
+                "body": "Related rows share one container. Space and container colour separate groups; hairlines are for the Card frame and dense tables.",
                 "section": "layout"
             },
             {
                 "name": "The Still Counts Rule",
-                "body": "Counts hold their columns whatever the Deck name, language or font size. The name wraps or ends in an ellipsis first.",
+                "body": "Counts hold their columns whatever the Deck name, language or font size. At 175% font size and above, counts move below the name.",
+                "section": "layout"
+            },
+            {
+                "name": "The Clear Card Rule",
+                "body": "Nothing is drawn over the Card. Rating feedback, Undo and notices live in the study bar.",
                 "section": "layout"
             },
             {
                 "name": "The One Shadow Rule",
-                "body": "The add button and the actions it opens are the only things that cast a shadow. Cards, groups, bars, dialogs and buttons are flat.",
+                "body": "The floating Study button is the only control that casts a shadow (Material 3 level 3, 6dp). Cards, groups, bars, dialogs and other buttons are flat.",
                 "section": "elevation"
             },
             {
                 "name": "The Card Frame Rule",
-                "body": "On the study screen the Card sits on the plain surface inside a flat frame with 12dp corners and a 1dp Hairline stroke. It is the one outlined container, so the Card Frame recedes and Card Content leads.",
+                "body": "The Card sits inside a flat frame with 12dp corners and a 1dp Hairline stroke, so the frame recedes and Card Content leads.",
                 "section": "elevation"
             },
             {
                 "name": "The Stock Control Rule",
-                "body": "Where Material 3 has the control, use it (Button, FilledTonalButton, TextButton, OutlinedTextField, IconButton, the progress indicators) with the Foundation's shapes and type. Custom drawing is kept for what Anki has and Material does not: count pills and answer buttons.",
+                "body": "Where Material 3 has the control, use it with the Foundation's shapes and type. Custom drawing is for what Anki has and Material does not: the Today bar, the study bar's counts and the Rating buttons.",
                 "section": "components"
             },
             {
                 "name": "The 120ms Answer Rule",
-                "body": "Nothing between an answer and the next Card takes longer than 120ms, and an answer press settles in 90ms. With animations turned off in system settings, every motion is instant.",
+                "body": "Nothing between an answer and the next Card takes longer than 120ms. The Undo chip runs alongside the next Card and never delays it.",
                 "section": "components"
             }
         ],
         "dos": [
-            "**Do** read every colour by role (`MaterialTheme.colorScheme`, `MaterialTheme.foundation.colors`, `?attr/...`), so Light, Dark and Black all stay right.",
-            "**Do** put related rows in one Group Tint container with 16dp outer corners, 8dp from the next group.",
-            "**Do** give a screen one filled Baseline Violet button for its main action; other actions are tonal or text buttons.",
-            "**Do** keep counts in fixed, aligned columns with tabular figures, and let a long name wrap once, then end in an ellipsis.",
-            "**Do** check every surface in English, Simplified Chinese and Japanese; in Light, Dark and Black; right to left; and at 200% font size, with 48dp touch targets and WCAG AA text contrast.",
-            "**Do** use Material 3's emphasized decelerate easing (cubic-bezier(0.05, 0.7, 0.1, 1)) for things coming to rest, and keep state changes near 200ms."
+            "**Do** read every colour by role (`MaterialTheme.colorScheme`, `MaterialTheme.foundation.colors`, `LocalHayakiSignals`, `?attr/...`), so all ten Themes stay right in Light, Dark and Black.",
+            "**Do** give a screen one filled accent button for its main action.",
+            "**Do** tell people what happens next: when Cards come back, and which Deck to study.",
+            "**Do** keep counts in aligned columns with tabular figures, and let long Deck names wrap up to two lines.",
+            "**Do** check every surface in English, Simplified Chinese and Japanese; in Light, Dark and Black; right to left; and at 200% font size, with 48dp touch targets and WCAG AA contrast."
         ],
         "donts": [
-            "**Don't** use wallpaper dynamic colour, add a fourth theme, or write a hex value into a surface.",
-            "**Don't** let italics, capitals or letter-spacing carry meaning, and don't carry Material's default tracking onto labels.",
-            "**Don't** bundle an interface typeface, and don't restyle Card Content.",
-            "**Don't** divide the rows of a group with hairlines; space and container colour do that. Hairlines (1dp) are for dense tables and the card frame.",
-            "**Don't** put shadows on cards, groups, bars, dialogs or buttons.",
-            "**Don't** use Anki's blue, red, green or amber as decoration or accent.",
+            "**Don't** use a signal colour for success, selection, decoration or a badge.",
+            "**Don't** colour a Deck's name, a status or a progress mark with the accent.",
+            "**Don't** draw anything over the Card, and don't restyle Card Content.",
+            "**Don't** use wallpaper dynamic colour or write a hex value into a surface.",
+            "**Don't** let italics, capitals or letter-spacing carry meaning.",
+            "**Don't** bundle an interface typeface.",
             "**Don't** add gamification: streaks, confetti, badges or celebration animation.",
-            "**Don't** spend height on oversized Deck cards; the deck list shows many Decks per screen.",
-            "**Don't** let any motion between an answer and the next Card run longer than 120ms.",
-            "**Don't** bring back the Quiet paper costume: serif or handwritten interface faces, and lists ruled with hairlines instead of grouped."
+            "**Don't** put shadows on cards, groups, bars or dialogs.",
+            "**Don't** bring back the Quiet paper costume: serif or handwritten interface faces, and lists ruled with hairlines."
         ]
     }
 }

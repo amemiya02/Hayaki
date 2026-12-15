@@ -8,32 +8,40 @@ import android.print.PrintJob
 import android.print.PrintManager
 import android.view.View
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.getSystemService
-import com.ichi2.anki.CollectionManager
-import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.time.getTimestamp
 import com.ichi2.anki.dialogs.registerDeckSelectedHandler
 import com.ichi2.anki.dialogs.startDeckSelection
-import com.ichi2.anki.launchCatchingTask
+import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.model.SelectableDeck
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.snackbar.showSnackbar
+import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.updateBottomNavOnScroll
-import com.ichi2.anki.withProgress
 import com.ichi2.compose.theme.foundation
+import org.json.JSONObject
 import timber.log.Timber
 
 class Statistics : PageFragment() {
@@ -44,28 +52,43 @@ class Statistics : PageFragment() {
     // The Statistics tab is already laid out above DeckPicker's bottom navigation.
     override val bottomInsetHandledByHost get() = !showBack
 
-    override val selectDeck: () -> Unit = { startDeckSelection(allowAll = false, allowFiltered = false, skipEmptyDefault = true) }
-
-    override val titleIsDeckName = true
+    /** The Deck whose statistics are shown, or null for the whole collection */
+    private var scope by mutableStateOf<String?>(null)
 
     @Composable
-    override fun PageHeading() {
+    override fun PageHeader() {
         val foundation = MaterialTheme.foundation
-        Text(
-            text = CollectionManager.TR.statisticsTitle(),
-            style = foundation.type.screenTitle,
-            color = foundation.colors.onBackground,
-            modifier =
-                Modifier
-                    .padding(start = foundation.spacing.screenMargin, end = foundation.spacing.screenMargin, top = 24.dp, bottom = 10.dp)
-                    .semantics { heading() },
-        )
-    }
-
-    @Composable
-    override fun PageActions() {
-        IconButton(onClick = ::exportWebViewContentAsPDF) {
-            Icon(painterResource(R.drawable.symbol_file_export), CollectionManager.TR.statisticsSavePdf())
+        Column(Modifier.background(foundation.colors.background)) {
+            ScreenTitleBar(TR.statisticsTitle(), onBack = backAction) {
+                IconButton(onClick = ::exportWebViewContentAsPDF) {
+                    Icon(
+                        painterResource(R.drawable.symbol_file_export),
+                        contentDescription = TR.statisticsSavePdf(),
+                        tint = foundation.colors.onBackgroundMuted,
+                    )
+                }
+            }
+            AssistChip(
+                onClick = { startDeckSelection(allowAll = true, allowFiltered = false, skipEmptyDefault = true) },
+                label = {
+                    val deck = scope
+                    if (deck == null) {
+                        Text(TR.sentenceCase.allDecks, style = foundation.type.button)
+                    } else {
+                        DeckPath(Decks.path(deck), maxLines = CHIP_LINES)
+                    }
+                },
+                trailingIcon = {
+                    Icon(painterResource(R.drawable.symbol_arrow_drop_down), contentDescription = null, Modifier.size(18.dp))
+                },
+                colors =
+                    AssistChipDefaults.assistChipColors(
+                        labelColor = foundation.colors.onBackground,
+                        trailingIconContentColor = foundation.colors.onBackgroundMuted,
+                    ),
+                border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = foundation.colors.outline),
+                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
+            )
         }
     }
 
@@ -77,16 +100,13 @@ class Statistics : PageFragment() {
         view: View,
         savedInstanceState: Bundle?,
     ) {
+        if (savedInstanceState != null) scope = savedInstanceState.getString(STATE_DECK_NAME)
         super.onViewCreated(view, savedInstanceState)
         registerDeckSelectedHandler(action = ::onDeckSelected)
-        requireActivity().launchCatchingTask {
-            withProgress {
-                val deckName =
-                    savedInstanceState?.getString(STATE_DECK_NAME, null) ?: withCol { decks.current().name }
-                changeDeck(deckName)
-            }
-        }
     }
+
+    override fun onCreateWebViewClient(savedInstanceState: Bundle?) =
+        super.onCreateWebViewClient(savedInstanceState).apply { onPageFinishedCallbacks.add { applyScope() } }
 
     override fun onWebViewCreated() {
         // Also called when the WebView is recreated after a renderer crash, so the listener is re-attached.
@@ -125,33 +145,45 @@ class Statistics : PageFragment() {
     }
 
     private fun onDeckSelected(deck: SelectableDeck?) {
-        if (deck == null) return
-        require(deck is SelectableDeck.Deck)
-        changeDeck(deck.name)
+        scope =
+            when (deck) {
+                null -> return
+                is SelectableDeck.AllDecks -> null
+                is SelectableDeck.Deck -> deck.name
+            }
+        applyScope()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_DECK_NAME, pageTitle)
+        outState.putString(STATE_DECK_NAME, scope)
     }
 
     /**
-     * Updates the ui with the new selected deck. Doesn't change the backend.
+     * Shows the statistics of [scope]. Doesn't change the backend's current Deck.
      *
-     * This method includes a workaround to change the deck in the webview by finding the text box
-     * and replacing the deck name with the selected deck name from the dialog and updating the
-     * stats. See issue #3394 in Anki repository.
-     **/
-    private fun changeDeck(selectedDeckName: String) {
-        pageTitle = selectedDeckName
-        val javascriptCode =
+     * The page offers no call for this (issue #3394 in the Anki repository), so its search box is
+     * filled in instead: a search for the Deck, or an empty one for the whole collection. The page
+     * opens on the current Deck and draws the box some time after it has loaded, hence the retries.
+     */
+    private fun applyScope() {
+        webViewLayout.evaluateJavascript(
             """
-            var textBox = document.getElementById("statisticsSearchText");
-            textBox.value = "deck:\"$selectedDeckName\"";
-            textBox.dispatchEvent(new Event("input", { bubbles: true }));
-            textBox.dispatchEvent(new Event("change"));
-            """.trimIndent()
-        webViewLayout.evaluateJavascript(javascriptCode, null)
+            window.hayakiStatisticsSearch = ${JSONObject.quote(scope?.let { "deck:\"$it\"" }.orEmpty())};
+            (function apply(tries) {
+                var textBox = document.getElementById("statisticsSearchText");
+                if (!textBox) {
+                    if (tries > 0) setTimeout(apply, 50, tries - 1);
+                    return;
+                }
+                textBox.dispatchEvent(new Event("focus"));
+                textBox.value = window.hayakiStatisticsSearch;
+                textBox.dispatchEvent(new Event("input", { bubbles: true }));
+                textBox.dispatchEvent(new Event("change"));
+            })(100);
+            """.trimIndent(),
+            null,
+        )
     }
 
     companion object {
@@ -159,6 +191,9 @@ class Statistics : PageFragment() {
         private const val STATE_DECK_NAME = "key_deck_name"
     }
 }
+
+/** A Deck's path in the chip wraps once between its levels, then gives way to its last level */
+private const val CHIP_LINES = 2
 
 private val PrintJob.isActive: Boolean
     get() = !isCompleted && !isFailed && !isCancelled

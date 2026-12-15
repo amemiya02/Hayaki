@@ -157,6 +157,11 @@ html[data-hayaki-route="graphs"] .range-box {
     background: var(--hayaki-paper);
 }
 
+/* The native Deck chip above the page chooses the scope, so hide the page's Deck/Collection radios. */
+html[data-hayaki-route="graphs"] .range-box > div:has(> #statisticsSearchText) > label:has(> input[type="radio"]) {
+    display: none;
+}
+
 /* A row of the range bar: Deck, Collection and the search, then the period */
 html[data-hayaki-route="graphs"] .range-box > div:has(> label) {
     display: flex;

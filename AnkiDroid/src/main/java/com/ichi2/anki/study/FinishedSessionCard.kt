@@ -21,17 +21,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ichi2.anki.deckpicker.segmentShape
+import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import java.text.NumberFormat
 import java.util.Locale
@@ -39,47 +42,66 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import com.ichi2.anki.common.android.R as CommonR
 
+/** The session in figures, and the share each Rating has in it, in the signal colours */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
     val foundation = MaterialTheme.foundation
     val locale = LocalConfiguration.current.locales[0]
     val elapsed = summary.elapsedMillis.milliseconds
-    val reviewed = remember(summary.reviewCount, locale) { NumberFormat.getIntegerInstance(locale).format(summary.reviewCount) }
+    val signals = LocalHayakiSignals.current
+    val good = stringResource(CommonR.string.ease_button_good)
+    val easy = stringResource(CommonR.string.ease_button_easy)
     val ratings =
         listOf(
-            RatingCount(CommonR.string.ease_button_again, foundation.colors.answerAgain, summary.again),
-            RatingCount(CommonR.string.ease_button_hard, foundation.colors.answerHard, summary.hard),
-            RatingCount(CommonR.string.ease_button_good, foundation.colors.answerGood, summary.good),
-            RatingCount(CommonR.string.ease_button_easy, foundation.colors.answerEasy, summary.easy),
+            RatingCount(CommonR.string.ease_button_again, signals.learning, summary.again),
+            RatingCount(CommonR.string.ease_button_hard, signals.hard, summary.hard),
+            RatingCount(CommonR.string.ease_button_good, signals.due, summary.good),
+            RatingCount(CommonR.string.ease_button_easy, signals.new, summary.easy),
         )
 
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(foundation.shapes.large)
+                .clip(segmentShape(isFirst = true, isLast = true))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SessionFigure(reviewed, CommonR.string.finished_reviewed)
-            SessionFigure(elapsed.clock(locale), CommonR.string.finished_time_spent, elapsed.spoken(locale))
+        val figures =
+            listOf(
+                Figure(
+                    value = NumberFormat.getIntegerInstance(locale).format(summary.reviewCount),
+                    label = stringResource(CommonR.string.finished_cards_studied),
+                ),
+                Figure(
+                    value = elapsed.clock(locale),
+                    label = stringResource(CommonR.string.finished_time_spent),
+                    spokenValue = elapsed.spoken(locale),
+                ),
+                Figure(
+                    value = NumberFormat.getPercentInstance(locale).format(summary.goodOrEasyShare),
+                    label = stringResource(CommonR.string.finished_good_or_easy, good, easy),
+                ),
+            )
+        if (LocalDensity.current.fontScale >= LARGE_TEXT) {
+            for (figure in figures) SessionFigure(figure)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (figure in figures) SessionFigure(figure, Modifier.weight(1f))
+            }
         }
-        Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for (rating in ratings) {
                 if (rating.count > 0) {
-                    Box(Modifier.weight(rating.count.toFloat()).height(8.dp).background(rating.color))
+                    Box(Modifier.weight(rating.count.toFloat()).height(8.dp).background(rating.color, CircleShape))
                 }
             }
         }
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             for (rating in ratings) {
                 Row(
@@ -89,8 +111,8 @@ internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
                     Box(Modifier.size(8.dp).background(color = rating.color, shape = CircleShape))
                     Text(
                         text = stringResource(CommonR.string.finished_rating_count, stringResource(rating.label), rating.count),
-                        style = foundation.type.caption,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = foundation.type.caption.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -100,25 +122,31 @@ internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
 
 @Composable
 private fun SessionFigure(
-    value: String,
-    @StringRes label: Int,
-    spokenValue: String? = null,
+    figure: Figure,
+    modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
+    val spokenValue = figure.spokenValue
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = stringResource(label),
-            style = foundation.type.caption,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = foundation.type.pageTitle,
+            text = figure.value,
+            style = foundation.type.summary.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = if (spokenValue == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spokenValue },
         )
+        Text(
+            text = figure.label,
+            style = foundation.type.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
+
+private class Figure(
+    val value: String,
+    val label: String,
+    val spokenValue: String? = null,
+)
 
 private data class RatingCount(
     @StringRes val label: Int,
@@ -145,3 +173,6 @@ private fun Duration.spoken(locale: Locale): String =
             }
         MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.WIDE).formatMeasures(*components.toTypedArray())
     }
+
+/** From this text size on, the figures go below each other */
+private const val LARGE_TEXT = 1.75f

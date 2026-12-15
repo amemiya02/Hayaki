@@ -1,26 +1,25 @@
 ---
 name: Hayaki
-description: Material 3 Expressive, tuned with the shared ten-theme Hayaki Teal palette for daily Anki study in Chinese, Japanese and English.
+description: "Ink & Signal: quiet slate neutrals, Anki's own colours as the only signals, and one accent for the next action."
 colors:
-  primary: "#2C776E"
+  primary: "#2E4266"
   on-primary: "#FFFFFF"
-  primary-container: "#D9E7E5"
-  on-primary-container: "#1D1D1D"
-  secondary-container: "#E8F0EF"
-  on-secondary-container: "#1D1D1D"
+  primary-container: "#E3E8F1"
+  on-primary-container: "#1E2B42"
+  secondary-container: "#E3E8F1"
+  on-secondary-container: "#1E2B42"
   error: "#B3261E"
   on-error: "#FFFFFF"
   error-container: "#F9DEDC"
   on-error-container: "#8C1D18"
-  surface: "#F2F5F4"
-  on-surface: "#1D1D1D"
-  on-surface-variant: "#484848"
-  outline: "#686868"
-  outline-variant: "#CACACA"
-  surface-container-low: "#F0F3F2"
-  surface-container: "#EBEEEE"
-  surface-container-high: "#E3E6E6"
-  progress-track: "#E8F0EF"
+  surface: "#F3F5F8"
+  on-surface: "#141922"
+  on-surface-variant: "#4A5262"
+  outline: "#5F6777"
+  outline-variant: "#D9DEE6"
+  surface-container-low: "#FFFFFF"
+  surface-container: "#EEF1F5"
+  surface-container-high: "#E9EDF2"
   count-new: "#1F5BC4"
   count-learning: "#B3261E"
   count-due: "#1B6E3A"
@@ -35,25 +34,28 @@ colors:
   flag-pink: "#A3436F"
   flag-turquoise: "#006A66"
   flag-purple: "#6B4A8E"
-  primary-dark: "#7ED6CA"
-  on-primary-dark: "#000000"
-  primary-container-dark: "#344745"
-  on-primary-container-dark: "#E6E6E6"
-  secondary-container-dark: "#2D3A39"
-  on-secondary-container-dark: "#E6E6E6"
+  signal-new-tint: "#D5DEED"
+  signal-learning-tint: "#E4D9DD"
+  signal-due-tint: "#D4E0E0"
+  signal-hard-tint: "#DEDEDA"
+  primary-dark: "#ECEEF2"
+  on-primary-dark: "#172033"
+  primary-container-dark: "#2A3242"
+  on-primary-container-dark: "#DCE3EE"
+  secondary-container-dark: "#2A3242"
+  on-secondary-container-dark: "#DCE3EE"
   error-dark: "#F2B8B5"
   on-error-dark: "#601410"
   error-container-dark: "#8C1D18"
   on-error-container-dark: "#F9DEDC"
-  surface-dark: "#181E1D"
-  on-surface-dark: "#E6E6E6"
-  on-surface-variant-dark: "#CACACA"
-  outline-dark: "#949494"
-  outline-variant-dark: "#494949"
-  surface-container-low-dark: "#202525"
-  surface-container-dark: "#252A29"
-  surface-container-high-dark: "#2D3232"
-  progress-track-dark: "#2D3A39"
+  surface-dark: "#0E1116"
+  on-surface-dark: "#ECEFF4"
+  on-surface-variant-dark: "#B4BBC7"
+  outline-dark: "#8D95A3"
+  outline-variant-dark: "#2E3440"
+  surface-container-low-dark: "#171B22"
+  surface-container-dark: "#1C212A"
+  surface-container-high-dark: "#222833"
   count-new-dark: "#A8C7FA"
   count-learning-dark: "#F2B8B5"
   count-due-dark: "#8BD8A0"
@@ -68,17 +70,27 @@ colors:
   flag-pink-dark: "#F2A9CB"
   flag-turquoise-dark: "#7DD3CC"
   flag-purple-dark: "#CDB4F2"
+  signal-new-tint-dark: "#353E4F"
+  signal-learning-tint-dark: "#3F3C45"
+  signal-due-tint-dark: "#314142"
+  signal-hard-tint-dark: "#3F3E3B"
+  primary-container-black: "#20252F"
+  secondary-container-black: "#20252F"
   surface-black: "#000000"
-  surface-container-low-black: "#0F0E12"
-  surface-container-black: "#141218"
-  surface-container-high-black: "#1D1B20"
-  outline-variant-black: "#3B3840"
+  outline-variant-black: "#262A31"
+  surface-container-low-black: "#0E1014"
+  surface-container-black: "#14161B"
+  surface-container-high-black: "#191C22"
+  signal-new-tint-black: "#2D3440"
+  signal-learning-tint-black: "#373237"
+  signal-due-tint-black: "#293634"
+  signal-hard-tint-black: "#37332C"
 typography:
-  screen-title:
+  top-bar-title:
     fontFamily: "Roboto, sans-serif"
-    fontSize: "32sp"
+    fontSize: "22sp"
     fontWeight: 400
-    lineHeight: "40sp"
+    lineHeight: "28sp"
     letterSpacing: "0sp"
   page-title:
     fontFamily: "Roboto, sans-serif"
@@ -91,12 +103,6 @@ typography:
     fontSize: "24sp"
     fontWeight: 400
     lineHeight: "32sp"
-    letterSpacing: "0sp"
-  summary:
-    fontFamily: "Roboto, sans-serif"
-    fontSize: "22sp"
-    fontWeight: 400
-    lineHeight: "28sp"
     letterSpacing: "0sp"
   deck-name:
     fontFamily: "Roboto, sans-serif"
@@ -193,7 +199,10 @@ rounded:
   card-sheet: "12dp"
   button: "20dp"
   dialog: "28dp"
-  add-button: "16dp"
+  study-button: "16dp"
+  rating: "16dp"
+  segment-outer: "20dp"
+  segment-inner: "4dp"
   full: "9999dp"
 spacing:
   space-4: "4dp"
@@ -204,36 +213,26 @@ spacing:
   space-24: "24dp"
   space-32: "32dp"
   screen-margin: "16dp"
-  group-gap: "8dp"
-  nested-indent: "24dp"
+  segment-gap: "2dp"
+  nested-indent: "16dp"
   answer-gap: "8dp"
   touch-target: "48dp"
   deck-row: "56dp"
-  deck-row-nested: "48dp"
+  deck-row-nested: "52dp"
+  count-column: "48dp"
   list-row: "56dp"
-  count-column: "40dp"
   primary-button: "56dp"
   secondary-button: "48dp"
-  answer-button: "56dp"
-  add-button: "56dp"
+  answer-button: "64dp"
   bottom-bar: "80dp"
-  page-mark: "56dp"
-  empty-mark: "96dp"
 components:
   button-filled:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     typography: "{typography.button}"
     rounded: "{rounded.button}"
-    padding: "8dp 16dp"
+    padding: "8dp 24dp"
     height: "56dp"
-  button-filled-compact:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button}"
-    rounded: "{rounded.button}"
-    padding: "8dp 20dp"
-    height: "48dp"
   button-tonal:
     backgroundColor: "{colors.secondary-container}"
     textColor: "{colors.on-secondary-container}"
@@ -254,74 +253,88 @@ components:
     rounded: "{rounded.button}"
     padding: "8dp 14dp"
     height: "48dp"
-  answer-button:
-    backgroundColor: "{colors.surface-container-high}"
-    typography: "{typography.answer}"
-    rounded: "{rounded.button}"
-    padding: "6dp 2dp"
+  study-button:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.button}"
+    rounded: "{rounded.study-button}"
     height: "56dp"
-  answer-button-again:
+  rating-again:
+    backgroundColor: "{colors.signal-learning-tint}"
     textColor: "{colors.answer-again}"
-  answer-button-hard:
+    typography: "{typography.answer}"
+    rounded: "{rounded.rating}"
+    padding: "6dp 2dp"
+    height: "64dp"
+  rating-hard:
+    backgroundColor: "{colors.signal-hard-tint}"
     textColor: "{colors.answer-hard}"
-  answer-button-good:
+    typography: "{typography.answer}"
+    rounded: "{rounded.rating}"
+    padding: "6dp 2dp"
+    height: "64dp"
+  rating-good:
+    backgroundColor: "{colors.signal-due-tint}"
     textColor: "{colors.answer-good}"
-  answer-button-easy:
+    typography: "{typography.answer}"
+    rounded: "{rounded.rating}"
+    padding: "6dp 2dp"
+    height: "64dp"
+  rating-easy:
+    backgroundColor: "{colors.signal-new-tint}"
     textColor: "{colors.answer-easy}"
-  answer-interval:
+    typography: "{typography.answer}"
+    rounded: "{rounded.rating}"
+    padding: "6dp 2dp"
+    height: "64dp"
+  rating-interval:
     textColor: "{colors.on-surface-variant}"
     typography: "{typography.label}"
-  count-pill-new:
+  count-new:
     textColor: "{colors.count-new}"
     typography: "{typography.count}"
-    rounded: "{rounded.full}"
-    padding: "2dp 8dp"
-  count-pill-learning:
+    width: "48dp"
+  count-learning:
     textColor: "{colors.count-learning}"
     typography: "{typography.count}"
-    rounded: "{rounded.full}"
-    padding: "2dp 8dp"
-  count-pill-due:
+    width: "48dp"
+  count-due:
     textColor: "{colors.count-due}"
     typography: "{typography.count}"
-    rounded: "{rounded.full}"
-    padding: "2dp 8dp"
+    width: "48dp"
   count-zero:
     textColor: "{colors.on-surface-variant}"
     typography: "{typography.count}"
+    width: "48dp"
   count-heading:
     textColor: "{colors.on-surface-variant}"
     typography: "{typography.label}"
-    width: "40dp"
-  today-summary:
-    backgroundColor: "{colors.primary-container}"
-    textColor: "{colors.on-primary-container}"
-    typography: "{typography.summary}"
-    rounded: "{rounded.extra-large}"
-    padding: "18dp 20dp"
-  deck-group:
+    width: "48dp"
+  deck-row:
     backgroundColor: "{colors.surface-container-low}"
     textColor: "{colors.on-surface}"
     typography: "{typography.deck-name}"
-    rounded: "{rounded.large}"
+    rounded: "{rounded.segment-outer}"
     height: "56dp"
   deck-row-nested:
     backgroundColor: "{colors.surface-container-low}"
     textColor: "{colors.on-surface}"
     typography: "{typography.deck-name-nested}"
-    height: "48dp"
-  deck-row-current:
-    textColor: "{colors.primary}"
+    rounded: "{rounded.segment-inner}"
+    height: "52dp"
   list-group:
     backgroundColor: "{colors.surface-container-low}"
     textColor: "{colors.on-surface}"
     typography: "{typography.row-title}"
-    rounded: "{rounded.large}"
+    rounded: "{rounded.segment-outer}"
     padding: "8dp 16dp"
     height: "56dp"
   card-frame:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.card-sheet}"
+  study-progress:
+    textColor: "{colors.on-surface-variant}"
+    height: "2dp"
   nav-bar:
     backgroundColor: "{colors.surface-container}"
     height: "80dp"
@@ -337,243 +350,214 @@ components:
   nav-label-active:
     textColor: "{colors.on-surface}"
     typography: "{typography.label-current}"
-  add-button:
-    backgroundColor: "{colors.primary-container}"
-    textColor: "{colors.on-primary-container}"
-    rounded: "{rounded.add-button}"
-    size: "56dp"
-  add-button-action:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-secondary-container}"
-    typography: "{typography.button}"
-    rounded: "{rounded.add-button}"
-    padding: "0dp 16dp"
-    height: "48dp"
   dialog:
     backgroundColor: "{colors.surface-container-high}"
     textColor: "{colors.on-surface}"
     typography: "{typography.body}"
     rounded: "{rounded.dialog}"
     padding: "24dp 24dp 16dp 24dp"
-  dialog-title:
-    textColor: "{colors.on-surface}"
-    typography: "{typography.dialog-title}"
-  dialog-mark:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-secondary-container}"
-    rounded: "{rounded.full}"
-    size: "44dp"
-  dialog-mark-warning:
-    backgroundColor: "{colors.error-container}"
-    textColor: "{colors.on-error-container}"
-    rounded: "{rounded.full}"
-    size: "44dp"
   text-field:
     textColor: "{colors.on-surface}"
-    typography: "{typography.deck-name-nested}"
+    typography: "{typography.editor-field}"
     rounded: "{rounded.extra-small}"
     height: "56dp"
-  page-mark:
-    backgroundColor: "{colors.primary-container}"
-    textColor: "{colors.on-primary-container}"
-    rounded: "{rounded.full}"
-    size: "56dp"
-  study-progress:
-    backgroundColor: "{colors.progress-track}"
-    textColor: "{colors.primary}"
-    height: "4dp"
 ---
 
 # Design System: Hayaki
 
 ## Overview
 
-**Creative North Star: "Material 3 Expressive, Hayaki-Tinted"**
+**Creative North Star: "Ink & Signal"**
 
-Hayaki for Android pairs Material 3's tonal container architecture and native Android controls with the ten shared Hayaki brand themes (defaulting to Hayaki Teal `#2C776E` / `#7ED6CA`, synced across iOS and Desktop). Character comes from precision and calm tactile motion: a daily progress ring and segmented queue bar in Today's summary, aligned tabular counts, crisp spring transitions, and semantically tinted answer pills that settle under the thumb within 90ms.
+Hayaki for Android is a quiet Material 3 app in slate ink on mist. Neutrals carry the interface, Anki's blue, red, green and amber say what a count or Rating means, and one accent marks what to press first. Because the accent never sits near a signal's colour, a colour on screen always means one thing. The specification is [Ink & Signal](docs/redesign/ink-and-signal.md); this file records the Android values.
 
 **Key Characteristics:**
-- Ten shared Hayaki themes (default Hayaki Teal `#2C776E` / `#7ED6CA`) in Light, Dark, and true-Black modes; system notifications adopt the active theme accent.
-- Tonal grouping: related rows share one surface container separated by 8dp space; Today's summary carries a subtle 1dp hairline, 50dp daily progress ring, segmented 6dp queue proportion bar, and compact side-by-side Study CTAs (stacking cleanly at large accessibility text scales).
-- System sans-serif (Roboto + system CJK) with tabular figures (`tnum`) on every count and metric.
-- Material 3 Expressive fast spatial springs for deck expand, chevron turn, and answer button press; strictly honoring system "Remove animations" and the 120ms Answer Rule.
+- Ten Themes shared with iOS and Desktop, in Light, Dark and Black. A Theme sets the accent, its soft container and a canvas tint. Signals and neutrals are the same in all ten.
+- The Core Loop comes first: the Deck list starts near the top of the screen, Study floats within thumb reach, and the finished screen offers the next Deck.
+- Nothing is drawn over the Card. Rating feedback, Undo and notices appear in the study bar.
+- System sans-serif (Roboto and the system's CJK fonts) with tabular figures on every count, interval and time.
+- Every motion between an answer and the next Card ends within 120ms, and none runs when the system removes animations.
 
 ## Colors
 
-The Material 3 baseline palette, fixed: a violet primary, lavender and lilac containers, violet-tinged neutrals, with Anki's blue, red and green kept as signals.
+Three layers, each with one job. **Neutrals** carry canvas, surfaces, text and hairlines. **Signals** carry Anki's meanings. The **accent** marks the main action and the current selection.
 
-Every colour is read by role, from `MaterialTheme.colorScheme` or `MaterialTheme.foundation.colors` in Compose and `?attr/colorX` or `?attr/foundationX` in XML. The values are generated from `docs/redesign/material-3.values.json`, and `FoundationTest` fails if a resource drifts from it. Keys ending in `-dark` are the Dark theme. Black takes every Dark value except the five `-black` keys: the surface family and the hairline.
+Read every colour by role: `MaterialTheme.colorScheme` or `MaterialTheme.foundation.colors` in Compose, `LocalHayakiSignals` for signals and their tints, and `?attr/colorX` or `?attr/foundationX` in XML. `tools/foundation/generate_colors.py` generates the resources from `docs/redesign/material-3.values.json` and `docs/brand/themes.json`, and `FoundationTest` fails if one drifts. In the token list above, `-dark` is the Dark theme. Black takes every Dark value except the `-black` keys.
 
-### Primary
-- **Baseline Violet** (#6750A4; Dark and Black #D0BCFF): the one filled action on a screen (Study, Show answer, Back to decks, a dialog's confirm), the summary ring and the study progress fill, a focused field's outline, text-button labels, and the emphasis that marks the current Deck and filtered Decks in the deck list. The Foundation's `primary`, `emphasis` and `progressFill` are all this role.
-- **Lavender Container** (#EADDFF; Dark and Black #4F378B): today's summary card, the add button, and the round mark that heads the finished screen. Text and icons on it are On Lavender (#4F378B; Dark #EADDFF).
-
-### Secondary
-- **Lilac Tonal** (#E8DEF8; Dark and Black #4A4458): the tonal button, the navigation bar's active-destination pill, the actions the add button opens, a dialog's mark, the text-selection highlight and the study progress track. Content on it is #4A4458 (Dark #E8DEF8).
-
-### Error
-- **Error Red** (#B3261E; Dark and Black #F2B8B5): a destructive dialog action, a field's error outline and message, the study timer's limit. Its container (#F9DEDC; Dark #8C1D18) backs a warning dialog's mark.
+### Accent
+- **Slate Ink** (#2E4266; Dark and Black **Paper** #ECEEF2): the fill of a screen's main action (Study, Show answer, Continue, a dialog's confirm), a focused field's outline, text-button labels, and the bookmark on the current Deck. Labels on it are white in Light and #172033 in Dark and Black.
+- **Soft Slate** (#E3E8F1; Dark #2A3242; Black #20252F): tonal buttons, the navigation bar's current destination, selected chips. Content on it is #1E2B42 (Dark and Black #DCE3EE).
 
 ### Neutral
-- **Violet-White Surface** (#FEF7FF; Dark #141218; Black #000000): the window, the top bar, the study bar, the card frame's fill, and the ground under every group. The Foundation's `background` is this role.
-- **Group Tint** (#F7F2FA; Dark #1D1B20; Black #0F0E12): Deck groups, list groups, and filled cards on XML screens.
-- **Bar Tint** (#F3EDF7; Dark #211F26; Black #141218): the navigation bar and popup menus.
-- **Raised Tint** (#ECE6F0; Dark #2B2930; Black #1D1B20): dialogs and the four answer buttons.
-- **Ink** (#1D1B20; Dark and Black #E6E0E9): titles, Deck names and body text. The Foundation's `onBackground`.
-- **Muted Ink** (#49454F; Dark and Black #CAC4D0): dates, captions, column headings, inactive navigation, answer intervals, zero counts, chevrons and the resting outline of a text field. The Foundation's `onBackgroundMuted`.
-- **Outline** (#79747E; Dark and Black #938F99): the stroke of an outlined button on XML screens.
-- **Hairline** (#CAC4D0; Dark #49454F; Black #3B3840): the 1dp stroke of the study screen's card frame and of dividers in dense tables. The Foundation's `outline` is this role.
+- **Mist** (#F3F5F8; Dark #0E1116; Black #000000): the window, bars and the canvas behind the Card.
+- **Surface** (#FFFFFF; Dark #171B22; Black #0E1014): Deck rows, list groups and cards.
+- **Bar** (#EEF1F5; Dark #1C212A; Black #14161B): the navigation bar and popup menus.
+- **Raised** (#E9EDF2; Dark #222833; Black #191C22): dialogs, and the base under every signal tint.
+- **Ink** (#141922; Dark and Black #ECEFF4): titles, Deck names, body text.
+- **Muted Ink** (#4A5262; Dark and Black #B4BBC7): secondary text, icons, intervals, zero counts, column headings and every status mark.
+- **Faint Ink** (#5F6777; Dark and Black #8D95A3): the remaining time and the studied part of the Today bar. It is the lightest ink allowed for text.
+- **Hairline** (#D9DEE6; Dark #2E3440; Black #262A31): the Card frame and dividers in dense tables.
 
 ### Anki Signals
-- **New Blue** (#1F5BC4; Dark and Black #A8C7FA): the new count, and the name of Easy.
-- **Learning Red** (#B3261E; Dark and Black #F2B8B5): the learning count, and the name of Again. It shares its value with Error Red but is its own role.
-- **Due Green** (#1B6E3A; Dark and Black #8BD8A0): the due count, the name of Good, and the check beside a Deck that is done for today.
-- **Hard Amber** (#7A5900; Dark and Black #F0C36D): the name of Hard.
-- **Flags** (red, orange, green, blue, pink, turquoise and purple): Anki's seven Card flags, as marks.
+- **New Blue** (#1F5BC4; Dark and Black #A8C7FA): the New count and Easy.
+- **Learning Red** (#B3261E; Dark and Black #F2B8B5): the Learning count and Again.
+- **Due Green** (#1B6E3A; Dark and Black #8BD8A0): the Due count and Good.
+- **Hard Amber** (#7A5900; Dark and Black #F0C36D): Hard.
+- **Tints:** each signal at 10% (Light) or 14% (Dark, Black) over Raised, stored as an opaque colour. Rating buttons and the Undo chip sit on them.
+- **Flags** (red, orange, green, blue, pink, turquoise and purple): Anki's seven Card flags, only as the Flag stripe and in Browse's Flag filter.
 
-The answer colours on Again, Hard, Good and Easy are recorded in ADR-0006 but have not yet been confirmed by the owner. Treat that line as provisional.
+Error Red (#B3261E; Dark and Black #F2B8B5) shares Learning Red's value but is its own role: destructive actions and field errors only.
+
+### Themes
+
+| Theme | Accent, Light | Accent, Dark and Black |
+| --- | --- | --- |
+| Hayaki | #2E4266 | #ECEEF2 |
+| Sakura | #80183C | #FFE8ED |
+| Matcha | #254713 | #DBF0CE |
+| Ocean | #015379 | #D4F0FF |
+| Indigo | #1A2BA8 | #E4EBFF |
+| Wisteria | #4E318C | #ECE7FF |
+| Amber | #593701 | #FEEDC9 |
+| Sumi | #4A4A4F | #E6E6F6 |
+| Paper | #5E3401 | #FFEBD4 |
+| Midnight | #024F56 | #C2F3F5 |
 
 ### Named Rules
-**The Fixed Seed Rule.** One Material 3 scheme seeded from #6750A4, in Light, Dark and Black. Wallpaper dynamic colour is never used, and no surface writes a hex value; it reads a role.
+**The One Meaning Rule.** Signal hues appear only as text, small marks (dots, bars, the Flag stripe) or tints. They never fill a shape behind white text, and they never decorate.
 
-**The Anki Signal Rule.** Blue, red, green and amber carry Anki's meanings: new, learning and due, the four answers, and flags. They never decorate. Accents and emphasis stay in the violet scheme.
+**The Accent Rule.** The accent marks actions and selection. It never colours a count, a Rating or a status. Progress, badges and "Done" are neutral: green means Due, not success.
 
-**The Earned Pill Rule.** A count wears its colour and a tinted pill only when there is work to do. A zero is Muted Ink at weight 400 with no pill.
+**The Distance Rule.** Every Theme's accent stays at least 0.12 (OKLab) from every signal in all three modes. `generate_colors.py` and `ThemeAccentTest` both fail if one does not.
+
+**The Not-By-Colour-Alone Rule.** In Dark the accent reads like Ink, so colour alone never marks a control. A text button uses the button weight, an inline link is underlined, and a filled or tonal button has its shape.
+
+**The Fixed Palette Rule.** Wallpaper dynamic colour is never used, and no surface writes a hex value.
 
 ## Typography
 
-**Interface Font:** the system sans-serif: Roboto for Latin text, with the system's CJK font chosen by the interface language, so Japanese gets Japanese glyph forms and Chinese gets Chinese ones. No interface font is bundled.
+**Interface Font:** the system sans-serif: Roboto for Latin text, with the system's CJK font chosen by the interface language. No interface font is bundled.
 **Card Content:** whatever its Card Template sets. The interface never restyles it.
 
-**Character:** Plain, neutral and multilingual. Material's scale, with each role named for its job, lets Chinese, Japanese and Latin text read as one family.
-
 ### Hierarchy
-- **Screen title** (400, 32sp, 40sp line): the title of a top-level screen, such as Decks in the top bar (headline large).
-- **Page title** (400, 28sp, 36sp line): the heading of the finished screen and of an empty screen (headline medium).
-- **Dialog title** (400, 24sp, 32sp line): the title of a dialog (headline small).
-- **Summary** (400, 22sp, 28sp line): the line that says what is due today (title large).
-- **Deck name, Study title, Answer** (500, 16sp, 24sp line): a top-level Deck, the Deck path on the study bar, and Again, Hard, Good and Easy (title medium).
-- **Row title, Lead, nested Deck name, Editor field** (400, 16sp, 24sp line): list rows, the explanation under a page title, sub-Decks, and editable fields (body large).
-- **Body** (400, 14sp, 20sp line): ordinary interface text and dialog content (body medium).
-- **Button, Count, Study count** (500, 14sp, 20sp line): button labels and counts; counts use tabular figures so their columns align (label large).
-- **Caption** (400, 12sp, 16sp line): dates, secondary lines and the time-remaining estimate (body small).
-- **Label** (500, 12sp, 16sp line): column headings, navigation labels and answer intervals (label medium). The current navigation destination's label is the same role at weight 700.
+- **Top bar title** (400, 22sp, 28sp line): Decks, Browse, Stats and More, in a small top app bar (title large).
+- **Page title** (400, 28sp, 36sp line): the heading of Welcome, an empty screen and the finished screen (headline medium).
+- **Dialog title** (400, 24sp, 32sp line): headline small.
+- **Deck name, Study title, Rating** (500, 16sp, 24sp line): title medium. The current Deck is heavier.
+- **Row title, Lead, nested Deck name, Editor field** (400, 16sp, 24sp line): body large.
+- **Body** (400, 14sp, 20sp line): body medium.
+- **Button, Count, Study count** (500, 14sp, 20sp line): label large; counts use tabular figures.
+- **Caption** (400, 12sp, 16sp line): body small.
+- **Label** (500, 12sp, 16sp line): column headings, navigation labels and answer intervals (label medium).
 
-Read a role as `MaterialTheme.foundation.type.<role>` in Compose or `TextAppearance.Foundation.<Role>` in XML, and choose it by its job, not by its Material slot.
+Read a role as `MaterialTheme.foundation.type.<role>` in Compose or `TextAppearance.Foundation.<Role>` in XML, and choose it by its job.
 
 ### Named Rules
-**The Size-and-Weight Rule.** Hierarchy comes from size and weight only. No style is italic, set in capitals or letter-spaced, and every role sets letter-spacing to 0 in place of Material's default tracking, because Chinese and Japanese have no italics or capitals to fall back on.
+**The Size-and-Weight Rule.** Hierarchy comes from size and weight only. Nothing is italic, all capitals or letter-spaced, because Chinese and Japanese have no italics or capitals to fall back on. Letter-spacing is 0 in every role.
 
-**The System Face Rule.** Interface text uses the system sans-serif. Any font bundled later must carry the SIL Open Font License, and no interface font ever reaches Card Content.
+**The System Face Rule.** Any font bundled later must carry the SIL Open Font License, and no interface font ever reaches Card Content.
 
 ## Layout
 
-Phones are single-column with 16dp side margins, on a 4dp spacing rhythm (4, 8, 12, 16, 20, 24 and 32dp). Every touch target is at least 48dp, including a Deck row's chevron and its block of counts.
+Phones are single-column with 16dp side margins, on a 4dp rhythm (4, 8, 12, 16, 20, 24 and 32dp). Every touch target is at least 48dp.
 
-- **Deck list.** The top bar carries the screen title with today's date beneath it in caption, and sync and overflow icon buttons. Today's summary card follows (4dp above, 16dp below). Column headings for New, Learning and Due stick to the top while Decks scroll; they appear only while some Deck has Cards left. Each top-level Deck and its open sub-Decks share one container; groups sit 8dp apart, sub-Decks indent 24dp per level, and rows are 56dp at the top level and 48dp nested. Counts sit in three columns at least 40dp wide, widened to the largest count so every column lines up. The add button sits at the bottom end, above the 80dp navigation bar.
-- **Study screen.** The study bar (back, the Deck path over the remaining counts and time estimate, undo, overflow) sits above a 4dp linear progress inset by 16dp, then the card frame, then the answer area. The answer area keeps the answer buttons' height on both sides, so the Card never moves when the answer is shown; Show answer fills the slot the four answers will take.
-- **Finished screen.** Back and the Deck path; then a 56dp mark, the page title, lead paragraphs 14dp apart, an optional tonal Unbury button, a list group of Custom study and Deck options, and a caption with today's study. A full-width Back to decks button anchors the bottom.
-- **Long names and large text.** A Deck name wraps once, then ends in an ellipsis; the counts never move. The column headings shrink together to fit their column. Every surface holds at 200% system font size.
-- **Right to left.** Layouts mirror, a closed chevron points along the reading direction, and the Deck path separator mirrors.
-- **Tablets** (smallest width 600dp and up). There is no bottom bar; the navigation drawer and two-pane layouts remain, reskinned. A bespoke large-screen design is deferred.
+- **Decks.** A small top bar holds Sync (only with an account), Add and the overflow. The Today strip follows, then the column headings, which stick to the top while Decks scroll, then the Deck list. Study floats at the bottom end, above the navigation bar.
+- **Deck rows.** At least 52dp. Sub-Decks indent 16dp per level. Counts sit in three 48dp columns. A name wraps to two lines, and the counts never move. At 175% font size and above, the counts go under the name.
+- **Study screen.** The study bar, a 2dp progress line, the Card, then the answer area. The answer area keeps one height on both sides, so the Card never moves when the answer shows.
+- **Finished screen.** A neutral check, the headline, when Cards come back, the session summary, the primary action, then the secondary actions as a list.
+- **Right to left.** Layouts mirror, including chevrons and the Undo arrow.
+- **Tablets** (smallest width 600dp and up) keep the navigation drawer and two-pane layouts. A bespoke large-screen design is deferred (PRODUCT.md).
 - **Dialogs** are 280 to 560dp wide, held 24dp from the screen's sides.
 
 ### Named Rules
-**The Group-Not-Hairline Rule.** Related rows share one surface container with rounded outer corners. Groups are set apart by 8dp of space, and rows inside a group have no dividers.
+**The Group-Not-Hairline Rule.** Related rows share one container. Space and container colour separate groups; hairlines are for the Card frame and dense tables.
 
-**The Still Counts Rule.** Counts hold their columns whatever the Deck name, language or font size. The name wraps or ends in an ellipsis first.
+**The Still Counts Rule.** Counts hold their columns whatever the Deck name, language or font size.
+
+**The Clear Card Rule.** Nothing is drawn over the Card. Feedback and notices use the study bar.
 
 ## Elevation & Depth
 
-Tonal and flat at rest. Depth is container colour: the surface, then Group Tint for groups, Bar Tint for the navigation bar, Raised Tint for dialogs and answer buttons, and Lavender Container for today's summary. Elevation never tints a surface (the surface tint is the surface itself and the elevation overlay is off), so every container keeps its exact role colour in all three themes. Dialogs float over a black scrim at 32% opacity, without a shadow.
+Tonal and flat. Depth is container colour: Mist, then Surface for rows and groups, Bar for the navigation bar, Raised for dialogs. Elevation never tints a surface. Dialogs float over a 32% black scrim with no shadow.
 
-### Shadow Vocabulary
-- **Add button** (Material 3 level 3, 6dp, a neutral shadow at 30% opacity): the add-Note FAB on the deck list.
-- **Add button actions** (Material 3 level 2, 3dp): the extended actions the add button opens (Get shared decks, Create filtered deck, Create a deck), shadowed as one family with it.
+**The One Shadow Rule.** The Study button is the only thing that casts a shadow (Material 3 level 3, 6dp).
 
-### Named Rules
-**The One Shadow Rule.** The add button and the actions it opens are the only things that cast a shadow. Cards, groups, bars, dialogs and buttons are flat.
-
-**The Card Frame Rule.** On the study screen the Card sits on the plain surface inside a flat frame with 12dp corners and a 1dp Hairline stroke. It is the one outlined container, so the Card Frame recedes and Card Content leads.
+**The Card Frame Rule.** The Card sits inside a flat frame with 12dp corners and a 1dp Hairline stroke, so the frame recedes and Card Content leads.
 
 ## Shapes
 
-Material 3's corner scale (4, 8, 12, 16 and 28dp) plus named corners. Everything is softly rounded; nothing is square-cornered except the interior rows of a group.
-
-- **Fully round:** count pills, the navigation indicator, icon buttons, the finished screen's mark and a dialog's mark.
-- **28dp:** today's summary card and dialogs.
-- **20dp:** every button: filled, tonal, text, destructive and the four answers. This is a full pill only at 40dp; at the 48 to 56dp heights Hayaki uses, a button reads as a deeply rounded rectangle.
-- **16dp:** Deck groups, list groups and the add button. A group rounds only its outer corners; the rows inside are square.
-- **12dp:** the study screen's card frame and filled cards on XML screens.
+- **Fully round:** icon buttons, the navigation indicator and the count dots.
+- **28dp:** dialogs.
+- **20dp:** buttons, and the outer corners of a segmented list. Inner corners of a segmented list are 4dp, with 2dp gaps.
+- **16dp:** Rating buttons and the Study button.
+- **12dp:** the Card frame and filled cards on XML screens.
 - **4dp:** outlined text fields.
-- **Hairlines** are 1dp.
 
 ## Components
 
+### Today Strip
+Three lines and no card. First, what is left and the time it takes: "36 cards left · about 14 min". Then a 6dp bar in four segments: studied, New, Learning and Due. Then the counts in words, each with a dot in its signal colour. When nothing is due it says "All caught up" and when Cards come back. It hides when nothing was studied today and nothing is due. TalkBack reads it as one element.
+
+### Study Button
+An extended floating action button, "Study 36", in the accent. It collapses to its icon as the list scrolls and hides when nothing is due. TalkBack gets "Study {Deck}" and "Custom Study" as custom actions. It has no long press, because touch users would never find one.
+
+### Deck Rows
+One segmented list in Surface. The leading slot holds a 24dp chevron that turns 90° over 200ms, or the accent bookmark on the current Deck. A funnel follows a Filtered Deck's name. Counts are plain figures in their signal colours, with no pills; zero is "0" in Muted Ink. A Deck with nothing left shows a neutral check and "Done" in place of its counts.
+
+### Study Bar
+Back, then two centred lines, then Undo and the overflow. Line one is the Deck name and the remaining time. Line two is "8 new · 1 learning · 12 due", with the current queue underlined; the words drop before the numbers do. After a Rating, line two briefly becomes the Undo chip, "↶ Good · 3d", on that Rating's tint: 180ms in, a 1.6s hold, 220ms out. Notices such as a leech warning use the same slot.
+
+### Answer Area
+- **Show answer:** full width, 56dp, in the accent.
+- **Ratings:** four buttons 64dp tall and 8dp apart, with 16dp corners, each on its opaque signal tint. The interval sits above in Muted Ink and the name below in its signal colour. Good carries a 1.5dp border in Due Green.
+- At 175% font size and above they form a 2 by 2 grid. When Hard and Easy are hidden, Again and Good share the width.
+
+### Finished
+The session summary shows Cards studied, time, the share answered Good or Easy, and a thin bar of the four Ratings. The primary action is "Continue with {Deck}" when another Deck has Cards due, and "Back to Decks" otherwise. Custom Study, Deck Options, Unbury, Rebuild and Empty follow as a list.
+
 ### Buttons
-Stock Material 3 buttons with the Foundation's 20dp corner and the Button type role. All are flat.
-- **Filled:** Baseline Violet with a white label. It is 56dp tall and full width for a screen's page action (Show answer, Back to decks, Get shared decks), and 48dp with 20dp side padding inside the summary card (Study · the current Deck). One filled button per screen.
-- **Tonal:** Lilac Tonal with a dark lilac label, 48dp, full width, with a 20dp leading icon (Unbury and keep studying).
-- **Text:** a Baseline Violet label on no fill, at least 64 by 48dp; a dialog's dismissive actions.
-- **Destructive:** an Error Red fill with a white label and a leading warning icon. When a dialog offers one, its safe text action takes the initial focus.
-- **Outlined** (XML screens): no fill, a 1dp Outline stroke.
-- **States:** Material's ripple and state layers; disabled per Material 3.
+Stock Material 3 buttons, flat, with 20dp corners and the Button role.
+- **Filled:** the accent; 56dp for a screen's main action and 48dp elsewhere. One per screen.
+- **Tonal:** Soft Slate, 48dp.
+- **Text:** the accent in the button weight, at least 64 by 48dp.
+- **Destructive:** Error Red with a leading warning icon. The dialog's safe action takes the initial focus.
 
-### Answer Buttons
-Four semantic-tinted tonal pills in one row, 8dp apart, each compositing a soft answer-colour tint (6% for Again/Hard/Easy, 11% for the Good anchor) over Raised Tint with subtle semantic borders (1.25dp on Good, 1dp on others), 20dp corners, and at least 56dp tall. The interval sits above the name in Label (Muted Ink); the name wears its answer colour. A press settles to 96% on a crisp spring well inside 90ms with differentiated Android haptic feedback (`REJECT` / `CONTEXT_CLICK` / `CLOCK_TICK`), and Show Answer reveals the row via a 90ms crossfade + subtle scale within the 120ms Answer Rule. When Hard and Easy are hidden, Again and Good share the width.
+### Lists and Settings Rows
+Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value in Muted Ink, a chevron. Explanations go in the group's footer, not under every row.
 
-### Count Pills
-New, learning and due counts in the Count role with tabular figures, centred in their columns. A count above zero sits on a fully round pill of its own colour at 10% opacity over the group (2dp by 8dp padding); a zero is Muted Ink at weight 400 with no pill. A Deck with nothing left replaces its three counts with an 18dp Due Green check and "Done today" in caption. The study bar shows the same counts, and only the queue the current Card comes from gets a tint, at 12%.
-
-### Cards / Containers
-- **Today's summary:** Lavender Container with 28dp corners and 20 by 18dp padding. A 64dp determinate ring (a 6dp stroke with round caps, Baseline Violet on a 16% On Lavender track) shows the percentage in Label, or a check when nothing is due. Beside it are the Summary line, the studied-so-far line in Body, and the compact filled Study button for the current Deck. Coming back from a session, the ring moves from where it last stood to the new value over 400ms with Material 3's emphasized decelerate easing.
-- **Deck groups:** Group Tint with 16dp outer corners, no inner dividers, 8dp apart. A row is a 48dp chevron slot, the Deck name, then the counts. The 24dp chevron in Muted Ink turns 90° over 200ms as the Deck opens, and sub-Decks settle into place in the same 200ms. A 6dp Baseline Violet dot marks the current Deck when it has no sub-Decks.
-- **List groups:** Group Tint with 16dp corners; 56dp rows with a 24dp leading icon, a Row title and a 20dp trailing chevron, in 16dp padding. They hold the finished screen's actions and the empty deck list's alternatives.
-- **Card frame:** see Elevation & Depth.
-- **Cards on XML screens:** Material 3 filled cards in Group Tint with 12dp corners, no stroke and no elevation.
-
-### Inputs / Fields
-- **Style:** Material 3's outlined text field with 4dp corners, text at 16sp weight 400, and a Muted Ink outline at rest.
-- **Focus:** the outline turns Baseline Violet.
-- **Error:** the outline and the supporting message turn Error Red, and the dialog's confirm action is disabled.
+### Inputs
+Material 3 outlined fields with 4dp corners. Focus turns the outline to the accent. An error turns the outline and its message Error Red and disables the confirm action.
 
 ### Navigation
-- **Navigation bar (phones):** Bar Tint, 80dp tall, four destinations (Decks, Browse, Stats, More), each a 24dp icon over a Label. The current destination gets a 64 by 32dp Lilac Tonal pill that grows from the icon's centre over 200ms, with its icon in dark lilac and its label in Ink at weight 700; the others are Muted Ink. A press or focus ripples on the pill, never across the label. The bar hides as the deck list scrolls.
-- **Top bar:** the surface itself, with no tint and no shadow. The screen title with the date beneath it in caption, and trailing icon buttons in Ink.
-- **Study bar:** back, the Deck path in the Study title role with muted › separators, the counts and time estimate beneath, then undo and overflow. Under it a 4dp linear progress in Baseline Violet on Lilac Tonal glides forward over 300ms as Cards leave the session.
-
-### Add Button
-Material 3's FAB: Lavender Container, 16dp corners, 56dp, a 24dp add icon and a level 3 shadow. It opens its actions above it as extended buttons in Lilac Tonal (48dp, 16dp corners, an icon and a Button-role label, a level 2 shadow), and extends itself with its label while open.
+The navigation bar is 80dp with four destinations: Decks, Browse, Stats and More. The current one has a 64 by 32dp Soft Slate pill, with its label in Ink at weight 700. The others are Muted Ink.
 
 ### Dialogs
-Raised Tint, 28dp corners, no outline and no shadow, with 24dp padding (16dp at the bottom), 280 to 560dp wide over a 32% black scrim, entering with the platform's short fade. An optional 44dp round mark in Lilac Tonal (the Error container when the dialog warns) leads, then the Dialog title, then Body content 12dp apart. Actions sit at the end, 8dp apart, and stack at the end when they do not fit in one row.
+Raised, 28dp corners, no outline or shadow, 24dp padding. Actions sit at the end and stack when they do not fit in one row.
 
 ### Icons
-Material Symbols Outlined at weight 300, unfilled, 24dp, one style throughout. Only the launcher icon is drawn specially.
+Material Symbols Outlined at weight 300, unfilled, 24dp, one colour throughout: Muted Ink unless the icon sits on a filled button. Only the launcher icon is in colour.
 
 ### Named Rules
-**The Stock Control Rule.** Where Material 3 has the control, use it (Button, FilledTonalButton, TextButton, OutlinedTextField, IconButton, the progress indicators) with the Foundation's shapes and type. Custom drawing is kept for what Anki has and Material does not: count pills and answer buttons.
+**The Stock Control Rule.** Where Material 3 has the control, use it with the Foundation's shapes and type. Custom drawing is for what Anki has and Material does not: the Today bar, the study bar's counts and the Rating buttons.
 
-**The 120ms Answer Rule.** Nothing between an answer and the next Card takes longer than 120ms, and an answer press settles in 90ms. With animations turned off in system settings, every motion is instant.
+**The 120ms Answer Rule.** Nothing between an answer and the next Card takes longer than 120ms. The Undo chip runs alongside the next Card and never delays it.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** read every colour by role (`MaterialTheme.colorScheme`, `MaterialTheme.foundation.colors`, `?attr/...`), so Light, Dark and Black all stay right.
-- **Do** put related rows in one Group Tint container with 16dp outer corners, 8dp from the next group.
-- **Do** give a screen one filled Baseline Violet button for its main action; other actions are tonal or text buttons.
-- **Do** keep counts in fixed, aligned columns with tabular figures, and let a long name wrap once, then end in an ellipsis.
-- **Do** check every surface in English, Simplified Chinese and Japanese; in Light, Dark and Black; right to left; and at 200% font size, with 48dp touch targets and WCAG AA text contrast.
-- **Do** use Material 3's emphasized decelerate easing (cubic-bezier(0.05, 0.7, 0.1, 1)) for things coming to rest, and keep state changes near 200ms.
+- **Do** read every colour by role, so all ten Themes stay right in Light, Dark and Black.
+- **Do** give a screen one filled accent button.
+- **Do** tell people what happens next: when Cards come back, and which Deck to study.
+- **Do** keep counts in aligned columns with tabular figures.
+- **Do** check every surface in English, Simplified Chinese and Japanese; in Light, Dark and Black; right to left; and at 200% font size, with 48dp targets and WCAG AA contrast.
 
 ### Don't:
-- **Don't** use wallpaper dynamic colour, add a fourth theme, or write a hex value into a surface.
-- **Don't** let italics, capitals or letter-spacing carry meaning, and don't carry Material's default tracking onto labels.
-- **Don't** bundle an interface typeface, and don't restyle Card Content.
-- **Don't** divide the rows of a group with hairlines; space and container colour do that. Hairlines (1dp) are for dense tables and the card frame.
-- **Don't** put shadows on cards, groups, bars, dialogs or buttons.
-- **Don't** use Anki's blue, red, green or amber as decoration or accent.
+- **Don't** use a signal colour for success, selection, decoration or a badge.
+- **Don't** colour a Deck's name, a status or a progress mark with the accent.
+- **Don't** draw anything over the Card, and don't restyle Card Content.
+- **Don't** use wallpaper dynamic colour or write a hex value into a surface.
+- **Don't** let italics, capitals or letter-spacing carry meaning.
+- **Don't** bundle an interface typeface.
 - **Don't** add gamification: streaks, confetti, badges or celebration animation.
-- **Don't** spend height on oversized Deck cards; the deck list shows many Decks per screen.
-- **Don't** let any motion between an answer and the next Card run longer than 120ms.
-- **Don't** bring back the Quiet paper costume: serif or handwritten interface faces, and lists ruled with hairlines instead of grouped.
+- **Don't** put shadows on cards, groups, bars or dialogs.
+- **Don't** bring back the Quiet paper costume: serif or handwritten interface faces, and lists ruled with hairlines.

@@ -40,6 +40,20 @@
     <attr name="foundationProgressTrack" format="color" />
     <attr name="foundationProgressFill" format="color" />
 
+    <!--
+      Which of the fixed signal sets (Signals.kt) Compose provides. Each base theme sets it once;
+      a Theme only inherits it, so it can never change a signal.
+    -->
+    <attr name="signalAppearance" format="enum">
+        <enum name="light" value="0" />
+        <enum name="dark" value="1" />
+        <enum name="black" value="2" />
+    </attr>
+    <declare-styleable name="HayakiSignals">
+        <attr name="signalAppearance" />
+        <attr name="isLightTheme" />
+    </declare-styleable>
+
     <!-- How Compose reads the colour roles (Foundation.kt) -->
     <declare-styleable name="Foundation">
         <attr name="foundationBackground" />
@@ -97,10 +111,10 @@
     <dimen name="foundation_spacing_study_margin">16dp</dimen>
     <dimen name="foundation_spacing_touch_target">48dp</dimen>
     <dimen name="foundation_spacing_deck_row">56dp</dimen>
-    <dimen name="foundation_spacing_deck_row_nested">48dp</dimen>
-    <dimen name="foundation_spacing_count_column">40dp</dimen>
+    <dimen name="foundation_spacing_deck_row_nested">52dp</dimen>
+    <dimen name="foundation_spacing_count_column">48dp</dimen>
     <dimen name="foundation_spacing_primary_button">56dp</dimen>
-    <dimen name="foundation_spacing_answer_button">56dp</dimen>
+    <dimen name="foundation_spacing_answer_button">64dp</dimen>
     <dimen name="foundation_spacing_add_button">56dp</dimen>
     <dimen name="foundation_spacing_bottom_bar">80dp</dimen>
     <dimen name="foundation_spacing_list_row">56dp</dimen>

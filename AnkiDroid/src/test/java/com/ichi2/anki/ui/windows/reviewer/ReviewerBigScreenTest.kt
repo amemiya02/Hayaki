@@ -9,6 +9,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.previewer.CardViewerActivity
+import com.ichi2.anki.settings.Prefs
+import com.ichi2.anki.settings.enums.ToolbarPosition
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +45,33 @@ class ReviewerBigScreenTest : RobolectricTest() {
                 assertTrue(abs(frame.width - (card.left + card.right)) <= 1)
                 assertTrue(abs(frame.width - (controls.left + controls.right)) <= 1)
             }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h800dp-480dpi")
+    fun `on a tablet with bottom toolbar the titles stop before the Rating buttons`() {
+        ensureCollectionLoadIsSynchronous()
+        addBasicNote()
+        val previous = Prefs.toolbarPosition
+        Prefs.toolbarPosition = ToolbarPosition.BOTTOM
+        try {
+            val intent = ReviewerFragment.getIntent(targetContext)
+            ActivityScenario.launch<CardViewerActivity>(intent).use { scenario ->
+                composeRule.waitForIdle()
+                scenario.onActivity { activity ->
+                    val tools = assertNotNull(activity.findViewById<View>(R.id.tools_layout))
+                    val titles = assertNotNull(activity.findViewById<View>(R.id.study_bar_titles))
+                    val answerArea = assertNotNull(activity.findViewById<View>(R.id.answer_area))
+                    assertTrue(answerArea.parent === tools, "answer buttons should sit in the toolbar on tablets")
+                    assertTrue(
+                        titles.right <= answerArea.left,
+                        "studyBarTitles (${titles.left}..${titles.right}) runs under answerArea (${answerArea.left}..${answerArea.right})",
+                    )
+                }
+            }
+        } finally {
+            Prefs.toolbarPosition = previous
         }
     }
 }

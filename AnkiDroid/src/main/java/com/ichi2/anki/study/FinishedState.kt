@@ -3,50 +3,47 @@
 package com.ichi2.anki.study
 
 import com.ichi2.anki.common.time.SECONDS_PER_DAY
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.Collection
+import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Decks
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.libanki.Utils.ids2str
+import com.ichi2.anki.libanki.sched.DeckNode
 
-/**
- * What the finished screen says about the selected Deck once it has nothing left to study:
- * everything the Engine's congratulations page showed, plus the Deck path and today's summary.
- */
+/** What the finished screen says about the selected Deck once it has nothing left to study. */
 data class FinishedState(
-    val deckPath: List<String>,
+    val deckId: DeckId,
+    /** The Deck's own name, without its parents' */
+    val deckName: String,
     val isFiltered: Boolean,
-    /** Learning Cards that come back later today, or null if none do. */
-    val learningLater: LearningLater?,
+    /** Cards of this Deck which can be studied now: it was refilled while the screen showed */
+    val cardsReady: Int,
+    /** When the Deck has Cards again, or null for a filtered Deck, which gets none by itself tomorrow */
+    val nextCards: NextCards?,
     /** New Cards are waiting, but the Deck's daily limit for new Cards was reached. */
-    val newLimitReached: Boolean,
+    val newLimit: ReachedLimit?,
     /** Reviews are waiting, but the Deck's daily review limit was reached. */
-    val reviewLimitReached: Boolean,
-    /** Some Cards are buried, by the person or as siblings, until the next day. */
-    val hasBuried: Boolean,
-    /** When the Engine's next day starts and today's limits reset. */
-    val nextDayStartsAtMillis: Long,
-    /** The Engine's summary of today's studying, on one line. */
-    val studiedToday: String,
+    val reviewLimit: ReachedLimit?,
+    /** Cards buried until the next day, by the person or as siblings. */
+    val buriedCards: Int,
+    /** Where Continue goes, or null if no other Deck has Cards. */
+    val nextDeck: NextDeck?,
     /** The Deck's description as HTML, when the Deck shows it on this screen; otherwise empty. */
     val deckDescription: String,
 ) {
-    /** The one reason the screen leads with; the others are still listed. */
+    /** The one reason the screen leads with. */
     val reason: FinishedReason
         get() =
             when {
-                newLimitReached || reviewLimitReached -> FinishedReason.DailyLimit
-                learningLater != null -> FinishedReason.LearningLater
-                hasBuried -> FinishedReason.Buried
+                newLimit != null || reviewLimit != null -> FinishedReason.DailyLimit
+                nextCards is NextCards.LaterToday -> FinishedReason.LearningLater
+                buriedCards > 0 -> FinishedReason.Buried
                 else -> FinishedReason.Done
             }
-
-    data class LearningLater(
-        val remaining: Int,
-        val nextIn: Duration,
-    )
 }
 
-/** The four ways a Deck can be finished, as the Mockups draw them. */
+/** The four ways a Deck can be finished. */
 enum class FinishedReason {
     DailyLimit,
     LearningLater,
@@ -54,24 +51,117 @@ enum class FinishedReason {
     Done,
 }
 
+/** [studied] Cards today, where the Deck allows [limit]. A parent Deck can stop it earlier. */
+data class ReachedLimit(
+    val studied: Int,
+    val limit: Int,
+)
+
+/** A Deck to go on with, and the Cards it has left */
+data class NextDeck(
+    val id: DeckId,
+    val name: String,
+    val cards: Int,
+)
+
 /** Read under the collection lock so every fact refers to the same Deck and moment. */
 fun Collection.finishedState(): FinishedState {
     val deck = decks.current()
+    // first: on a new day, the Engine unburies Cards when it builds the tree
+    val deckTree = sched.deckDueTree()
+    val cardsReady = sched.counts().count()
     val info = sched.congratulationsInfo()
+    // Cards remain because of a limit only if none can be studied. A filtered Deck has no limits.
+    val isLimited = cardsReady == 0 && !deck.isFiltered
     val learningLater =
         info.secsUntilNextLearn
             .takeIf { info.learnRemaining > 0 && it < SECONDS_PER_DAY }
-            ?.let { FinishedState.LearningLater(remaining = info.learnRemaining, nextIn = it.seconds) }
+            ?.let { NextCards.LaterToday(TimeManager.time.intTimeMS() + it * 1000L) }
+    val (newLimit, reviewLimit) =
+        if (isLimited) {
+            reachedLimits(deck.id, info.newRemaining, info.reviewRemaining)
+        } else {
+            null to null
+        }
     return FinishedState(
-        deckPath = Decks.path(deck.name),
+        deckId = deck.id,
+        deckName = Decks.path(deck.name).last(),
         isFiltered = deck.isFiltered,
-        learningLater = learningLater,
-        newLimitReached = info.newRemaining,
-        reviewLimitReached = info.reviewRemaining,
-        hasBuried = info.haveSchedBuried || info.haveUserBuried,
-        nextDayStartsAtMillis = sched.dayCutoff * 1000,
-        // the Engine breaks the line for HTML
-        studiedToday = sched.studiedToday().replace("\n", " "),
+        cardsReady = cardsReady,
+        nextCards = learningLater ?: if (deck.isFiltered) null else NextCards.NextDay(sched.dayCutoff * 1000),
+        newLimit = newLimit,
+        reviewLimit = reviewLimit,
+        buriedCards = if (info.haveSchedBuried || info.haveUserBuried) buriedCards(deck.id) else 0,
+        nextDeck = deckTree.nextDeckAfter(deck.id),
         deckDescription = info.deckDescription,
     )
+}
+
+/**
+ * The Deck to continue with once [finished] has nothing left: the next one in the order of the
+ * deck list which has Cards, starting again from the top after the last. The finished Deck's own
+ * children are done with it.
+ */
+internal fun DeckNode.nextDeckAfter(finished: DeckId): NextDeck? {
+    val decks = filterNot { it.isSyntheticDeck }
+    val index = decks.indexOfFirst { it.did == finished }
+    val after =
+        if (index < 0) {
+            decks
+        } else {
+            decks.drop(index + 1).dropWhile { it.depth > decks[index].depth } + decks.take(index)
+        }
+    return after
+        .firstOrNull { it.hasCardsReadyToStudy() }
+        ?.let { NextDeck(it.did, it.lastDeckNameComponent, it.newCount + it.lrnCount + it.revCount) }
+}
+
+/**
+ * The Deck's own daily limits reached today, or `null` when stopped by a parent or child Deck's
+ * limit instead. When `newCardsIgnoreReviewLimit` is off, new Cards count toward the review limit
+ * and can be blocked by it even with no review Cards waiting.
+ */
+private fun Collection.reachedLimits(
+    deckId: DeckId,
+    newRemaining: Boolean,
+    reviewRemaining: Boolean,
+): Pair<ReachedLimit?, ReachedLimit?> {
+    if (!newRemaining && !reviewRemaining) return null to null
+    val config = decks.getDeckConfigsForUpdate(deckId)
+    val limits = config.currentDeck.limits
+    val preset = decks.configDictForDeckId(deckId)
+    val studied = sched.countsForDeckToday(deckId)
+    val newCap =
+        when {
+            limits.newTodayActive -> limits.newToday
+            limits.hasNew() -> limits.new
+            else -> preset.new.perDay
+        }
+    val newLimit =
+        if (newRemaining && studied.new >= newCap) {
+            ReachedLimit(studied = studied.new, limit = newCap)
+        } else {
+            null
+        }
+    val reviewCap =
+        when {
+            limits.reviewTodayActive -> limits.reviewToday
+            limits.hasReview() -> limits.review
+            else -> preset.rev.perDay
+        }
+    val includesNew = !config.newCardsIgnoreReviewLimit
+    val reviewed = studied.review + if (includesNew) studied.new else 0
+    val reviewLimit =
+        if ((reviewRemaining || (newLimit == null && newRemaining && includesNew)) && reviewed >= reviewCap) {
+            ReachedLimit(studied = reviewed, limit = reviewCap)
+        } else {
+            null
+        }
+    return newLimit to reviewLimit
+}
+
+private fun Collection.buriedCards(deckId: DeckId): Int {
+    val queues = listOf(QueueType.ManuallyBuried, QueueType.SiblingBuried).joinToString { it.code.toString() }
+    val deckIds = ids2str(decks.deckAndChildIds(deckId))
+    return db.queryScalar("select count() from cards where queue in ($queues) and did in $deckIds")
 }

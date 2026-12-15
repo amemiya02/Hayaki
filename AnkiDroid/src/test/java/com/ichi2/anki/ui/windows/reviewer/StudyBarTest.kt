@@ -5,29 +5,41 @@ package com.ichi2.anki.ui.windows.reviewer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.LightSignals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,55 +73,60 @@ class StudyBarTest : RobolectricTest() {
         }
     }
 
+    private val countsDescription = "8 new, 2 learning, 6 due, current: new, about 6 minutes."
+
     @Test
-    fun `the Deck path, counts and estimate are shown`() {
+    fun `the Deck's name and the time left are above the counts with their words`() {
         show(studying)
 
-        composeRule.onNodeWithText("中文 › HSK 4").assertIsDisplayed()
-        composeRule.onNodeWithText("8").assertIsDisplayed()
-        composeRule.onNodeWithText("2").assertIsDisplayed()
-        composeRule.onNodeWithText("6").assertIsDisplayed()
-        composeRule.onNodeWithText("6 minutes left").assertIsDisplayed()
+        val name = composeRule.onNodeWithText("HSK 4", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertIsDisplayed()
+        val counts =
+            composeRule
+                .onNodeWithText("8 new · 2 learning · 6 due", useUnmergedTree = true)
+                .assertIsDisplayed()
+                .getUnclippedBoundsInRoot()
+        assertTrue(counts.top >= name.bottom)
     }
 
     @Test
-    fun `the study header names the three queue counts in reading order`() {
+    fun `a screen reader hears the whole Deck path, then the counts as one item`() {
         show(studying)
 
-        val labels = listOf("New: 8", "Learning: 2", "Due: 6")
-        val bounds = labels.map { composeRule.onNodeWithContentDescription(it).assertIsDisplayed().getUnclippedBoundsInRoot() }
-        assertTrue(bounds.zipWithNext().all { (first, second) -> first.right <= second.left })
-        val deckBottom = composeRule.onNodeWithText("中文 › HSK 4").getUnclippedBoundsInRoot().bottom
-        assertTrue(bounds.all { it.top >= deckBottom })
+        composeRule.onNodeWithContentDescription("中文 › HSK 4").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the counts say which queue the current Card is from`() {
+        val counts = StudyCounts(newCount = 8, learnCount = 1, reviewCount = 12, activeQueue = Counts.Queue.REV)
+
+        assertEquals(
+            "8 new, 1 learning, 12 due, current: due, about 9 minutes.",
+            targetContext.resources.studyCountsDescription(counts, minutesLeft = 9),
+        )
+        assertEquals(
+            "8 new, 1 learning, 12 due, current: due.",
+            targetContext.resources.studyCountsDescription(counts, minutesLeft = null),
+        )
+    }
+
+    @Test
+    fun `only the current queue is underlined`() {
+        val text = targetContext.resources.studyCountsText(checkNotNull(studying.counts), LightSignals, Color.Gray, words = true)
+
+        val underlined = text.spanStyles.filter { it.item.textDecoration == TextDecoration.Underline }
+        assertEquals(listOf("8 new"), underlined.map { text.text.substring(it.start, it.end) })
     }
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a narrow study header shows the current deck at the end of a wrapped path`() {
-        val path = listOf("日语", "eggrolls-JLPT10000", "2-N4")
-        val title = path.joinToString(" › ")
-        show(studying.copy(deckPath = path), Modifier.width(180.dp))
+    fun `in a narrow study bar the words give way and the numbers stay`() {
+        show(studying.copy(deckPath = listOf("日语", "eggrolls-JLPT10000")), Modifier.width(120.dp))
 
-        val node = composeRule.onNodeWithText(title).assertIsDisplayed()
-        val layouts = mutableListOf<TextLayoutResult>()
-        checkNotNull(node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action)(layouts)
-        val layout = layouts.single()
-        val finalLine = layout.lineCount - 1
-        assertFalse(layout.isLineEllipsized(finalLine), "The current deck is cut off from the end of the path")
-        assertEquals(title.length, layout.getLineEnd(finalLine, visibleEnd = true))
-        composeRule.onNodeWithText("8").assertIsDisplayed()
-        composeRule.onNodeWithText("6 minutes left").assertIsDisplayed()
-    }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `an unusually long path keeps the current deck visible and the full path accessible`() {
-        val path = listOf("Japanese", "A long ancestor name ".repeat(8).trimEnd(), "2-N4")
-        show(studying.copy(deckPath = path), Modifier.width(180.dp))
-
-        composeRule.onNodeWithText("… › 2-N4").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(path.joinToString(" › ")).assertExists()
-        composeRule.onNodeWithText("8").assertIsDisplayed()
+        composeRule.onNodeWithText("8 · 2 · 6", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
+        composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -141,13 +158,104 @@ class StudyBarTest : RobolectricTest() {
         indicator.assertIsDisplayed()
     }
 
+    private val goodChip = StudyBarNotice.Rated(Rating.GOOD, interval = "3d", spokenInterval = "3 days")
+    private val chipDescription = "Rated Good. Next review in 3 days. Double-tap to undo."
+
+    @Test
+    fun `after a Rating the Undo chip takes the place of the counts and tapping it undoes`() {
+        var undone = 0
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(studying, notice = goodChip, onUndo = { undone++ }) }
+        }
+
+        composeRule.onNodeWithText("HSK 4", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Good", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("3d", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(countsDescription, useUnmergedTree = true).assertDoesNotExist()
+
+        composeRule
+            .onNodeWithContentDescription(chipDescription)
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+        assertEquals(1, undone)
+    }
+
+    @Test
+    fun `the Undo chip's touch target is at least 48dp tall`() {
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(StudyBarState(deckPath = listOf("Default")), notice = goodChip) }
+        }
+
+        val bounds = composeRule.onNodeWithContentDescription(chipDescription).getUnclippedBoundsInRoot()
+        val (width, height) = (bounds.right - bounds.left) to (bounds.bottom - bounds.top)
+        assertTrue(height >= 48.dp, "$height")
+        assertTrue(width >= 48.dp, "$width")
+    }
+
+    @Test
+    fun `the Undo chip names its action for screen readers`() {
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(studying, notice = goodChip) }
+        }
+
+        val onClick = composeRule.onNodeWithContentDescription(chipDescription).fetchSemanticsNode().config[SemanticsActions.OnClick]
+        assertEquals("Undo Good", onClick.label)
+    }
+
+    @Test
+    fun `a message takes the place of the counts and is not a button`() {
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(studying, notice = StudyBarNotice.Message("1 card buried.")) }
+        }
+
+        composeRule
+            .onNodeWithContentDescription("1 card buried.")
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        composeRule.onNodeWithContentDescription(countsDescription, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the counts changing after a Rating are not announced`() {
+        show(studying)
+
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test
     fun `nothing about what is left is shown when the remaining count is hidden`() {
         show(StudyBarState(deckPath = listOf("Default")))
 
-        composeRule.onNodeWithText("Default").assertIsDisplayed()
+        composeRule.onNodeWithText("Default", useUnmergedTree = true).assertIsDisplayed()
         val tree = composeRule.onRoot(useUnmergedTree = true).printToString()
-        assertFalse("minutes left" in tree, tree)
+        assertFalse(" min" in tree, tree)
         assertFalse("ProgressBarRangeInfo" in tree, tree)
+    }
+
+    @Test
+    fun `hiding remaining counts keeps the study bar height steady when the Undo chip appears`() {
+        var notice by mutableStateOf<StudyBarNotice?>(null)
+        composeRule.setContent {
+            AnkiDroidTheme {
+                StudyBarTitles(
+                    state = StudyBarState(deckPath = listOf("Default")),
+                    notice = notice,
+                    modifier = Modifier.testTag("study_bar_titles"),
+                )
+            }
+        }
+
+        val atRest = composeRule.onNodeWithTag("study_bar_titles", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        composeRule.runOnUiThread {
+            notice = goodChip
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.waitForIdle()
+        val withChip = composeRule.onNodeWithTag("study_bar_titles", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertEquals(atRest.bottom - atRest.top, withChip.bottom - withChip.top)
     }
 }

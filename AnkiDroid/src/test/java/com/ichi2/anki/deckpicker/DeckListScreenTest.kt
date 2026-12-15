@@ -2,12 +2,17 @@
 
 package com.ichi2.anki.deckpicker
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -15,11 +20,12 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -28,15 +34,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.decks.DeckTreeNode
 import anki.decks.deckTreeNode
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.common.time.MockTime
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.DeckNode
+import com.ichi2.anki.study.NextCards
 import com.ichi2.compose.theme.AnkiDroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -57,6 +68,14 @@ class DeckListScreenTest : RobolectricTest() {
 
             override fun onStudyCurrentDeck(deckId: DeckId) {
                 events += "study current ${name(deckId)}"
+            }
+
+            override fun onCustomStudy(deckId: DeckId) {
+                events += "custom study ${name(deckId)}"
+            }
+
+            override fun onNextCardReady() {
+                events += "next card ready"
             }
 
             override fun onDeckClick(deckId: DeckId) {
@@ -83,16 +102,28 @@ class DeckListScreenTest : RobolectricTest() {
                 events += "toggle ${name(deckId)}"
             }
 
-            override fun onGetSharedDecks() {
-                events += "get shared decks"
+            override fun onSync() {
+                events += "sync"
             }
 
             override fun onImport() {
                 events += "import"
             }
 
+            override fun onGetSharedDecks() {
+                events += "get shared decks"
+            }
+
             override fun onCreateDeck() {
                 events += "create deck"
+            }
+
+            override fun onTransferGuide() {
+                events += "transfer guide"
+            }
+
+            override fun onSelfHostedServer() {
+                events += "sync server"
             }
         }
 
@@ -105,7 +136,11 @@ class DeckListScreenTest : RobolectricTest() {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 AnkiDroidTheme {
-                    DeckListScreen(state = state, actions = actions)
+                    val listState = rememberLazyListState()
+                    Box {
+                        DeckListScreen(state = state, actions = actions, listState = listState)
+                        if (state.offersStudy) StudyAction(state, listState, actions, Modifier.align(Alignment.BottomEnd))
+                    }
                 }
             }
         }
@@ -121,39 +156,40 @@ class DeckListScreenTest : RobolectricTest() {
     ) = DeckListScreenState(decks = decks(), isEmptyCollection = false, queuesToday = Counts(new = dueToday), studiedToday = studiedToday)
 
     @Test
-    fun `a Deck shows only nonzero counts and names the counts action for a screen reader`() {
+    fun `a Deck shows every count, zeros included, and names the counts action for a screen reader`() {
         val spanish = addDeck("Spanish")
         repeat(3) { addBasicNote("front $it").firstCard().let { card -> col.setDeck(listOf(card.id), spanish) } }
         show(stateWithDecks())
 
         composeRule.onNodeWithText("Spanish").assertIsDisplayed()
         val counts = composeRule.onNodeWithContentDescription("New: 3").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Learning: 0", useUnmergedTree = true).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Due: 0", useUnmergedTree = true).assertDoesNotExist()
+        // a blank column read as missing data, so a zero is shown in muted ink (audit A11)
+        composeRule.onNodeWithContentDescription("Learning: 0", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Due: 0", useUnmergedTree = true).assertIsDisplayed()
         assertEquals("Study options", counts.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
     }
 
     @Test
     @Config(qualifiers = "zh-rCN-w320dp-h880dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a narrow deck list shows a full nested Chinese name beside its counts`() {
+    fun `a narrow deck list shows a full nested Chinese name and its counts`() {
         val name = "固定搭配与例句"
         show(nestedDecks(name))
 
+        // five levels deep, the headed columns leave the name too little room: the counts move under it
         assertTextFits(name)
-        assertCountsBeside(name, "4966")
         assertCountsFit()
     }
 
     @Test
     @Config(qualifiers = "ja-w320dp-h880dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a narrow deck list shows a full nested Japanese name beside its counts`() {
+    fun `a narrow deck list shows a full nested Japanese name and its counts`() {
         val name = "複合動詞と敬語の使い分け"
         show(nestedDecks(name))
 
+        // five levels deep, the headed columns leave the name too little room: the counts move under it
         assertTextFits(name)
-        assertCountsBeside(name, "4966")
         assertCountsFit()
     }
 
@@ -190,7 +226,7 @@ class DeckListScreenTest : RobolectricTest() {
 
     /** A Deck row's [count], not the same number among today's totals in the summary */
     private fun deckCount(count: String) =
-        composeRule.onNode(hasText(count) and !hasAnyAncestor(hasTestTag(TODAY_COUNTS_TAG)), useUnmergedTree = true)
+        composeRule.onNode(hasText(count) and !hasAnyAncestor(hasTestTag(TODAY_STRIP_TAG)), useUnmergedTree = true)
 
     /** The [count] shares a line with the Deck name: the counts did not drop under it */
     private fun assertCountsBeside(
@@ -274,32 +310,94 @@ class DeckListScreenTest : RobolectricTest() {
     }
 
     @Test
+    fun `the current Deck carries a bookmark and a Filtered Deck a funnel`() {
+        val spanish = addDeck("Spanish")
+        repeat(2) { addBasicNote("front $it").firstCard().let { card -> col.setDeck(listOf(card.id), spanish) } }
+        addDynamicDeck("Cram", search = "deck:Spanish")
+        col.decks.select(spanish)
+        show(stateWithDecks())
+
+        composeRule.onNodeWithContentDescription("Current Deck", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Filtered deck", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `a Deck with nothing left today says it is done`() {
         addDeck("Anatomy")
         show(stateWithDecks())
 
-        composeRule.onNodeWithText("Done for today", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Done", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
-    fun `the total due today and today's study count are shown`() {
+    fun `the Today strip is one item for a screen reader`() {
         addDeck("Spanish")
-        show(stateWithDecks(dueToday = 58, studiedToday = 9))
+        show(
+            DeckListScreenState(
+                decks = decks(),
+                isEmptyCollection = false,
+                queuesToday = Counts(new = 12, lrn = 4, rev = 20),
+                studiedToday = 9,
+                minutesLeft = 14,
+            ),
+        )
 
-        composeRule.onNodeWithText("58 cards to study today").assertIsDisplayed()
-        composeRule.onNodeWithText("9 studied so far").assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription("36 cards left, about 14 minutes. 12 new, 4 learning, 20 due. 9 studied.")
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
     }
 
     @Test
-    fun `today's totals sit in the summary and no headings strip runs over the Decks`() {
+    fun `a day not yet begun has no strip, and the headings stay`() {
         addDeck("Spanish")
-        show(DeckListScreenState(decks = decks(), isEmptyCollection = false, queuesToday = Counts(60, 58, 5880), studiedToday = 9))
+        show(stateWithDecks())
 
-        composeRule.onNodeWithContentDescription("New: 60, Learning: 58, Due: 5880").assertIsDisplayed()
-        // The only "New" and "Due" labels are the summary's: no headings strip over the count columns
-        composeRule.onAllNodes(hasText("New") and hasAnyAncestor(hasTestTag(TODAY_COUNTS_TAG)), useUnmergedTree = true).assertCountEquals(1)
-        composeRule.onAllNodesWithText("New", useUnmergedTree = true).assertCountEquals(1)
-        composeRule.onAllNodesWithText("Due", useUnmergedTree = true).assertCountEquals(1)
+        composeRule.onNodeWithTag(TODAY_STRIP_TAG).assertDoesNotExist()
+        for (heading in listOf("New", "Learn", "Due")) composeRule.onNodeWithText(heading, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the Study button studies every Deck and offers the current one to a screen reader`() {
+        val spanish = addDeck("Spanish")
+        col.setDeck(listOf(addBasicNote().firstCard().id), spanish)
+        col.decks.select(spanish)
+        show(
+            stateWithDecks(dueToday = 1).copy(
+                currentStudyDeck = decks().single { it.did == spanish },
+            ),
+        )
+
+        val button = composeRule.onNodeWithTag(STUDY_ACTION_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Study 1", useUnmergedTree = true).assertIsDisplayed()
+        button.performClick()
+        val customActions = button.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Study Spanish", "Custom study"), customActions.map { it.label })
+        customActions.forEach { it.action() }
+
+        assertEquals(listOf("study all", "study current Spanish", "custom study Spanish"), events)
+    }
+
+    @Test
+    fun `the Study button keeps its name for a screen reader once the list scrolls`() {
+        repeat(40) { addDeck("Deck $it") }
+        show(stateWithDecks(dueToday = 36))
+        composeRule.onNodeWithText("Study 36", useUnmergedTree = true).assertIsDisplayed()
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Study 36", useUnmergedTree = true).assertIsNotDisplayed()
+        composeRule.onNodeWithContentDescription("Study 36", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `there is no Study button when nothing is due`() {
+        addDeck("Spanish")
+        show(stateWithDecks(studiedToday = 9))
+
+        composeRule.onNodeWithTag(STUDY_ACTION_TAG).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("All caught up", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -308,7 +406,7 @@ class DeckListScreenTest : RobolectricTest() {
         show(stateWithDecks())
 
         composeRule.onNodeWithText("Spanish").performClick()
-        composeRule.onNodeWithText("Done for today", useUnmergedTree = true).performClick()
+        composeRule.onNodeWithText("Done", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Spanish").performTouchInput { longClick() }
 
         assertEquals(listOf("study Spanish", "options Spanish", "menu Spanish"), events)
@@ -352,11 +450,95 @@ class DeckListScreenTest : RobolectricTest() {
     fun `with no Decks, a Newcomer is told what to do first`() {
         show(DeckListScreenState(decks = decks(), isEmptyCollection = true, queuesToday = Counts(), studiedToday = 0))
 
-        composeRule.onNodeWithText("No decks yet").assertIsDisplayed()
-        composeRule.onNodeWithText("Get shared decks").performClick()
-        composeRule.onNodeWithText("Import a file").performClick()
-        composeRule.onNodeWithText("Create a deck").performClick()
+        composeRule.onNodeWithText("Welcome to Hayaki").assertIsDisplayed()
+        val choices =
+            mapOf(
+                "Sync with AnkiWeb" to "sync",
+                "Import a file" to "import",
+                "Get Shared Decks" to "get shared decks",
+                "Create a Deck" to "create deck",
+                "Transfer with a file" to "transfer guide",
+                "Use a self-hosted sync server" to "sync server",
+            )
+        choices.keys.forEach { composeRule.onNodeWithText(it).performScrollTo().performClick() }
 
-        assertEquals(listOf("get shared decks", "import", "create deck"), events)
+        assertEquals(choices.values.toList(), events)
+    }
+
+    @Test
+    fun `when a learning Card is still not ready at the scheduled moment, Decks retries`() {
+        addDeck("Spanish")
+        val now = TimeManager.time.intTimeMS()
+        show(
+            stateWithDecks(studiedToday = 3).copy(
+                nextCards = NextCards.LaterToday(now + 1_000),
+            ),
+        )
+
+        composeRule.mainClock.advanceTimeBy(1_100)
+        composeRule.waitForIdle()
+        assertEquals(1, events.count { it == "next card ready" })
+
+        composeRule.mainClock.advanceTimeBy(1_100)
+        composeRule.waitForIdle()
+        assertTrue(events.count { it == "next card ready" } >= 2, "expected a retry while nothing is ready, got $events")
+    }
+
+    @Test
+    fun `Decks reloads at the next learning Card even while Cards are already due`() {
+        addDeck("Spanish")
+        val now = TimeManager.time.intTimeMS()
+        show(
+            stateWithDecks(dueToday = 2, studiedToday = 1).copy(
+                nextCards = NextCards.LaterToday(now + 60_000),
+            ),
+        )
+
+        composeRule.mainClock.advanceTimeBy(59_000)
+        composeRule.waitForIdle()
+        assertEquals(0, events.count { it == "next card ready" })
+
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.waitForIdle()
+        assertTrue(events.contains("next card ready"), "expected scheduled reload while due cards exist: $events")
+    }
+
+    @Test
+    fun `crossing midnight replaces tomorrow and rollover reloads Decks`() {
+        addDeck("Spanish")
+        val zone = ZoneId.systemDefault()
+        val beforeMidnight =
+            LocalDateTime
+                .of(2026, 12, 15, 23, 55)
+                .atZone(zone)
+                .toInstant()
+                .toEpochMilli()
+        val rollover =
+            LocalDateTime
+                .of(2026, 12, 16, 4, 0)
+                .atZone(zone)
+                .toInstant()
+                .toEpochMilli()
+        TimeManager.resetWith(MockTime(beforeMidnight, step = 0))
+        show(
+            stateWithDecks(studiedToday = 4).copy(
+                nextCards = NextCards.NextDay(rollover),
+            ),
+        )
+
+        composeRule.onNodeWithText("Next cards tomorrow at 4:00 AM", useUnmergedTree = true).assertIsDisplayed()
+
+        // Move past midnight (6 minutes)
+        (TimeManager.time as MockTime).addM(6)
+        composeRule.mainClock.advanceTimeBy(6 * 60_000L)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("New day starts at 4:00 AM", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(0, events.count { it == "next card ready" })
+
+        // Move past rollover (4 more hours)
+        (TimeManager.time as MockTime).addM(4 * 60)
+        composeRule.mainClock.advanceTimeBy(4 * 60 * 60_000L)
+        composeRule.waitForIdle()
+        assertTrue(events.contains("next card ready"), "expected reload at day rollover: $events")
     }
 }
