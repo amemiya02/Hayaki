@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Einklappen</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Sammlung ist leer</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">Noch ca. %d Minute(n)</item>
-        <item quantity="other">Noch ca. %d Minute(n)</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d Stunde %2$d verbleibend</item>
-        <item quantity="other">%1$d Stunden %2$d verbleibend</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d Tag %2$d Std. übrig</item>
-        <item quantity="other">%1$d Tage %2$d Std. übrig</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Antwort eingeben</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Antwort anzeigen</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Antwort ausblenden</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">Gefilterter Stapel wird geleert &#8230;</string>
     <string name="empty_deck">Dieser Stapel ist leer</string>
     <string name="invalid_deck_name">Ungültiger Stapelname</string>
-    <string name="studyoptions_congrats_finished">Glückwunsch! Das war alles für heute.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Dieser Stapel ist vorerst geschafft! %s</string>
     <string name="studyoptions_no_cards_due">Es sind noch keine Karten fällig</string>
     <string name="sd_card_not_mounted">Gerätespeicher nicht eingebunden</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Synchronisieren</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Wollen Sie die Synchronisation abbrechen?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Synchronisierung fortsetzen</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Synchronisation abgebrochen</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Breche ab &#8230;\nDies kann einige Zeit dauern.</string>
     <string name="export_deck" maxLength="28">Stapel exportieren</string>
     <string name="export_collection">Sammlung exportieren</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Optional</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Diese Berechtigung muss manuell von den Einstellungen aus gewährt werden</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Diese Berechtigung muss manuell, aus den Einstellungen, widerrufen werden</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Konto löschen</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Sofortige Karte</string>
     <!-- Multiple profile -->

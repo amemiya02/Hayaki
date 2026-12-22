@@ -39,15 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Tutup</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Koleksi kosong</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="other">%d menit lagi</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="other">%1$d jam %2$d lagi</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="other">%1$d hari %2$d lagi</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Ketik jawaban</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Tampilkan jawaban</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Sembunyikan jawaban</string>
@@ -84,15 +75,9 @@
     <string name="empty_filtered_deck">Mengosongkan dek yang telah difilter</string>
     <string name="empty_deck">Dek ini kosong</string>
     <string name="invalid_deck_name">Nama dek tidak valid</string>
-    <string name="studyoptions_congrats_finished">Selamat! Anda telah selesai untuk hari ini.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Dek selesai untuk saat ini! %s</string>
     <string name="studyoptions_no_cards_due">Belum ada kartu jatuh tempo.</string>
     <string name="sd_card_not_mounted">Penyimpanan perangkat tidak terpasang</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Sinkronisasi</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Batalkan sinkronisasi?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Lanjutkan sinkronisasi</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Sinkronisasi dibatalkan</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Membatalkan&#8230;\nIni dapat memakan waktu lama.</string>
     <string name="export_deck" maxLength="28">Ekspor dek</string>
     <string name="export_collection">Ekspor koleksi</string>
     <!-- Card template editor -->
@@ -142,7 +127,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Opsional</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Izin ini harus diberikan secara manual dari Pengaturan</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Izin ini harus dicabut secara manual dari Pengaturan</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Hapus akun</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Kartu instan</string>
     <!-- Multiple profile -->

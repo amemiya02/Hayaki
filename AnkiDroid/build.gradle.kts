@@ -130,8 +130,8 @@ android {
         // Android's public version is its own, independent of iOS. versionCode keeps the inherited
         // monotonic build sequence and the release-type hundreds digit (3 = public).
         // Per-ABI prefixes are applied to this base below.
-        versionCode = 22600315
-        versionName = "0.5.0"
+        versionCode = 22600316
+        versionName = "0.6.0"
         testApplicationId = "com.ichi2.anki.tests"
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "com.ichi2.testutils.NewCollectionPathTestRunner"
@@ -716,7 +716,6 @@ dependencies {
     implementation(project(":compat"))
     implementation(project(":libanki"))
     implementation(project(":note-editor"))
-    implementation(project(":vbpd"))
     "baselineProfile"(project(":baselineprofile"))
     implementation(project(":widgets"))
 
@@ -744,7 +743,6 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.sqlite.framework)
     implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.viewpager2)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.webkit)
     implementation(libs.google.material)

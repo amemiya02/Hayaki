@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Pli da informoj</string>
     <string name="search_card_js_api_no_results">Serĉ-rezulto estas malplena</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ne estas ĝusta JavaScript-aldonaĵ-pakaĵo</string>
     <string name="could_not_create_dir">Ne povis krei dosierujon %s</string>
-    <string name="malicious_archive_entry_outside">Erara arĥivo: ĝi enhavas elementon ekster la alcela dosierujo: %s</string>
-    <string name="malicious_archive_exceeds_limit">Erara arĥivo: ĝia grando superas %1$s aŭ ĝi enhavas pli ol %2$d dosieroj</string>
-    <string name="file_extract_exceeds_storage_space">Elpakigota(j) dosiero(j) superas la disponeblan spacon</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Etendi etikedon “%s”</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d nototipo elektita</item>
         <item quantity="other">%d nototipoj elektitaj</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Samtempigi kun AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Kartaro kreita</string>

@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Помилка</string>
     <string name="menu_get_shared_decks">Завантажити колоди</string>
     <string name="not_logged_in_title">Ввійти в AnkiWeb</string>
-    <string name="login_create_account_message">Ви повинні увійти до стороннього профілю, щоб використовувати хмарну синхронізацію. Ви можете створити профіль на наступному кроці.</string>
     <!-- MyAccount.kt -->
     <string name="password">Пароль</string>
-    <string name="sign_up_description">Не маєте облікового запису AnkiWeb? Це безкоштовно!</string>
-    <string name="sign_up_not_affiliated">Примітка: AnkiWeb не афілійований з AnkiDroid</string>
-    <string name="sign_up">Створити обліковий запис</string>
-    <string name="reset_password">Відновити пароль</string>
-    <string name="lost_mail_instructions">Забули електронну пошту?</string>
     <string name="sign_in">Виконується вхід</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Синхронізація</string>

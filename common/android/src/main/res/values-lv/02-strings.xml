@@ -253,11 +253,7 @@
     <string name="scoped_storage_learn_more">Uzzināt vairāk</string>
     <string name="search_card_js_api_no_results">Meklēšana neko neatgrieza.</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s nav derīga JavaScript papildinājuma pakotne</string>
     <string name="could_not_create_dir">Nevarēja izveidot mapi %s</string>
-    <string name="malicious_archive_entry_outside">Kaitīgs arhīvs. Satur ierakstu, kas ir ārpus mērķa mapes: %s</string>
-    <string name="malicious_archive_exceeds_limit">Kaitīgs arhīvs. Lielums pārsniedz %1$s, vai arhīvs satur vairāk par %2$d datnēm</string>
-    <string name="file_extract_exceeds_storage_space">Datnes atspiešana pārsniedz krātuves vietu</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Izvērst birku \"%s\"</string>
     <!-- Manage note types -->
@@ -266,8 +262,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Vienādot no AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Kava izveidota</string>

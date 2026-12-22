@@ -446,6 +446,9 @@ open class DeckPicker :
     var activityPaused = false
         private set
 
+    /** Whether the Deck list was left as it was because a standalone screen covers it */
+    private var refreshesOnReturn = false
+
     @VisibleForTesting
     val dueTree: DeckNode?
         get() = viewModel.dueTree
@@ -2286,11 +2289,6 @@ open class DeckPicker :
         showMediaCheckDialog()
     }
 
-    open fun handleDbLocked() {
-        Timber.i("Displaying Database Locked")
-        showDatabaseErrorDialog(DatabaseErrorDialogType.DIALOG_DB_LOCKED)
-    }
-
     fun restoreFromBackup(path: String) {
         importColpkg(path)
     }
@@ -2551,10 +2549,15 @@ open class DeckPicker :
     }
 
     /**
+     * While a standalone screen covers the Deck list, this waits for [onTabShown]: the study screen
+     * needs the collection, and the touches which [withProgress] blocks.
+     *
      * @see DeckPickerViewModel.updateDeckList
      */
     @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
     fun updateDeckList() {
+        refreshesOnReturn = showsStandaloneScreen
+        if (refreshesOnReturn) return
         launchCatchingTask {
             withProgress { viewModel.updateDeckList().join() }
         }
@@ -2924,10 +2927,21 @@ open class DeckPicker :
         }
     }
 
+    /** The Deck list or another tab is showing: catches up with what changed under a standalone screen */
+    internal fun onTabShown() {
+        if (!refreshesOnReturn) return
+        lifecycleScope.launch { viewModel.refreshMenuState() }
+        updateDeckList()
+    }
+
     override fun opExecuted(
         changes: OpChanges,
         handler: Any?,
     ) {
+        if (showsStandaloneScreen) {
+            refreshesOnReturn = true
+            return
+        }
         lifecycleScope.launch { viewModel.refreshMenuState() }
         if (changes.studyQueues && handler !== this && handler !== viewModel) {
             if (!activityPaused) {

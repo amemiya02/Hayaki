@@ -51,8 +51,6 @@
     <string name="custom_study_tags">دەستىدىن x كارتا تاللىنىدۇ:</string>
     <string name="storage_full_title">ساقلىغۇچ لىق</string>
     <string name="storage_almost_full_title">ساقلىغۇچ ئاساسەن لىق</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">بوشلۇق يوق</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">داۋاملاشتۇرۇش ئۈچۈن Hayaki قا %s ئەركىن دىسكا بوشلۇقى لازىم. ئازراق بوشلۇق بىكارلاڭ</string>
     <string name="restore_backup_title">زاپاسنى ئەسلىگە كەلتۈرەمدۇ؟</string>
     <string name="restore_backup">توپلىمىڭىز كونا نۇسخىسىغا ئالماشتۇرۇلىدۇ. ساقلانمىغان جەرياننىڭ ھەممىسى يوقىلىدۇ.</string>
     <string name="restore_backup_choose_another">باشقىسى تاللىنىدۇ</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">قۇر</string>
     <string name="dialog_positive_delete" maxLength="28">ئۆچۈر</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">چەكلە</string>
     <string name="dialog_positive_repair">تۈزەت</string>
     <string name="dialog_positive_replace">ئالماشتۇر</string>
     <string name="dialog_collection_path_not_dir">بەلگىلەنگەن يول ئىناۋەتلىك مۇندەرىجە ئەمەس</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroid شەخسىيەت تۈزۈمى</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWeb شەخسىيەت تۈزۈمى</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb ماددا ۋە شەرتلەر</string>
-    <string name="help_title_send_exception">كاشىلا ئوڭشاش دوكلاتى يوللايدۇ</string>
-    <string name="help_dialog_exception_report_debounce">دوكلات يوللانغان</string>
-    <string name="help_dialog_exception_report_sent">دوكلات يوللانغان ئىدى!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">ئۆزلۈكىدىن قەدەمداشلاش %d سېكۇنتتا قوزغىلىشى مۇمكىن</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">پىرېس</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">تىلنى قوللىمايدۇ</string>
-    <string name="tts_error_dialog_reason_text">تېكىستتىن ئاۋازغا موتورى b&gt;%1$s&lt;/b&gt; تۆۋەندىكى تىلنى قوللىمايدۇ: &lt;b&gt;%2$s&lt;/b&gt;</string>
-    <string name="tts_error_dialog_change_button_text">موتورنى ئۆزگەرت</string>
     <string name="tts_error_dialog_supported_voices_button_text">ئاۋاز تاللانما</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">ھۆججەتنى قايتا ئەكىر</string>

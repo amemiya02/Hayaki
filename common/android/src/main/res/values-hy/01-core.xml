@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Կոծկել</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Collection is empty</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">Մնաց %d րոպե</item>
-        <item quantity="other">Մնաց %d րոպե</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">Մնաց %1$d ժամ %2$d</item>
-        <item quantity="other">Մնաց %1$d ժամ %2$d</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">Մնաց %1$d օր %2$dժ</item>
-        <item quantity="other">Մնաց %1$d օր %2$dժ</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Գրեք պատասխանը</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Ցուցադրել պատասխանը</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Թաքցնել պատասխանը</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">Զտված կապուկը դատարկվում է&#8230;</string>
     <string name="empty_deck">Այս կապուկը դատարկ է</string>
     <string name="invalid_deck_name">Կապուկի անվավեր անվանում</string>
-    <string name="studyoptions_congrats_finished">Շնորհավո’ր, դու այսօրվա աշխատանքը վերջացրիր</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Առայժմ կապուկն ավարտվե՜լ է։ %s</string>
     <string name="studyoptions_no_cards_due">Կրկնելիք քարտեր դեռ չկան</string>
     <string name="sd_card_not_mounted">Սարքի պահեստը տեղադրված չէ</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Համաժամեցում</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Ուզու՞մ եք չեղարկել համաժամեցումը:</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Շարունակել համաժամեցումը</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Համաժամեցումը չեղարկվեց</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Չեղարկվում է&#8230;\n Սա կարող է որոշ ժամանակ տևել:</string>
     <string name="export_deck" maxLength="28">Արտահանել կապուկը</string>
     <string name="export_collection">Արտահանել հավաքածուն</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Ըստ ցանկության</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Այս թուլատվությունը պետք է ձեռքով թույլատրել կարգավորումների(settings) մեջից</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Այս թուլատվությունը պետք է ձեռքով չեղարկել կարգավորումների(settings) մեջից</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Հեռացնել հաշիվը</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Նոր քարտ</string>
     <!-- Multiple profile -->

@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">فقط بر روی اتصال‌های بدون محدودیت</string>
     <string name="sync_media_never">هرگز</string>
     <string name="app_theme" maxLength="41">تِم</string>
-    <string name="day_theme" maxLength="41">پس زمینه روز</string>
     <string name="night_theme" maxLength="41">پس زمینه شب</string>
     <string name="language" maxLength="41">زبان</string>
     <string name="language_system">زبان دستگاه</string>
@@ -149,13 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">وجود همه فایل ها در ورودی مدیا را مجاز کن</string>
     <string name="media_import_allow_all_files_summ">اگر Android یک فایل مدیا ای را نمی شناسد</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">سرور همگام سازی سفارشی</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">استفاده نشده</string>
-    <string name="custom_sync_server_help2"><![CDATA[        به عنوان جایگزین برای سینک کردن با انکی‌وب،
-        شما می‌توانید از سرور خودتان برا سینک استفاده کنید.
-        اگر سرور شما تعریف نشده باشد سرور پیشفرض انکی‌وب، استفاده خواهد شد.
-        <a href="%s">مطالعه بیشتر</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">گواهی ریشه سفارشی (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">دکمه های پاسخ</string>
@@ -209,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">جستجو</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">کمک به بهتر شدن AnkiDroid!</string>
-    <string name="analytics_title" maxLength="41">به اشتراک گذاشتن ویژگی‌های مورد استفاده</string>
-    <string name="analytics_summ">شما می‌توانید با به اشتراک گذاشتن ویژگی‌هایی که مردم استفاده می کنند به توسعۀ آنکی‌دروید کمک کنید</string>
     <string name="note_editor_replace_newlines" maxLength="41">خط های جدید را با HTML جایگذین کن</string>
     <string name="note_editor_replace_newlines_summ">هنگام ویرایش کارت در ویرایشگر یادداشت، هر نمونه از &lt;br&gt; را به خط جدید تبدیل کنید.</string>
     <string name="type_in_answer_focus" maxLength="41">روی ‘تایپ کردن در جای جواب’ تمرکز کن</string>
@@ -254,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">\'%s\' را حذف کن</string>
     <string name="bindings_already_bound">قبلا به ‘%s’ وابسته بود</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">آزمایشی</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">لطفاً به فرمت جدید تبدیل متن به گفتار ارتقا دهید</string>
     <string name="allow_templates_to_record_audio" maxLength="41">اجازه دادن به قالب‌ها برای ضبط صدا</string>
     <string name="template_is_trying_to_record_audio">این قالب در حال تلاش برای ضبط صدا است</string>
     <!-- Developer options -->

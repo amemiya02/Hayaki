@@ -70,18 +70,19 @@ data class SearchRequest(
     companion object
 }
 
+/** Uses the deck's current name, as it may have been renamed after it was selected. */
+context(col: Collection)
+private fun DeckNameId.toSearchNode(): SearchNode = deckSearchNode(col.decks.nameIfExists(id) ?: name)
+
 /**
- * Uses the deck's current name, as it may have been renamed after it was selected.
+ * Searches for the deck named [deckName], and its subdecks
  *
  * The backend escapes wildcards in deck names, except for a deck named exactly `_*`,
  * which is left as a wildcard matching every deck
  */
-context(col: Collection)
-private fun DeckNameId.toSearchNode(): SearchNode {
-    val currentName = col.decks.nameIfExists(id) ?: name
-    return if (currentName == "_*") {
+fun deckSearchNode(deckName: String): SearchNode =
+    if (deckName == "_*") {
         searchNode { parsableText = """deck:\_\*""" }
     } else {
-        searchNode { deck = currentName }
+        searchNode { deck = deckName }
     }
-}

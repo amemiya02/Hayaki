@@ -254,11 +254,7 @@
     <string name="scoped_storage_learn_more">بیشتر بدانید</string>
     <string name="search_card_js_api_no_results">جست و جوی شما نتیجه‌ای نداشت</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s یک بسته افزونه جاوا اسکریپت معتبر نیست</string>
     <string name="could_not_create_dir">ساخت فهرست %s ناموفق بود</string>
-    <string name="malicious_archive_entry_outside">آرشیو خطرناک. حاوی ورودی خارج از فهرست هدف است: %s</string>
-    <string name="malicious_archive_exceeds_limit">ارشیو خطرناک. حجم آن از %1$s بیشتر است یا شامل بیشتر از %2$d فایل است</string>
-    <string name="file_extract_exceeds_storage_space">فایل استخراج حجیم تر از فضای باقی مانده است</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">گسترش برچسب \'%s\'</string>
     <!-- Manage note types -->
@@ -266,8 +262,6 @@
         <item quantity="one">%d نوع یادداشت انتخاب شد</item>
         <item quantity="other">%d نوع یادداشت انتخاب شد</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">با AnkiWeb همگام سازی کن</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">دسته ایجاد شد</string>

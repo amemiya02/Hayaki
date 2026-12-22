@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Minimera</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Samlingen är tom</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">%d minut kvar</item>
-        <item quantity="other">%d minuter kvar</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d timme %2$d kvar</item>
-        <item quantity="other">%1$d timmar %2$d kvar</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d dag %2$d timmar kvar</item>
-        <item quantity="other">%1$d dagar %2$d timmar kvar</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Skriv svar</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Visa svar</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Dölj svar</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">Tömmer filtrerad kortlek&#8230;</string>
     <string name="empty_deck">Den här kortleken är tom</string>
     <string name="invalid_deck_name">Ogiltigt kortleksnamn</string>
-    <string name="studyoptions_congrats_finished">Grattis! Du har blivit klar för idag.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Kortlek är klar för stunden! %s</string>
     <string name="studyoptions_no_cards_due">Inga kort i kö.</string>
     <string name="sd_card_not_mounted">Lagringsenhet ej monterad</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Synkronisera</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Vill du avbryta synkroniseringen?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Fortsätt synkronisering</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Synkronisering avbruten</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Avbryter&#8230;\nDetta kan ta en stund.</string>
     <string name="export_deck" maxLength="28">Exportera kortlek</string>
     <string name="export_collection">Exportera samling</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Valfritt</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Den här behörigheten måste beviljas manuellt i Inställningar</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Den här behörigheten måste återkallas manuellt i Inställningar</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Ta bort konto</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Omedelbart kort</string>
     <!-- Multiple profile -->

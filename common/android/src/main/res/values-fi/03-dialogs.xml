@@ -51,8 +51,6 @@
     <string name="custom_study_tags">Valitse x korttia satunnaisesti pakasta:</string>
     <string name="storage_full_title">Tallennustila on täynnä</string>
     <string name="storage_almost_full_title">Tallennustila on melkein täynnä</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Ei tilaa</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki tarvitsee %s vapaata tallennustilaa jatkaakseen. Vapauta tilaa ennen kuin jatkat</string>
     <string name="restore_backup_title">Palauta varmuuskopio?</string>
     <string name="restore_backup">Kokoelmasi korvataan vanhemmalla kopiolla. Mahdolliset tallentamattomat tiedot menetetään.</string>
     <string name="restore_backup_choose_another">Valitse toinen</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Luo</string>
     <string name="dialog_positive_delete" maxLength="28">Poista</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Poista käytöstä</string>
     <string name="dialog_positive_repair">Korjaa</string>
     <string name="dialog_positive_replace">Korvaa</string>
     <string name="dialog_collection_path_not_dir">Annettu hakemistopolku ei ole pätevä</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroidin tietosuojakäytäntö</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWebin tietosuojakäytäntö</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWebin käyttöehdot</string>
-    <string name="help_title_send_exception">Lähetä vianmääritysraportti</string>
-    <string name="help_dialog_exception_report_debounce">Raportti on jo lähetetty</string>
-    <string name="help_dialog_exception_report_sent">Raportti lähetetty!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">Automaattinen synkronointi voi käynnistyä %d sekunnissa</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Pakkaa</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Kieltä ei tueta</string>
-    <string name="tts_error_dialog_reason_text">Tekstistä puheeksi -moottori <b>%1$s</b> ei tue kieltä <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Vaihda moottoria</string>
     <string name="tts_error_dialog_supported_voices_button_text">Äänen asetukset</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Tuo tiedosto uudelleen</string>

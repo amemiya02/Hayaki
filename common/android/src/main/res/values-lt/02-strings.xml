@@ -254,11 +254,7 @@
     <string name="scoped_storage_learn_more">Sužinokite daugiau</string>
     <string name="search_card_js_api_no_results">Paieška nedavė rezultatų</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s nėra galiojantis \"JavaScript\" priedų paketas</string>
     <string name="could_not_create_dir">Nepavyko sukurti katalogo %s</string>
-    <string name="malicious_archive_entry_outside">Kenkėjiškas archyvas. Įrašas, esantis už tikslinio katalogo ribų: %s</string>
-    <string name="malicious_archive_exceeds_limit">Kenkėjiškas archyvas. Dydis viršija %1$s arba jame yra daugiau nei %2$d failų</string>
-    <string name="file_extract_exceeds_storage_space">Failų išrašas viršija saugojimo vietą</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Išplėsti žymą \'%s\'</string>
     <!-- Manage note types -->
@@ -268,8 +264,6 @@
         <item quantity="many">%d note types selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sinchronizavimas iš \"AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Kortelių rinkinys sukurtas</string>

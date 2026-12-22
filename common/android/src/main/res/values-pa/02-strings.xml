@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">ਜਿਆਦਾ ਜਾਣੋ</string>
     <string name="search_card_js_api_no_results">ਖੋਜ ਨੇ ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ ਦਿੱਤਾ</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ਇੱਕ ਵੈਧ JavaScript ਐਡ-ਆਨ ਪੈਕੇਜ ਨਹੀਂ ਹੈ</string>
     <string name="could_not_create_dir">ਡਾਇਰੈਕਟਰੀ %s ਬਣਾਈ ਨਹੀਂ ਜਾ ਸਕੀ</string>
-    <string name="malicious_archive_entry_outside">Malicious archive. Contains entry outside of the target dir: %s</string>
-    <string name="malicious_archive_exceeds_limit">Malicious archive. Size exceeds %1$s or contains more than %2$d files</string>
-    <string name="file_extract_exceeds_storage_space">ਫਾਈਲ ਐਬਸਟਰੈਕਟ ਸਟੋਰੇਜ ਸਪੇਸ ਤੋਂ ਵੱਧ ਹੈ</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">ਟੈਗ \'%s\' ਦਾ ਵਿਸਤਾਰ ਕਰੋ</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb ਤੋਂ ਸਿੰਕ ਕਰੋ</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">ਡੇਕ ਬਣਾਇਆ ਗਿਆ ਸੀ</string>

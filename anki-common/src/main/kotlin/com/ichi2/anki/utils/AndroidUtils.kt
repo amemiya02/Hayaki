@@ -7,11 +7,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.PowerManager
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.StringRes
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -20,42 +18,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.android.AdaptionUtil
-import com.ichi2.anki.common.android.appContext
 import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.utils.TruncatedString
 import com.ichi2.utils.copyToClipboard
 import timber.log.Timber
-
-/**
- * Acquire a wake lock and release it after running [block].
- *
- * @param levelAndFlags Combination of wake lock level and flag values defining
- *   the requested behavior of the WakeLock
- * @param tag Your class name (or other tag) for debugging purposes
- * @return The return value of `block`
- *
- * @see android.os.PowerManager.newWakeLock
- */
-inline fun <T> withWakeLock(
-    levelAndFlags: Int,
-    tag: String,
-    block: () -> T,
-): T {
-    val context = appContext
-    val wakeLock =
-        ContextCompat
-            .getSystemService(context, PowerManager::class.java)!!
-            .newWakeLock(levelAndFlags, context.packageName + ":" + tag)
-
-    wakeLock.acquire()
-
-    return try {
-        block()
-    } finally {
-        wakeLock.release()
-    }
-}
 
 fun Context.openUrl(
     @StringRes url: Int,

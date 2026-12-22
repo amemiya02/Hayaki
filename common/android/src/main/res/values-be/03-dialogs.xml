@@ -55,8 +55,6 @@
     <string name="custom_study_tags">Выберыце х картак з калоды:</string>
     <string name="storage_full_title">Сховішча запоўнена</string>
     <string name="storage_almost_full_title">Сховішча амаль запоўнена</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Памяць запоўненая</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Для працягу праграме неабходна %s свабоднага месца. Вызваліце неабходнае месца на сваёй прыладзе</string>
     <string name="restore_backup_title">Аднавіць з рэзервовай копіі?</string>
     <string name="restore_backup">Ваша калекцыя будзе заменена больш старой копіяй. Незахаваныя дасягненні будуць страчаныя.</string>
     <string name="restore_backup_choose_another">Выбраць іншую</string>
@@ -76,7 +74,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Стварыць</string>
     <string name="dialog_positive_delete" maxLength="28">Выдаліць</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Адключыць</string>
     <string name="dialog_positive_repair">Выправіць</string>
     <string name="dialog_positive_replace">Замяніць</string>
     <string name="dialog_collection_path_not_dir">Азначаны шлях не з\'яўляецца дапушчальным каталогам</string>
@@ -162,9 +159,6 @@
     <string name="help_item_ankidroid_privacy_policy">Палітыка прыватнасці AnkiDroid</string>
     <string name="help_item_ankiweb_privacy_policy">Палітыка прыватнасці AnkiWeb</string>
     <string name="help_item_ankiweb_terms_and_conditions">Умовы і палажэнні AnkiWeb</string>
-    <string name="help_title_send_exception">Адправіць справаздачу пра няспраўнасць</string>
-    <string name="help_dialog_exception_report_debounce">Справаздача ўжо адпраўлялася</string>
-    <string name="help_dialog_exception_report_sent">Справаздача адпраўлена!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">Аўтаматычная сінхранізацыя можа пачацца праз %d секунду</item>
@@ -231,11 +225,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Сціснуць</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">Рухавік пераўтварэння тэксту ў голас не ўсталяваны</string>
-    <string name="tts_no_engine_message">Усталяваць праграму, якая забяспечвае рухавік пераўтварэння тэксту ў голас для вашай прылады.</string>
-    <string name="tts_error_dialog_title">Мова не падтрымліваецца</string>
-    <string name="tts_error_dialog_reason_text">Рухавік пераўтварэння тэксту ў голас <b>%1$s</b> не падтрымлівае наступную мову: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Змяніць рухавік</string>
     <string name="tts_error_dialog_supported_voices_button_text">Параметры голасу</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Імпартаваць файл паўторна</string>

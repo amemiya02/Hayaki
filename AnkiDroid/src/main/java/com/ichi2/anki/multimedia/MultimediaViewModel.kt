@@ -46,10 +46,6 @@ class MultimediaViewModel : ViewModel() {
         currentMultimediaPath.value = prevMultimediaPath
     }
 
-    fun updateMediaFileLength(length: Long) {
-        selectedMediaFileSize = length
-    }
-
     fun updateCurrentMultimediaUri(uri: Uri?) {
         currentMultimediaUri.value = uri
     }

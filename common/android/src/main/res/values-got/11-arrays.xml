@@ -21,20 +21,13 @@
 <resources>
     <!-- 11-arrays.xml used to contain arrays. This caused problems when changing the ordering.
     Now arrays are defined in constants.xml, and the strings are here -->
-    <!-- error_reporting_choice_labels -->
-    <string name="error_reporting_choice_always_report">𐍃𐌹𐌽𐍄𐌴𐌹𐌽𐍉 𐌼𐌴𐍂𐌾𐌰𐌽</string>
-    <string name="error_reporting_choice_never_report">𐌽𐌹 𐌰𐌹𐍅 𐌼𐌴𐍂𐌾𐌰𐌽</string>
-    <string name="error_reporting_choice_ask_user">𐌼𐌴𐌹𐌽𐌰 𐌱𐌹𐌳𐌾𐌰𐌽</string>
     <!-- add_to_cur_labels -->
     <string name="add_to_deck_use_current_deck">𐌰𐌽𐌳𐍅𐌰𐌹𐍂𐌸𐌹𐍃 𐌷𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳𐌹𐍃 𐌱𐍂𐌿𐌺𐌾𐌰𐌽</string>
     <string name="add_to_deck_decide_by_note_type">Decide by note type</string>
     <!-- theme labels -->
     <string name="theme_follow_system">𐍃𐍅𐍃𐍄𐌴𐌼𐌰𐌹 𐌻𐌰𐌹𐍃𐍄𐌾𐌰𐌽</string>
-    <string name="theme_day" comment="Day/Light theme color scheme">𐌳𐌰𐌲𐍃</string>
     <!-- day_theme_labels -->
     <string name="day_theme_light">𐌻𐌹𐌿𐌷𐍄</string>
-    <string name="day_theme_plain">𐌰𐍆𐌰𐍂 𐌱𐌹𐌿𐌷𐍄𐌾𐌰</string>
-    <string name="day_theme_eink">E-Ink</string>
     <!-- night_theme_labels -->
     <string name="night_theme_black">𐍃𐍅𐌰𐍂𐍄</string>
     <string name="night_theme_dark">𐍂𐌹𐌵𐌹𐌶𐌴𐌹𐌽</string>

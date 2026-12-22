@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">تەپسىلاتى</string>
     <string name="search_card_js_api_no_results">ئىزدەش نەتىجىسى يوق</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ئىناۋەتلىك JavaScript قوشۇلما بولىقى ئەمەس</string>
     <string name="could_not_create_dir">%s مۇندەرىجىنى قۇرالمىدى</string>
-    <string name="malicious_archive_entry_outside">زەھەرخەندە ئارخىپ. نىشان مۇندەرىجىنىڭ سىرتىدىكى تۈرنى ئۆز ئىچىگە ئالىدۇ: %s</string>
-    <string name="malicious_archive_exceeds_limit">زەھەرخەندە ئارخىپ. سىغىمى %1$s دىن ئېشىپ كەتتى ياكى %2$d دىن كۆپ ھۆججەت بار</string>
-    <string name="file_extract_exceeds_storage_space">ھۆججەت چىقىرىش ساقلاش بوشلۇقىدىن ئېشىپ كەتتى</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">بەلگە «%s» نى ياي</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d خاتىرە تۈرى تاللاندى</item>
         <item quantity="other">%d خاتىرە تۈرى تاللاندى</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb دىن قەدەمداشلا</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">دەستە قۇرۇلدى</string>

@@ -251,19 +251,13 @@
     <string name="scoped_storage_learn_more">Tìm hiểu thêm</string>
     <string name="search_card_js_api_no_results">Không có kết quả tìm kiếm</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s không phải là gói tiện ích JavaScript hợp lệ</string>
     <string name="could_not_create_dir">Không thể tạo thư mục %s</string>
-    <string name="malicious_archive_entry_outside">Lưu trữ nguy hiểm. Chứa mục nhập bên ngoài thư mục đích: %s</string>
-    <string name="malicious_archive_exceeds_limit">Lưu trữ độc hại. Kích thước vượt quá %1$s hoặc chứa nhiều hơn %2$d tệp</string>
-    <string name="file_extract_exceeds_storage_space">Tệp giải nén vượt quá dung lượng lưu trữ</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Mở rộng thẻ \'%s\'</string>
     <!-- Manage note types -->
     <plurals name="note_types_selected">
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Đồng bộ từ AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Đã tạo bộ thẻ</string>

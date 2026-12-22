@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
@@ -26,10 +27,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
+import androidx.fragment.app.commitNow
+import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -46,6 +50,7 @@ import com.ichi2.anki.getBrowserWithNotes
 import com.ichi2.anki.libanki.CardType
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.previewer.CardViewerActivity
+import com.ichi2.anki.waitForSearchResults
 import com.ichi2.anki.withDeckPicker
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +63,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -368,6 +374,32 @@ class CardBrowserScreenTest : RobolectricTest() {
         flag: Flag,
     ) {
         assertEquals(1, col.setUserFlagForCards(listOf(addBasicNote(title).firstCard().id), flag.code).count)
+    }
+
+    @Test
+    fun `the list stays where it was after another screen has covered Browse`() {
+        val browser = getBrowserWithNotes(noteCount = 60)
+        val fragment = browser.cardBrowserFragment
+        waitForText("60 cards shown")
+        // item 0 is the toolbar
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(51)
+        waitForText("50")
+
+        fragment.parentFragmentManager.commitNow { setMaxLifecycle(fragment, Lifecycle.State.CREATED) }
+        assertNull(fragment.view)
+        fragment.parentFragmentManager.commitNow { setMaxLifecycle(fragment, Lifecycle.State.RESUMED) }
+        browser.waitForSearchResults()
+        // rows are shown again, wherever the list is
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            listOf("0", "50").any { composeRule.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+        }
+        composeRule.onNodeWithText("50").assertIsDisplayed()
+
+        // another search is still shown from its top
+        fragment.searchViewModel.submitBrowserSearch("deck:*")
+        browser.waitForSearchResults()
+        waitForText("60 cards shown")
     }
 
     private fun waitForText(text: String) {

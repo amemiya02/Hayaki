@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Leer Meer</string>
     <string name="search_card_js_api_no_results">Soektog het geen resultate opgelewer nie</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s is nie \'n geldige JavaScript-byvoegingspakket nie</string>
     <string name="could_not_create_dir">Kon nie gids %s skep nie</string>
-    <string name="malicious_archive_entry_outside">Kwaadwillige argief. Bevat inskrywing buite die teikengids: %s</string>
-    <string name="malicious_archive_exceeds_limit">Kwaadwillige argief. Grootte oorskry %1$s of bevat meer as %2$d lêers</string>
-    <string name="file_extract_exceeds_storage_space">Lêeronttrekking oorskry stoorplek</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Brei etiket ‘%s’ uit</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sinkroniseer Van AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Pak geskep</string>

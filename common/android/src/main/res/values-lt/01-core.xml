@@ -39,24 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Suskleisti</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Kolekcija tuščia</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">liko %d minutė</item>
-        <item quantity="few">liko %d minutės</item>
-        <item quantity="many">liko %d minučių</item>
-        <item quantity="other">liko %d minučių</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">Liko %1$d valanda %2$d min.</item>
-        <item quantity="few">Liko %1$d valandos %2$d min.</item>
-        <item quantity="many">Liko %1$d valandų %2$d min.</item>
-        <item quantity="other">Liko %1$d valandų %2$d min.</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">Liko %1$d diena %2$d val.</item>
-        <item quantity="few">Liko %1$d dienos %2$d val.</item>
-        <item quantity="many">Liko %1$d dienos %2$d val.</item>
-        <item quantity="other">Liko %1$d dienų %2$d val.</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Įrašyti atsakymą</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Rodyti atsakymą</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Slėpti atsakymą</string>
@@ -93,15 +75,9 @@
     <string name="empty_filtered_deck">Išvalomas filtruotas rinkinys&#8230;</string>
     <string name="empty_deck">Šis rinkinys yra tuščias</string>
     <string name="invalid_deck_name">Blogas rinkinio vardas</string>
-    <string name="studyoptions_congrats_finished">Sveikiname! Jūs šiandienai jau baigėte.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Kaladė šiandienai baigta. %s</string>
     <string name="studyoptions_no_cards_due">Numatytų kortelių kol kas dar nėra</string>
     <string name="sd_card_not_mounted">Atminties įrenginys neprijungtas</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Sinchronizuoti</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Ar norite sinchronizavimą atšaukti?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Tęsti sinchronizavimą</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Sinchronizavimas atšauktas</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Atšaukiama&#8230;\nTai gali šiek tiek užtrukti.</string>
     <string name="export_deck" maxLength="28">Eksportuoti rinkinį</string>
     <string name="export_collection">Eksportuoti kolekciją</string>
     <!-- Card template editor -->
@@ -157,7 +133,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Optional</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">This permission must be manually granted from Settings</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">This permission must be manually revoked from Settings</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Pašalinti paskyrą</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Momentinė kortelė</string>
     <!-- Multiple profile -->

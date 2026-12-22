@@ -39,21 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">צמצם</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">האוסף ריק</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">נותרה דקה אחת</item>
-        <item quantity="two">נותרו %d דקות</item>
-        <item quantity="other">נותרו %d דקות</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d שעה נותרה %2$d</item>
-        <item quantity="two">נותרו %1$d שעות %2$d</item>
-        <item quantity="other">נותרו %1$d שעות %2$d</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">נותר יום אחד ו-%2$d שעות</item>
-        <item quantity="two">נותרו %1$d ימים ו-%2$d שעות</item>
-        <item quantity="other">נותרו %1$d ימים ו-%2$d שעות</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">הקלדת תשובה</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">הצגת תשובה</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">הסתר תשובה</string>
@@ -90,15 +75,9 @@
     <string name="empty_filtered_deck">מרוקן חפיסה מסוננת&#8230;</string>
     <string name="empty_deck">החפיסה ריקה</string>
     <string name="invalid_deck_name">שם חפיסה לא חוקי</string>
-    <string name="studyoptions_congrats_finished">כל הכבוד! סיימת להיום.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">סיימת את החפיסה לעכשיו! %s</string>
     <string name="studyoptions_no_cards_due">אין כרטיסים נוספים</string>
     <string name="sd_card_not_mounted">התקן אחסון לא מחובר</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">סנכרון</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">לבטל את הסנכרון?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">המשך סנכרון</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">סנכרון בוטל</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">מבטל&#8230;\n אנא המתן.</string>
     <string name="export_deck" maxLength="28">ייצוא חפיסה</string>
     <string name="export_collection">ייצא אוסף</string>
     <!-- Card template editor -->
@@ -152,7 +131,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">אופציונלי</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">יש להעניק הרשאה זו באופן ידני דרך ההגדרות</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">יש לבטל הרשאה זו באופן ידני מההגדרות</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">הסר חשבון</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">כרטיס מיידי</string>
     <!-- Multiple profile -->

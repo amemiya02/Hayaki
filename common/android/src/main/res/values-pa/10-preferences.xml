@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">ਸਿਰਫ਼ ਅਣਮੀਟਰਡ ਕੁਨੈਕਸ਼ਨਾਂ \'ਤੇ</string>
     <string name="sync_media_never">ਕਦੇ ਨਹੀਂ</string>
     <string name="app_theme" maxLength="41">ਥੀਮ</string>
-    <string name="day_theme" maxLength="41">ਦਿਨ ਦਾ ਥੀਮ</string>
     <string name="night_theme" maxLength="41">ਰਾਤ ਦਾ ਥੀਮ</string>
     <string name="language" maxLength="41">ਭਾਸ਼ਾ</string>
     <string name="language_system">ਸਿਸਟਮ ਭਾਸ਼ਾ</string>
@@ -149,12 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">ਮੀਡੀਆ ਆਯਾਤ ਵਿੱਚ ਸਾਰੀਆਂ ਫਾਈਲਾਂ ਨੂੰ ਆਗਿਆ ਦਿਓ</string>
     <string name="media_import_allow_all_files_summ">ਜੇਕਰ ਐਂਡਰਾਇਡ ਇੱਕ ਮੀਡੀਆ ਫਾਈਲ ਨੂੰ ਨਹੀਂ ਪਛਾਣਦਾ ਹੈ</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">ਕਸਟਮ ਸਿੰਕ ਸਰਵਰ</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">ਦੀ ਵਰਤੋਂ ਨਹੀਂ ਕੀਤੀ</string>
-    <string name="custom_sync_server_help2"><![CDATA[AnkiWeb ਨਾਲ ਸਿੰਕ ਕਰਨ ਦੇ ਵਿਕਲਪ ਵਜੋਂ,
-        ਤੁਸੀਂ ਸਮਕਾਲੀਕਰਨ ਲਈ ਆਪਣੇ ਸਰਵਰ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕਦੇ ਹੋ।
-        ਜੇਕਰ ਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ, ਤਾਂ ਇਸਦੀ ਬਜਾਏ ਡਿਫੌਲਟ AnkiWeb ਸਰਵਰ ਵਰਤਿਆ ਜਾਵੇਗਾ।
-        <a href="%s">ਹੋਰ ਜਾਣੋ</a>]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">ਕਸਟਮ ਰੂਟ ਸਰਟੀਫਿਕੇਟ (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">ਜਵਾਬ ਬਟਨ</string>
@@ -208,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">ਖੋਜ</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">AnkiDroid ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰੋ!</string>
-    <string name="analytics_title" maxLength="41">ਵਿਸ਼ੇਸ਼ਤਾ ਦੀ ਵਰਤੋਂ ਸਾਂਝੀ ਕਰੋ</string>
-    <string name="analytics_summ">ਤੁਸੀਂ ਵਿਕਾਸ ਟੀਮ ਦੀ ਇਹ ਦੇਖਣ ਵਿੱਚ ਮਦਦ ਕਰਕੇ AnkiDroid ਵਿੱਚ ਯੋਗਦਾਨ ਪਾ ਸਕਦੇ ਹੋ ਕਿ ਲੋਕ ਕਿਹੜੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰਦੇ ਹਨ</string>
     <string name="note_editor_replace_newlines" maxLength="41">ਨਵੀਆਂ ਲਾਈਨਾਂ ਨੂੰ HTML ਨਾਲ ਬਦਲੋ</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">ਫੋਕਸ \'ਜਵਾਬ ਟਾਈਪ ਕਰੋ\'</string>
@@ -253,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">\'%s\' ਨੂੰ ਹਟਾਓ</string>
     <string name="bindings_already_bound">ਪਹਿਲਾਂ ਹੀ \'%s\' ਨਾਲ ਬੰਨ੍ਹਿਆ ਹੋਇਆ ਹੈ</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">ਪ੍ਰਯੋਗਾਤਮਕ</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">ਕਿਰਪਾ ਕਰਕੇ ਨਵੇਂ ਟੈਕਸਟ ਟੂ ਸਪੀਚ ਫਾਰਮੈਟ ਵਿੱਚ ਅੱਪਗ੍ਰੇਡ ਕਰੋ</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

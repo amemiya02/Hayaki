@@ -109,12 +109,3 @@ private fun AnkiActivity.removeImmediately(fragment: LoadingDialogFragment?) {
         supportFragmentManager.commitNow { remove(fragment) }
     }
 }
-
-/**
- * Dismisses and removes the [LoadingDialogFragment] shown with [tag] if one is present.
- */
-fun AnkiActivity.dismissLoadingDialog(tag: String = LoadingDialogFragment.TAG) {
-    val fragment =
-        supportFragmentManager.findFragmentByTag(tag) as? LoadingDialogFragment
-    removeImmediately(fragment)
-}

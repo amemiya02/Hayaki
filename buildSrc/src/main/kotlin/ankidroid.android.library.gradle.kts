@@ -34,12 +34,9 @@ extensions.configure<LibraryExtension> {
 // Shared project-wide lint configuration.
 configureAndroidLint()
 
-// `:vbpd` is vendored third-party code; not subject to our lint rules.
-if (path != ":vbpd") {
-    dependencies {
-        // PERF: some rules do not need to be applied... but the full run was 3s
-        "lintChecks"(project(":lint-rules"))
-    }
+dependencies {
+    // PERF: some rules do not need to be applied... but the full run was 3s
+    "lintChecks"(project(":lint-rules"))
 }
 
 // Configure jacoco so module unit tests produce .exec files that

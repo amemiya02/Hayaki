@@ -38,7 +38,7 @@ class BrowserResultRowTest : RobolectricTest() {
     fun `the standard row of a Note names no Card Template`() =
         runTest {
             val note = addBasicAndReversedNote("Ginkgo", "Tree")
-            col.setUserFlagForCards(listOf(note.cards()[1].id), Flag.RED.code)
+            assertEquals(1, col.setUserFlagForCards(listOf(note.cards()[1].id), Flag.RED.code).count)
             val row = load(note.id, CardsOrNotes.NOTES, noteDefaults)
             assertEquals("Ginkgo", row.title)
             assertEquals(listOf("Tree", "Default"), row.details)
@@ -88,7 +88,7 @@ class BrowserResultRowTest : RobolectricTest() {
             val note = addBasicNote("Ginkgo", "Tree")
             note.addTag("marked")
             col.updateNote(note)
-            col.setUserFlagForCards(listOf(note.firstCard().id), Flag.BLUE.code)
+            assertEquals(1, col.setUserFlagForCards(listOf(note.firstCard().id), Flag.BLUE.code).count)
             val row = loadCard(note, cardDefaults)
             assertTrue(row.marked)
             assertEquals(listOf(Flag.BLUE), row.flags)
@@ -119,7 +119,11 @@ class BrowserResultRowTest : RobolectricTest() {
         mode: CardsOrNotes,
         columns: BrowserColumnCollection,
     ): BrowserResultRow {
-        withCol { backend.setActiveBrowserColumns(columns.engineKeys(mode)) }
+        withCol {
+            // as BrowserOptionsRepository does first: it tells the Engine whether an id is a Card's or a Note's
+            mode.saveToCollection(this)
+            backend.setActiveBrowserColumns(columns.engineKeys(mode))
+        }
         return assertNotNull(loadBrowserResultRow(CardOrNoteId(id), mode, showMediaFilenames = false, columns = columns))
     }
 }

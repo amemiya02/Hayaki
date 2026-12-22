@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Hata</string>
     <string name="menu_get_shared_decks">Paylaşılan desteler edin</string>
     <string name="not_logged_in_title">AnkiWeb\'e giriş yap</string>
-    <string name="login_create_account_message">Bulut senkronizasyon hizmetini kullanmak için üçüncü parti bir hesaba giriş yapmanız gerekiyor. Hesabı bir sonraki adımda açabilirsiniz.</string>
     <!-- MyAccount.kt -->
     <string name="password">Parola</string>
-    <string name="sign_up_description">AnkiWeb hesabınız yok mu? Ücretsiz edinin!</string>
-    <string name="sign_up_not_affiliated">Not: AnkiWeb, AnkiDroid\'le bağlı değildir</string>
-    <string name="sign_up">Kaydol</string>
-    <string name="reset_password">Parolayı Sıfırla</string>
-    <string name="lost_mail_instructions">E-postanızı mı unuttunuz?</string>
     <string name="sign_in">Giriş yapılıyor</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Senkronizasyon</string>

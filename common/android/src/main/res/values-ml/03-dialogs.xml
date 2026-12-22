@@ -51,8 +51,6 @@
     <string name="custom_study_tags">Select x cards from the deck:</string>
     <string name="storage_full_title">സംഭരണം നിറഞ്ഞു</string>
     <string name="storage_almost_full_title">സംഭരണം ഏതാണ്ട് നിറഞ്ഞു</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">ഇടമില്ല</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki needs %s free storage space to continue. Please clear some space</string>
     <string name="restore_backup_title">ബാക്കപ്പ് പുന  സ്ഥാപിക്കണോ?</string>
     <string name="restore_backup">നിങ്ങളുടെ ശേഖരം പഴയ പകർപ്പ് ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കും. സംരക്ഷിക്കാത്ത ഏതെങ്കിലും പുരോഗതി നഷ്‌ടപ്പെടും.</string>
     <string name="restore_backup_choose_another">മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">സൃഷ്ടിച്ചു</string>
     <string name="dialog_positive_delete" maxLength="28">ഇല്ലാതാക്കുക</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">പ്രവര്‍ത്തന രഹിതമാക്കുക</string>
     <string name="dialog_positive_repair">റിപ്പെയർ ചെയ്യുക</string>
     <string name="dialog_positive_replace">മാറ്റി മറ്റൊന്നുവയ്ക്കുക</string>
     <string name="dialog_collection_path_not_dir">വ്യക്തമാക്കിയ പാത്ത് സാധുവായ ഒരു ഡയറക്‌ടറിയായിരുന്നില്ല</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroid സ്വകാര്യതാ നയം</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWeb സ്വകാര്യതാ നയം</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb നിബന്ധനകളും വ്യവസ്ഥകളും</string>
-    <string name="help_title_send_exception">പ്രശ്‌നപരിഹാര റിപ്പോർട്ട് അയയ്‌ക്കുക</string>
-    <string name="help_dialog_exception_report_debounce">റിപ്പോർട്ട് ഇതിനകം സമർപ്പിച്ചു</string>
-    <string name="help_dialog_exception_report_sent">റിപ്പോർട്ട് അയച്ചു!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">An automatic sync may be triggered in %d second</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">കംപ്രസ് ചെയ്യുക</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">ഭാഷ പിന്തുണയ്ക്കുന്നില്ല</string>
-    <string name="tts_error_dialog_reason_text">The text to speech engine <b>%1$s</b> does not support the following language: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Change engine</string>
     <string name="tts_error_dialog_supported_voices_button_text">Voice options</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Re-import the file</string>

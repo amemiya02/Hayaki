@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Apenas em conexões não limitadas</string>
     <string name="sync_media_never">Nunca</string>
     <string name="app_theme" maxLength="41">Tema</string>
-    <string name="day_theme" maxLength="41">Tema Dia</string>
     <string name="night_theme" maxLength="41">Tema Noite</string>
     <string name="language" maxLength="41">Idioma</string>
     <string name="language_system">Idioma do Sistema</string>
@@ -149,14 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Importar todos os arquivos de mídia</string>
     <string name="media_import_allow_all_files_summ">Se o Android não reconhecer um arquivo de mídia</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Servidor de sincronização personalizado</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Não utilizado</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        Como uma alternativa à sincronização com AnkiWeb,
-        você pode usar seu próprio servidor para sincronização.
-        Se não for definido, o servidor AnkiWeb padrão será usado.
-        <a href="%s">Saiba mais</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Certificado personalizado (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Botões de resposta</string>
@@ -210,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Pesquisa</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Ajude a tornar o AnkiDroid melhor!</string>
-    <string name="analytics_title" maxLength="41">Compartilhar funções de uso</string>
-    <string name="analytics_summ">Você pode contribuir para AnkiDroid ajudando a equipe de desenvolvimento a ver quais recursos as pessoas usam</string>
     <string name="note_editor_replace_newlines" maxLength="41">Substituir novas linhas por HTML</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">Focar em “tipo em resposta”</string>
@@ -255,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Remover ‘%s\'</string>
     <string name="bindings_already_bound">Já vinculado a %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Experimental</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Por favor, atualize para o novo texto para o formato da fala</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

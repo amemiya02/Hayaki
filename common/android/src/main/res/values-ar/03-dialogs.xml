@@ -59,8 +59,6 @@
     <string name="custom_study_tags">إختر س بطاقة من الرزمة:</string>
     <string name="storage_full_title">ذاكرة التخزين ممتلئة</string>
     <string name="storage_almost_full_title">ذاكرة التخزين ممتلئة تقريبًا</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">لا توجد مساحة</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">يحتاج Hayaki %s من مساحة التخزين الخالية ليستمر. فضلًا أخلِ بعض المساحة</string>
     <string name="restore_backup_title">هل تريد استرجاع النسخة الاحتياطية؟</string>
     <string name="restore_backup">ستُستبدل نسخة أقدم بمجموعتك. ستضيع تعديلاتك إن لم تحفظها.</string>
     <string name="restore_backup_choose_another">اختيار نسخة أخرى</string>
@@ -80,7 +78,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">إنشاء</string>
     <string name="dialog_positive_delete" maxLength="28">حذف</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">تعطيل</string>
     <string name="dialog_positive_repair">إصلاح</string>
     <string name="dialog_positive_replace">استبدال</string>
     <string name="dialog_collection_path_not_dir">المسار المحدد ليس مجلدًا صالحًا</string>
@@ -168,9 +165,6 @@
     <string name="help_item_ankidroid_privacy_policy">سياسة خصوصية آنكي درويد</string>
     <string name="help_item_ankiweb_privacy_policy">سياسة خصوصية آنكي ويب</string>
     <string name="help_item_ankiweb_terms_and_conditions">أحكام وشروط آنكي ويب</string>
-    <string name="help_title_send_exception">إرسال تقرير استكشاف الأخطاء</string>
-    <string name="help_dialog_exception_report_debounce">تم إرسال التقرير مسبقًا</string>
-    <string name="help_dialog_exception_report_sent">تم إرسال التقرير!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="zero">قد تبدأ المزامنة التلقائية خلال %d ثانية</item>
@@ -247,12 +241,6 @@
     <string name="webview_unsupported_message">الـ WebView خاصتك غير متطابق مع Hayaki. لن تعمل بعض المزايا بشكل صحيح. حدثه رجاءًا.</string>
     <string name="compress">ضغط</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">ما من محرك مثبت لتحويل النص إلى كلام</string>
-    <string name="tts_no_engine_message">ثبت تطبيقًا يوفر محركًا لجهازك لتحويل النص إلى كلام.</string>
-    <string name="tts_error_dialog_title">اللغة غير مدعومة</string>
-    <string name="tts_error_dialog_reason_text">لا يدعم محرك تحويل النص إلى كلام <b>%1$s</b> اللغة التالية:
-<b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">تغيير المحرك</string>
     <string name="tts_error_dialog_supported_voices_button_text">خيارات الصوت</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">إعادة استيراد الملف</string>

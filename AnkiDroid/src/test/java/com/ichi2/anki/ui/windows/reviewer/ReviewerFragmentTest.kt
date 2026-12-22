@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
+import androidx.core.text.htmlEncode
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,6 +60,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.serialization.json.Json
 import org.json.JSONTokener
 import org.jsoup.Jsoup
 import org.junit.After
@@ -380,6 +382,29 @@ class ReviewerFragmentTest : RobolectricTest() {
             assertTrue(viewModel.showingAnswer.value)
         }
     }
+
+    @Test
+    fun `an answer typed in the Card's own field keeps its quotes and tags`() =
+        runTest {
+            val answer = """a"b <i> c\d"""
+            targetContext.sharedPrefs().edit { putBoolean("useInputTag", true) }
+            addBasicWithTypingNote("question", answer.htmlEncode())
+            withReviewer {
+                viewModel.eval.filter { it.startsWith("_showAnswer(") }.test {
+                    viewModel.onShowAnswer()
+                    runCurrent()
+                    val webView = shadowOf(assertIs<WebView>(binding.webViewLayout.getChildAt(0)))
+                    assertContains(webView.lastEvaluatedJavascript, "typeans")
+                    // evaluateJavascript() hands back the value as JSON
+                    webView.lastEvaluatedJavascriptCallback.onReceiveValue(Json.encodeToString(answer))
+                    advanceUntilIdle()
+
+                    val html = JSONTokener(awaitItem().removePrefix("_showAnswer(")).nextValue() as String
+                    assertEquals(answer, Jsoup.parse(html).select(".typeGood").text(), "the typed answer matches: $html")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
 
     @Test
     @Config(shadows = [RecordingInputMethodManager::class])

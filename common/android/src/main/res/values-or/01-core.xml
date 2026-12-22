@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">ସଙ୍କୋଚନ</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">ସଂଗ୍ରହ ଖାଲି ଅଛି</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">%d ମିନିଟ୍ ବାକି ଅଛି</item>
-        <item quantity="other">%d ମିନିଟ୍ ବାକି ଅଛି</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d ଘଣ୍ଟା %2$d ବାକି ଅଛି</item>
-        <item quantity="other">%1$d ଘଣ୍ଟା %2$d ବାକି ଅଛି</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d ଦିନ %2$dଘ ବାକି ଅଛି</item>
-        <item quantity="other">%1$d ଦିନ %2$dଘ ବାକି ଅଛି</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">ଉତ୍ତର ଟାଇପ୍ କରନ୍ତୁ</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">ଉତ୍ତର ଦେଖାଅ</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">ଉତ୍ତର ଲୁଚାଅ</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">ଶୋଧିତ କେରୀ ଖାଲି କରାଚାଲିଛି&#8230;</string>
     <string name="empty_deck">କେରୀଟି ଖାଲି ଅଛି</string>
     <string name="invalid_deck_name">ଅବୈଧ କେରୀ ନାମ</string>
-    <string name="studyoptions_congrats_finished">ଅଭିନନ୍ଦନ! ଆପଣ ଆଜି ପାଇଁ ସବୁ ସାରିଛନ୍ତି।</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">ଏବେ ପାଇଁ କେରୀ ଶେଷ ହେଲା! %s</string>
     <string name="studyoptions_no_cards_due">କୌଣସି ପତ୍ର ବାକି ନାହିଁ</string>
     <string name="sd_card_not_mounted">ଡିଵାଇସ୍ ଷ୍ଟୋରେଜ୍ ଭର୍ତ୍ତି କରାଯାଇ ନାହିଁ</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">ସୀଙ୍କ୍</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">ଆପଣ ସୀଙ୍କ୍‌ଟିକୁ ବାତିଲ୍ କରିବାକୁ ଚାହୁଁଛନ୍ତି କି?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">ସୀଙ୍କ୍ ଜାରି ରଖନ୍ତୁ</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">ସୀଙ୍କ୍ ବାତିଲ୍ ହେଲା</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">ବାତିଲ ହେଉଛି&#8230;\nଏହା କିଛି ସମୟ ନେଇପାରେ।</string>
     <string name="export_deck" maxLength="28">କେରୀ ରପ୍ତାନି କରିବା</string>
     <string name="export_collection">ସଂଗ୍ରହ ରପ୍ତାନି କରିବା</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">ଵିକଳ୍ପ</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">This permission must be manually granted from Settings</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">This permission must be manually revoked from Settings</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Remove account</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Instant card</string>
     <!-- Multiple profile -->

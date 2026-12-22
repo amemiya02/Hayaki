@@ -27,12 +27,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.getSystemService
 import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.browser.search.deckSearchNode
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.time.getTimestamp
 import com.ichi2.anki.dialogs.registerDeckSelectedHandler
 import com.ichi2.anki.dialogs.startDeckSelection
+import com.ichi2.anki.launchCatchingTask
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.preferences.ScreenTitleBar
@@ -167,9 +170,18 @@ class Statistics : PageFragment() {
      * opens on the current Deck and draws the box some time after it has loaded, hence the retries.
      */
     private fun applyScope() {
+        val deck = scope
+        launchCatchingTask {
+            val search = deck?.let { withCol { buildSearchString(listOf(deckSearchNode(it))) } }.orEmpty()
+            // another Deck may have been chosen, or the screen left, in the meantime
+            if (deck == scope && view != null) showStatisticsOf(search)
+        }
+    }
+
+    private fun showStatisticsOf(search: String) {
         webViewLayout.evaluateJavascript(
             """
-            window.hayakiStatisticsSearch = ${JSONObject.quote(scope?.let { "deck:\"$it\"" }.orEmpty())};
+            window.hayakiStatisticsSearch = ${JSONObject.quote(search)};
             (function apply(tries) {
                 var textBox = document.getElementById("statisticsSearchText");
                 if (!textBox) {

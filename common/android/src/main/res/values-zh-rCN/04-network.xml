@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">错误</string>
     <string name="menu_get_shared_decks">获取共享牌组</string>
     <string name="not_logged_in_title">登录到AnkiWeb</string>
-    <string name="login_create_account_message">您必须登录到第三方账户以使用云同步服务。您可以在下一步创建一个账户。</string>
     <!-- MyAccount.kt -->
     <string name="password">密码</string>
-    <string name="sign_up_description">还没有AnkiWeb账户吗？它是免费的！</string>
-    <string name="sign_up_not_affiliated">注 ：AnkiWeb 不属于 AnkiDroid</string>
-    <string name="sign_up">注册</string>
-    <string name="reset_password">重置密码</string>
-    <string name="lost_mail_instructions">忘了电子邮件地址吗？</string>
     <string name="sign_in">正在登录</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">同步</string>

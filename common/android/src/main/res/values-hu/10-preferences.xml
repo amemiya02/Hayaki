@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Csak forgalmi díj mentes kapcsolat esetén</string>
     <string name="sync_media_never">Soha</string>
     <string name="app_theme" maxLength="41">Sablon</string>
-    <string name="day_theme" maxLength="41">Nappali téma</string>
     <string name="night_theme" maxLength="41">Éjszakai téma</string>
     <string name="language" maxLength="41">Nyelv</string>
     <string name="language_system">Rendszer nyelvének használata</string>
@@ -149,12 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">A tárolón lévő összes fájl importálása</string>
     <string name="media_import_allow_all_files_summ">Ha az Android nem ismeri fel egy média fájl</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Egyéni szinkronizáló kiszolgáló</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Nem használt</string>
-    <string name="custom_sync_server_help2"><![CDATA[        AnkiWeb-es szinkronizálás helyett használsz saját szervert is.
-        Ha nincs beállítva, akkor az AnkiWeb lesz használva.
-        <a href="%s">További információk</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Custom root certificate (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Válasz gombok</string>
@@ -208,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Keresés</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Segítsen az AnkiDroidot jobbá tenni!</string>
-    <string name="analytics_title" maxLength="41">Funkiók megosztása</string>
-    <string name="analytics_summ">Hozzájárulhat az AnkiDroidhoz azáltal, hogy megmutatja a fejlesztői csapatnak, milyen funkciókat használnak az emberek</string>
     <string name="note_editor_replace_newlines" maxLength="41">Az újsor karakterek HTML helyettesítése</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">\'válasz begépelés\' kiválasztás</string>
@@ -253,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">‘%s’ törlése</string>
     <string name="bindings_already_bound">Már össze van kötve: %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Kísérleti</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Please upgrade to the new text to speech format</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

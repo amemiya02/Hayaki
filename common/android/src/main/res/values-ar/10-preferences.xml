@@ -100,7 +100,6 @@
     <string name="sync_media_only_unmetered">فقط على الاتصالات غير المحدودة</string>
     <string name="sync_media_never">لا تجلب أبدًا</string>
     <string name="app_theme" maxLength="41">السمة</string>
-    <string name="day_theme" maxLength="41">سمة النهار</string>
     <string name="night_theme" maxLength="41">سمة الليل</string>
     <string name="language" maxLength="41">اللغة</string>
     <string name="language_system">لغة النظام</string>
@@ -161,13 +160,6 @@
     <string name="media_import_allow_all_files" maxLength="41">السماح بجميع الملفات في استيرادات الوسائط</string>
     <string name="media_import_allow_all_files_summ">إذا لم يتعرف أندرويد على ملف وسائط</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">خادم مزامنة مخصص</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">غير مستخدم</string>
-    <string name="custom_sync_server_help2"><![CDATA[        كبديل للمزامنة مع آنكي ويب،
-        تستطيع استخدام خادمك الخاص للمزامنة.
-        إذا لم يتم ضبطه، سيتم استخدام خادم آنكي ويب بشكل افتراضي.
-        <a href="%s">تعلم المزيد</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">شهادة جذر مخصصة (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">أزرار الإجابة</string>
@@ -221,9 +213,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">البحث</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">ساعد في تحسين آنكي درويد!</string>
-    <string name="analytics_title" maxLength="41">مشاركة بيانات استخدام الميزات</string>
-    <string name="analytics_summ">تستطيع المساهمة في آنكي درويد من خلال مساعدة فريق التطوير على معرفة الميزات التي يستخدمها الناس</string>
     <string name="note_editor_replace_newlines" maxLength="41">استبدال السطور الجديدة بـ HTML</string>
     <string name="note_editor_replace_newlines_summ">في محرر الملحوظات، حوّل أي ظهور لـ &lt;br&gt; إلى سطور جديدة عند تحرير بطاقة.</string>
     <string name="type_in_answer_focus" maxLength="41">التركيز على «أدخل الإجابة»</string>
@@ -266,8 +255,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">إزالة \'%s\'</string>
     <string name="bindings_already_bound">مربوط بالفعل بـ %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">تجريبي</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">يرجى التحديث إلى الصيغة الجديدة لتحويل النص إلى كلام</string>
     <string name="allow_templates_to_record_audio" maxLength="41">السماح للقوالب بتسجيل الصوت</string>
     <string name="template_is_trying_to_record_audio">يحاول هذا القالب تسجيل الصوت</string>
     <!-- Developer options -->

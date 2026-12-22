@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -23,7 +24,6 @@ import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogBody
 import com.ichi2.compose.ui.dialogs.ProgressDialog
-import java.util.Locale
 
 /** The update dialogs and toasts for [viewModel]. Add once to any screen that can start the update flow. */
 @Composable
@@ -48,6 +48,7 @@ fun UpdateDialogs(viewModel: UpdateViewModel) {
                 }
             }
         is UpdateUiState.Downloading -> {
+            val locale = LocalConfiguration.current.locales[0]
             val status =
                 when {
                     state.total > 0 && state.bytes >= state.total -> "100%"
@@ -55,9 +56,9 @@ fun UpdateDialogs(viewModel: UpdateViewModel) {
                         val mb = state.bytes / (1024f * 1024f)
                         val totalMb = state.total / (1024f * 1024f)
                         val pct = ((state.bytes * 100L) / state.total).coerceIn(0L, 100L)
-                        String.format(Locale.getDefault(), "%.1f / %.1f MB · %d%%", mb, totalMb, pct)
+                        String.format(locale, "%.1f / %.1f MB · %d%%", mb, totalMb, pct)
                     }
-                    state.bytes > 0 -> String.format(Locale.getDefault(), "%.1f MB", state.bytes / (1024f * 1024f))
+                    state.bytes > 0 -> String.format(locale, "%.1f MB", state.bytes / (1024f * 1024f))
                     else -> null
                 }
             ProgressDialog(

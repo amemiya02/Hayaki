@@ -20,14 +20,14 @@ import io.mockk.mockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import kotlin.random.Random
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * Property-based & counterexample regression suite covering historical Android
@@ -38,7 +38,7 @@ class HayakiInvariantsTest {
     @Test
     fun `counterexample - AppVersion rejects double vV prefix and satisfies total order`() {
         listOf("vV0.3.5", "VV1.0.0", "vv0.1", "v", "V", "", "0..1", "1.-2").forEach { bad ->
-            assertNull("Must reject '$bad'", AppVersion.parse(bad))
+            assertNull(AppVersion.parse(bad), "Must reject '$bad'")
         }
         val rng = Random(0x000305)
         val versions =
@@ -65,7 +65,7 @@ class HayakiInvariantsTest {
     @Test
     fun `counterexample - ApkVariant rejects zero and negative versionCodes`() {
         listOf(Long.MIN_VALUE, -300_000_001L, -1L, 0L, 500_000_001L, 999_999_999L).forEach { bad ->
-            assertNull("Must reject versionCode=$bad", ApkVariant.of(bad))
+            assertNull(ApkVariant.of(bad), "Must reject versionCode=$bad")
         }
         assertEquals(ApkVariant.UNIVERSAL, ApkVariant.of(1L))
         assertEquals(ApkVariant.ARM64_V8A, ApkVariant.of(300_000_001L))
@@ -107,7 +107,7 @@ class HayakiInvariantsTest {
             "" to 1000L,
             "bytes=-" to 1000L,
         ).forEach { (hdr, len) ->
-            assertNull("Expected null for '$hdr' (len=$len)", RangeHeader.parseOrNull(hdr, len))
+            assertNull(RangeHeader.parseOrNull(hdr, len), "Expected null for '$hdr' (len=$len)")
         }
 
         // Fuzz 200 random ranges against random file lengths
@@ -118,7 +118,7 @@ class HayakiInvariantsTest {
             val end = rng.nextLong(start, len + 500L)
             val parsed = RangeHeader.parseOrNull("bytes=$start-$end", len)
             assertNotNull(parsed)
-            assertTrue(parsed!!.start in 0L until len)
+            assertTrue(parsed.start in 0L until len)
             assertTrue(parsed.end in parsed.start until len)
         }
     }

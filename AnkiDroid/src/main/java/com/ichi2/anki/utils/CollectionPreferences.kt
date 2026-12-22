@@ -30,8 +30,6 @@ object CollectionPreferences {
         Timber.i("Set showRemainingDueCounts to %b", value)
     }
 
-    suspend fun getHidePlayAudioButtons(): Boolean = withCol { getPreferences() }.reviewing.hideAudioPlayButtons
-
     suspend fun setHideAudioPlayButtons(value: Boolean) {
         val prefs = withCol { getPreferences() }
         val newPrefs =
@@ -68,7 +66,6 @@ object CollectionPreferences {
     //endregion
 
     //region Scheduling
-    suspend fun getLearnAheadLimit(): Duration = withCol { getPreferences() }.scheduling.learnAheadSecs.toDuration(DurationUnit.SECONDS)
 
     suspend fun setLearnAheadLimit(limit: Duration) {
         val prefs = withCol { getPreferences() }

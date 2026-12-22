@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">خاتالىق</string>
     <string name="menu_get_shared_decks">ھەمبەھىر دەستىگە ئېرىشىش</string>
     <string name="not_logged_in_title">AnkiWeb غا تىزىمغا كىرىڭ</string>
-    <string name="login_create_account_message">بۇلۇت قەدەمداش مۇلازىمىتىنى ئىشلىتىش ئۈچۈن چوقۇم ئۈچىنچى تەرەپ ھېساباتىدا تىزىمغا كىرىشىڭىز كېرەك. كېيىنكى باسقۇچتا بىرنى قۇرالايسىز.</string>
     <!-- MyAccount.kt -->
     <string name="password">ئىم</string>
-    <string name="sign_up_description">AnkiWeb ھېساباتىڭىز يوقمۇ؟ ھەقسىز!</string>
-    <string name="sign_up_not_affiliated">ئەسكەرتىش: AnkiWeb تورى AnkiDroid قا تەۋە ئەمەس</string>
-    <string name="sign_up">تىزىملىتىڭ</string>
-    <string name="reset_password">ئىمنى ئەسلىگە قايتۇر</string>
-    <string name="lost_mail_instructions">ئېلخەت ئۇنۇتۇلدىمۇ؟</string>
     <string name="sign_in">تىزىمغا كىرىۋاتىدۇ</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">قەدەمداشلاش</string>

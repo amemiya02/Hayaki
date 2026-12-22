@@ -6,15 +6,9 @@
 // SPDX-FileCopyrightText: Copyright (c) 2020 Mike Hardy <github@mikehardy.net>
 
 package com.ichi2.anki.web
-import com.ichi2.anki.common.utils.annotation.KotlinCleanup
 import com.ichi2.utils.VersionUtils.pkgVersionName
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import timber.log.Timber
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.nio.charset.Charset
 import java.util.concurrent.TimeUnit
 
 const val CONN_TIMEOUT = 30000
@@ -65,42 +59,5 @@ object HttpFetcher {
             )
         }
         return clientBuilder
-    }
-
-    fun fetchThroughHttp(
-        address: String?,
-        encoding: String? = "utf-8",
-    ): String {
-        Timber.d("fetching %s", address)
-        return try {
-            val requestBuilder = Request.Builder()
-            requestBuilder.url(address!!).get()
-            val httpGet: Request = requestBuilder.build()
-            val client: OkHttpClient = getOkHttpBuilder(true).build()
-            client.newCall(httpGet).execute().use { response ->
-                if (response.code != 200) {
-                    Timber.d("Response code was %s, returning failure", response.code)
-                    return "FAILED"
-                }
-                val reader =
-                    BufferedReader(
-                        InputStreamReader(
-                            response.body.byteStream(),
-                            Charset.forName(encoding),
-                        ),
-                    )
-
-                val stringBuilder = StringBuilder()
-                var line: String?
-                @KotlinCleanup("it's strange")
-                while (reader.readLine().also { line = it } != null) {
-                    stringBuilder.append(line)
-                }
-                stringBuilder.toString()
-            }
-        } catch (e: Exception) {
-            Timber.d(e, "Failed with an exception")
-            "FAILED with exception: " + e.message
-        }
     }
 }

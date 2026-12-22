@@ -39,15 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">折叠</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">集合为空</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="other">剩余 %d 分钟</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="other">剩余 %1$d 小时 %2$d</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="other">剩余 %1$d 天 %2$d 小时</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">输入答案</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">显示答案</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">隐藏答案</string>
@@ -84,15 +75,9 @@
     <string name="empty_filtered_deck">正在清空筛选牌组&#8230;</string>
     <string name="empty_deck">此牌组为空</string>
     <string name="invalid_deck_name">无效的牌组名称</string>
-    <string name="studyoptions_congrats_finished">恭喜！你已经完成了今天的学习任务。</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">牌组目前已完成！%s</string>
     <string name="studyoptions_no_cards_due">没有卡片待复习。</string>
     <string name="sd_card_not_mounted">未连接储存设备</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">同步</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">你想要取消同步吗？</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">继续同步</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">同步已取消</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">正在取消&#8230;\n这可能需要一点时间。</string>
     <string name="export_deck" maxLength="28">导出牌组</string>
     <string name="export_collection">导出集合</string>
     <!-- Card template editor -->
@@ -142,7 +127,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">可选</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">必须从设置中手动授予此权限</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">必须从设置中手动撤销此权限</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">删除账户</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">即时卡片</string>
     <!-- Multiple profile -->

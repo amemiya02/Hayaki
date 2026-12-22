@@ -157,7 +157,7 @@ class CardBrowserUserActionFeedbackTest : RobolectricTest() {
             activityViewModel.selectRowAtPosition(0)
             activityViewModel.toggleMark()
             activityViewModel.updateSelectedCardsFlag(Flag.RED)
-            advanceRobolectricLooper()
+            settleBrowse()
             assertEquals(completed, activityViewModel.flowOfLastCompletedSearch.value)
             assertNull(snackbarText)
             assertEquals(true, withCol { getNote(note.id).hasTag(this, "marked") })
@@ -273,7 +273,7 @@ class CardBrowserUserActionFeedbackTest : RobolectricTest() {
 
     private suspend fun CardBrowserFragment.awaitSearch() {
         activityViewModel.searchJob?.join()
-        advanceRobolectricLooper()
+        settleBrowse()
     }
 
     private fun CardBrowserFragment.assertCount(count: Int) {

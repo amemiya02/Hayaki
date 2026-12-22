@@ -112,7 +112,7 @@ class CardMediaPlayer : Closeable {
 
     @VisibleForTesting
     var playAvTagsJob: Job? = null
-    val isPlaying get() = playAvTagsJob != null
+    val isPlaying get() = playAvTagsJob?.isActive == true
 
     private var onMediaGroupCompleted: (suspend () -> Unit)? = null
 
@@ -123,8 +123,7 @@ class CardMediaPlayer : Closeable {
     suspend fun loadCardAvTags(card: Card) {
         Timber.i("loading av tags for card %d", card.id)
         stop()
-        val renderOutput = withCol { card.renderOutput(this) }
-        val autoPlay = withCol { card.autoplay(this) }
+        val (renderOutput, autoPlay) = withCol { card.renderOutput(this) to card.autoplay(this) }
         this.questionAvTags = renderOutput.questionAvTags
         this.answerAvTags = renderOutput.answerAvTags
 

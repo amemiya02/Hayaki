@@ -27,6 +27,7 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.testutils.dispatchInsets
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.json.JSONTokener
 import org.junit.Rule
 import org.junit.Test
 import org.junit.jupiter.api.assertNotNull
@@ -35,6 +36,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -170,6 +172,30 @@ class StatisticsTest : RobolectricTest() {
                 """html[data-hayaki-route="graphs"] .range-box > div:has(> #statisticsSearchText) > label:has(> input[type="radio"])""",
                 message = "CSS must hide the page's Deck/Collection scope radios while keeping the search box and range radios",
             )
+        }
+
+    @Test
+    fun `a Deck with an underscore in its name does not match other Decks`() =
+        runTest {
+            val chosen = addDeck("C_1")
+            val other = addDeck("CA1")
+            val card = addBasicNote("chosen").firstCard()
+            val otherCard = addBasicNote("other").firstCard()
+            col.setDeck(listOf(card.id), chosen)
+            col.setDeck(listOf(otherCard.id), other)
+
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                chooseDeck("C_1")
+                var script = ""
+                scenario.onActivity { activity ->
+                    val webView = (activity.fragment as Statistics).webViewLayout.getChildAt(0) as android.webkit.WebView
+                    script = shadowOf(webView).lastEvaluatedJavascript.orEmpty()
+                }
+                val search = JSONTokener(script.substringAfter("window.hayakiStatisticsSearch = ")).nextValue() as String
+
+                assertEquals(listOf(card.id), col.findCards(search), "found by '$search'")
+            }
         }
 
     private fun TestScope.chooseDeck(name: String) {

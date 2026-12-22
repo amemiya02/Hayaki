@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -77,11 +78,12 @@ class DeckListTest : RobolectricTest() {
     @Test
     fun `a Newcomer without Decks is told what to do first`() {
         deckPicker {
-            composeRule.onNodeWithText("No decks yet").assertIsDisplayed()
-            composeRule.onNodeWithText("Create a deck").performClick()
+            composeRule.onNodeWithText("Welcome to Hayaki").assertIsDisplayed()
+            composeRule.onNodeWithText("Sync with AnkiWeb").assertIsDisplayed()
+            composeRule.onNodeWithText("Create a Deck").performScrollTo().performClick()
             advanceRobolectricLooper()
 
-            assertNotNull(ShadowDialog.getLatestDialog(), "Create a deck opens the dialog that names the new Deck")
+            assertNotNull(ShadowDialog.getLatestDialog(), "Create a Deck opens the dialog that names the new Deck")
         }
     }
 

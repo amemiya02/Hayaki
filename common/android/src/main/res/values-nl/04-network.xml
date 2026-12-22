@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Error</string>
     <string name="menu_get_shared_decks">Publieke leersets ophalen</string>
     <string name="not_logged_in_title">Log in op AnkiWeb</string>
-    <string name="login_create_account_message">U moet inloggen met een derde partij account voor het gebruik van de cloud sync-service. U kunt een account maken in de volgende stap.</string>
     <!-- MyAccount.kt -->
     <string name="password">Wachtwoord</string>
-    <string name="sign_up_description">Heb je nog geen AnkiWeb account? Het is gratis!</string>
-    <string name="sign_up_not_affiliated">Belangrijk: AnkiWeb is niet verwant met AnkiDroid</string>
-    <string name="sign_up">Meld je nu aan</string>
-    <string name="reset_password">Wachtwoord resetten</string>
-    <string name="lost_mail_instructions">Email vergeten?</string>
     <string name="sign_in">Aanmelden</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synchronisatie</string>

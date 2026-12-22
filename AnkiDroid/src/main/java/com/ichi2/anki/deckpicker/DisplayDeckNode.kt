@@ -39,11 +39,6 @@ data class DisplayDeckNode private constructor(
             Queue.REV -> revCount
         }
 
-    fun withUpdatedDeckId(deckId: DeckId): DisplayDeckNode =
-        this.copy(isSelected = this.did == deckId).also { updated ->
-            updated.deckNode = this.deckNode
-        }
-
     companion object {
         fun from(
             node: DeckNode,

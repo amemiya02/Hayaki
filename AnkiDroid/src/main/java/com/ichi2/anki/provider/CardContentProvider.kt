@@ -50,7 +50,6 @@ import com.ichi2.anki.libanki.sched.DeckNode
 import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.utils.FileUtil
 import com.ichi2.utils.FileUtil.internalizeUri
-import com.ichi2.utils.Permissions.arePermissionsDefinedInManifest
 import net.ankiweb.rsdroid.BackendException
 import net.ankiweb.rsdroid.exceptions.BackendDeckIsFilteredException
 import net.ankiweb.rsdroid.exceptions.BackendNotFoundException
@@ -1491,10 +1490,6 @@ class CardContentProvider : ContentProvider() {
         } else {
             context!!.checkCallingPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
         }
-
-    /** Returns true if the calling package is known to be "rogue" and should be blocked.
-     * Calling package might be rogue if it has not declared #READ_WRITE_PERMISSION in its manifest */
-    private fun knownRogueClient(): Boolean = !context!!.arePermissionsDefinedInManifest(callingPackage!!, PERMISSION)
 }
 
 /** replaces [anki:play...] with [sound:] */

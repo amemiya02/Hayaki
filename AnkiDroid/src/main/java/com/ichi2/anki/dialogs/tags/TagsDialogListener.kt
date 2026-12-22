@@ -4,10 +4,8 @@
 package com.ichi2.anki.dialogs.tags
 
 import android.os.Bundle
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.ichi2.anki.common.utils.annotation.KotlinCleanup
-import com.ichi2.anki.compat.CompatHelper.Companion.getSerializableCompat
 import com.ichi2.anki.model.CardStateFilter
 
 @KotlinCleanup("make selectedTags and indeterminateTags non-null")
@@ -27,20 +25,6 @@ interface TagsDialogListener {
         indeterminateTags: List<String>,
         stateFilter: CardStateFilter,
     )
-
-    fun <F> F.registerFragmentResultReceiver() where F : Fragment, F : TagsDialogListener {
-        parentFragmentManager.setFragmentResultListener(
-            REQUEST_SELECT_TAGS,
-            this,
-        ) { _: String?, bundle: Bundle ->
-            val selectedTags: List<String> =
-                bundle.getStringArrayList(RESULT_SELECTED_TAGS)!!
-            val indeterminateTags: List<String> =
-                bundle.getStringArrayList(RESULT_INDETERMINATE_TAGS)!!
-            val option = bundle.getSerializableCompat<CardStateFilter>(RESULT_CARD_STATE_FILTER)!!
-            onSelectedTags(selectedTags, indeterminateTags, option)
-        }
-    }
 
     companion object {
         fun createFragmentResultSender(fragmentManager: FragmentManager) =

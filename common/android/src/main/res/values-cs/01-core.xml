@@ -39,24 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Sbalit</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Kolekce je prázdná</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">Zbývá %d minuta</item>
-        <item quantity="few">Zbývají %d minuty</item>
-        <item quantity="many">Zbývá %d minuty</item>
-        <item quantity="other">Zbývá %d minut</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">Zbývá %1$d hodina %2$d min</item>
-        <item quantity="few">Zbývají %1$d hodiny %2$d min</item>
-        <item quantity="many">Zbývá %1$d hodiny %2$d min</item>
-        <item quantity="other">Zbývá %1$d hodin %2$d min</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">Zbývá %1$d den a %2$d h</item>
-        <item quantity="few">Zbývají %1$d dny a %2$d h</item>
-        <item quantity="many">Zbývá %1$d dne a %2$d h</item>
-        <item quantity="other">Zbývá %1$d dní %2$d h</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Napište odpověď</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Zobrazit odpověď</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Skrýt odpověď</string>
@@ -93,15 +75,9 @@
     <string name="empty_filtered_deck">Vyprazdňuje se filtrovaný balíček&#8230;</string>
     <string name="empty_deck">Tento balíček je prázdný</string>
     <string name="invalid_deck_name">Neplatný název balíčku</string>
-    <string name="studyoptions_congrats_finished">Blahopřejeme! Pro dnešek máte hotovo.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Balíček byl prozatím dokončen! %s</string>
     <string name="studyoptions_no_cards_due">Žádné karty ještě nejsou ke zkoušení</string>
     <string name="sd_card_not_mounted">Zařízení úložiště není připojeno</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Synchronizovat</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Přejete si přerušit synchronizaci?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Pokračovat v synchronizaci</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Synchronizace přrušena</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Přerušuje se&#8230;\nMůže to chvíli trvat.</string>
     <string name="export_deck" maxLength="28">Export balíčku</string>
     <string name="export_collection">Exportovat kolekci</string>
     <!-- Card template editor -->
@@ -157,7 +133,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Volitelné</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Toto oprávnění musí být ručně uděleno v nastavení</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Toto oprávnění musí být ručně odvoláno v nastavení</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Odebrat účet</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Okamžitá karta</string>
     <!-- Multiple profile -->

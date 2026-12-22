@@ -53,8 +53,6 @@
     <string name="custom_study_tags">Atlasīt x kavas kartītes:</string>
     <string name="storage_full_title">Krātuve pilna</string>
     <string name="storage_almost_full_title">Krātuve gandrīz pilna</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Nav vietas</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki ir nepieciešama %s brīva krātuves vieta, lai turpinātu. Lūgums atbrīvot vietu</string>
     <string name="restore_backup_title">Atjaunot rezerves kopiju?</string>
     <string name="restore_backup">Krājums tiks aizvietots ar vecāku kopiju. Jebkāda nesaglabāta virzība tiks zaudēta.</string>
     <string name="restore_backup_choose_another">Izvēlēties citu</string>
@@ -74,7 +72,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Izveidot</string>
     <string name="dialog_positive_delete" maxLength="28">Izdzēst</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Atspējot</string>
     <string name="dialog_positive_repair">Labot</string>
     <string name="dialog_positive_replace">Aizstāt</string>
     <string name="dialog_collection_path_not_dir">Norādītais ceļš nenorāda uz derīgu mapi</string>
@@ -159,9 +156,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroid privātuma pamatnostādnes</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWeb privātuma pamatnostādnes</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb nosacījumi un prasības</string>
-    <string name="help_title_send_exception">Nosūtīt traucējummeklēšanas ziņojumu</string>
-    <string name="help_dialog_exception_report_debounce">Ziņojums jau ir iesniegts</string>
-    <string name="help_dialog_exception_report_sent">Ziņojums tika nosūtīts.</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="zero">Automātiska vienādošana var tik izsaukta pēc %d sekundēm</item>
@@ -223,11 +217,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Saspiest</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Valoda netiek atbalstīta</string>
-    <string name="tts_error_dialog_reason_text">Teksta pārvēršanas runā dzinējs <b>%1$s</b> nenodrošina šo valodu: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Mainīt dzinēju</string>
     <string name="tts_error_dialog_supported_voices_button_text">Balss iespējas</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Re-import the file</string>

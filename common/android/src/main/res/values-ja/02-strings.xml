@@ -251,19 +251,13 @@
     <string name="scoped_storage_learn_more">詳細</string>
     <string name="search_card_js_api_no_results">検索対象が見つかりませんでした</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s は有効なJavaScriptアドオンパッケージではありません</string>
     <string name="could_not_create_dir">%s というディレクトリを作成できませんでした</string>
-    <string name="malicious_archive_entry_outside">不正なアーカイブです。ターゲットディレクトリ (%s) 外のエントリが含まれています。</string>
-    <string name="malicious_archive_exceeds_limit">不正なアーカイブです。サイズが%1$sを超えるか、 ファイル数が%2$d個を超えています</string>
-    <string name="file_extract_exceeds_storage_space">保存するファイルのサイズがストレージの空き容量を超えています</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">タグ \'%s \' を展開</string>
     <!-- Manage note types -->
     <plurals name="note_types_selected">
         <item quantity="other">%d個のノートタイプを選択</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWebから同期</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">デッキを作成しました</string>

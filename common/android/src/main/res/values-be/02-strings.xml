@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Падрабязней</string>
     <string name="search_card_js_api_no_results">Пошук не даў ніякіх вынікаў</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s не з\'яўляецца сапраўдным пакетам дапаўнення JavaScript</string>
     <string name="could_not_create_dir">Не атрымалася стварыць каталог %s</string>
-    <string name="malicious_archive_entry_outside">Шкодны архіў. Змяшчае запіс па-за межамі мэтавага каталога: %s</string>
-    <string name="malicious_archive_exceeds_limit">Шкодны архіў. Памер перавышае %1$s або змяшчае больш %2$d файлаў</string>
-    <string name="file_extract_exceeds_storage_space">Памер файла перавышае аб\'ём памяці</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Разгарнуць метку «%s»</string>
     <!-- Manage note types -->
@@ -266,8 +262,6 @@
         <item quantity="many">Выбраны %d тыпаў нататкі</item>
         <item quantity="other">Выбраны %d тыпаў нататкі</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Сінхранізаваць з AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Створаная калода</string>

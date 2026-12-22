@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Alleen bij ongelimiteerde verbindingen</string>
     <string name="sync_media_never">Nooit</string>
     <string name="app_theme" maxLength="41">Thema</string>
-    <string name="day_theme" maxLength="41">Dag thema</string>
     <string name="night_theme" maxLength="41">Nacht thema</string>
     <string name="language" maxLength="41">Taal</string>
     <string name="language_system">Systeemtaal</string>
@@ -149,13 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Alle bestanden bij media-import toestaan</string>
     <string name="media_import_allow_all_files_summ">Als Android een mediabestand niet herkent</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Aangepaste synchronisatie-server</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Niet gebruikt</string>
-    <string name="custom_sync_server_help2"><![CDATA[        Als alternatief voor synchronisatie met AnkiWeb,
-        U kunt uw eigen server gebruiken voor synchronisatie.
-        Als dit niet is ingesteld, wordt in plaats daarvan de standaard AnkiWeb-server gebruikt.
-        <a href="%s">Meer informatie</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Aangepast root-certificaat (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Antwoordknoppen</string>
@@ -209,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Zoeken</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Help AnkiDroid te verbeteren!</string>
-    <string name="analytics_title" maxLength="41">Gebruik van functies delen</string>
-    <string name="analytics_summ">Je kunt bijdragen aan AnkiDroid door het ontwikkelteam te laten zien welke functies mensen gebruiken</string>
     <string name="note_editor_replace_newlines" maxLength="41">Nieuwe lijnen vervangen door HTML</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">Focus op ‘type in antwoord’</string>
@@ -254,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Verwijder ‘%s’</string>
     <string name="bindings_already_bound">Reeds gekoppeld aan %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Experimenteel</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Upgrade naar de nieuwe tekst-naar-spraak-indeling</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

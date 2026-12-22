@@ -254,11 +254,7 @@
     <string name="scoped_storage_learn_more">Dowiedz się więcej</string>
     <string name="search_card_js_api_no_results">Wyszukiwanie nie zwróciło żadnych wyników</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s nie jest poprawną paczką wtyczki JavaScript</string>
     <string name="could_not_create_dir">Nie można utworzyć katalogu %s</string>
-    <string name="malicious_archive_entry_outside">Złośliwe archiwum. Zawiera wpis poza docelowym katalogiem: %s</string>
-    <string name="malicious_archive_exceeds_limit">Złośliwe archiwum. Rozmiar przekracza %1$s lub zawiera więcej niż %2$d plików</string>
-    <string name="file_extract_exceeds_storage_space">Rozpakowanie plików przekroczy miejsce na dysku</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Rozwiń tag \'%s\'</string>
     <!-- Manage note types -->
@@ -268,8 +264,6 @@
         <item quantity="many">wybrano %d typów notatek</item>
         <item quantity="other">wybrano %d typów notatek</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Synchronizuj z AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Utworzono talię</string>

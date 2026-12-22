@@ -8,6 +8,8 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * Illustrations, empty states, backgrounds and other graphics follow the Foundation in Light, Dark
@@ -22,7 +24,8 @@ import kotlin.test.assertEquals
  * - Drawables use XML so their colours can follow the theme. The shared Hayaki launcher artwork
  *   and the brand mark with its Light and Dark variants live in `mipmap`.
  * - Kotlin draws with theme attributes too. A colour that is content (whiteboard ink the person
- *   picks) is listed in [CONTENT_COLOURS].
+ *   picks) is listed in [CONTENT_COLOURS], and a mask in [MASKS_IN_CODE]. Only [SIGNALS] defines
+ *   colours of the Foundation in code: Anki's signals.
  */
 class GraphicsUseFoundationTest {
     @Test
@@ -58,10 +61,23 @@ class GraphicsUseFoundationTest {
     }
 
     @Test
+    fun `only the signals' own file defines colours, and only the signals`() {
+        val lightNew = "Color(0xFF1F5BC4"
+        assertTrue(isExempt(SIGNALS, lightNew))
+        assertTrue(isExempt(SIGNALS.replace('/', '\\'), lightNew), "on Windows")
+        assertFalse(isExempt(SIGNALS.replace("Signals.kt", "Theme.kt"), lightNew), "another file")
+        assertFalse(isExempt(SIGNALS, "Color(0xFF2196F3"), "a colour that is no signal")
+    }
+
+    @Test
     fun `the exemptions are still needed`() {
         val unusedMasks = MASKS.keys.filter { name -> drawables().none { it.nameWithoutExtension == name } }
         val unusedOutside = DRAWN_WITHOUT_THE_APP_THEME.keys.filter { name -> drawables().none { it.nameWithoutExtension == name } }
-        assertEquals(emptyList(), unusedMasks + unusedOutside, "exemptions no longer needed")
+        val unusedInCode =
+            MASKS_IN_CODE.keys.filter { key ->
+                codeFiles().none { key.covers(it.path, key.substringAfter('#')) && key.substringAfter('#') in it.readText() }
+            }
+        assertEquals(emptyList(), unusedMasks + unusedOutside + unusedInCode, "exemptions no longer needed")
     }
 
     private fun colourProblems(): List<String> = drawables().flatMap { drawableProblems(it) }
@@ -73,10 +89,13 @@ class GraphicsUseFoundationTest {
             .map { "${where(it)}: a bitmap cannot follow the theme" }
             .sorted()
 
-    private fun codeProblems(): List<String> =
+    private fun codeFiles(): List<File> =
         sourceDirs
             .flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension in setOf("kt", "java") }.toList() }
             .sortedBy { it.path }
+
+    private fun codeProblems(): List<String> =
+        codeFiles()
             .flatMap { file ->
                 val path = file.relativeTo(ROOT).path
                 file.readLines().flatMapIndexed { index, line ->
@@ -84,11 +103,19 @@ class GraphicsUseFoundationTest {
                         .findAll(line)
                         .map { it.value }
                         .filter { !followsTheFoundation(it) }
-                        .filter { token -> CONTENT_COLOURS.keys.none { it.covers(path, token) } }
+                        .filter { !isExempt(path, it) }
                         .map { "$path:${index + 1}: $it" }
                         .toList()
                 }
             }
+
+    /** Whether the colour [token] may stand in the file at [path] */
+    private fun isExempt(
+        path: String,
+        token: String,
+    ): Boolean =
+        (CONTENT_COLOURS.keys + MASKS_IN_CODE.keys).any { it.covers(path, token) } ||
+            (path.replace('\\', '/') == SIGNALS && token.replace("Color(0xFF", "#").uppercase() in signalValues)
 
     private val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
 
@@ -106,6 +133,16 @@ class GraphicsUseFoundationTest {
                     .filter { !it.contains("ardSheet") }
                     .map { roles.getString(it).uppercase() }
             }.toSet()
+    }
+
+    private val signalValues: Set<String> by lazy {
+        val signals = JSONObject(File(ROOT, "docs/redesign/material-3.values.json").readText()).getJSONObject("signals")
+        signals
+            .keys()
+            .asSequence()
+            .map { signals.getJSONObject(it) }
+            .flatMap { theme -> theme.keys().asSequence().map { theme.getString(it).uppercase() } }
+            .toSet()
     }
 
     /** Colour state lists (`res/color/`) by name */
@@ -210,7 +247,7 @@ class GraphicsUseFoundationTest {
         return colourProblem("@color/${app.groupValues[1]}") == null
     }
 
-    /** Whether a [CONTENT_COLOURS] key (`<path part>` or `<path part>#<token>`) covers [token] in the file at [path] */
+    /** Whether an exemption's key (`<path part>` or `<path part>#<token>`) covers [token] in the file at [path] */
     private fun String.covers(
         path: String,
         token: String,
@@ -277,5 +314,18 @@ class GraphicsUseFoundationTest {
                 "com/ichi2/anki/ui/windows/reviewer/whiteboard/" to "the whiteboard: brush and ink colours the person picks",
                 "com/ichi2/anki/DrawingFragment.kt" to "a drawing saved into a Note: its paper is Card Content",
             )
+
+        /** Colours in code that only say where to paint: `<path suffix>#<token>` */
+        private val MASKS_IN_CODE =
+            mapOf(
+                "com/ichi2/anki/DeckPickerToolbar.kt#Color.BLACK" to
+                    "a menu icon made opaque before Compose's Icon tints it with the bar's colour",
+            )
+
+        /**
+         * The one file that defines Foundation colours in code, because Compose's colour scheme has no
+         * roles for them. `SignalsTest` holds it to the `signals` of the design values.
+         */
+        private const val SIGNALS = "common/android/src/main/java/com/ichi2/compose/theme/Signals.kt"
     }
 }

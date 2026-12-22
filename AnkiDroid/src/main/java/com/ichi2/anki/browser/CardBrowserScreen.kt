@@ -215,7 +215,11 @@ internal fun CardBrowserScreen(
         }
     }
     LaunchedEffect(request, mode, sort) {
-        if (!vm.isInMultiSelectMode && vm.cardIdToBeScrolledTo == null) listState.requestScrollToItem(0)
+        val shown = Triple(request, mode, sort)
+        // Browse is drawn again after another screen has covered it: the list then stays where it was
+        val isAnotherList = vm.shownList != null && vm.shownList != shown
+        vm.shownList = shown
+        if (isAnotherList && !vm.isInMultiSelectMode && vm.cardIdToBeScrolledTo == null) listState.requestScrollToItem(0)
     }
 
     val insets =

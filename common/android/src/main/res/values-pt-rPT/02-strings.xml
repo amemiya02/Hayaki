@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Descubra mais</string>
     <string name="search_card_js_api_no_results">A pesquisa não obteve resultados</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">O %s não é um pacote de JavaScript válido</string>
     <string name="could_not_create_dir">Não foi possível criar a pasta %s</string>
-    <string name="malicious_archive_entry_outside">Pacote malicioso. Contém entradas fora da pasta de destino: %s</string>
-    <string name="malicious_archive_exceeds_limit">Pacote malicioso. O tamanho excede %1$s ou contém mais do que %2$d ficheiros</string>
-    <string name="file_extract_exceeds_storage_space">A extracção deste ficheiro excede o espaço disponível</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Expandir etiqueta \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sincronizar a partir do AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Baralho criado</string>

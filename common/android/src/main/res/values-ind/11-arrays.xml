@@ -21,20 +21,13 @@
 <resources>
     <!-- 11-arrays.xml used to contain arrays. This caused problems when changing the ordering.
     Now arrays are defined in constants.xml, and the strings are here -->
-    <!-- error_reporting_choice_labels -->
-    <string name="error_reporting_choice_always_report">selalu laporkan</string>
-    <string name="error_reporting_choice_never_report">Jangan lapor</string>
-    <string name="error_reporting_choice_ask_user">Tanya aku</string>
     <!-- add_to_cur_labels -->
     <string name="add_to_deck_use_current_deck">Gunakan dek saat ini</string>
     <string name="add_to_deck_decide_by_note_type">Tentukan menurut tipe catatan</string>
     <!-- theme labels -->
     <string name="theme_follow_system">Ikuti sistem</string>
-    <string name="theme_day" comment="Day/Light theme color scheme">Day</string>
     <!-- day_theme_labels -->
     <string name="day_theme_light">Terang</string>
-    <string name="day_theme_plain">Biasa</string>
-    <string name="day_theme_eink">E-Ink</string>
     <!-- night_theme_labels -->
     <string name="night_theme_black">Hitam</string>
     <string name="night_theme_dark">Gelap</string>

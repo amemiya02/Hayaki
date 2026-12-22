@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Batafsil örganiş</string>
     <string name="search_card_js_api_no_results">Qidiruv natija bermadi</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s yaroqli JavaScript kengaytma paketi emas</string>
     <string name="could_not_create_dir">%s katalogini yaratib bölmadi</string>
-    <string name="malicious_archive_entry_outside">Zararli arxiv. Maqsaddagi katalogdan taşqaridagi yozuvni öz içiga oladi: %s</string>
-    <string name="malicious_archive_exceeds_limit">Zararli arxiv. Hajmi %1$s dan oşadi yoki %2$d dan ortiq faylni öz içiga oladi</string>
-    <string name="file_extract_exceeds_storage_space">Çiqarilgan fayl böş saqlaş xotirasidan oşib ketadi</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">\'%s\' tegini yoyiş</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d ta qayd turi tanlandi</item>
         <item quantity="other">%d ta qayd turi tanlandi</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWebʼdan sinxronlaş</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Dasta yaratildi</string>

@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Daha fazlasını öğren</string>
     <string name="search_card_js_api_no_results">Arama sonuç vermedi</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s geçerli bir JavaScript eklenti paketi değil</string>
     <string name="could_not_create_dir">Klasör oluşturma hatası %s</string>
-    <string name="malicious_archive_entry_outside">Kötü niyetli arşiv. Hedef dizinin dışında girdi içeriyor: %s</string>
-    <string name="malicious_archive_exceeds_limit">Kötü niyetli arşiv. Boyut %1$s\'tan büyük ya da %2$d dosyadan fazlasını içeriyor</string>
-    <string name="file_extract_exceeds_storage_space">Dosya çıkartımı depolama alanını aşıyor</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">\"%s\" etiketini genişlet</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d not türü seçili</item>
         <item quantity="other">%d not türü seçili</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb\'den senkronize et</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Deste oluşturuldu</string>

@@ -6,22 +6,48 @@ import androidx.core.content.edit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.collection.opChanges
+import anki.frontend.SchedulingStatesWithContext
+import anki.frontend.SetSchedulingStatesRequest
 import anki.scheduler.CardAnswer.Rating
+import anki.scheduler.SchedulingStates
+import app.cash.turbine.Event
 import app.cash.turbine.test
+import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.Flag
 import com.ichi2.anki.MetaDB
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.cardviewer.Gesture
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.utils.ext.cardStateCustomizer
+import com.ichi2.anki.libanki.CardType
+import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.observability.undoableOp
+import com.ichi2.anki.pages.PostRequestUri
 import com.ichi2.anki.preferences.reviewer.ViewerAction
+import com.ichi2.anki.reviewer.Binding
+import com.ichi2.anki.reviewer.CardSide
+import com.ichi2.anki.reviewer.ReviewerBinding
 import com.ichi2.anki.settings.enums.DayTheme
 import com.ichi2.anki.settings.enums.NightTheme
+import com.ichi2.anki.ui.windows.reviewer.autoadvance.AnswerAction
 import com.ichi2.anki.utils.CollectionPreferences
 import com.ichi2.anki.utils.ext.flag
+import com.ichi2.testutils.withCollectionAccessOn
 import com.ichi2.themes.Themes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import org.json.JSONTokener
@@ -31,13 +57,17 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class ReviewerViewModelTest : RobolectricTest() {
@@ -299,7 +329,7 @@ class ReviewerViewModelTest : RobolectricTest() {
         val viewModel = ReviewerViewModel(SavedStateHandle()).also { viewModelStore.put("reviewer${viewModelStore.keys().size}", it) }
         viewModel.onPageFinished(false)
         advanceUntilIdle()
-        viewModel.onStateMutationCallback()
+        viewModel.onStateMutationCallback(viewModel.stateMutationKey)
         advanceUntilIdle()
         return viewModel
     }
@@ -318,7 +348,7 @@ class ReviewerViewModelTest : RobolectricTest() {
             assertFalse(viewModel.showingAnswer.value)
             assertEquals(0, col.getCard(card.id).reps)
 
-            viewModel.onStateMutationCallback()
+            viewModel.onStateMutationCallback(viewModel.stateMutationKey)
             advanceUntilIdle()
             assertEquals(1, col.getCard(card.id).reps)
         }
@@ -351,14 +381,14 @@ class ReviewerViewModelTest : RobolectricTest() {
                 viewModel.onPageFinished(true)
                 advanceUntilIdle()
                 assertTrue(viewModel.showingAnswer.value)
-                assertTrue(awaitItem().contains(col.config.cardStateCustomizer))
+                assertTrue(awaitItem().js.contains(col.config.cardStateCustomizer))
 
                 viewModel.answerCard(Rating.GOOD)
                 advanceUntilIdle()
                 assertEquals(0, col.getCard(card.id).reps)
                 cancelAndIgnoreRemainingEvents()
 
-                viewModel.onStateMutationCallback()
+                viewModel.onStateMutationCallback(viewModel.stateMutationKey)
                 advanceUntilIdle()
                 assertEquals(1, col.getCard(card.id).reps)
             }
@@ -375,7 +405,7 @@ class ReviewerViewModelTest : RobolectricTest() {
                 viewModel.onPageFinished(false)
                 advanceUntilIdle()
                 awaitItem()
-                viewModel.onStateMutationCallback()
+                viewModel.onStateMutationCallback(viewModel.stateMutationKey)
                 viewModel.onShowAnswer()
                 advanceUntilIdle()
                 assertTrue(viewModel.showingAnswer.value)
@@ -454,4 +484,475 @@ class ReviewerViewModelTest : RobolectricTest() {
             assertEquals(Flag.RED, col.getCard(second.id).flag, "the flag must not be undone by the Rating's chip")
             assertEquals(1, col.getCard(first.id).reps)
         }
+
+    @Test
+    fun `a second quick Rating does not answer the next Card before it is seen`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            twiceAtOnce { viewModel.executeAction(ViewerAction.ANSWER_GOOD) }
+
+            assertEquals(1, revlogCount(), "review log entries")
+            assertFalse(viewModel.showingAnswer.value)
+
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            viewModel.executeAction(ViewerAction.ANSWER_GOOD)
+            advanceUntilIdle()
+            assertEquals(2, revlogCount(), "the next Card can be rated once its answer is shown")
+        }
+
+    @Test
+    fun `a second quick Rating does not answer the same Card again when it comes straight back`() =
+        runTest {
+            addBasicNote("only one")
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            twiceAtOnce { viewModel.executeAction(ViewerAction.ANSWER_AGAIN) }
+
+            assertEquals(1, revlogCount())
+        }
+
+    @Test
+    fun `a Rating bound to the question side answers without showing the answer, once per press`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            val binding = ReviewerBinding(Binding.GestureInput(Gesture.SWIPE_LEFT), CardSide.BOTH)
+
+            twiceAtOnce { assertTrue(viewModel.processAction(ViewerAction.ANSWER_GOOD, binding)) }
+            assertEquals(1, revlogCount())
+
+            assertTrue(viewModel.processAction(ViewerAction.ANSWER_GOOD, binding))
+            advanceUntilIdle()
+            assertEquals(2, revlogCount())
+        }
+
+    @Test
+    fun `a double tap on Bury, Suspend or Delete leaves the next Card alone`() =
+        runTest {
+            val actions =
+                listOf(
+                    ViewerAction.BURY_CARD,
+                    ViewerAction.BURY_NOTE,
+                    ViewerAction.BURY_MENU,
+                    ViewerAction.SUSPEND_CARD,
+                    ViewerAction.SUSPEND_NOTE,
+                    ViewerAction.SUSPEND_MENU,
+                    ViewerAction.DELETE,
+                )
+            repeat(actions.size + 1) { addBasicNote("front $it") }
+            val viewModel = startStudying()
+
+            val cardsLeft =
+                actions.associateWith { action ->
+                    twiceAtOnce { viewModel.executeAction(action) }
+                    col.db.queryScalar("select count() from cards where queue >= 0")
+                }
+
+            assertEquals(actions.withIndex().associate { (index, action) -> action to actions.size - index }, cardsLeft)
+        }
+
+    @Test
+    fun `a Rating is ignored while the message that the timebox is over waits`() =
+        runTest {
+            col.config.set("timeLim", 60)
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            val errors = mutableListOf<String>()
+            backgroundScope.launch { viewModel.onError.toList(errors) }
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            collectionTime.addM(2)
+            repeat(2) {
+                viewModel.answerCard(Rating.GOOD)
+                advanceUntilIdle()
+            }
+
+            assertEquals(emptyList(), errors)
+            assertEquals(1, revlogCount())
+        }
+
+    @Test
+    fun `an answer restored after process death can be rated when a timebox is set`() =
+        runTest {
+            col.config.set("timeLim", 60)
+            val card = addBasicNote().firstCard()
+            val savedState = SavedStateHandle(mapOf("showingAnswer" to true, "hasShownCard" to true))
+            val viewModel = ReviewerViewModel(savedState).also { viewModelStore.put("reviewer", it) }
+            viewModel.onPageFinished(isAfterRecreation = true)
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.GOOD)
+            advanceUntilIdle()
+
+            assertEquals(1, col.getCard(card.id).reps)
+        }
+
+    @Test
+    fun `Auto Advance goes on with an answer which another screen covered`() =
+        runTest {
+            val (viewModel) = startAutoAdvancing(waitForAudio = false)
+            viewModel.onShowAnswer()
+            runCurrent()
+
+            viewModel.stopAutoAdvance()
+            viewModel.onPageFinished(isAfterRecreation = true)
+            runCurrent()
+            assertEquals(0, revlogCount())
+            advanceTimeBy(6.seconds)
+
+            assertEquals(1, revlogCount())
+        }
+
+    @Test
+    fun `Auto Advance goes on with a question which another screen covered after its audio`() =
+        runTest {
+            val (viewModel) = startAutoAdvancing(waitForAudio = true)
+
+            viewModel.stopAutoAdvance()
+            viewModel.onPageFinished(isAfterRecreation = true)
+            runCurrent()
+            assertFalse(viewModel.showingAnswer.value)
+            advanceTimeBy(6.seconds)
+
+            assertTrue(viewModel.showingAnswer.value)
+        }
+
+    @Test
+    fun `Auto Advance leaves a Card alone which came up under another screen`() =
+        runTest {
+            val (viewModel, page) = startAutoAdvancing(waitForAudio = false)
+            val firstCard = viewModel.getCardId()
+
+            viewModel.stopAutoAdvance()
+            page.cancel()
+            undoableOp { sched.suspendCards(listOf(firstCard)) }
+            runCurrent()
+            assertNotEquals(firstCard, viewModel.getCardId())
+            advanceTimeBy(60.seconds)
+
+            assertFalse(viewModel.showingAnswer.value)
+            assertEquals(0, revlogCount())
+        }
+
+    @Test
+    fun `a Rating is ignored if its Card is loading again, with states its Deck's script has not seen`() =
+        runTest {
+            col.config.cardStateCustomizer = "states.good.normal.learning.scheduledSecs = 1;"
+            addBasicNote()
+            val (viewModel, scripts) = startStudyingWithScript()
+            viewModel.onStateMutationCallback(scripts.single().key)
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            assertTrue(viewModel.showingAnswer.value)
+
+            withHeldCollection { queue ->
+                viewModel.opExecuted(opChanges { studyQueues = true }, handler = null)
+                queue.runNext() // the Undo label. The queue is read next
+                viewModel.answerCard(Rating.GOOD)
+                queue.runAll()
+            }
+            assertEquals(0, revlogCount(), "review log entries")
+
+            assertEquals(2, scripts.size, "runs of the script")
+            viewModel.onStateMutationCallback(scripts.last().key)
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            viewModel.answerCard(Rating.GOOD)
+            advanceUntilIdle()
+            assertEquals(1, revlogCount(), "the Card can be rated once its script has run")
+        }
+
+    @Test
+    fun `the script of a buried Card leaves the next Card alone, whenever it finishes`() =
+        runTest {
+            col.config.cardStateCustomizer = "await new Promise(resolve => setTimeout(resolve, 5000));"
+            addBasicNote("one")
+            addBasicNote("two")
+            val (viewModel, scripts) = startStudyingWithScript()
+            val buriedCard = viewModel.getCardId()
+            val slowScript = scripts.single()
+
+            withHeldCollection { queue ->
+                viewModel.executeAction(ViewerAction.BURY_CARD)
+                queue.runNext() // buried. All that follows is for the next Card
+                while (queue.isBusy) {
+                    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                        viewModel.finishScript(slowScript, goodSeconds = 111)
+                    }
+                    queue.runNext()
+                }
+            }
+            advanceUntilIdle()
+            viewModel.finishScript(slowScript, goodSeconds = 111)
+
+            assertNotEquals(buriedCard, viewModel.getCardId())
+            assertEquals(2, scripts.size, "the next Card's own script runs")
+            assertNotEquals(111, viewModel.goodSeconds())
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            assertFalse(viewModel.showingAnswer.value, "released by the script of another Card")
+
+            viewModel.finishScript(scripts.last(), goodSeconds = 222)
+            advanceUntilIdle()
+            assertTrue(viewModel.showingAnswer.value)
+            assertEquals(222, viewModel.goodSeconds())
+        }
+
+    @Test
+    fun `a script whose page went away after it changed the states does not run on them again`() =
+        runTest {
+            col.config.cardStateCustomizer = "states.good.normal.learning.scheduledSecs *= 2;"
+            addBasicNote()
+            val (viewModel, scripts) = startStudyingWithScript()
+            viewModel.setGoodSeconds(scripts.single(), 111)
+
+            // another screen covers this one before the page can say that the script has finished
+            viewModel.onPageFinished(isAfterRecreation = true)
+            advanceUntilIdle()
+
+            assertEquals(1, scripts.size, "runs of the script")
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            assertTrue(viewModel.showingAnswer.value)
+            assertEquals(111, viewModel.goodSeconds())
+        }
+
+    @Test
+    fun `the message that the timebox is over is not lost when the queue changes twice`() =
+        runTest {
+            col.config.set("timeLim", 60)
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            val questions = mutableListOf<String>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.eval.filter { it.startsWith("_showQuestion(") }.toList(questions)
+            }
+
+            collectionTime.addM(2)
+            withHeldCollection { queue ->
+                repeat(2) { viewModel.opExecuted(opChanges { studyQueues = true }, handler = null) }
+                queue.runAll()
+            }
+            advanceUntilIdle()
+
+            assertNotNull(viewModel.timeBoxReachedFlow.value, "the message")
+            assertEquals(emptyList(), questions, "Cards which came up beneath the message")
+
+            viewModel.continueAfterTimebox()
+            advanceUntilIdle()
+            assertEquals(1, questions.size)
+            viewModel.onShowAnswer()
+            viewModel.answerCard(Rating.GOOD)
+            advanceUntilIdle()
+            assertEquals(1, revlogCount())
+        }
+
+    /** @return the study screen with its first Card, and every run of the Deck's script it asks a page for */
+    private fun TestScope.startStudyingWithScript(): Pair<ReviewerViewModel, List<ReviewerViewModel.StateMutation>> {
+        val viewModel = ReviewerViewModel(SavedStateHandle()).also { viewModelStore.put("reviewer", it) }
+        val scripts = mutableListOf<ReviewerViewModel.StateMutation>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.statesMutationEvalFlow.toList(scripts) }
+        viewModel.onPageFinished(false)
+        advanceUntilIdle()
+        return viewModel to scripts
+    }
+
+    /** Does what the page does when [script] has changed how long Good waits */
+    private suspend fun ReviewerViewModel.finishScript(
+        script: ReviewerViewModel.StateMutation,
+        goodSeconds: Int,
+    ) {
+        setGoodSeconds(script, goodSeconds)
+        handlePostRequest(PostRequestUri(PostRequestUri.ANKIDROID_PREFIX + "statesMutated"), script.key.encodeToByteArray())
+    }
+
+    private suspend fun ReviewerViewModel.setGoodSeconds(
+        script: ReviewerViewModel.StateMutation,
+        seconds: Int,
+    ) {
+        val states = schedulingStates()
+        val good = states.good
+        val learning =
+            good.normal.learning
+                .toBuilder()
+                .setScheduledSecs(seconds)
+        val normal = good.normal.toBuilder().setLearning(learning)
+        val request =
+            SetSchedulingStatesRequest
+                .newBuilder()
+                .setKey(script.key)
+                .setStates(states.toBuilder().setGood(good.toBuilder().setNormal(normal)))
+                .build()
+        handlePostRequest(PostRequestUri(PostRequestUri.ANKI_PREFIX + "setSchedulingStates"), request.toByteArray())
+    }
+
+    private suspend fun ReviewerViewModel.goodSeconds() =
+        schedulingStates()
+            .good.normal.learning.scheduledSecs
+
+    private suspend fun ReviewerViewModel.schedulingStates(): SchedulingStates {
+        val uri = PostRequestUri(PostRequestUri.ANKI_PREFIX + "getSchedulingStatesWithContext")
+        return SchedulingStatesWithContext.parseFrom(handlePostRequest(uri, byteArrayOf())).states
+    }
+
+    /** Collection calls made in [block] wait until its queue runs them, so that something else can happen in between */
+    private suspend fun withHeldCollection(block: suspend (HeldQueue) -> Unit) {
+        val queue = HeldQueue()
+        withCollectionAccessOn(queue) {
+            block(queue)
+            queue.runAll()
+        }
+    }
+
+    private class HeldQueue : CoroutineDispatcher() {
+        private val calls = ArrayDeque<Runnable>()
+        val isBusy get() = calls.isNotEmpty()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            calls += block
+        }
+
+        fun runNext() = calls.removeFirst().run()
+
+        fun runAll() {
+            while (isBusy) runNext()
+        }
+    }
+
+    /** Each side of the two Cards shows for 5 seconds, then the answer is rated Good. @return the page which shows them, too */
+    private fun TestScope.startAutoAdvancing(waitForAudio: Boolean): Pair<ReviewerViewModel, Job> {
+        updateDeckConfig(col.decks.selected()) {
+            secondsToShowQuestion = 5.0
+            secondsToShowAnswer = 5.0
+            jsonObject.put("waitForAudio", waitForAudio)
+            jsonObject.put("answerAction", AnswerAction.ANSWER_GOOD.code)
+        }
+        addBasicNote("one")
+        addBasicNote("two")
+        val viewModel = startStudying()
+        val page = backgroundScope.launch { viewModel.eval.collect {} }
+        viewModel.isPageLoaded = true
+        viewModel.executeAction(ViewerAction.TOGGLE_AUTO_ADVANCE)
+        runCurrent()
+        return viewModel to page
+    }
+
+    /** Presses twice while the collection is still busy with the first [press], as it is on a device */
+    private suspend fun TestScope.twiceAtOnce(press: () -> Unit) =
+        withCollectionAccessOn(StandardTestDispatcher(testScheduler)) {
+            repeat(2) { press() }
+            advanceUntilIdle()
+        }
+
+    private fun revlogCount() = col.db.queryScalar("select count() from revlog")
+
+    @Test
+    fun `the next Card is shown with few collection calls after a Rating`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            val calls = CollectionCallCounter()
+            var callsBeforeNextCard: Int? = null
+            var chipBeforeNextCard: StudyBarNotice? = null
+            val collector =
+                CoroutineScope(Dispatchers.Unconfined).launch {
+                    viewModel.eval.filter { it.startsWith("_showQuestion(") }.collect {
+                        if (callsBeforeNextCard == null) {
+                            callsBeforeNextCard = calls.count
+                            chipBeforeNextCard = viewModel.studyBarNotices.current.value
+                        }
+                    }
+                }
+            withCollectionAccessOn(calls) {
+                viewModel.answerCard(Rating.GOOD)
+                runCurrent()
+            }
+            collector.cancel()
+
+            assertTrue(assertNotNull(callsBeforeNextCard) <= MAX_CALLS_BEFORE_NEXT_CARD, "$callsBeforeNextCard collection calls")
+            assertNull(chipBeforeNextCard, "the Undo chip waits for the next Card")
+            assertIs<StudyBarNotice.Rated>(viewModel.studyBarNotices.current.value)
+        }
+
+    /** Every collection call is dispatched once to the collection's queue: runs it at once and counts it */
+    private class CollectionCallCounter : CoroutineDispatcher() {
+        private val calls = AtomicInteger()
+        val count get() = calls.get()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            calls.incrementAndGet()
+            block.run()
+        }
+    }
+
+    @Test
+    fun `a leech says so after its Rating, and the next Card is up`() =
+        runTest {
+            updateDeckConfig(col.decks.selected()) {
+                lapse.jsonObject.put("leechFails", 1)
+                lapse.leechAction = 0 // suspend
+            }
+            val leech = addBasicNote("leech").firstCard()
+            leech.update {
+                type = CardType.Rev
+                queue = QueueType.Rev
+                due = 0
+                ivl = 10
+                factor = 2500
+            }
+            addBasicNote("next")
+            val viewModel = startStudying()
+            assertEquals(leech.id, viewModel.getCardId())
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.AGAIN)
+            runCurrent()
+
+            assertNotEquals(leech.id, viewModel.getCardId())
+            val notice = assertIs<StudyBarNotice.Message>(viewModel.studyBarNotices.current.value)
+            assertContains(notice.text, TR.studyingCardWasALeech())
+            assertContains(notice.text, TR.studyingItHasBeenSuspended())
+        }
+
+    @Test
+    fun `deleting a Note loads the next Card once`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+
+            viewModel.onCardUpdatedFlow.test {
+                viewModel.executeAction(ViewerAction.DELETE)
+                advanceUntilIdle()
+                assertEquals(1, cancelAndConsumeRemainingEvents().filterIsInstance<Event.Item<Unit>>().size, "Cards loaded")
+            }
+            assertEquals(1, col.noteCount())
+        }
+
+    private companion object {
+        const val MAX_CALLS_BEFORE_NEXT_CARD = 7
+    }
 }

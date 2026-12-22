@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Más información</string>
     <string name="search_card_js_api_no_results">La búsqueda no ha devuelto resultados</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s no es un paquete válido de addon de JavaScript</string>
     <string name="could_not_create_dir">No se pudo crear el directorio %s</string>
-    <string name="malicious_archive_entry_outside">Archivo malicioso. Contiene entrada fuera del dir: %s</string>
-    <string name="malicious_archive_exceeds_limit">Archivo malicioso. El tamaño excede %1$s o contiene más de %2$d archivos</string>
-    <string name="file_extract_exceeds_storage_space">El archivo extraído excede el espacio de almacenamiento</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Expandir etiqueta \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">Tipo de nota %d seleccionado</item>
         <item quantity="other">Tipo de notas %d seleccionado</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sincronizar desde AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Mazo creado</string>

@@ -5,27 +5,6 @@
         <item name="android:windowBackground">@drawable/launch_screen</item>
     </style>
 
-    <style name="TabLayoutStyle" parent="Widget.Material3.TabLayout">
-        <item name="materialThemeOverlay">@style/ThemeOverlay.App.TabLayout</item>
-        <item name="tabTextAppearance">@style/TextAppearance.Foundation.Button</item>
-        <item name="tabIndicator">@drawable/tab_layout_indicator_floating_pill</item>
-        <item name="tabIndicatorHeight">14dp</item>
-        <item name="tabTextColor">?attr/actionBarTextColor</item>
-        <item name="tabIndicatorColor">?attr/actionBarTextColor</item>
-    </style>
-    <style name="ThemeOverlay.App.TabLayout" parent="">
-        <item name="colorSurface">?attr/appBarColor</item> <!-- Background -->
-        <item name="colorOnSurfaceVariant">@color/tab_unselected_text_color</item> <!-- Not selected text color -->
-    </style>
-
-    <style name="reviewer_whiteboard_editor_button_style">
-        <item name="android:layout_height">40dp</item>
-        <item name="android:layout_width">40dp</item>
-        <item name="android:layout_margin">5dp</item>
-    </style>
-
-
-
     <style name="AlertDialogStyle" parent="Theme.AppCompat.Dialog.Alert">
         <item name="buttonTint">?attr/colorOnPrimary</item>
         <item name="dialogCornerRadius">@dimen/dialog_corner_radius</item>
@@ -38,10 +17,6 @@
         <item name="android:windowBackground">?android:attr/colorBackground</item>
     </style>
 
-    <style name="TextAppearance.AnkiDroid.TopAppBar.Title" parent="TextAppearance.Foundation.RowTitle" />
-
-    <style name="TextAppearance.AnkiDroid.TopAppBar.Subtitle" parent="TextAppearance.Foundation.Caption" />
-
     <style name="ActionBarStyle.Browser" parent="ActionBarStyle">
         <item name="actionOverflowButtonStyle">@style/Widget.Foundation.OverflowButton.FullTouchTarget</item>
     </style>
@@ -52,54 +27,11 @@
         <item name="android:minHeight">?minTouchTargetSize</item>
     </style>
 
-    <style name="CardView.ViewerStyle" parent="Widget.Material3.CardView.Elevated">
-        <item name="android:elevation">?attr/studyScreenElevation</item>
-        <item name="strokeWidth">?attr/widgetStrokeWidth</item>
-        <item name="strokeColor">?attr/widgetStrokeColor</item>
-    </style>
-
     <style name="Theme.AppCompat.Transparent.NoActionBar" parent="Theme.AppCompat.Light.DarkActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:alertDialogStyle">@style/AlertDialogStyle</item>
-    </style>
-
-    <!-- The voice recorder's buttons: paper outlined by a hairline, like the answer buttons -->
-    <style name="Widget.AnkiDroid.CardView.Recording" parent="Widget.Material3.CardView.Outlined">
-        <item name="cardElevation">?attr/studyScreenElevation</item>
-        <item name="cardPreventCornerOverlap">false</item>
-        <item name="contentPadding">0dp</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-        <item name="android:elevation">?attr/studyScreenElevation</item>
-        <item name="cardCornerRadius">@dimen/foundation_shape_card_sheet</item>
-        <item name="cardUseCompatPadding">false</item>
-        <item name="cardBackgroundColor">?popupBackgroundColor</item>
-        <item name="strokeWidth">@dimen/foundation_shape_hairline</item>
-        <item name="strokeColor">?attr/foundationOutline</item>
-        <item name="checkedIconTint">@null</item>
-    </style>
-
-    <style name="Widget.Foundation.AttachmentRecorderButton" parent="Widget.Material3.Button.IconButton.Outlined">
-        <item name="android:minWidth">@dimen/foundation_spacing_touch_target</item>
-        <item name="android:minHeight">@dimen/foundation_spacing_touch_target</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.Foundation.Button</item>
-        <item name="strokeWidth">@dimen/foundation_shape_hairline</item>
-        <item name="strokeColor">?attr/foundationOutline</item>
-        <item name="iconTint">?attr/foundationOnBackground</item>
-    </style>
-
-    <!-- Applied to a TextInputLayout which should show the error outline, but not an error message. -->
-    <style name="TextAppearance.AnkiDroid.HiddenError" parent="TextAppearance.Design.Error">
-        <item name="android:textSize">0sp</item>
-    </style>
-
-
-    <!-- A filter chip's check mark, drawn from Material Symbols like every interface icon -->
-    <style name="Widget.Foundation.Chip.Filter" parent="Widget.Material3.Chip.Filter">
-        <item name="checkedIcon">@drawable/symbol_check</item>
-        <item name="closeIcon">@drawable/symbol_close</item>
     </style>
 </resources>

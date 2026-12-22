@@ -192,20 +192,9 @@ class DeckPickerViewModel :
             tree.onlyHasDefaultDeck() && noCards
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    // Sum the top-level decks rather than the root, whose aggregate the backend
-    // caps at 9999 (issue #17605). See DeckNode.totalCardsDue.
-    val flowOfCardsDue =
-        combine(flowOfDeckDueTree, flowOfDeckListInInitialState) { tree, inInitialState ->
-            if (tree == null || inInitialState != false) return@combine null
-            tree.totalCardsDue()
-        }
-
-    /** "Studied N cards in 0 seconds today */
-    val flowOfStudiedTodayStats = MutableStateFlow("")
-
     /**
      * What the Today strip says besides the counts: the Cards answered today, counted as the Engine
-     * counts them for [flowOfStudiedTodayStats], the time left and when the next Cards come
+     * counts them for its "Studied N cards" line, the time left and when the next Cards come
      */
     private val flowOfTodayDetails = MutableStateFlow(TodayDetails())
 
@@ -529,9 +518,6 @@ class DeckPickerViewModel :
                     attemptedPreparation = true
                 }
 
-                // TODO: This is in the wrong place
-                // Backend returns studiedToday() with newlines for HTML formatting,so we replace them with spaces.
-                flowOfStudiedTodayStats.value = withCol { sched.studiedToday().replace("\n", " ") }
                 dueTree?.let { tree -> flowOfTodayDetails.value = withCol { todayDetails(tree.countsToday()) } }
 
                 /**

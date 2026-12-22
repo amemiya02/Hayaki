@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">మీటర్ లేని కనెక్షన్‌లపై మాత్రమే</string>
     <string name="sync_media_never">ఎప్పుడూ</string>
     <string name="app_theme" maxLength="41">థీమ్</string>
-    <string name="day_theme" maxLength="41">డే థీమ్</string>
     <string name="night_theme" maxLength="41">నైట్ థీమ్</string>
     <string name="language" maxLength="41">భాష</string>
     <string name="language_system">సిస్టమ్ భాష</string>
@@ -149,12 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">మీడియా దిగుమతులలో అన్ని ఫైల్‌లను అనుమతించండి</string>
     <string name="media_import_allow_all_files_summ">ఆండ్రాయిడ్ మీడియా ఫైల్‌ను గుర్తించకపోతే</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">అనుకూల సమకాలీకరణ సర్వర్</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">ఉపయోగం లో లేదు</string>
-    <string name="custom_sync_server_help2"><![CDATA[        AnkiWebతో సమకాలీకరించడానికి ప్రత్యామ్నాయంగా,
-        సమకాలీకరణ కోసం మీరు మీ స్వంత సర్వర్‌ని ఉపయోగించవచ్చు.
-        సెట్ చేయకుంటే, డిఫాల్ట్ AnkiWeb సర్వర్ బదులుగా ఉపయోగించబడుతుంది.
-        <a href="%s">మరింత తెలుసుకోండి</a>]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">కస్టమ్ రూట్ సర్టిఫికేట్ (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">జవాబు బటన్లు</string>
@@ -208,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">శోధన</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">AnkiDroidని మెరుగుపరచడంలో సహాయపడండి!</string>
-    <string name="analytics_title" maxLength="41">ఫీచర్ వినియోగాన్ని భాగస్వామ్యం చేయండి</string>
-    <string name="analytics_summ">వ్యక్తులు ఉపయోగించే ఫీచర్‌లను చూడటంలో డెవలప్‌మెంట్ బృందానికి సహాయం చేయడం ద్వారా మీరు AnkiDroidకి సహకరించవచ్చు</string>
     <string name="note_editor_replace_newlines" maxLength="41">కొత్త పంక్తులను HTMLతో భర్తీ చేయండి</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">\'టైప్ ఇన్ ఆన్సర్\'పై దృష్టి పెట్టండి</string>
@@ -254,8 +244,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">\'%s\'ని తీసివేయండి</string>
     <string name="bindings_already_bound">ఇప్పటికే \'%s\'కి కట్టుబడి ఉంది</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">ప్రయోగాత్మకమైనది</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">దయచేసి కొత్త వచనాన్ని ప్రసంగ ఆకృతికి అప్‌గ్రేడ్ చేయండి</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

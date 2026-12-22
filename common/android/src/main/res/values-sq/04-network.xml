@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Gabim</string>
     <string name="menu_get_shared_decks">Get shared decks</string>
     <string name="not_logged_in_title">Logohu në AnkiWeb</string>
-    <string name="login_create_account_message">You must log in to a third party account to use the cloud sync service. You can create one in the next step.</string>
     <!-- MyAccount.kt -->
     <string name="password">Fjalkalimi</string>
-    <string name="sign_up_description">Nuk ke ende një llogari AnkiWeb? Është falas!</string>
-    <string name="sign_up_not_affiliated">Shënim: AnkiWeb nuk është e lidhur me AnkiDroid</string>
-    <string name="sign_up">Rregjistrohu</string>
-    <string name="reset_password">Ndrysho fjalëkalimin</string>
-    <string name="lost_mail_instructions">Ke harruar Email-in?</string>
     <string name="sign_in">Duke u loguar</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Sinkronizimi</string>

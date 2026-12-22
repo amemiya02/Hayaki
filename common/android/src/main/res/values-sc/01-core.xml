@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Mìnima</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Sa colletzione est bòida</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">mancat %d minutu</item>
-        <item quantity="other">mancant %d minutos</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">Mancat %1$d ora %2$d</item>
-        <item quantity="other">Mancant %1$d oras %2$d</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">Mancant %1$d die %2$do</item>
-        <item quantity="other">Mancant %1$d dies %2$do</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Iscrie sa risposta</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Ammustra sa risposta</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Cua sa risposta</string>
@@ -87,16 +75,9 @@
     <string name="empty_filtered_deck">Isboidende su matzu filtradu&#8230;</string>
     <string name="empty_deck">Custu matzu est bòidu</string>
     <string name="invalid_deck_name">Nùmene de su matzu non vàlidu</string>
-    <string name="studyoptions_congrats_finished">Bene meda! Pro oe as agabbadu.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Matzu acabbadu pro como! %s</string>
     <string name="studyoptions_no_cards_due">Peruna carta de revisionare como</string>
     <string name="sd_card_not_mounted">Sa memòria de su dispositivu no est montada</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Sincroniza</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Chetes annullare sa sincronizatzione?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Sighi a sincronizare</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Sincronizatzione annullada</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Annullende&#8230;\n
-    Bi diat pòdere chèrrere unu pagu de tempus.</string>
     <string name="export_deck" maxLength="28">Esporta su matzu</string>
     <string name="export_collection">Esporta sa colletzione</string>
     <!-- Card template editor -->
@@ -148,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Optzionale</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Custu permissu bolet cuntzessu a manu dae sas Impostatziones</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Custu permissu bolet revocadu a manu dae sas Impostatziones</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Boga su contu</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Carta istantànea</string>
     <!-- Multiple profile -->

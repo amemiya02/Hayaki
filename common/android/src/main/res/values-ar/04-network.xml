@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">عُطل</string>
     <string name="menu_get_shared_decks">احصل على رزم مشاركة</string>
     <string name="not_logged_in_title">سَجِّل الدخول إلى آنكي ويب</string>
-    <string name="login_create_account_message">يجب تسجيل الدخول إلى حساب طرف ثالث لاستخدام خدمة المزامنة السحابية. تستطيع إنشاء حساب في الخطوة التالية.</string>
     <!-- MyAccount.kt -->
     <string name="password">كلمة السر</string>
-    <string name="sign_up_description">ألا تملك حساب آنكي ويب؟ إنه مجاني!</string>
-    <string name="sign_up_not_affiliated">ملاحظة: آنكي ويب غير تابع لآنكي درويد.</string>
-    <string name="sign_up">التسجيل</string>
-    <string name="reset_password">إعادة تعيين كلمة السر</string>
-    <string name="lost_mail_instructions">هل نسيت بريدك الإلكتروني؟</string>
     <string name="sign_in">جار تسجيل الدخول</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">المزامنة</string>

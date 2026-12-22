@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">무과금 연결에서만</string>
     <string name="sync_media_never">안함</string>
     <string name="app_theme" maxLength="41">테마</string>
-    <string name="day_theme" maxLength="41">주간 테마</string>
     <string name="night_theme" maxLength="41">야간 테마</string>
     <string name="language" maxLength="41">언어</string>
     <string name="language_system">시스템 언어설정</string>
@@ -146,13 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">미디어 파일 허용하기</string>
     <string name="media_import_allow_all_files_summ">안드로이드에서 미디어 파일을 인식하지 못할 경우</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">자체 동기화 서버</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">사용 안 함</string>
-    <string name="custom_sync_server_help2"><![CDATA[AnkiWeb와 동기화하는 대신에
-사용자의 서버와 동기화 할 수 있습니다.
-설정하지 않으면 기본 AnkiWeb 서버가 사용됩니다.
-<a href="%s">더 알아보기</a>
-]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">사용자 지정 루트 인증서 (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">답변 버튼</string>
@@ -206,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">검색</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">AnkiDroid를 개선하는데 도움을 주세요!</string>
-    <string name="analytics_title" maxLength="41">사용 정보 공유</string>
-    <string name="analytics_summ">개발팀이 사람들이 어떤 기능을 사용하는지 볼 수 있도록 도와주어 AnkiDroid에 기여할 수 있습니다.</string>
     <string name="note_editor_replace_newlines" maxLength="41">줄바꿈을 HTML로 변환</string>
     <string name="note_editor_replace_newlines_summ">노트 편집기에서 카드를 편집할 때 &lt;br&gt;을 줄바꿈으로 변환합니다.</string>
     <string name="type_in_answer_focus" maxLength="41">\'정답 입력\' 포커스</string>
@@ -251,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">\'%s\' 제거</string>
     <string name="bindings_already_bound">\'%s\'에 이미 할당됨</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">실험적</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">새로운 TTS 포맷을 위해 업데이트 해주세요.</string>
     <string name="allow_templates_to_record_audio" maxLength="41">카드 템플릿이 오디오를 녹음하도록 허용</string>
     <string name="template_is_trying_to_record_audio">이 템플릿은 오디오를 녹음합니다</string>
     <!-- Developer options -->

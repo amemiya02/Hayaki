@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Seulement via des connexions illimitées</string>
     <string name="sync_media_never">Jamais</string>
     <string name="app_theme" maxLength="41">Thème</string>
-    <string name="day_theme" maxLength="41">Thème de jour</string>
     <string name="night_theme" maxLength="41">Thème de nuit</string>
     <string name="language" maxLength="41">Langue</string>
     <string name="language_system">Langue du système</string>
@@ -149,14 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Autoriser l\'importation de tous fichiers</string>
     <string name="media_import_allow_all_files_summ">Si android ne reconnait pas un fichier comme média</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Serveur de synchronisation personnalisé</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Non utilisé</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        En tant qu\'alternative à la synchronisation avec AnkiWeb,
-        vous pouvez utiliser votre propre serveur pour la synchronisation.
-        Si non défini, le serveur AnkiWeb par défaut sera utilisé à la place.
-        <a href="%s">En savoir plus</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Certificat racine personnalisé (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Boutons de réponse</string>
@@ -210,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Recherche</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Aidez à améliorer AnkiDroid !</string>
-    <string name="analytics_title" maxLength="41">Partager l\'utilisation de la fonctionnalité</string>
-    <string name="analytics_summ">Vous pouvez contribuer à AnkiDroid en aidant l\'équipe de développement à voir quelles fonctionnalités les gens utilisent</string>
     <string name="note_editor_replace_newlines" maxLength="41">Remplacer les nouvelles lignes par du HTML</string>
     <string name="note_editor_replace_newlines_summ">Dans l\'éditeur de notes, convertissez toutes les instances de &lt;br&gt; en nouvelles lignes lors de l\'édition d\'une carte.</string>
     <string name="type_in_answer_focus" maxLength="41">Mettre en évidence « Saisir la réponse »</string>
@@ -255,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Retirer « %s »</string>
     <string name="bindings_already_bound">Déjà lié à %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Expérimental</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Veuillez mettre à jour vers le nouveau format de synthèse vocale</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Autoriser les modèles à enregistrer de l\'audio</string>
     <string name="template_is_trying_to_record_audio">Ce modèle essaie d\'enregistrer de l\'audio</string>
     <!-- Developer options -->

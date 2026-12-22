@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Lisainfo</string>
     <string name="search_card_js_api_no_results">Otsing ei andnud tulemusi</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s pole korrektne JavaSkripti pakett</string>
     <string name="could_not_create_dir">Kausta %s loomine ebaõnnestus</string>
-    <string name="malicious_archive_entry_outside">Pahatahtlik arhiiv. Selles on sisend, mis on väljaspool sihtkausta: %s</string>
-    <string name="malicious_archive_exceeds_limit">Pahatahtlik arhiiv. Suurus ületab %1$s või selles on rohkem kui %2$d faili</string>
-    <string name="file_extract_exceeds_storage_space">Faili lahtipakkimine ületab saadaoleva salvestusruumi</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Laienda silti \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d märkme liik valitud</item>
         <item quantity="other">%d märkmeliiki valitud</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sünkrooni AnkiWebist</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Kaardipakk on loodud</string>

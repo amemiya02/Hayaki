@@ -51,8 +51,6 @@
     <string name="custom_study_tags">Välj x kort från kortleken:</string>
     <string name="storage_full_title">Lagring full</string>
     <string name="storage_almost_full_title">Lagring nästan full</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Inget utrymme</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki behöver %s ledigt lagringsutrymme för att fortsätta. Rensa lite utrymme</string>
     <string name="restore_backup_title">Återställ säkerhetskopia?</string>
     <string name="restore_backup">Din samling kommer att ersättas med en äldre kopia. Ej sparade framsteg kommer att gå förlorade.</string>
     <string name="restore_backup_choose_another">Välj en annan</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Skapa</string>
     <string name="dialog_positive_delete" maxLength="28">Radera</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Inaktivera</string>
     <string name="dialog_positive_repair">Reparera</string>
     <string name="dialog_positive_replace">Ersätt</string>
     <string name="dialog_collection_path_not_dir">Den valda sökvägen är ogiltig</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroid Sekretesspolicy</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWeb Sekretesspolicy</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb regler och villkor</string>
-    <string name="help_title_send_exception">Skicka felsökningsrapport</string>
-    <string name="help_dialog_exception_report_debounce">Rapporten har redan skickats</string>
-    <string name="help_dialog_exception_report_sent">Rapporten har skickats!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">En automatisk synkronisering kan utlösas om %d sekund</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Komprimera</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Språket är inte stöttat</string>
-    <string name="tts_error_dialog_reason_text">Text-till-talmotorn <b>%1$s</b> stöder inte följande språk: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Ändra motor</string>
     <string name="tts_error_dialog_supported_voices_button_text">Röstalternativ</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Importera filen igen</string>

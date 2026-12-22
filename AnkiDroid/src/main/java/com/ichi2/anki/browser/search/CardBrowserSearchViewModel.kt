@@ -81,6 +81,7 @@ class CardBrowserSearchViewModel(
 
     val closeSearchViewFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** Keeps a search submitted while no screen is listening, until [onSubmittedSearchLaunched] */
     val submittedSearchFlow = MutableSharedFlow<SearchRequest?>(extraBufferCapacity = 1, replay = 1)
 
     val savedSearchesFlow = MutableStateFlow<List<SavedSearch>>(emptyList())
@@ -124,21 +125,6 @@ class CardBrowserSearchViewModel(
             FilterUpdate.User(
                 update(filterStateUpdateFlow.value.state),
             )
-    }
-
-    fun setDecksFilter(decks: List<DeckNameId>) {
-        Timber.i("set decks filter to [%s]", decks.map { it.id }.joinToString())
-        updateFilterState { it.copy(decks = decks) }
-    }
-
-    fun setTagsFilter(tags: List<String>) {
-        Timber.i("set tags filter to %d tags", tags.size)
-        updateFilterState { it.copy(tags = tags) }
-    }
-
-    fun setCardStateFilter(value: List<CardState>) {
-        Timber.i("updated card state filter to %s", value)
-        updateFilterState { it.copy(cardStates = value) }
     }
 
     fun setFlagsFilter(flags: List<Flag>) {
@@ -253,22 +239,15 @@ class CardBrowserSearchViewModel(
             submittedSearchFlow.emit(searchToSubmit)
         }
 
+    /**
+     * The submitted search is on screen. It must not be launched again when the screen comes back:
+     * the Deck or the filters may have been changed there since.
+     */
+    fun onSubmittedSearchLaunched() = submittedSearchFlow.resetReplayCache()
+
     fun submitCurrentSearch() {
         isScreenOpenFlow.value = false
     }
-
-    fun selectSearchHistoryEntry(entry: SearchHistoryEntry) =
-        viewModelScope.launch {
-            Timber.i("selected search history entry")
-            onSearchTextChanged(entry.query)
-            filterStateUpdateFlow.value =
-                FilterUpdate.User(
-                    SearchFilters.from(entry) ?: SearchFilters.EMPTY.also {
-                        Timber.w("failed to load filters from search history entry")
-                    },
-                )
-            submitCurrentSearch()
-        }
 
     fun addSavedSearch(savedSearch: SavedSearch) =
         viewModelScope.launch {

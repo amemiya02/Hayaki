@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">ఇంకా నేర్చుకో</string>
     <string name="search_card_js_api_no_results">శోధన ఫలితాలు ఏవీ అందించబడలేదు</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s చెల్లుబాటు అయ్యే JavaScript యాడ్ఆన్ ప్యాకేజీ కాదు</string>
     <string name="could_not_create_dir">%s డైరెక్టరీని సృష్టించడం సాధ్యపడలేదు</string>
-    <string name="malicious_archive_entry_outside">హానికరమైన ఆర్కైవ్. లక్ష్యం dir వెలుపల ఒక ఎంట్రీని కలిగి ఉంది: %s</string>
-    <string name="malicious_archive_exceeds_limit">హానికరమైన ఆర్కైవ్. పరిమాణం %1$sని మించిపోయింది లేదా %2$d కంటే ఎక్కువ ఫైల్‌లను కలిగి ఉంది</string>
-    <string name="file_extract_exceeds_storage_space">ఫైల్ ఎక్స్‌ట్రాక్ట్ నిల్వ స్థలాన్ని మించిపోయింది</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">\'%s\' ట్యాగ్‌ని విస్తరించండి</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb నుండి సమకాలీకరించండి</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">డెక్ సృష్టించబడింది</string>

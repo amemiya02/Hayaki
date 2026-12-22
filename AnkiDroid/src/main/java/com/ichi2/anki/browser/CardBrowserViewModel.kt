@@ -240,6 +240,9 @@ class CardBrowserViewModel(
 
     val flowOfScrollRequest = MutableSharedFlow<RowSelection>()
 
+    /** The search, mode and sort last shown from the top of the list */
+    var shownList: Triple<SearchRequest, CardsOrNotes, SortChangeNotification?>? = null
+
     /**
      * Whether the current sort is reversed (descending).
      *
@@ -277,18 +280,10 @@ class CardBrowserViewModel(
     val activeColumns
         get() = flowOfActiveColumns.value.columns
 
-    val flowOfSearchQueryExpanded = MutableStateFlow(false)
-
     private val searchQueryInputFlow = MutableStateFlow<String?>(null)
 
     /** The query which is currently in the search box, potentially null. Only set when search box was open  */
     val tempSearchQuery get() = searchQueryInputFlow.value
-
-    /** Whether the current element in the search bar can be saved */
-    val flowOfCanSearch =
-        searchQueryInputFlow
-            .map { it?.isNotEmpty() == true }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val flowOfIsTruncated: StateFlow<Boolean> = browserOptionsRepository.isTruncated
     val isTruncated: Boolean get() = flowOfIsTruncated.value
@@ -459,13 +454,6 @@ class CardBrowserViewModel(
         get() = searchRequestFlow.value.query
         private set(value) {
             searchRequestFlow.value = searchRequestFlow.value.copy(query = value)
-        }
-
-    val flowOfDeckId =
-        searchRequestFlow.map {
-            it.filters.decks
-                .firstOrNull()
-                ?.id
         }
 
     val deckId: DeckId?
@@ -1016,8 +1004,6 @@ class CardBrowserViewModel(
 
     fun selectedRowCount(): Int = selectedRows.size
 
-    suspend fun selectedNoteCount() = selectedRows.queryNoteIds(cardsOrNotes).distinct().size
-
     fun hasSelectedAllDecks(): Boolean =
         searchRequestFlow.value.filters.decks
             .isEmpty()
@@ -1405,23 +1391,6 @@ class CardBrowserViewModel(
         return cards.indexOf(idToFind)
     }
 
-    fun setSearchQueryExpanded(expand: Boolean) {
-        if (expand) {
-            expandSearchQuery()
-        } else {
-            collapseSearchQuery()
-        }
-    }
-
-    private fun collapseSearchQuery() {
-        searchQueryInputFlow.update { null }
-        flowOfSearchQueryExpanded.update { false }
-    }
-
-    private fun expandSearchQuery() {
-        flowOfSearchQueryExpanded.update { true }
-    }
-
     fun updateQueryText(newText: String) {
         searchQueryInputFlow.update { newText }
     }
@@ -1637,18 +1606,6 @@ class CardBrowserViewModel(
             }
         }
 
-    fun updateSelectedColumn(
-        selectedColumn: ColumnHeading,
-        newColumn: ColumnWithSample,
-    ) = viewModelScope.launch {
-        val replacementKey = selectedColumn.ankiColumnKey
-        val replacements =
-            activeColumns.toMutableList().apply {
-                replaceAll { if (it.ankiColumnKey == replacementKey) newColumn.columnType else it }
-            }
-        updateActiveColumns(replacements, cardsOrNotes)
-    }
-
     /** Opens the UI to save the current [tempSearchQuery] as a saved search */
     fun saveCurrentSearch() =
         viewModelScope.launch {
@@ -1848,9 +1805,6 @@ sealed interface UnsupportedCardCount {
     data class Count(
         val value: Int,
     ) : UnsupportedCardCount
-
-    /** Used when we short-circuit the scan (for example, after timeout). */
-    data object Undetermined : UnsupportedCardCount
 }
 
 sealed class RepositionCardsRequest {

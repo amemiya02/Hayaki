@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">𐌰𐌹𐍂𐌶𐌴𐌹</string>
     <string name="menu_get_shared_decks">𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳𐌰 𐌲𐌰𐌳𐌰𐌹𐌻𐌹𐌳𐌰 𐌽𐌹𐌼𐌰𐌽</string>
     <string name="not_logged_in_title">𐌰𐍄𐌲𐌰𐌲𐌲 𐌳𐌿 𐌰𐌽𐌺𐌴𐌹𐍅𐌰𐌱𐌾𐌰</string>
-    <string name="login_create_account_message">𐌰𐍄𐌲𐌰𐌲𐌲𐌰𐌹𐍃 𐌰𐌽𐌰 𐍂𐌰𐌷𐌽𐌴𐌹𐌽𐌰𐌹 𐌸𐍂𐌹𐌳𐌾𐌹𐍃 𐌷𐌹𐌿𐌷𐌼𐌹𐌽𐍃 𐌱𐍂𐌿𐌺𐌾𐌰𐌽 𐍃𐌺𐌰𐌻𐌺𐌹𐌽𐌰𐍃𐍃𐌰𐌿𐍃 𐌼𐌹𐌻𐌷𐌼𐌹𐌽𐍃 𐌳𐌿 𐌲𐌰𐌲𐌰𐌻𐌴𐌹𐌺𐍉𐌽. 𐌼𐌰𐌲𐍄 𐍃𐌺𐌰𐍀𐌾𐌰𐌽 𐍃𐌿𐌼 𐌹𐌽 𐌹𐍆𐍄𐌿𐌼𐍉𐌽 𐌲𐍂𐌹𐌳𐌰𐌹.</string>
     <!-- MyAccount.kt -->
     <string name="password">𐍂𐌿𐌽𐌰𐍅𐌰𐌿𐍂𐌳</string>
-    <string name="sign_up_description">𐌽𐌹 𐌷𐌰𐌱𐌰𐌹𐌶𐌿 𐌰𐌽𐌺𐌹𐌽𐌰𐍄𐌹 𐍂𐌰𐌷𐌽𐌴𐌹𐌽? 𐌰𐍂𐍅𐌾𐍉 𐌹𐍃𐍄!</string>
-    <string name="sign_up_not_affiliated">Note: AnkiWeb is not affiliated with AnkiDroid</string>
-    <string name="sign_up">𐌰𐌽𐌰𐌼𐌴𐌻𐌾𐌰𐌽</string>
-    <string name="reset_password">𐍂𐌿𐌽𐌰𐍅𐌰𐌿𐍂𐌳 𐌰𐍆𐍄𐍂𐌰𐌻𐌰𐌲𐌾𐌰𐌽</string>
-    <string name="lost_mail_instructions">𐌿𐍆𐌰𐍂𐌼𐌿𐌽𐌽𐍉𐌳𐌴𐍃 𐌴-𐌼𐌴𐌻𐌰?</string>
     <string name="sign_in">𐌰𐍄𐌲𐌰𐌲𐌲𐌰𐌽𐌳𐍉</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">𐌲𐌰𐌲𐌰𐌻𐌴𐌹𐌺𐍉𐌽𐍃</string>

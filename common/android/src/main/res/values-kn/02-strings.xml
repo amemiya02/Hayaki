@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ</string>
     <string name="search_card_js_api_no_results">ಹುಡುಕಾಟವು ಯಾವುದೇ ಫಲಿತಾಂಶಗಳನ್ನು ನೀಡಲಿಲ್ಲ</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ಮಾನ್ಯವಾದ JavaScript addon ಪ್ಯಾಕೇಜ್ ಅಲ್ಲ</string>
     <string name="could_not_create_dir">ಡೈರೆಕ್ಟರಿ %s ಅನ್ನು ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
-    <string name="malicious_archive_entry_outside">ದುರುದ್ದೇಶಪೂರಿತ ಆರ್ಕೈವ್. ಗುರಿಯ ಹೊರಗಿನ ಪ್ರವೇಶವನ್ನು ಹೊಂದಿದೆ ನಿರ್ದೇಶನ: %s</string>
-    <string name="malicious_archive_exceeds_limit">ದುರುದ್ದೇಶಪೂರಿತ ಆರ್ಕೈವ್. ಗಾತ್ರವು %1$s ಅನ್ನು ಮೀರಿದೆ ಅಥವಾ %2$d ಗಿಂತ ಹೆಚ್ಚಿನ ಫೈಲ್‌ಗಳನ್ನು ಹೊಂದಿದೆ</string>
-    <string name="file_extract_exceeds_storage_space">ಫೈಲ್ ಸಂಗ್ರಹಣೆ ಸ್ಥಳವನ್ನು ಮೀರಿದೆ</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">\'%s\' ಟ್ಯಾಗ್ ಅನ್ನು ವಿಸ್ತರಿಸಿ</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb ನಿಂದ ಸಿಂಕ್ ಮಾಡಿ</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">ಡೆಕ್ ಅನ್ನು ರಚಿಸಲಾಗಿದೆ</string>

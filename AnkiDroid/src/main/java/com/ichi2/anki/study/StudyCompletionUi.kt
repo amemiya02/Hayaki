@@ -12,9 +12,4 @@ object StudyCompletionUi {
     ) {
         activity.startActivity(FinishedFragment.getIntent(activity, sessionSummary = sessionSummary))
     }
-
-    /** A study screen nobody awaits a result from (opened from a shortcut) ran out of Cards. */
-    fun displayFromShortcut(activity: FragmentActivity) {
-        openFinishedScreen(activity)
-    }
 }

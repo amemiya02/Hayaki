@@ -244,8 +244,6 @@ enum class ViewerAction(
             -> emptyList()
         }
 
-    fun isSubMenu() = ViewerAction.entries.any { it.parentMenu == this }
-
     fun title(context: Context): String =
         with(context) {
             when (this@ViewerAction) {
@@ -335,8 +333,6 @@ enum class ViewerAction(
         fun fromId(
             @IdRes id: Int,
         ): ViewerAction = entries.first { it.menuId == id }
-
-        fun fromPreferenceKey(preferenceKey: String): ViewerAction? = entries.firstOrNull { it.preferenceKey == preferenceKey }
 
         fun getSubMenus(): List<ViewerAction> = ViewerAction.entries.mapNotNull { it.parentMenu }.distinct()
     }

@@ -252,12 +252,8 @@
     <string name="scoped_storage_learn_more">Läs mer</string>
     <string name="search_card_js_api_no_results">Sökningen gav inga resultat</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s är inte ett giltigt JavaScript-tilläggspaket</string>
     <string name="could_not_create_dir">Kunde inte skapa katalog
   %s</string>
-    <string name="malicious_archive_entry_outside">Skadligt arkiv. Innehåller post utanför målmapp: %s</string>
-    <string name="malicious_archive_exceeds_limit">Skadligt arkiv. Storleken överstiger %1$s eller innehåller fler än %2$d filer</string>
-    <string name="file_extract_exceeds_storage_space">Extraherade filer överskrider lagringsutrymmet</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Expandera etiketten \'%s\'</string>
     <!-- Manage note types -->
@@ -265,8 +261,6 @@
         <item quantity="one">%d anteckningstyp vald</item>
         <item quantity="other">%d anteckningstyper valda</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Synka från AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Kortlek skapad</string>

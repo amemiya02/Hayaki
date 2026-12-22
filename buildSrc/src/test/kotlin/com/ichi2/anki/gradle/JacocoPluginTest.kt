@@ -95,21 +95,12 @@ class JacocoPluginTest {
         writeFile(
             "app/src/main/java/androidx/drawerlayout/widget/ClosableDrawerLayout.java",
             "package androidx.drawerlayout.widget; " +
-                "public class ClosableDrawerLayout { public static int value() { return 9; } }",
+                "public class ClosableDrawerLayout { public static int value() { return 9; } " +
+                "public static class Nested { public static int value() { return 23; } } }",
         )
         writeFile(
             "app/src/test/java/org/robolectric/coverage/Dependency.java",
             "package org.robolectric.coverage; public class Dependency { public static int value() { return 11; } }",
-        )
-        writeFile(
-            "library/src/main/java/androidx/appcompat/widget/DialogTitleView.java",
-            """
-            package androidx.appcompat.widget;
-            public class DialogTitleView {
-                public static int value() { return 19; }
-                public static class Nested { public static int value() { return 23; } }
-            }
-            """.trimIndent(),
         )
         writeFile(
             "library/src/main/kotlin/com/google/android/material/snackbar/SnackbarPackageWorkaround.kt",
@@ -127,8 +118,7 @@ class JacocoPluginTest {
                     org.junit.Assert.assertEquals(7, com.ichi2.anki.coverage.CoveredApp.value());
                     org.junit.Assert.assertEquals(9, androidx.drawerlayout.widget.ClosableDrawerLayout.value());
                     org.junit.Assert.assertEquals(11, org.robolectric.coverage.Dependency.value());
-                    org.junit.Assert.assertEquals(19, androidx.appcompat.widget.DialogTitleView.value());
-                    org.junit.Assert.assertEquals(23, androidx.appcompat.widget.DialogTitleView.Nested.value());
+                    org.junit.Assert.assertEquals(23, androidx.drawerlayout.widget.ClosableDrawerLayout.Nested.value());
                     org.junit.Assert.assertEquals(37, com.google.android.material.snackbar.SnackbarPackageWorkaroundKt.workaroundValue());
                 }
             }
@@ -166,8 +156,7 @@ class JacocoPluginTest {
         val preserved =
             listOf(
                 "androidx/drawerlayout/widget/ClosableDrawerLayout",
-                "androidx/appcompat/widget/DialogTitleView",
-                "androidx/appcompat/widget/DialogTitleView\$Nested",
+                "androidx/drawerlayout/widget/ClosableDrawerLayout\$Nested",
                 "com/google/android/material/snackbar/SnackbarPackageWorkaroundKt",
             )
         for (name in preserved) assertThat(coveredNames, hasItems(name))

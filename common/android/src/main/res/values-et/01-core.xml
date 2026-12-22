@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Kahanda</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Kogu on tühi</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">%d minut jäänud</item>
-        <item quantity="other">%d minutit jäänud</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d tund %2$d järgi</item>
-        <item quantity="other">%1$d tundi %2$d järgi</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d päev %2$dh järgi</item>
-        <item quantity="other">%1$d päeva %2$dh järgi</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Kirjuta vastus</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Kuva vastus</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Peida vastus</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">Tühjendan filtritud kaardipakki&#8230;</string>
     <string name="empty_deck">See kaardipakk on tühi</string>
     <string name="invalid_deck_name">Vigane kaardipaki nimi</string>
-    <string name="studyoptions_congrats_finished">Palju õnne! Sa oled tänseks lõpetanud.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Kaardipakk on praeguseks lõpetatud! %s</string>
     <string name="studyoptions_no_cards_due">Veel pole kaart ootel</string>
     <string name="sd_card_not_mounted">Seadme mälu pole paigaldatud</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Sünkrooni</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Sünkroonimine tühistada?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Jätka sünkroonimist</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Sünkroonimine tühistatud</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">Tühistan&#8230;\nSee võib võtta mõnda aega.</string>
     <string name="export_deck" maxLength="28">Ekspordi kaardipakk</string>
     <string name="export_collection">Ekspordi kogu</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Valikuline</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Selle õiguse peab seadetest käsitsi andma</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Selle õiguse peab seadetest käsitsi ära võtma</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Eemalda konto</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Kiire kaart</string>
     <!-- Multiple profile -->

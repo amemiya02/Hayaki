@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">ᱰᱷᱮᱨ ᱥᱮᱬᱟᱭ ᱢᱮ</string>
     <string name="search_card_js_api_no_results">ᱧᱮᱞᱡᱚᱝ ᱫᱚ ᱵᱟᱝ ᱧᱟᱢ ᱞᱮᱱᱟ</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ᱫᱚ ᱢᱤᱫ ᱞᱟᱹᱠᱛᱤᱭᱟᱱ JavaScript addon package ᱵᱟᱝ ᱠᱟᱱᱟ</string>
     <string name="could_not_create_dir">ᱰᱟᱭᱨᱮᱠᱴᱚᱨᱤ %s ᱵᱟᱭ ᱛᱮᱭᱟᱨ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ</string>
-    <string name="malicious_archive_entry_outside">ᱵᱷᱤᱲᱟᱹᱣ ᱟᱠᱟᱱ ᱛᱟᱹᱞᱠᱟᱹ ᱴᱷᱟᱶ ᱰᱤᱨᱮᱠᱴᱚᱨ ᱵᱟᱦᱨᱮ ᱨᱮ ᱮᱱᱮᱢ ᱢᱮᱱᱟᱜᱼᱟ: %s</string>
-    <string name="malicious_archive_exceeds_limit">ᱵᱷᱤᱲᱟᱹᱣ ᱟᱠᱟᱱ ᱛᱟᱹᱞᱠᱟᱹ ᱢᱟᱨᱟᱝ ᱫᱚ %1$s ᱠᱷᱚᱱ ᱰᱮᱦᱮᱨ ᱟᱨᱵᱟᱝ %2$d ᱠᱷᱚᱱ ᱰᱮᱦᱮᱨ ᱯᱷᱤᱞ ᱢᱮᱱᱟᱜᱼᱟ</string>
-    <string name="file_extract_exceeds_storage_space">ᱯᱷᱤᱞ ᱮᱠᱥᱴᱨᱟᱠᱴ ᱫᱚ ᱥᱴᱳᱨᱮᱡᱽ ᱡᱟᱭᱜᱟ ᱠᱷᱚᱱ ᱰᱷᱮᱨ ᱟᱠᱟᱱᱟ</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">ᱴᱮᱜ \'%s\' ᱵᱚᱫᱚᱞ ᱢᱮ</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">AnkiWeb ᱠᱷᱚᱱ ᱥᱟᱸᱠᱨᱚᱱ ᱢᱮ</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">ᱰᱮᱠ ᱵᱮᱱᱟᱣ ᱟᱠᱟᱱᱟ</string>

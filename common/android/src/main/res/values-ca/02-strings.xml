@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Vull saber-ne més</string>
     <string name="search_card_js_api_no_results">La cerca ha tornat cap resultat</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s no és un paquet de complements JavaScript vàlid</string>
     <string name="could_not_create_dir">No s\'ha pogut crear la carpeta %s</string>
-    <string name="malicious_archive_entry_outside">Arxiu maliciós. Conté una entrada fora de la carpeta de destinació: %s</string>
-    <string name="malicious_archive_exceeds_limit">Arxiu maliciós. La mida supera %1$s o conté més de %2$d fitxers</string>
-    <string name="file_extract_exceeds_storage_space">L\'extracció del fitxer supera l\'espai disponible</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Expandeix l\'etiqueta \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sincronitza-ho amb AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">S\'ha generat un paquet</string>

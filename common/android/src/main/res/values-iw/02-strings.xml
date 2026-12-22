@@ -253,11 +253,7 @@
     <string name="scoped_storage_learn_more">מידע נוסף</string>
     <string name="search_card_js_api_no_results">אין תוצאות לשאילתת החיפוש</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s אינה חבילת תוסף JavaScript חוקית</string>
     <string name="could_not_create_dir">לא ניתן ליצור תיקיה %s</string>
-    <string name="malicious_archive_entry_outside">ארכיון זדוני. מכיל ערך מחוץ לתיקיית היעד: %s</string>
-    <string name="malicious_archive_exceeds_limit">ארכיון זדוני. הגודל עולה על %1$s או מכיל יותר מ-%2$d קבצים</string>
-    <string name="file_extract_exceeds_storage_space">פריסת הקובץ חורג מנפח הזיכרון הקיים</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">הרחב את התגית \'%s\'</string>
     <!-- Manage note types -->
@@ -266,8 +262,6 @@
         <item quantity="two">%d note types selected</item>
         <item quantity="other">%d סוגי רשומה נבחרו</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">סנכרון מ-AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">החפיסה נוצרה</string>

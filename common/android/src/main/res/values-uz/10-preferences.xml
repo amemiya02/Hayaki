@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Faqat çeklanmagan ulanişlarda</string>
     <string name="sync_media_never">Heç qaçon</string>
     <string name="app_theme" maxLength="41">Tema</string>
-    <string name="day_theme" maxLength="41">Kunduzgi tema</string>
     <string name="night_theme" maxLength="41">Tungi tema</string>
     <string name="language" maxLength="41">Til</string>
     <string name="language_system">Tizim tili</string>
@@ -149,13 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Barça media fayllar importiga ruxsat beriş</string>
     <string name="media_import_allow_all_files_summ">Agar Android media faylni tanimasa</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Moslaştirilgan sinxronizatsiya serveri</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Işlatilmaydi</string>
-    <string name="custom_sync_server_help2"><![CDATA[        AnkiWeb bilan sinxronlaşga muqobil sifatida,
-        sinxronlaş uçun öz serveringizdan foydalanişingiz mumkin.
-        Agar sozlanmagan bölsa, örniga birlamçi AnkiWeb serveri işlatiladi.
-        <a href="%s">Batafsil maʼlumot</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Moslaştirilgan root sertifikati (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Javob tugmalari</string>
@@ -209,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Qidiriş</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">AnkiDroidʼni yaxşilaşga yordamlaşing!</string>
-    <string name="analytics_title" maxLength="41">Funksiyalarni işlatişimni ulaşiş</string>
-    <string name="analytics_summ">Dasturçilarga odamlar qaysi funksiyalardan foydalanayotganligini körişga yordam beriş orqali AnkiDroidʼga hissa qöşişingiz mumkin</string>
     <string name="note_editor_replace_newlines" maxLength="41">Yangi qatorlarni HTML bilan almaştiriş</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">‘Javobni kiritiş’ maydoniga ötiş</string>
@@ -254,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">‘%s’ni olib taşlaş</string>
     <string name="bindings_already_bound">Allaqaçon ‘%s’ga boğlangan</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Tajribaviy</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Iltimos, yangi nutq sintezatori formatiga yangilang</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

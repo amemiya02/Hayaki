@@ -252,12 +252,8 @@
     <string name="scoped_storage_learn_more">Tudj meg többet</string>
     <string name="search_card_js_api_no_results">A keresés nem adott vissza találatokat.</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s nem érvényes JavaScript csomag</string>
     <string name="could_not_create_dir">Nem sikerült létrehozni a könyvtárat: 
 %s</string>
-    <string name="malicious_archive_entry_outside">Rosszindulatú archív. A cél könyvtáron kívüli bejegyzést tartalmaz  %s</string>
-    <string name="malicious_archive_exceeds_limit">Rosszindulatú archív. Nagyobb a mérete mint %1$s vagy több fájlt tartalmaz mint %2$d files</string>
-    <string name="file_extract_exceeds_storage_space">Fájl kibontás túllépi a meglévő tárhelyet</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Címke kibontás \'%s\'</string>
     <!-- Manage note types -->
@@ -265,8 +261,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Szinkronizálás AnkiWebről</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Pakli elkészült</string>

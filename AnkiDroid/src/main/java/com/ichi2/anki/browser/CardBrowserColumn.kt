@@ -2,10 +2,8 @@
 
 package com.ichi2.anki.browser
 
-import androidx.annotation.StringRes
 import anki.search.BrowserColumns
 import com.ichi2.anki.CardBrowser
-import com.ichi2.anki.CommonString
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.model.CardsOrNotes.CARDS
 
@@ -164,48 +162,3 @@ fun List<BrowserColumns.Column>.find(column: CardBrowserColumn): BrowserColumns.
  * The column name: "Card Type"
  */
 fun BrowserColumns.Column.getLabel(cardsOrNotes: CardsOrNotes): String = if (cardsOrNotes == CARDS) cardsModeLabel else notesModeLabel
-
-/**
- * An optional tooltip for a column.
- *
- * This can be lengthy:
- *
- * ```
- * // Card Modified
- * "The last time changes were made to a card, including reviews, flags and deck changes"
- * ```
- *
- * https://github.com/ankitects/anki/blob/6247c92dcce0204f0e666b9e9e5355d2a15649d6/rslib/src/browser_table.rs#L192-L211
- */
-@Suppress("unused")
-fun BrowserColumns.Column.getTooltip(cardsOrNotes: CardsOrNotes): String? =
-    (
-        if (cardsOrNotes ==
-            CARDS
-        ) {
-            cardsModeTooltip
-        } else {
-            notesModeTooltip
-        }
-    ).ifEmpty { null }
-
-/**
- * An explanation of how sorting occurs: (e.g. "High to low"; "Newest first")
- */
-@StringRes
-fun ColumnType.humanReadableExplanation(descending: Boolean): Int? =
-    if (descending) {
-        when (this) {
-            ColumnType.TEXT -> CommonString.card_browser_order_subtitle_text_descending
-            ColumnType.NUMERIC -> CommonString.card_browser_order_subtitle_numeric_descending
-            ColumnType.DATE -> CommonString.card_browser_order_subtitle_date_descending
-            ColumnType.UNSPECIFIED -> null
-        }
-    } else {
-        when (this) {
-            ColumnType.TEXT -> CommonString.card_browser_order_subtitle_text_ascending
-            ColumnType.NUMERIC -> CommonString.card_browser_order_subtitle_numeric_ascending
-            ColumnType.DATE -> CommonString.card_browser_order_subtitle_date_ascending
-            ColumnType.UNSPECIFIED -> null
-        }
-    }

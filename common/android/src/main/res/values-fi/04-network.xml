@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Virhe</string>
     <string name="menu_get_shared_decks">Hanki jaettuja pakkoja</string>
     <string name="not_logged_in_title">Kirjaudu AnkiWebiin</string>
-    <string name="login_create_account_message">Sinun tulee kirjautua kolmannen osapuolen käyttäjätilille käyttääksesi pilvisynkronointipalvelua. Voit luoda uuden tilin seuraavassa vaiheessa.</string>
     <!-- MyAccount.kt -->
     <string name="password">Salasana</string>
-    <string name="sign_up_description">Eikö sinulla ole AnkiWeb-tiliä? Se on ilmainen!</string>
-    <string name="sign_up_not_affiliated">Huomatus: AnkiWeb ei ole sidoksissa AnkiDroidiin</string>
-    <string name="sign_up">Rekisteröidy</string>
-    <string name="reset_password">Nollaa salasanasi</string>
-    <string name="lost_mail_instructions">Unohditko sähköpostiosoitteesi?</string>
     <string name="sign_in">Kirjaudutaan</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synkronointi</string>

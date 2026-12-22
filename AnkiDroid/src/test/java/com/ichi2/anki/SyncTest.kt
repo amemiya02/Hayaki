@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.backend.backendError
 import anki.sync.SyncAuth
 import anki.sync.SyncCollectionResponse
+import anki.sync.syncCollectionResponse
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.common.time.MockTime
 import com.ichi2.anki.common.time.TimeManager
@@ -25,6 +26,9 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.worker.toSyncAuth
 import com.ichi2.anki.worker.toWorkData
 import com.ichi2.testutils.signInToSyncServer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.ankiweb.rsdroid.Backend
 import net.ankiweb.rsdroid.BackendFactory
@@ -37,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
 import java.text.DateFormat
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -49,6 +54,7 @@ class SyncTest : RobolectricTest() {
     val compose = createEmptyComposeRule()
 
     private lateinit var syncFailure: BackendSyncException
+    private var syncResponse: SyncCollectionResponse? = null
 
     @Before
     fun setUpFailingSync() {
@@ -58,7 +64,7 @@ class SyncTest : RobolectricTest() {
                 override fun syncCollection(
                     auth: SyncAuth,
                     syncMedia: Boolean,
-                ): SyncCollectionResponse = throw syncFailure
+                ): SyncCollectionResponse = syncResponse ?: throw syncFailure
             }
         }
     }
@@ -206,6 +212,30 @@ class SyncTest : RobolectricTest() {
             assertTrue(Prefs.username.isNullOrEmpty())
             assertNull(queued.toSyncAuth())
             compose.onNodeWithText(TR.syncSignIn()).assertIsDisplayed()
+        }
+
+    @Test
+    fun `a successful sync refreshes the Deck list once`() =
+        deckPicker {
+            syncResponse = syncCollectionResponse { required = SyncCollectionResponse.ChangesRequired.NO_CHANGES }
+            signInToSyncServer()
+            Prefs.lastSyncTime = 0
+            val reloads = AtomicInteger()
+            val collector =
+                CoroutineScope(Dispatchers.Unconfined).launch {
+                    viewModel.flowOfDecksReloaded.collect { reloads.incrementAndGet() }
+                }
+            advanceRobolectricLooper()
+            reloads.set(0)
+
+            viewModel.awaitWorkOf {
+                handleNewSync(conflict = null, syncMedia = false)
+                // set last: every reload has been asked for by then
+                advanceRobolectricLooperUntil { Prefs.lastSyncTime != 0L }
+            }
+            collector.cancel()
+
+            assertEquals(1, reloads.get(), "Deck list reloads")
         }
 
     private fun visible(resource: Int) = compose.onNodeWithText(targetContext.getString(resource))

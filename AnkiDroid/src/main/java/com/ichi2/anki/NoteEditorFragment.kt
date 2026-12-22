@@ -199,6 +199,8 @@ import com.ichi2.utils.IntentUtil.resolveMimeType
 import com.ichi2.utils.NoteFieldDecorator
 import com.ichi2.utils.TextViewUtil
 import com.ichi2.utils.configureView
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.ankiweb.rsdroid.Backend
 import org.json.JSONArray
@@ -209,6 +211,8 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import com.ichi2.anki.common.android.R as CommonR
 
 /**
@@ -275,6 +279,7 @@ class NoteEditorFragment :
     private var templateNames by mutableStateOf<List<String>>(emptyList())
     private var activeTemplateName by mutableStateOf<String?>(null)
     private var firstFieldLine: FieldEditLine? = null
+    private var duplicateCheckJob: Job? = null
     private var cardIdsAfterNoteTypeChange: List<CardId>? = null
     private var noteIdChangingType: NoteId? = null
 
@@ -303,6 +308,9 @@ class NoteEditorFragment :
     private var selectedNoteTypeId: NoteTypeId? = null
 
     private val customViewIds = ArrayList<Int>()
+
+    /** Navigation destroys the view, but not this fragment, while another screen covers it */
+    private var stateWhenCovered: Bundle? = null
 
     // indicates if a new note is added or a card is edited
     private var addNote = false
@@ -410,6 +418,7 @@ class NoteEditorFragment :
                 Timber.d("onActivityResult() template edit return, in add mode, just re-display")
                 // the fields may have changed, so rebuild them
                 refreshNoteData(FieldChangeType.changeFieldCount(shouldReplaceNewlines()))
+                updateFieldPresentation()
             }
         } else {
             Timber.d("onActivityResult() template edit return - current card exists")
@@ -421,6 +430,7 @@ class NoteEditorFragment :
             editorNote = currentEditedCard!!.note // update the NoteEditor's working note reference
             // the fields may have changed, so rebuild them
             setNote(editorNote, FieldChangeType.changeFieldCount(shouldReplaceNewlines()))
+            updateFieldPresentation()
         }
     }
 
@@ -571,6 +581,7 @@ class NoteEditorFragment :
             caller = fromValue(savedInstanceState.getInt(STATE_CALLER))
             addNote = savedInstanceState.getBoolean("addNote")
             isFieldEdited = savedInstanceState.getBoolean("isFieldEdited")
+            isTagsEdited = savedInstanceState.getBoolean("isTagsEdited")
             cardIdsAfterNoteTypeChange = savedInstanceState.getLongArray("convertedCardIds")?.toList()
             noteIdChangingType = savedInstanceState.getLongOrNull("noteIdChangingType")
             deckId = savedInstanceState.getLong("did")
@@ -582,6 +593,9 @@ class NoteEditorFragment :
             toggleStickyText =
                 savedInstanceState.getSerializableCompat<HashMap<Int, String?>>("toggleSticky")!!
             changed = savedInstanceState.getBoolean(STATE_NOTE_CHANGED)
+            // While another screen covers this one there is no view to save these from again.
+            customViewIds.addAll(savedInstanceState.getIntegerArrayList("customViewIds").orEmpty())
+            addNoteFieldBaseline = savedInstanceState.getStringArrayList("addNoteFieldBaseline").orEmpty()
         } else {
             caller = fromValue(requireArguments().getInt(EXTRA_CALLER, NoteEditorCaller.NO_CALLER.value))
             if (caller == NoteEditorCaller.NO_CALLER) {
@@ -617,14 +631,17 @@ class NoteEditorFragment :
                 }
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomInset() }
         }
-        toolbarLayoutDialog.bind(binding.toolbarLayoutDialog, toolbarPreferences, savedInstanceState, ::updateToolbar)
+        val restoredState = stateWhenCovered ?: savedInstanceState
+        stateWhenCovered?.let(fieldState::setInstanceState)
+        stateWhenCovered = null
+        toolbarLayoutDialog.bind(binding.toolbarLayoutDialog, toolbarPreferences, restoredState, ::updateToolbar)
         capitalizeSentences = sharedPrefs().getBoolean(PREF_NOTE_EDITOR_CAPITALIZE, true)
         setupEdgeToEdge()
         registerDeckSelectedHandler(REQUEST_DECK_SELECTION_NOTE_EDITOR, ::onDeckSelected)
         try {
-            setupEditor(getColUnsafe, savedInstanceState)
+            setupEditor(getColUnsafe, restoredState)
             if (addNote) {
-                savedInstanceState?.getStringArrayList("addNoteFieldBaseline")?.let { addNoteFieldBaseline = it }
+                restoredState?.getStringArrayList("addNoteFieldBaseline")?.let { addNoteFieldBaseline = it }
             }
         } catch (ex: RuntimeException) {
             Timber.w(ex, "setupEditor")
@@ -790,6 +807,16 @@ class NoteEditorFragment :
         toolbarLayoutDialog.onSaveInstanceState(outState)
     }
 
+    override fun onDestroyView() {
+        stateWhenCovered =
+            Bundle().also {
+                addInstanceStateToBundle(it)
+                toolbarLayoutDialog.onSaveInstanceState(it)
+            }
+        duplicateCheckJob?.cancel()
+        super.onDestroyView()
+    }
+
     private fun addInstanceStateToBundle(savedInstanceState: Bundle) {
         Timber.i("Saving instance")
         savedInstanceState.putInt(STATE_CALLER, caller.value)
@@ -798,6 +825,7 @@ class NoteEditorFragment :
             savedInstanceState.putBoolean("isFieldEdited", isFieldEdited)
             savedInstanceState.putStringArrayList("addNoteFieldBaseline", ArrayList(addNoteFieldBaseline))
         }
+        savedInstanceState.putBoolean("isTagsEdited", isTagsEdited)
         savedInstanceState.putLong("did", deckId)
         cardIdsAfterNoteTypeChange?.let { savedInstanceState.putLongArray("convertedCardIds", it.toLongArray()) }
         noteIdChangingType?.let { savedInstanceState.putLong("noteIdChangingType", it) }
@@ -814,10 +842,14 @@ class NoteEditorFragment :
         savedInstanceState.putStringArrayList("tags", selectedTags?.let { ArrayList(it) })
     }
 
-    // Finish initializing the fragment after the collection has been correctly loaded
+    /**
+     * Finish initializing the fragment after the collection has been correctly loaded
+     *
+     * @param restoredState the draft's state if its view is created again: what the launch asked for is done already
+     */
     private fun setupEditor(
         col: Collection,
-        savedInstanceState: Bundle?,
+        restoredState: Bundle?,
     ) {
         val intent = launchIntent
         Timber.d("NoteEditor() onCollectionLoaded: caller: %s", caller)
@@ -910,7 +942,7 @@ class NoteEditorFragment :
             // deck or a filtered deck(in which case use it's original did or revert to 'Default')
             val cardDeckId = currentEditedCard?.did
             deckId =
-                savedInstanceState?.getLongOrNull("did")
+                restoredState?.getLongOrNull("did")
                     ?: if (cardDeckId == null || col.decks.isFiltered(cardDeckId)) {
                         currentEditedCard?.oDid ?: Consts.DEFAULT_DECK_ID
                     } else {
@@ -921,10 +953,10 @@ class NoteEditorFragment :
         setNote(
             editorNote,
             FieldChangeType.onActivityCreation(shouldReplaceNewlines()),
-            noteTypeId = savedInstanceState?.getLongOrNull("noteTypeId") ?: requireArguments().getLongOrNull(EXTRA_NOTE_TYPE_ID),
+            noteTypeId = restoredState?.getLongOrNull("noteTypeId") ?: requireArguments().getLongOrNull(EXTRA_NOTE_TYPE_ID),
         )
-        if (addNote) {
-            requireActivity().setTitle(CommonString.menu_add_note)
+        requireActivity().setTitle(if (addNote) CommonString.menu_add_note else CommonString.cardeditor_title_edit_card)
+        if (addNote && restoredState == null) {
             // set information transferred by intent
             var contents: String? = null
             val tags = requireArguments().getStringArray(EXTRA_TAGS)
@@ -965,8 +997,6 @@ class NoteEditorFragment :
             tags?.let { setTags(it) }
             // If the activity was called to handle an image addition, launch a coroutine to process the image intent.
             if (caller == NoteEditorCaller.ADD_IMAGE) launchCatchingTask { multimediaController.handleImageIntent(intent) }
-        } else {
-            requireActivity().setTitle(CommonString.cardeditor_title_edit_card)
         }
         if (!addNote && currentEditedCard != null) {
             Timber.i(
@@ -989,13 +1019,13 @@ class NoteEditorFragment :
         // set focus to FieldEditText 'first' on startup like Anki desktop
         if (editFields != null && !editFields!!.isEmpty()) {
             // EXTRA_TEXT_FROM_SEARCH_VIEW takes priority over other intent inputs
-            if (!getTextFromSearchView.isNullOrEmpty()) {
+            if (!getTextFromSearchView.isNullOrEmpty() && restoredState == null) {
                 editFields!!.first().setText(getTextFromSearchView)
             }
             editFields!!.first().requestFocus()
         }
 
-        if (caller == NoteEditorCaller.IMG_OCCLUSION) {
+        if (caller == NoteEditorCaller.IMG_OCCLUSION && restoredState == null) {
             // val saveImageUri = ImageIntentManager.getImageUri()
             val saveImageUri = BundleCompat.getParcelable(requireArguments(), EXTRA_IMG_OCCLUSION, Uri::class.java)
             if (saveImageUri != null) {
@@ -2245,18 +2275,22 @@ class NoteEditorFragment :
         }
     }
 
-    private fun updateDuplicateWarning() {
-        val field = editFields?.firstOrNull() ?: return
+    /**
+     * Marks the first field when another Note already has its text, [after] a pause in typing.
+     * Text entered since then cancels the check, so an answer for old text is never shown.
+     */
+    private fun updateDuplicateWarning(after: Duration = Duration.ZERO) {
+        duplicateCheckJob?.cancel()
         val line = firstFieldLine ?: return
         val note = editorNote ?: return
-        // Use the Engine's existing first-field validation without changing the saved baseline.
-        val firstValue = note.fields[0]
-        updateField(field)
-        try {
-            line.duplicate = note.fieldsCheck(getColUnsafe) == NoteFieldsCheckResponse.State.DUPLICATE
-        } finally {
-            note.values()[0] = firstValue
-        }
+        duplicateCheckJob =
+            launchCatchingTask {
+                delay(after)
+                // Use the Engine's existing first-field validation without changing the saved baseline.
+                val draft = note.clone().apply { fields = fields.toMutableList() }
+                draft.values()[0] = convertToHtmlNewline(getCurrentFieldText(0), shouldReplaceNewlines())
+                line.duplicate = withCol { draft.fieldsCheck(this) } == NoteFieldsCheckResponse.State.DUPLICATE
+            }
     }
 
     private fun showDuplicates() {
@@ -2836,7 +2870,7 @@ class NoteEditorFragment :
                 isFieldEdited = true
             }
             canCopyNote = editFields.orEmpty().any { !it.text.isNullOrEmpty() }
-            if (index == 0) updateDuplicateWarning()
+            if (index == 0) updateDuplicateWarning(after = DUPLICATE_CHECK_DELAY)
         }
 
         override fun beforeTextChanged(
@@ -2918,6 +2952,9 @@ class NoteEditorFragment :
         }
 
         const val RESULT_UPDATED_IO_NOTE = 11
+
+        /** The pause in typing after which the first field is checked for duplicates */
+        private val DUPLICATE_CHECK_DELAY = 300.milliseconds
 
         /** How long "Added to {Deck}" and its Undo stay */
         private const val ADDED_MESSAGE_MILLIS = 4000

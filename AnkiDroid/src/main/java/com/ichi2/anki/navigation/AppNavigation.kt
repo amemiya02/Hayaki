@@ -158,6 +158,7 @@ internal class AppNavigation(
                 navigation.popBackStack(HOME, inclusive = false)
             } else {
                 deckPicker.updateTabChrome(NavigationItem.entries.find { it.tag == route })
+                if (route in tabRouteNames) deckPicker.onTabShown()
             }
         }
         LaunchedEffect(navigation) {

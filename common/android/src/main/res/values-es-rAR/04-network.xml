@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Error</string>
     <string name="menu_get_shared_decks">Obtener mazos compartidos</string>
     <string name="not_logged_in_title">Iniciar sesión en AnkiWeb</string>
-    <string name="login_create_account_message">Debes iniciar sesión con una cuenta de terceros para utilizar el servicio de sincronización en la nube. Puedes crear una en el paso siguiente.</string>
     <!-- MyAccount.kt -->
     <string name="password">Contraseña</string>
-    <string name="sign_up_description">¿No posee una cuenta en AnkiWeb? ¡Es gratuita!</string>
-    <string name="sign_up_not_affiliated">Nota: AnkiWeb no está afiliada con AnkiDroid</string>
-    <string name="sign_up">Inscribirse</string>
-    <string name="reset_password">Restablecer contraseña</string>
-    <string name="lost_mail_instructions">¿Olvidaste el correo electrónico?</string>
     <string name="sign_in">Iniciando sesión</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Sincronización</string>

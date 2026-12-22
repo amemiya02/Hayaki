@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Erreur</string>
     <string name="menu_get_shared_decks">Télécharger des paquets partagés</string>
     <string name="not_logged_in_title">Se connecter à AnkiWeb</string>
-    <string name="login_create_account_message">Vous devez vous connecter à un service tiers pour utiliser le service de synchronisation. Vous pouvez créer un compte à l’étape suivante.</string>
     <!-- MyAccount.kt -->
     <string name="password">Mot de passe</string>
-    <string name="sign_up_description">Vous n\'avez pas de compte AnkiWeb ? C\'est gratuit !</string>
-    <string name="sign_up_not_affiliated">Remarque : AnkiWeb n’est pas affilié à AnkiDroid</string>
-    <string name="sign_up">S\'inscrire</string>
-    <string name="reset_password">Réinitialiser le mot de passe</string>
-    <string name="lost_mail_instructions">Adresse oubliée ?</string>
     <string name="sign_in">S\'inscrire</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synchronisation</string>

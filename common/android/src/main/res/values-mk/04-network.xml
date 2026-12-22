@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Грешка</string>
     <string name="menu_get_shared_decks">Добијте заеднички decks</string>
     <string name="not_logged_in_title">Логирај се на AnkiWeb</string>
-    <string name="login_create_account_message">Мора да се најавите на сметка на трета страна за да ја користите услугата за синхронизација на облак. Можете да го креирате во следниов чекор.</string>
     <!-- MyAccount.kt -->
     <string name="password">Лозинка</string>
-    <string name="sign_up_description">Немате профил на AnkiWeb? Бесплатно е!</string>
-    <string name="sign_up_not_affiliated">Забелешка: AnkiWeb не е поврзан со AnkiDroid</string>
-    <string name="sign_up">Пријавете се</string>
-    <string name="reset_password">Ресетирај лозинка</string>
-    <string name="lost_mail_instructions">Forgot Email?</string>
     <string name="sign_in">Signing in</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Синхронизација</string>

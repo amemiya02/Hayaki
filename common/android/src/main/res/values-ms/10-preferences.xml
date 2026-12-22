@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">Hanya pada sambungan tidak bermeter</string>
     <string name="sync_media_never">Jangan</string>
     <string name="app_theme" maxLength="41">Tema</string>
-    <string name="day_theme" maxLength="41">Tema siang</string>
     <string name="night_theme" maxLength="41">Tema malam</string>
     <string name="language" maxLength="41">Bahasa</string>
     <string name="language_system">Bahasa sistem</string>
@@ -146,14 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Benarkan semua fail dalam import media</string>
     <string name="media_import_allow_all_files_summ">Jika Android tidak kenal pasti fail media</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Pelayan penyegerakan sendiri</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Tidak digunakan</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        Sebagai alternatif penyegerakan ke AnkiWeb,
-        Anda boleh gunakan pelayan sendiri untuk penyegerakan.
-        Jika belum ditetapkan, pelayan AnkiWeb lalai akan digunakan.
-        <a href="%s">Ketahui lebih lanjut</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Custom root certificate (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Butang jawapan</string>
@@ -207,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Cari</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Bantu majukan AnkiDroid!</string>
-    <string name="analytics_title" maxLength="41">Kongsi penggunaan ciri-ciri</string>
-    <string name="analytics_summ">Anda boleh sumbang kepada AnkiDroid dengan membantu para pembangun lihat ciri-ciri yang orang ramai guna</string>
     <string name="note_editor_replace_newlines" maxLength="41">Ganti baris baru dengan HTML</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">Fokus ‘taip dalam jawapan’</string>
@@ -252,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Buang ‘%s’</string>
     <string name="bindings_already_bound">Telah dipetakan ke ‘%s’</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Percubaan</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Please upgrade to the new text to speech format</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

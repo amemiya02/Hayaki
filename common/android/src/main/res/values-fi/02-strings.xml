@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Lisätietoja</string>
     <string name="search_card_js_api_no_results">Haku ei palauttanut tuloksia</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ei ole kelvollinen JavaScript-lisäosa</string>
     <string name="could_not_create_dir">Hakemiston %s luonti ei onnistunut</string>
-    <string name="malicious_archive_entry_outside">Haitallinen arkisto. Sisältää pääsyn kohdehakemiston ulkopuolelle: %s</string>
-    <string name="malicious_archive_exceeds_limit">Haitallinen arkisto. Koko on suurempi kuin %1$s tai se sisältää yli %2$d tiedostoa</string>
-    <string name="file_extract_exceeds_storage_space">Purettava tiedosto ei mahdu tallennustilaan</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Laajenna tunniste \"%s\"</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d muistiinpanotyyppi valittu</item>
         <item quantity="other">%d muistiinpanotyyppiä valittu</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Synkronoi AnkiWebistä</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Pakka luotu</string>

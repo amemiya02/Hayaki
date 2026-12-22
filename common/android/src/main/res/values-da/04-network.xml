@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Fejl</string>
     <string name="menu_get_shared_decks">Få delte kortsæt</string>
     <string name="not_logged_in_title">Log ind på AnkiWeb</string>
-    <string name="login_create_account_message">For at synkronisere skal du logge ind på en tredjepartskonto. Du kan oprette en i næste trin.</string>
     <!-- MyAccount.kt -->
     <string name="password">Adgangskode</string>
-    <string name="sign_up_description">Har du endnu ikke en AnkiWeb-konto? Det er gratis!</string>
-    <string name="sign_up_not_affiliated">Bemærk: AnkiWeb er ikke forbundet med AnkiDroid</string>
-    <string name="sign_up">Tilmeld dig</string>
-    <string name="reset_password">Nulstil adgangskode</string>
-    <string name="lost_mail_instructions">Glemt e-mail?</string>
     <string name="sign_in">Logger på</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synkronisering</string>

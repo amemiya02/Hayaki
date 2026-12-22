@@ -98,7 +98,6 @@
     <string name="sync_media_only_unmetered">Только на безлимитных соединениях</string>
     <string name="sync_media_never">Никогда</string>
     <string name="app_theme" maxLength="41">Тема</string>
-    <string name="day_theme" maxLength="41">Дневная тема</string>
     <string name="night_theme" maxLength="41">Ночная тема</string>
     <string name="language" maxLength="41">Язык</string>
     <string name="language_system">Как в системе</string>
@@ -155,13 +154,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Разрешить все медиафайлы при импорте</string>
     <string name="media_import_allow_all_files_summ">Используйте, если Android не распознаёт файлы</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Пользовательский сервер</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Не используется</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        Вместо синхронизации с AnkiWeb, вы можете использовать свой сервер для синхронизации.
-        Если не установлено, то будет использоваться AnkiWeb сервер по умолчанию.
-        <a href="%s">Подробнее</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Свой корневой сертификат (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Кнопки ответа</string>
@@ -215,9 +207,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Запрос</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Помогите сделать AnkiDroid лучше!</string>
-    <string name="analytics_title" maxLength="41">Делиться статистикой использования</string>
-    <string name="analytics_summ">Отправляет информацию о функциях, которые предпочитают пользователи</string>
     <string name="note_editor_replace_newlines" maxLength="41">Заменять перенос строк на HTML</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">Переключать на «Ввести ответ»</string>
@@ -260,8 +249,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Удалить «%s»</string>
     <string name="bindings_already_bound">Уже назначено на «%s»</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Экспериментальная</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Пожалуйста, обновитесь до нового формата преобразования текста в речь</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

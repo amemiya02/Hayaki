@@ -100,15 +100,6 @@ class Stopwatch(
 ) {
     private var startTime = TimeManager.time.intTimeMS()
 
-    fun logElapsed() {
-        val endTime = TimeManager.time.intTimeMS()
-        Timber.d(
-            "executed %sin %dms",
-            if (executionName.isNullOrEmpty()) "" else "$executionName ",
-            endTime - startTime,
-        )
-    }
-
     fun reset() {
         startTime = TimeManager.time.intTimeMS()
     }

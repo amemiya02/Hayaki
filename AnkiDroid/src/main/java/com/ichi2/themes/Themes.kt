@@ -7,15 +7,12 @@ package com.ichi2.themes
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.util.TypedValue
 import androidx.annotation.StyleRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.drawable.toDrawable
-import androidx.core.view.WindowInsetsControllerCompat
-import androidx.fragment.app.FragmentActivity
 import com.ichi2.anki.BuildConfig
 import com.ichi2.anki.R
 import com.ichi2.anki.common.utils.android.systemIsInNightMode
@@ -32,9 +29,6 @@ import timber.log.Timber
  * Helper methods to configure things related to AnkiDroid's themes
  */
 object Themes {
-    const val ALPHA_ICON_ENABLED_LIGHT = 255 // 100%
-    const val ALPHA_ICON_DISABLED_LIGHT = 76 // 31%
-
     var currentTheme: Theme = DayTheme.LIGHT
     val isNightTheme: Boolean get() = currentTheme is NightTheme
 
@@ -128,15 +122,4 @@ object Themes {
         val theme = if (dark) legacy?.nightTheme ?: prefs.nightTheme else DayTheme.LIGHT
         return mode to theme
     }
-}
-
-@Suppress("DEPRECATION", "API35 properly handle edge-to-edge")
-fun FragmentActivity.setTransparentStatusBar() {
-    WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars =
-        Themes.currentTheme !is NightTheme
-    window.statusBarColor = Color.TRANSPARENT
-}
-
-fun FragmentActivity.setTransparentBackground() {
-    window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
 }

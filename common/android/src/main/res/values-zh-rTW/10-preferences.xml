@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">只在非計費連線時</string>
     <string name="sync_media_never">從不</string>
     <string name="app_theme" maxLength="41">主題</string>
-    <string name="day_theme" maxLength="41">白天主題</string>
     <string name="night_theme" maxLength="41">夜間主題</string>
     <string name="language" maxLength="41">語言</string>
     <string name="language_system">系統語言</string>
@@ -146,14 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">允許所有置於媒體匯入中之檔案</string>
     <string name="media_import_allow_all_files_summ">如果 Android 無法辨識媒體檔案</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">自訂同步伺服器</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">未使用</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        作為與 AnkiWeb 同步的替代方案，
-        你可以選擇用自己的伺服器進行同步。
-        如果未設定，預設的 AnkiWeb 伺服器將被使用。
-        <a href="%s">了解更多</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">自訂根憑證 (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">回答按鈕</string>
@@ -207,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">搜尋</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">幫助 AnkiDroid 做得更好！</string>
-    <string name="analytics_title" maxLength="41">分享功能使用方式</string>
-    <string name="analytics_summ">你可以通過幫助開發團隊看看人們在用什麼功能，來為 AnkiDroid 做出貢獻</string>
     <string name="note_editor_replace_newlines" maxLength="41">以HTML取代新列</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">聚焦“輸入答案”</string>
@@ -252,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">移除%s</string>
     <string name="bindings_already_bound">已經和%s關聯</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">實驗性功能</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">請升級至新的文字轉語音格式</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

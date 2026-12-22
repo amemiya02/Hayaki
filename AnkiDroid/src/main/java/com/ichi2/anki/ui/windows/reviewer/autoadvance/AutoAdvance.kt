@@ -43,6 +43,9 @@ class AutoAdvance(
     private var questionActionJob: Job? = null
     private var answerActionJob: Job? = null
 
+    /** Whether an action is going to be triggered */
+    val isRunning get() = questionActionJob?.isActive == true || answerActionJob?.isActive == true
+
     private var settings =
         scope.asyncIO {
             AutoAdvanceSettings.createInstance(initialCard.await().currentDeckId())
@@ -72,7 +75,7 @@ class AutoAdvance(
     }
 
     suspend fun onShowQuestion() {
-        answerActionJob?.cancel()
+        cancelQuestionAndAnswerActionJobs()
         if (!durationToShowQuestionFor().isPositive() || !isEnabled) return
 
         questionActionJob =
@@ -83,7 +86,7 @@ class AutoAdvance(
     }
 
     suspend fun onShowAnswer() {
-        questionActionJob?.cancel()
+        cancelQuestionAndAnswerActionJobs()
         if (!durationToShowAnswerFor().isPositive() || !isEnabled) return
 
         answerActionJob =

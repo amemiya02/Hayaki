@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">Daralt</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">Bu koleksiyon boş</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">%d dakika kaldı</item>
-        <item quantity="other">%d dakika kaldı</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">%1$d saat %2$d kaldı</item>
-        <item quantity="other">%1$d saat %2$d kaldı</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d gün %2$d saat kaldı</item>
-        <item quantity="other">%1$d gün %2$d saat kaldı</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">Yanıtı yaz</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">Cevabı göster</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">Cevabı gizle</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">Filtreli deste boşaltılıyor&#8230;</string>
     <string name="empty_deck">Bu deste boş</string>
     <string name="invalid_deck_name">Geçersiz deste adı</string>
-    <string name="studyoptions_congrats_finished">Tebrikler! Bugünlük bitirdiniz.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">Deste şimdilik bitti! %s</string>
     <string name="studyoptions_no_cards_due">Henüz sırası gelmiş kart yok</string>
     <string name="sd_card_not_mounted">Cihaz hafızası takılı değil</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">Senkronize et</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">Senkronizasyonu iptal etmek istiyor musunuz?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">Senkronizasyona devam et</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">Senkronizasyon iptal edildi</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">İptal ediliyor&#8230;\nBu biraz zaman alabilir.</string>
     <string name="export_deck" maxLength="28">Desteyi dışarı aktar</string>
     <string name="export_collection">Koleksiyonu dışarı aktar</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">İsteğe bağlı</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">Bu iznin Ayarlar\'dan elle verilmesi gerekir</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">Bu iznin Ayarlar\'dan elle kaldırılması gerekir</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">Hesabı sil</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">Anında kart</string>
     <!-- Multiple profile -->

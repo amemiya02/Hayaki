@@ -73,7 +73,7 @@ class DailyDecksTest : RobolectricTest() {
             awaitText("Default")
             composeRule.onNodeWithTag(TODAY_STRIP_TAG).assertDoesNotExist()
             composeRule.onNodeWithTag(STUDY_ACTION_TAG).assertDoesNotExist()
-            composeRule.onNodeWithText("No decks yet").assertDoesNotExist()
+            composeRule.onNodeWithText("Welcome to Hayaki").assertDoesNotExist()
         }
     }
 

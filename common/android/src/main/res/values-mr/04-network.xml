@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">त्रुटी</string>
     <string name="menu_get_shared_decks">सामायिक डेक मिळवा</string>
     <string name="not_logged_in_title">AnkiWeb मध्ये लॉग इन करा</string>
-    <string name="login_create_account_message">क्लाऊड समक्रमण सेवा वापरण्यासाठी आपण तृतीय पक्षाच्या खात्यात लॉग इन केले पाहिजे. आपण पुढील चरणात एक तयार करू शकता.</string>
     <!-- MyAccount.kt -->
     <string name="password">संकेतशब्द</string>
-    <string name="sign_up_description">AnkiWeb खाते नाही? ते फुकट आहे!</string>
-    <string name="sign_up_not_affiliated">टीप: अँकीवेब अँकीड्रोइडशी संबद्ध नाही</string>
-    <string name="sign_up">साइन अप करा</string>
-    <string name="reset_password">संकेतशब्द रीसेट करा</string>
-    <string name="lost_mail_instructions">ईमेल विसरलात?</string>
     <string name="sign_in">साइन इन करत आहे</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">सिंक्रोनाइझेशन</string>

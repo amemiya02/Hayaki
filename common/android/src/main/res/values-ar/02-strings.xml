@@ -256,11 +256,7 @@
     <string name="scoped_storage_learn_more">تعلم المزيد</string>
     <string name="search_card_js_api_no_results">لم يجد البحث أي نتائج</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ليس حزمة جافا سكريبت صالحة</string>
     <string name="could_not_create_dir">فشل إنشاء المجلد %s</string>
-    <string name="malicious_archive_entry_outside">أرشيف خبيث. يحتوي على مدخلة خارج المجلد الهدف: %s</string>
-    <string name="malicious_archive_exceeds_limit">أرشيف خبيث. يتخطى الحجم %1$s أو يحتوي على أكثر من %2$d ملف</string>
-    <string name="file_extract_exceeds_storage_space">يتخطى الملف المستخرج مساحة التخزين</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">إسدال الوسم \"%s\"</string>
     <!-- Manage note types -->
@@ -272,8 +268,6 @@
         <item quantity="many">تم اختيار %d نوع ملحوظة</item>
         <item quantity="other">تم اختيار %d نوع ملحوظة</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">مزامنة مع آنكي ويب</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">تم إنشاء الرِزمة</string>

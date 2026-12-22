@@ -17,12 +17,6 @@ data class DeckOptionsDestination(
     val options: List<DeckOptionsEntry> = emptyList(),
 ) : Destination() {
     companion object {
-        suspend fun fromDeckId(deckId: DeckId): DeckOptionsDestination =
-            DeckOptionsDestination(
-                deckId = deckId,
-                isFiltered = withCol { decks.isFiltered(deckId) },
-            )
-
         @CheckResult
         suspend fun fromCurrentDeck(): DeckOptionsDestination =
             withCol {

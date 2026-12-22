@@ -49,8 +49,6 @@
     <string name="custom_study_tags">Chọn x thẻ từ bộ thẻ:</string>
     <string name="storage_full_title">Bộ nhớ đầy</string>
     <string name="storage_almost_full_title">Bộ nhớ gần đầy</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Không có không gian</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki needs %s free storage space to continue. Please clear some space</string>
     <string name="restore_backup_title">Khôi phục sao lưu?</string>
     <string name="restore_backup">Bộ sưu tập sẽ được thay bằng bản sao cũ hơn. Bất kỳ tiến trình nào chưa lưu sẽ bị mất.</string>
     <string name="restore_backup_choose_another">Chọn cái khác</string>
@@ -70,7 +68,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Tạo</string>
     <string name="dialog_positive_delete" maxLength="28">Xoá</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Tắt</string>
     <string name="dialog_positive_repair">Sửa chữa</string>
     <string name="dialog_positive_replace">Thay thế</string>
     <string name="dialog_collection_path_not_dir">Đường dẫn đã chỉ định không phải thư mục hợp lệ</string>
@@ -153,9 +150,6 @@
     <string name="help_item_ankidroid_privacy_policy">Chính sách quyền riêng tư của AnkiDroid</string>
     <string name="help_item_ankiweb_privacy_policy">Chính sách quyền riêng tư của AnkiWeb</string>
     <string name="help_item_ankiweb_terms_and_conditions">Điều khoản và điều kiện của AnkiWeb</string>
-    <string name="help_title_send_exception">Gửi báo cáo khắc phục sự cố</string>
-    <string name="help_dialog_exception_report_debounce">Báo cáo đã được gửi</string>
-    <string name="help_dialog_exception_report_sent">Báo cáo đã được gửi!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="other" comment="Consider keeping the unbreakable space after the digit">Đồng bộ tự động có thể được kích hoạt sau %d giây</item>
@@ -207,11 +201,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Nén</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Ngôn ngữ không được hỗ trợ</string>
-    <string name="tts_error_dialog_reason_text">Công cụ chuyển văn bản thành giọng nói <b>%1$s</b> không hỗ trợ ngôn ngữ sau: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Thay đổi công cụ</string>
     <string name="tts_error_dialog_supported_voices_button_text">Tùy chọn giọng nói</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Re-import the file</string>

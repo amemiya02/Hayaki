@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Xatolik</string>
     <string name="menu_get_shared_decks">Dasta yuklab oliş</string>
     <string name="not_logged_in_title">AnkiWebʼga kiriş</string>
-    <string name="login_create_account_message">Bulut sinxronizatsiya xizmatidan foydalaniş uçun uçinçi tomonning akkauntiga kirişingiz kerak. Akkauntni keyingi bosqiçda yaratişingiz mumkin.</string>
     <!-- MyAccount.kt -->
     <string name="password">Parol</string>
-    <string name="sign_up_description">AnkiWeb akkauntingiz yöqmi? U bepul!</string>
-    <string name="sign_up_not_affiliated">Eslatma: AnkiWeb AnkiDroid bilan boğliq emas</string>
-    <string name="sign_up">Röyxatdan ötiş</string>
-    <string name="reset_password">Parolni tiklaş</string>
-    <string name="lost_mail_instructions">E-poçtangizni unutdingizmi?</string>
     <string name="sign_in">Tizimga kirilmoqda</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Sinxronizatsiya</string>

@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Ralat</string>
     <string name="menu_get_shared_decks">Dapatkan dek kongsian</string>
     <string name="not_logged_in_title">Log masuk ke AnkiWeb</string>
-    <string name="login_create_account_message">Anda hendaklah log masuk ke akaun pihak ketiga untuk menggunakan perkhidmatan penyegerakan awan. Anda boleh membuatnya dalam langkah seterusnya.</string>
     <!-- MyAccount.kt -->
     <string name="password">Kata laluan</string>
-    <string name="sign_up_description">Tiada akaun AnkiWeb? Ia percuma!</string>
-    <string name="sign_up_not_affiliated">Perhatian: AnkiWeb tidak bergabung dengan AnkiDroid</string>
-    <string name="sign_up">Daftar</string>
-    <string name="reset_password">Tetap semula kata laluan</string>
-    <string name="lost_mail_instructions">Terlupa E-mel?</string>
     <string name="sign_in">Signing in</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Penyegerakan</string>

@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">Sadece ölçüsüz bağlantılarda</string>
     <string name="sync_media_never">Hiçbir zaman</string>
     <string name="app_theme" maxLength="41">Tema</string>
-    <string name="day_theme" maxLength="41">Gündüz teması</string>
     <string name="night_theme" maxLength="41">Gece teması</string>
     <string name="language" maxLength="41">Dil</string>
     <string name="language_system">Sistem Dili</string>
@@ -149,13 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Yüklenmiş medyaların tümüne izin verin</string>
     <string name="media_import_allow_all_files_summ">Bir medya dosyasını Android tanımazsa</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Özel senkronizasyon sunucusu</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Kullanılmıyor</string>
-    <string name="custom_sync_server_help2"><![CDATA[        AnkiWeb\'le senkronize etmeye alternatif olarak,
-        senkronizasyon için kendi sunucunuzu kullanabilirsiniz.
-        Ayarlanmazsa yerine varsayılan AnkiWeb sunucusu kullanılır.
-        <a href="%s">Daha fazlasını öğren</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Özel root sertifikası (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Cevap düğmeleri</string>
@@ -209,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Arama</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">AnkiDroid\'in iyileştirilmesine yardım et!</string>
-    <string name="analytics_title" maxLength="41">Özellik kullanımını paylaş</string>
-    <string name="analytics_summ">Geliştirme ekibinin insanların hangi özellikleri kullandığını görmesine yardım ederek AnkiDroid\'e katkıda bulunabilirsiniz.</string>
     <string name="note_editor_replace_newlines" maxLength="41">Satırbaşlarını HTML\'le değiştir</string>
     <string name="note_editor_replace_newlines_summ">Not düzenleyicide kart düzenlerken bütün &lt;br&gt;\'leri yeni satıra çevir.</string>
     <string name="type_in_answer_focus" maxLength="41">\"Cevabı yaz\"a odaklan</string>
@@ -254,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">‘%s’ kaldır</string>
     <string name="bindings_already_bound">%s bileşenine bağlı zaten</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Deneysel</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Lütfen yeni metin okuma formatına geçin</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Şablonların ses kaydetmesine izin ver</string>
     <string name="template_is_trying_to_record_audio">Bu şablon ses kaydetmeye çalışıyor</string>
     <!-- Developer options -->

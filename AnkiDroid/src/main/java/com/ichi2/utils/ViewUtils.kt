@@ -8,11 +8,6 @@ import android.view.View
 import androidx.core.view.OnReceiveContentListener
 import androidx.draganddrop.DropHelper
 
-/** @see View.performClick */
-fun View.performClickIfEnabled() {
-    if (isEnabled) performClick()
-}
-
 /**
  * If possible, configures a [View] for drag and drop operations, including highlighting that
  * indicates the view is a drop target. Sets a listener that enables the view to handle dropped data.

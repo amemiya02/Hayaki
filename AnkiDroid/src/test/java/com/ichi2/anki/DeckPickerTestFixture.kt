@@ -4,6 +4,9 @@ package com.ichi2.anki
 
 import android.content.Intent
 import androidx.core.content.edit
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ichi2.anki.RobolectricTest.Companion.advanceRobolectricLooper
 import com.ichi2.anki.RobolectricTest.Companion.advanceRobolectricLooperUntil
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.deckpicker.DeckPickerViewModel
@@ -13,6 +16,7 @@ import com.ichi2.anki.dialogs.DeckPickerContextMenuResult
 import com.ichi2.anki.dialogs.setDeckPickerContextMenuResult
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.testutils.BackupManagerTestUtilities
+import kotlinx.coroutines.job
 
 // TODO: move to testFixtures once RobolectricTest is moved
 
@@ -47,6 +51,22 @@ fun DeckPickerViewModel.awaitStartup() =
     advanceRobolectricLooperUntil {
         startupJob?.isActive != true && flowOfStartupResponse.value !is StartupResponse.Success
     }
+
+/**
+ * Runs [block], then waits until this ViewModel has finished everything it started meanwhile.
+ * To find that something did not happen, this is certain where waiting for a while is not.
+ */
+fun ViewModel.awaitWorkOf(block: () -> Unit) {
+    val before = activeJobs
+    block()
+    advanceRobolectricLooper()
+    advanceRobolectricLooperUntil(lazyMessage = { "still running: ${activeJobs - before}" }) { (activeJobs - before).isEmpty() }
+}
+
+private val ViewModel.activeJobs
+    get() =
+        viewModelScope.coroutineContext.job.children
+            .toSet()
 
 /** Waits for the deck list to display the expected decks, in order */
 fun DeckPicker.awaitVisibleDecks(expectedDeckIds: List<DeckId>) {

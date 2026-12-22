@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Fehler</string>
     <string name="menu_get_shared_decks">Öffentlichen Stapel hinzufügen</string>
     <string name="not_logged_in_title">Bei AnkiWeb einloggen</string>
-    <string name="login_create_account_message">Sie müssen sich mit einem Drittanbieterkonto anmelden, um die Cloud-Synchronisation verwenden zu können. Im nächsten Schritt können Sie ein Konto einrichten.</string>
     <!-- MyAccount.kt -->
     <string name="password">Passwort</string>
-    <string name="sign_up_description">Sie haben keinen AnkiWeb-Konto? Es ist gratis!</string>
-    <string name="sign_up_not_affiliated">Hinweis: AnkiWeb gehört nicht zu AnkiDroid</string>
-    <string name="sign_up">Registrieren</string>
-    <string name="reset_password">Passwort zurücksetzen</string>
-    <string name="lost_mail_instructions">E-Mail-Adresse vergessen?</string>
     <string name="sign_in">Wird angemeldet</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synchronisation</string>

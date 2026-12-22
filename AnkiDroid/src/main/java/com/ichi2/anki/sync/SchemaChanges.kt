@@ -2,46 +2,13 @@
 
 package com.ichi2.anki.sync
 
-import androidx.fragment.app.FragmentActivity
 import com.ichi2.anki.AnkiActivity
-import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.dialogs.ConfirmationDialog
 import com.ichi2.anki.launchCatchingTask
-import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.libanki.exception.ConfirmModSchemaException
 import com.ichi2.anki.utils.ext.showDialogFragment
-import com.ichi2.anki.utils.showAndAwaitDismissal
-import com.ichi2.compose.ui.dialogs.DialogAction
-import com.ichi2.compose.ui.dialogs.createPaperDialog
-import com.ichi2.compose.ui.dialogs.ConfirmationDialog as PaperConfirmationDialog
-
-/**
- * [launchCatchingTask], showing a one-way sync dialog: [CommonString.full_sync_confirmation]
- *
- * @param block calls a backend method which unconditionally performs a schema change,
- *  such as [Collection.changeNotetypeRaw]
- */
-fun FragmentActivity.launchCatchingRequiringOneWaySync(block: suspend () -> Unit) =
-    launchCatchingTask {
-        if (withCol { !schemaChanged() }) {
-            // .also is used to ensure the activity is used as context
-            val confirmModSchemaDialog =
-                ConfirmationDialog().also { dialog ->
-                    dialog.setArgs(message = getString(CommonString.full_sync_confirmation))
-                    dialog.setConfirm {
-                        launchCatchingTask {
-                            block()
-                        }
-                    }
-                }
-            showDialogFragment(confirmModSchemaDialog)
-            return@launchCatchingTask
-        }
-        // TODO: use context(SchemaChangedConfirmed) after bug #20247 is fixed (upstream-issue)
-        block()
-    }
 
 /**
  * [launchCatchingTask], showing a one-way sync dialog: [CommonString.full_sync_confirmation]
@@ -69,32 +36,3 @@ fun AnkiActivity.launchCatchingRequiringOneWaySyncDiscardUndo(block: suspend () 
             showDialogFragment(confirmModSchemaDialog)
         }
     }
-
-/**
- * Returns whether we are allowed to change the schema.
- *
- * If changing the schema would require the next sync to be a full sync, and it's not already required, ask
- * the user whether or not they still allow the schema change.
- */
-suspend fun AnkiActivity.userAcceptsSchemaChange(): Boolean {
-    if (withCol { schemaChanged() }) {
-        return true
-    }
-    var hasAcceptedSchemaChange = false
-    createPaperDialog(this) { dialog ->
-        PaperConfirmationDialog(
-            title = "",
-            message = TR.deckConfigWillRequireFullSync().replace("\\s+".toRegex(), " "),
-            confirm =
-                DialogAction(getString(CommonString.dialog_ok), {
-                    hasAcceptedSchemaChange = true
-                    dialog.dismiss()
-                }),
-            onDismissRequest = dialog::dismiss,
-        )
-    }.showAndAwaitDismissal()
-    if (hasAcceptedSchemaChange) {
-        withCol { modSchema(check = false) }
-    }
-    return hasAcceptedSchemaChange
-}

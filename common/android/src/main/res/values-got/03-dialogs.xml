@@ -51,8 +51,6 @@
     <string name="custom_study_tags">𐍅𐌰𐌻𐌴𐌹 x 𐌺𐌰𐍂𐍄𐍉𐍃 𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳𐌹𐍃:</string>
     <string name="storage_full_title">𐍂𐌿𐌼 𐌹𐍃𐍄 𐍆𐌿𐌻𐌻</string>
     <string name="storage_almost_full_title">𐌻𐌹𐍃𐌰 𐌽𐌴𐍈𐌰 𐍆𐌿𐌻𐌻𐌰</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">𐌽𐌹𐍃𐍄 𐍂𐌿𐌼𐌹𐍃</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki 𐌸𐌰𐍂𐍆 %s 𐍆𐍂𐌴𐌹𐍃 𐍂𐌿𐌼𐌹𐍃 𐌳𐌿 𐌸𐌰𐌹𐍂𐌷𐍅𐌹𐍃𐌰𐌽. 𐌱𐌹𐌳𐌾𐌰𐌼 𐌸𐌿𐌺, 𐌰𐍆𐌷𐍂𐌰𐌹𐌽𐌴𐌹 𐍂𐌿𐌼.</string>
     <string name="restore_backup_title">𐌱𐌰𐌹𐌺-𐌰𐍀 𐌲𐌰𐌽𐌰𐍃𐌾𐌰𐌽?</string>
     <string name="restore_backup">𐌷𐌿𐌶𐌳 𐌸𐌴𐌹𐌽 𐌼𐌹𐌸𐍃𐌰𐍄𐌾𐌰𐌳𐌰 𐌼𐌹𐌸 𐌲𐌰𐌲𐌰𐌻𐌴𐌹𐌺𐍉𐌽𐌰𐌹 𐍆𐌰𐌹𐍂𐌽𐌾𐌰𐌹. 𐍆𐍂𐌰𐌼𐌲𐌰𐌷𐍄𐌰𐌹 𐌿𐌽𐌲𐌰𐍆𐌰𐍃𐍄𐌰𐌽𐌰𐌹 𐍆𐍂𐌰𐌻𐌹𐌿𐍃𐌰𐌳𐌰.</string>
     <string name="restore_backup_choose_another">𐌰𐌽𐌸𐌰𐍂 𐍅𐌰𐌻𐌾𐌰𐌽</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">𐍃𐌺𐌰𐍀𐌾𐌰𐌽</string>
     <string name="dialog_positive_delete" maxLength="28">𐌿𐍃𐌵𐌹𐍃𐍄𐌾𐌰𐌽</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">𐌿𐌽𐌲𐌰𐍄𐌰𐌿𐌾𐌰𐌽</string>
     <string name="dialog_positive_repair">𐌲𐌰𐌱𐍉𐍄𐌾𐌰𐌽</string>
     <string name="dialog_positive_replace">𐌼𐌹𐌸𐍃𐌰𐍄𐌾𐌰𐌽</string>
     <string name="dialog_collection_path_not_dir">𐌻𐌰𐌹𐌳𐌰 𐍃𐌴𐌹 𐌲𐌰𐍂𐌰𐌹𐌷𐍄𐌹𐌳𐌰 𐌽𐌹 𐍅𐌰𐍃 𐌳𐌹𐍂𐌰𐌹𐌺𐍄𐌰𐌿𐍂𐌹 𐍂𐌰𐌹𐌷𐍄</string>
@@ -155,9 +152,6 @@
     <string name="help_title_privacy">𐍃𐌿𐌽𐌳𐍂𐌰𐌻𐌴𐌹𐌺𐌴𐌹</string>
     <string name="help_item_ankidroid_privacy_policy">𐌰𐌽𐌺𐌴𐌹𐌳𐍂𐌰𐌿𐌳𐍃 𐌲𐌰𐍂𐌴𐌳𐌴𐌹𐌽𐍃 𐍃𐌿𐌽𐌳𐍂𐌰𐌻𐌴𐌹𐌺𐌴𐌹𐌽𐍃</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb terms and conditions</string>
-    <string name="help_title_send_exception">Send troubleshooting report</string>
-    <string name="help_dialog_exception_report_debounce">𐌼𐌴𐍂𐌹𐌸𐌰 𐌾𐌿 𐌹𐌽𐍃𐌰𐌽𐌳𐌹𐌳𐌰 𐌹𐍃𐍄</string>
-    <string name="help_dialog_exception_report_sent">𐌼𐌴𐍂𐌹𐌸𐌰 𐌹𐌽𐍃𐌰𐌽𐌳𐌹𐌳𐌰!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">An automatic sync may be triggered in %d second</item>
@@ -214,11 +208,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">𐌲𐌰𐌸𐍂𐌿𐌺𐌾𐌰𐌽</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">𐍂𐌰𐌶𐌳𐌰 𐍃𐍄𐍉𐌳𐌹𐌳𐌰 𐌽𐌹𐍃𐍄</string>
-    <string name="tts_error_dialog_reason_text">The text to speech engine <b>%1$s</b> does not support the following language: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">𐌹𐌽𐌲𐌰𐌹𐌽 𐌹𐌽𐌼𐌰𐌹𐌳𐌾𐌰𐌽</string>
     <string name="tts_error_dialog_supported_voices_button_text">𐌼𐌰𐌷𐍄𐌴𐌹𐍃 𐍃𐍄𐌹𐌱𐌽𐍉𐍃</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Re-import the file</string>

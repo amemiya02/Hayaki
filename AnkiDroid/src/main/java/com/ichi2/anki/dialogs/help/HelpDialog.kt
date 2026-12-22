@@ -107,19 +107,6 @@ class HelpDialog : AnalyticsDialogFragment() {
             }
         }
 
-        fun newPrivacyPolicyInstance(): HelpDialog {
-            Analytics.send(LinkClicked(LinkAction.OPENED_PRIVACY))
-            val privacyId = mainHelpMenuItems.single { it.analyticsId == LinkAction.OPENED_PRIVACY }.id
-            val privacyItems = childHelpMenuItems.filter { it.parentId == privacyId }
-            return HelpDialog().apply {
-                arguments =
-                    Bundle().apply {
-                        putInt(ARG_MENU_TITLE, CommonString.help_title_privacy)
-                        putParcelableArray(ARG_MENU_ITEMS, privacyItems.toTypedArray())
-                    }
-            }
-        }
-
         /**
          * @param canRateApp a boolean that indicates if the system has an app to open to rate AnkiDroid
          */

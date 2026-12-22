@@ -2,7 +2,6 @@
 
 package com.ichi2.anki.servicelayer
 
-import android.os.LocaleList
 import android.widget.EditText
 import com.ichi2.anki.common.utils.ext.getStringOrNull
 import com.ichi2.anki.libanki.Field
@@ -32,10 +31,6 @@ object LanguageHintService {
         notetypes.save(notetype)
 
         Timber.i("Set field locale to %s", selectedLocale)
-    }
-
-    fun EditText.applyLanguageHint(languageHint: LanguageHint?) {
-        this.imeHintLocales = if (languageHint != null) LocaleList(languageHint) else null
     }
 
     var Field.languageHint: LanguageHint?

@@ -31,11 +31,9 @@ import androidx.annotation.AttrRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.annotation.UiThread
-import androidx.appcompat.app.ActionBar
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.appcompat.widget.Toolbar
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent.COLOR_SCHEME_DARK
 import androidx.browser.customtabs.CustomTabsIntent.COLOR_SCHEME_LIGHT
@@ -421,15 +419,6 @@ open class AnkiActivity(
     }
 
     /**
-     * Preloads a URL for future loading.
-     *
-     * @see CustomTabActivityHelper.mayLaunchUrl
-     */
-    internal fun mayOpenUrl(
-        @StringRes url: Int,
-    ) = customTabActivityHelper.mayLaunchUrl(getString(url))
-
-    /**
      * Opens a URL in a custom tab, with fallback to a browser if no custom tab implementation is available.
      *
      * This method first checks if there is a web browser available on the device. If no browser is found,
@@ -582,20 +571,6 @@ open class AnkiActivity(
     ) {
         val newFragment: AsyncDialogFragment = DatabaseErrorDialog.newInstance(errorDialogType, exceptionData)
         showAsyncDialogFragment(newFragment)
-    }
-
-    /**
-     * sets [.getSupportActionBar] and returns the action bar
-     * @return The action bar which was created
-     * @throws IllegalStateException if the bar could not be enabled
-     */
-    protected fun enableToolbar(): ActionBar {
-        val toolbar =
-            findViewById<Toolbar>(R.id.toolbar)
-                ?: // likely missing "<include layout="@layout/toolbar" />"
-                throw IllegalStateException("Unable to find toolbar")
-        setSupportActionBar(toolbar)
-        return supportActionBar!!
     }
 
     protected fun showedActivityFailedScreen(savedInstanceState: Bundle?) =

@@ -15,20 +15,6 @@ fun getColorFromAttr(
 ): Int = MaterialColors.getColor(context, attr, 0)
 
 /**
- * NOTE: dangerous function, it mutates the input array and returns it!
- */
-@ColorInt
-fun getColorsFromAttrs(
-    context: Context,
-    attrs: IntArray,
-): IntArray {
-    for (i in attrs.indices) {
-        attrs[i] = getColorFromAttr(context, attrs[i])
-    }
-    return attrs
-}
-
-/**
  * Darkens the provided ARGB color by a provided [factor]
  *
  * @param argb The ARGB color to transform

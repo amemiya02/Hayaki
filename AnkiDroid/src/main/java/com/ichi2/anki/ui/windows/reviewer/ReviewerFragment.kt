@@ -116,6 +116,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.json.JSONTokener
 import timber.log.Timber
 import kotlin.math.abs
 import kotlin.math.max
@@ -161,6 +162,7 @@ class ReviewerFragment :
 
     private lateinit var tagsDialogFactory: TagsDialogFactory
     private var templateNavigationDialog: Dialog? = null
+    private var timeboxDialog: Dialog? = null
 
     private val jsApiDelegate =
         lazy {
@@ -306,6 +308,7 @@ class ReviewerFragment :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tagsDialogFactory = TagsDialogFactory(this).attachToActivity<TagsDialogFactory>(requireActivity())
+        connectWhiteboard()
     }
 
     override fun onViewCreated(
@@ -347,13 +350,15 @@ class ReviewerFragment :
         }
 
         viewModel.statesMutationEvalFlow
-            .onEach { eval ->
+            .onEach { mutation ->
+                // A page which is still loading would fail. It runs the custom scheduler once it has loaded.
+                if (!viewModel.isPageLoaded) return@onEach
                 // Completion is signaled by `statesMutated`
-                webViewLayout.evaluateJavascript(eval) { result ->
+                webViewLayout.evaluateJavascript(mutation.js) { result ->
                     // eval failed, usually a syntax error
                     // Note: this is `"null"`, not null
                     if ("null" == result) {
-                        viewModel.onStateMutationCallback()
+                        viewModel.onStateMutationCallback(mutation.key)
                     }
                 }
             }.launchIn(viewScope)
@@ -417,6 +422,8 @@ class ReviewerFragment :
     override fun onDestroyView() {
         templateNavigationDialog?.dismiss()
         templateNavigationDialog = null
+        timeboxDialog?.dismiss()
+        timeboxDialog = null
         super.onDestroyView()
     }
 
@@ -491,9 +498,9 @@ class ReviewerFragment :
             if (isHtmlTypeAnswerEnabled) {
                 val script = """document.getElementById("typeans").value;"""
                 webViewLayout.evaluateJavascript(script) { callback ->
-                    // the retuned string comes with surrounding `"`, so remove it once
-                    val typedAnswer = callback.removeSurrounding("\"")
-                    request.complete(typedAnswer)
+                    // the result is JSON: a string, or `null` if the Card has no field
+                    val typedAnswer = JSONTokener(callback).nextValue() as? String
+                    request.complete(typedAnswer.orEmpty())
                 }
             } else {
                 val typedAnswer = binding.typeAnswerEditText.text.toString()
@@ -812,7 +819,11 @@ class ReviewerFragment :
         }
     }
 
-    private fun setupWhiteboard() {
+    /**
+     * Connects each view of the whiteboard to this screen. Both may be created again without this fragment,
+     * so this is called once.
+     */
+    private fun connectWhiteboard() {
         childFragmentManager.registerFragmentLifecycleCallbacks(
             object : FragmentManager.FragmentLifecycleCallbacks() {
                 override fun onFragmentViewCreated(
@@ -825,13 +836,16 @@ class ReviewerFragment :
                     f.setOnScrollByListener { y ->
                         webViewLayout.scrollVerticallyBy(y)
                     }
+                    f.gestureFallbackListener = { gesture -> bindingMap.onGesture(gesture) }
                     f.onDrawingShownChanged = { isShown -> viewModel.setWhiteboardDrawingShown(isShown) }
                     viewModel.whiteboardDrawingShownFlow.collectInViewLifecycle { isShown -> f.setDrawingShown(isShown) }
                 }
             },
             false,
         )
+    }
 
+    private fun setupWhiteboard() {
         viewModel.whiteboardEnabledFlow.collectInViewLifecycle { isEnabled ->
             val existingFragment = whiteboardFragment
             childFragmentManager.commit {
@@ -839,9 +853,7 @@ class ReviewerFragment :
                     if (existingFragment != null) {
                         show(existingFragment)
                     } else {
-                        val newFragment = WhiteboardFragment()
-                        newFragment.gestureFallbackListener = { gesture -> bindingMap.onGesture(gesture) }
-                        add(R.id.web_view_container, newFragment, WhiteboardFragment::class.jvmName)
+                        add(R.id.web_view_container, WhiteboardFragment(), WhiteboardFragment::class.jvmName)
                     }
                 } else {
                     existingFragment?.let { hide(it) }
@@ -851,7 +863,9 @@ class ReviewerFragment :
     }
 
     private fun setupTimebox() {
-        viewModel.timeBoxReachedFlow.collectInViewLifecycle { timebox ->
+        viewModel.timeBoxReachedFlow.filterNotNull().collectInViewLifecycle { timebox ->
+            // still open after a visit to another app
+            if (timeboxDialog?.isShowing == true) return@collectInViewLifecycle
             Timber.i("ReviewerFragment: Timebox reached (reps %d - secs %d)", timebox.reps, timebox.secs)
 
             viewModel.stopAutoAdvance()
@@ -859,27 +873,28 @@ class ReviewerFragment :
             val minutes = (timebox.secs / 60f).roundToInt()
             val message = CollectionManager.TR.studyingCardStudiedIn(timebox.reps) + " " + CollectionManager.TR.studyingMinute(minutes)
 
-            createPaperDialog(requireContext()) { dialog ->
-                ConfirmationDialog(
-                    title = getString(CommonString.timebox_reached_title),
-                    message = message,
-                    confirm =
-                        DialogAction(CollectionManager.TR.studyingContinue(), {
-                            Timber.i("ReviewerFragment: Timebox 'Continue'")
+            timeboxDialog =
+                createPaperDialog(requireContext()) { dialog ->
+                    ConfirmationDialog(
+                        title = getString(CommonString.timebox_reached_title),
+                        message = message,
+                        confirm =
+                            DialogAction(CollectionManager.TR.studyingContinue(), {
+                                Timber.i("ReviewerFragment: Timebox 'Continue'")
+                                dialog.dismiss()
+                                viewModel.continueAfterTimebox()
+                            }),
+                        dismissText = CollectionManager.TR.studyingFinish(),
+                        onDismissRequest = {
+                            Timber.i("ReviewerFragment: Timebox 'Finish'")
                             dialog.dismiss()
-                            viewModel.onPageFinished(false)
-                        }),
-                    dismissText = CollectionManager.TR.studyingFinish(),
-                    onDismissRequest = {
-                        Timber.i("ReviewerFragment: Timebox 'Finish'")
-                        dialog.dismiss()
-                        finishScreen()
-                    },
-                )
-            }.apply {
-                setCancelable(false)
-                show()
-            }
+                            finishScreen()
+                        },
+                    )
+                }.apply {
+                    setCancelable(false)
+                    show()
+                }
         }
     }
 
@@ -977,14 +992,11 @@ class ReviewerFragment :
         stateFilter: CardStateFilter,
     ) = viewModel.onEditedTags(selectedTags)
 
-    override fun onCreateWebViewClient(savedInstanceState: Bundle?): CardViewerWebViewClient =
-        ReviewerWebViewClient(savedInstanceState).also { reviewerWebViewClient = it }
+    override fun onCreateWebViewClient(): CardViewerWebViewClient = ReviewerWebViewClient().also { reviewerWebViewClient = it }
 
     override fun onFullscreenVideoHidden() = applySystemBarVisibility()
 
-    private inner class ReviewerWebViewClient(
-        savedInstanceState: Bundle?,
-    ) : CardViewerWebViewClient(savedInstanceState) {
+    private inner class ReviewerWebViewClient : CardViewerWebViewClient() {
         // Capture the fresh WebView's scale before any pinch zoom; this includes screen density.
         private val initialScale: Float = if (!isRobolectric) webViewLayout.scale else 1F
         private var scale: Float = initialScale

@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Faddina</string>
     <string name="menu_get_shared_decks">Iscàrriga matzos cumpartzidos</string>
     <string name="not_logged_in_title">Intra in AnkiWeb</string>
-    <string name="login_create_account_message">Depes atzèdere a unu contu de unu servìtziu esternu pro impreare su servìtziu de sincronizatzione in sa nue. Nd\'as a pòdere creare unu in su passu imbeniente.</string>
     <!-- MyAccount.kt -->
     <string name="password">Crae</string>
-    <string name="sign_up_description">Non tenes unu contu de AnkiWeb? Est de badas!</string>
-    <string name="sign_up_not_affiliated">Dae cara: AnkiWeb no est assotziadu cun AnkiDroid</string>
-    <string name="sign_up">Registra·ti</string>
-    <string name="reset_password">Reseta sa crae</string>
-    <string name="lost_mail_instructions">Indiritzu de posta ismentigadu?</string>
     <string name="sign_in">Intrende</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Sincronizatzione</string>

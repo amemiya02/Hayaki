@@ -3,6 +3,7 @@
 package com.ichi2.anki.browser
 
 import android.content.Intent
+import android.os.Looper
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -49,6 +50,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
+import java.util.concurrent.TimeUnit
 
 /** Test of [CardBrowserFragment]. */
 @OptIn(ExperimentalTestApi::class)
@@ -214,6 +216,13 @@ private val capitalizedFollowingWord = Regex("""\s\p{Lu}\p{Ll}""")
 // Material Design sentence case: the first word is capitalized; later words are not
 private val String.isSentenceCase: Boolean
     get() = first().isUpperCase() && !capitalizedFollowingWord.containsMatchIn(this)
+
+/**
+ * Lets Browse show what it just did, a snackbar included. [RobolectricTest.advanceRobolectricLooper]
+ * moves the clock to the last scheduled task: Browse always has one a minute ahead, which ages its
+ * labels, and the snackbar is gone by then.
+ */
+fun settleBrowse() = shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
 
 context(test: RobolectricTest)
 fun withCardBrowserFragment(block: suspend CardBrowserFragment.() -> Unit) =

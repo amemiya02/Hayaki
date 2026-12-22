@@ -21,20 +21,13 @@
 <resources>
     <!-- 11-arrays.xml used to contain arrays. This caused problems when changing the ordering.
     Now arrays are defined in constants.xml, and the strings are here -->
-    <!-- error_reporting_choice_labels -->
-    <string name="error_reporting_choice_always_report">Laging iulat</string>
-    <string name="error_reporting_choice_never_report">Huwag kailanman mag-ulat</string>
-    <string name="error_reporting_choice_ask_user">Tanungin mo ako</string>
     <!-- add_to_cur_labels -->
     <string name="add_to_deck_use_current_deck">Gumamit ng kasalukuyang deck</string>
     <string name="add_to_deck_decide_by_note_type">Magpasya ayon sa uri ng tala</string>
     <!-- theme labels -->
     <string name="theme_follow_system">Sundin ang system</string>
-    <string name="theme_day" comment="Day/Light theme color scheme">Day</string>
     <!-- day_theme_labels -->
     <string name="day_theme_light">Banayad</string>
-    <string name="day_theme_plain">Plain</string>
-    <string name="day_theme_eink">E-Ink</string>
     <!-- night_theme_labels -->
     <string name="night_theme_black">Itim</string>
     <string name="night_theme_dark">Madilim</string>

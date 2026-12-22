@@ -43,6 +43,5 @@ include(
     ":libanki",
     ":lint-rules",
     ":note-editor",
-    ":vbpd",
     ":widgets",
 )

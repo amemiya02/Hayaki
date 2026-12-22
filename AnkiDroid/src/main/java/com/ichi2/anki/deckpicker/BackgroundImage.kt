@@ -4,11 +4,11 @@ package com.ichi2.anki.deckpicker
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.annotation.CheckResult
+import androidx.core.graphics.drawable.toDrawable
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.common.storage.CollectionHelper
@@ -118,9 +118,7 @@ object BackgroundImage {
                     }
                     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
                     // 6608 - OOM should be catchable here.
-                    BitmapFactory.decodeFile(imgFile.absolutePath, opts)?.let { bmp ->
-                        BitmapDrawable(context.resources, bmp)
-                    }
+                    BitmapFactory.decodeFile(imgFile.absolutePath, opts)?.toDrawable(context.resources)
                 }
             if (drawable != null) ResolveResult.Ready(drawable) else ResolveResult.None
         } catch (e: OutOfMemoryError) {

@@ -51,8 +51,6 @@
     <string name="custom_study_tags">Sélectionnez x cartes du paquet :</string>
     <string name="storage_full_title">Stockage plein</string>
     <string name="storage_almost_full_title">Il n\'y a presque plus d\'espace libre</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Aucun espace</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki a besoin de %s d\'espace libre pour continuer. Veuillez libérer de l\'espace</string>
     <string name="restore_backup_title">Restaurer la sauvegarde ?</string>
     <string name="restore_backup">Votre collection sera remplacée par une copie plus ancienne. Tout progrès non enregistré sera perdu.</string>
     <string name="restore_backup_choose_another">En choisir un autre</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Créer</string>
     <string name="dialog_positive_delete" maxLength="28">Supprimer</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Désactiver</string>
     <string name="dialog_positive_repair">Réparer</string>
     <string name="dialog_positive_replace">Remplacer</string>
     <string name="dialog_collection_path_not_dir">Le chemin indiqué ne mène pas à un répertoire valide</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">Politique de confidentialité AnkiDroid</string>
     <string name="help_item_ankiweb_privacy_policy">Politique de confidentialité d\'AnkiWeb</string>
     <string name="help_item_ankiweb_terms_and_conditions">Termes et conditions d\'utilisation d\'AnkiWeb</string>
-    <string name="help_title_send_exception">Envoyer un rapport de dépannage</string>
-    <string name="help_dialog_exception_report_debounce">Rapport déjà soumis</string>
-    <string name="help_dialog_exception_report_sent">Le rapport a été envoyé !</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">Une synchronisation automatique peut être déclenchée dans %d second</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Compresser</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Langue non prise en charge</string>
-    <string name="tts_error_dialog_reason_text">Le moteur de synthèse vocale <b>%1$s</b> ne prend pas en charge la langue suivante : <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Changer le moteur</string>
     <string name="tts_error_dialog_supported_voices_button_text">Options de voix</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Ré-importer le fichier</string>

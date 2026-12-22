@@ -254,11 +254,7 @@
     <string name="scoped_storage_learn_more">Докладніше</string>
     <string name="search_card_js_api_no_results">Нічого не знайдено</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s не є дійсним пакетом доповнення JavaScript</string>
     <string name="could_not_create_dir">Не вдалося створити каталог %s</string>
-    <string name="malicious_archive_entry_outside">Шкідливий архів. Містить запис за межами цільового каталогу: %s</string>
-    <string name="malicious_archive_exceeds_limit">Шкідливий архів. Розмір перевищує %1$s або містить більше ніж %2$d файлів</string>
-    <string name="file_extract_exceeds_storage_space">Розмір файлу перевищує обсяг пам\'яті</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Розгорнути тег \'%s\'</string>
     <!-- Manage note types -->
@@ -268,8 +264,6 @@
         <item quantity="many">%d типів записів вибрано</item>
         <item quantity="other">%d типів записів вибрано</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Синхронізувати з AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Створена колода</string>

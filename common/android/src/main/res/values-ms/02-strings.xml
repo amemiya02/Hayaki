@@ -251,19 +251,13 @@
     <string name="scoped_storage_learn_more">Ketahui Lebih Lanjut</string>
     <string name="search_card_js_api_no_results">Pencarian tiada hasil</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s is not a valid JavaScript addon package</string>
     <string name="could_not_create_dir">Tidak dapat mencipta direktori %s</string>
-    <string name="malicious_archive_entry_outside">Arkib berbahaya. Mengandungi entri di luar direktori sasaran: %s</string>
-    <string name="malicious_archive_exceeds_limit">Arkib berbahaya. Saiz melangkaui %1$s atau mengandungi lebih daripada %2$d fail</string>
-    <string name="file_extract_exceeds_storage_space">Ekstrak file melangkaui ruang storan</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Perluaskan tag \'%s\'</string>
     <!-- Manage note types -->
     <plurals name="note_types_selected">
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Segerakkan dari AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Dek dicipta</string>

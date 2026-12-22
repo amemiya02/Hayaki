@@ -4,16 +4,13 @@
 package com.ichi2.anki.dialogs
 
 import android.app.Dialog
-import android.content.Context
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.setFragmentResult
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.utils.ext.ifNullOrEmpty
 import com.ichi2.anki.utils.ext.requireString
-import com.ichi2.anki.utils.ext.setFragmentResultListener
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.createPaperDialog
@@ -132,22 +129,5 @@ class ConfirmationDialog : DialogFragment() {
             requireArguments().putString(ARG_REQUEST_KEY, requestKey)
             requireArguments().putBundle(ARG_RESULT, result)
         }
-
-        fun newFullSyncInstance(
-            context: Context,
-            requestKey: String,
-            result: Bundle = Bundle(),
-        ) = newInstance(
-            requestKey = requestKey,
-            message = context.getString(CommonString.full_sync_confirmation),
-            result = result,
-        )
     }
-}
-
-fun FragmentActivity.registerConfirmationHandler(
-    requestKey: String,
-    action: (result: Bundle) -> Unit,
-) {
-    setFragmentResultListener(requestKey) { _, result -> action(result) }
 }

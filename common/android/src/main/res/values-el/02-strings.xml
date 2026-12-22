@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Μάθετε περισσότερα</string>
     <string name="search_card_js_api_no_results">Η αναζήτηση δεν επέστρεψε αποτελέσματα</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">Το «%s» δεν είναι έγκυρο πακέτο προσθέτου JavaScript</string>
     <string name="could_not_create_dir">Αδυναμία δημιουργίας καταλόγου %s</string>
-    <string name="malicious_archive_entry_outside">Κακόβουλο αρχείο. Περιέχει είσοδο έξω από τον κατάλογο στόχο: %s</string>
-    <string name="malicious_archive_exceeds_limit">Κακόβουλο αρχείο. Το μέγεθος υπερβαίνει το %1$s ή περιέχει περισσότερα από τα %2$d αρχεία</string>
-    <string name="file_extract_exceeds_storage_space">Η εξαγωγή αρχείου υπερβαίνει τον αποθηκευτικό χώρο</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Ανάπτυξη ετικέτας \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Συγχρονισμός απο το AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Η τράπουλα δημιουργήθηκε</string>

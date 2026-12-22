@@ -4,6 +4,8 @@ package com.ichi2.anki.ui.windows.reviewer
 
 import android.graphics.Path
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.RobolectricTest
@@ -18,6 +20,8 @@ import com.ichi2.anki.reviewer.ReviewerBinding
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.WhiteboardFragment
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.WhiteboardRepository
 import com.ichi2.testutils.mockWebResourceRequest
+import com.ichi2.testutils.parcelledCopy
+import com.ichi2.testutils.saveState
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Test
@@ -52,6 +56,49 @@ class ReviewerWhiteboardGestureTest : RobolectricTest() {
                 assertTrue(viewModel.showingAnswer.value)
             }
         }
+
+    @Test
+    fun `an unbound gesture on the whiteboard falls back to the reviewer after recreation`() =
+        runTest {
+            configureBindings(bindClear = false)
+            WhiteboardRepository(getPreferences()).stylusOnlyMode = false
+            addBasicNote()
+            val intent = ReviewerFragment.getIntent(targetContext)
+            val state =
+                Robolectric.buildActivity(CardViewerActivity::class.java, intent).use { controller ->
+                    controller.setup().windowFocusChanged(true)
+                    advanceUntilIdle()
+                    advanceRobolectricLooper()
+                    controller.saveState().parcelledCopy(CardViewerActivity::class.java.classLoader)
+                }
+
+            Robolectric.buildActivity(CardViewerActivity::class.java, intent).use { controller ->
+                controller.setup(state).windowFocusChanged(true)
+                advanceUntilIdle()
+                advanceRobolectricLooper()
+                val reviewer = assertIs<ReviewerFragment>(controller.get().fragment)
+                reviewer.viewModel.onPageFinished(false)
+                advanceUntilIdle()
+                assertFalse(reviewer.viewModel.showingAnswer.value)
+                val whiteboard =
+                    assertIs<WhiteboardFragment>(reviewer.childFragmentManager.findFragmentByTag(WhiteboardFragment::class.jvmName))
+
+                whiteboard.whiteboardView.tapWithTwoFingers()
+                advanceUntilIdle()
+
+                assertTrue(reviewer.viewModel.showingAnswer.value)
+            }
+        }
+
+    private fun View.tapWithTwoFingers() {
+        val pointers = Array(2) { MotionEvent.PointerProperties().apply { id = it } }
+        val positions = Array(2) { MotionEvent.PointerCoords().apply { x = 20f + 40f * it } }
+        for (action in listOf(MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP)) {
+            val event = MotionEvent.obtain(0, 0, action, 2, pointers, positions, 0, 0, 1f, 1f, 0, 0, 0, 0)
+            onTouchEvent(event)
+            event.recycle()
+        }
+    }
 
     @Test
     fun `hidden whiteboard does not consume reviewer gestures`() =

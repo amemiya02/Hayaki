@@ -253,11 +253,7 @@
     <string name="scoped_storage_learn_more">Saznaj više</string>
     <string name="search_card_js_api_no_results">Pretraživanje nije vratilo rezultata</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s nije ispravni JavaScript paket dodatka</string>
     <string name="could_not_create_dir">Greška pri izradi direktorija %s</string>
-    <string name="malicious_archive_entry_outside">Zločudna arhiva. Sadrži unos izvan ciljne mape: %s</string>
-    <string name="malicious_archive_exceeds_limit">Zločudna arhiva. Veličina prelazi %1$s ili sadrži više od %2$d datoteka</string>
-    <string name="file_extract_exceeds_storage_space">Potrebno više prostora za pohranu za otpakiravanje datoteke</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Proširi oznaku \'%s\'</string>
     <!-- Manage note types -->
@@ -266,8 +262,6 @@
         <item quantity="few">Odabrana %d tipa bilješke</item>
         <item quantity="other">Odabrano %d tipova bilješki</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Sinkroniziraj s AnkiWeba</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Špil stvoren</string>

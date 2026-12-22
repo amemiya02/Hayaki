@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">Chỉ trên các kết nối không tính cước</string>
     <string name="sync_media_never">Không bao giờ</string>
     <string name="app_theme" maxLength="41">Giao diện</string>
-    <string name="day_theme" maxLength="41">Chủ đề ban ngày</string>
     <string name="night_theme" maxLength="41">Chủ đề ban đêm</string>
     <string name="language" maxLength="41">Ngôn ngữ</string>
     <string name="language_system">Ngôn ngữ hệ thống</string>
@@ -146,12 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Allow all files in media imports</string>
     <string name="media_import_allow_all_files_summ">If Android doesn’t recognize a media file</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Máy chủ đồng bộ hóa tùy chỉnh</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Chưa được sử dụng</string>
-    <string name="custom_sync_server_help2"><![CDATA[Là một giải pháp thay thế cho việc đồng bộ hóa với AnkiWeb,
-         bạn có thể sử dụng máy chủ của riêng mình để đồng bộ hóa.
-         Nếu không được thiết lập, máy chủ AnkiWeb mặc định sẽ được sử dụng thay thế.
-         <a href="%s">Tìm hiểu thêm</a>]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Chứng chỉ gốc tùy chỉnh (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Phím trả lời</string>
@@ -205,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Tìm</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Giúp cải thiện AnkiDroid!</string>
-    <string name="analytics_title" maxLength="41">Chia sẻ việc sử dụng tính năng</string>
-    <string name="analytics_summ">Bạn có thể đóng góp cho AnkiDroid bằng cách giúp nhóm phát triển xem mọi người sử dụng những tính năng nào</string>
     <string name="note_editor_replace_newlines" maxLength="41">Thay thế dòng mới bằng HTML</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">Tập trung \'Nhập câu trả lời\'</string>
@@ -250,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Remove ‘%s’</string>
     <string name="bindings_already_bound">Already bound to %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Tính năng thử nghiệm</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Vui lòng nâng cấp lên định dạng văn bản thành giọng nói mới</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

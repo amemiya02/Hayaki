@@ -174,7 +174,7 @@ abstract class CardViewerFragment(
         view: View,
         savedInstanceState: Bundle?,
     ) {
-        setupWebView(savedInstanceState)
+        setupWebView()
         setupErrorListeners()
         viewModel.eval.collectInViewLifecycle(Lifecycle.State.CREATED) { eval ->
             webViewLayout.evaluateJavascript(eval)
@@ -214,10 +214,11 @@ abstract class CardViewerFragment(
             nightMode = Themes.isNightTheme,
         )
 
-    private fun setupWebView(savedInstanceState: Bundle?) {
+    private fun setupWebView() {
         cardChromeClient?.onHideCustomView()
+        viewModel.isPageLoaded = false
         with(webViewLayout) {
-            setWebViewClient(onCreateWebViewClient(savedInstanceState))
+            setWebViewClient(onCreateWebViewClient())
             setWebChromeClient(CardViewerWebChromeClient().also { cardChromeClient = it })
             setBackgroundColor(ThemeUtils.getThemeAttrColor(requireContext(), CommonR.attr.foundationStudyCanvas))
             scrollBars = View.SCROLLBARS_OUTSIDE_OVERLAY
@@ -271,8 +272,7 @@ abstract class CardViewerFragment(
         }
     }
 
-    protected open fun onCreateWebViewClient(savedInstanceState: Bundle?): CardViewerWebViewClient =
-        CardViewerWebViewClient(savedInstanceState)
+    protected open fun onCreateWebViewClient(): CardViewerWebViewClient = CardViewerWebViewClient()
 
     protected open fun onFullscreenVideoHidden() = Unit
 
@@ -283,12 +283,11 @@ abstract class CardViewerFragment(
      * as the base implementation reapplies all clients, settings, and content.
      */
     override fun onWebViewRecreated() {
-        setupWebView(null)
+        viewModel.hasShownCard = false
+        setupWebView()
     }
 
-    open inner class CardViewerWebViewClient(
-        val savedInstanceState: Bundle?,
-    ) : SafeWebViewClient() {
+    open inner class CardViewerWebViewClient : SafeWebViewClient() {
         private val resourceHandler = ViewerResourceHandler(requireContext())
         private var hasLoaded = false
 
@@ -312,7 +311,11 @@ abstract class CardViewerFragment(
             // clicking a `<a href="#">` link calls onPageFinished without calling onPageStarted,
             // so avoid reloading the card content after clicking such a link.
             if (!hasLoaded) {
-                viewModel.onPageFinished(isAfterRecreation = savedInstanceState != null)
+                viewModel.isPageLoaded = true
+                // another Card may have come up while the page loaded, so this is known only now
+                val isAfterRecreation = viewModel.hasShownCard
+                viewModel.hasShownCard = true
+                viewModel.onPageFinished(isAfterRecreation)
             }
             hasLoaded = true
         }

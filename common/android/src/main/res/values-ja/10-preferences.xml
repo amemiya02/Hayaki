@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">Wi-Fi接続時のみ同期</string>
     <string name="sync_media_never">同期しない</string>
     <string name="app_theme" maxLength="41">テーマ</string>
-    <string name="day_theme" maxLength="41">ライト テーマ</string>
     <string name="night_theme" maxLength="41">ダーク テーマ</string>
     <string name="language" maxLength="41">言語</string>
     <string name="language_system">システム言語</string>
@@ -146,14 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">すべてのファイルをメディアインポートの対象として許可</string>
     <string name="media_import_allow_all_files_summ">Androidがメディアファイルを認識しない場合に試してみてください</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">同期サーバーのカスタマイズ</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">指定なし</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        AnkiWebと同期する代わりに、
-        あなた自身のサーバーを使用して同期することができます。
-        未設定の場合は、AnkiWebサーバーを同期に使用します。
-        <a href="%s">Learn more</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">カスタムルート証明書 (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">解答表示ボタン・回答ボタン</string>
@@ -207,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">抽出条件</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">機能向上のためご協力ください</string>
-    <string name="analytics_title" maxLength="41">設定の情報提供を許可する</string>
-    <string name="analytics_summ">各機能の使用傾向を開発チームが把握しやすくなり、AnkiDroidの機能向上に役立ちます</string>
     <string name="note_editor_replace_newlines" maxLength="41">改行タグを改行に置き換えて表示</string>
     <string name="note_editor_replace_newlines_summ">「ノートを編集」画面のフィールドで、改行を表すHTMLタグ &lt;br&gt; を表示せず、実際に改行に置き換えた状態で表示します。新たに改行を行った場合も、その箇所に &lt;br&gt; タグを挿入しますが、そのタグは表示しません</string>
     <string name="type_in_answer_focus" maxLength="41">文字入力欄にフォーカス</string>
@@ -252,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">%s を削除</string>
     <string name="bindings_already_bound">すでに「%s」の操作に割り当て済みです</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">試験運用機能</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">テキスト読み上げ（TTS）の新しいフォーマットにアップグレードしてください</string>
     <string name="allow_templates_to_record_audio" maxLength="41">テンプレートに音声の録音を許可</string>
     <string name="template_is_trying_to_record_audio">このテンプレートは音声を録音しようとしています</string>
     <!-- Developer options -->

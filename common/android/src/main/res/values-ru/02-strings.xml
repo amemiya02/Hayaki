@@ -254,11 +254,7 @@
     <string name="scoped_storage_learn_more">Подробнее</string>
     <string name="search_card_js_api_no_results">Ничего не найдено</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s не является допустимым пакетом JavaScript-дополнения</string>
     <string name="could_not_create_dir">Не удалось создать каталог «%s»</string>
-    <string name="malicious_archive_entry_outside">Вредоносный архив. Содержит запись за пределами целевого каталога: %s</string>
-    <string name="malicious_archive_exceeds_limit">Вредоносный архив. Размер превышает %1$s или содержит более %2$d файлов</string>
-    <string name="file_extract_exceeds_storage_space">Размер файла превышает объём памяти</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Развернуть метку «%s»</string>
     <!-- Manage note types -->
@@ -268,8 +264,6 @@
         <item quantity="many">%d типов записей выбрано</item>
         <item quantity="other">%d типов записей выбрано</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Скачать с AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Колода создана</string>

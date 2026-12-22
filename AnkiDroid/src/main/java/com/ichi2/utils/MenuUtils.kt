@@ -7,12 +7,8 @@ import android.graphics.drawable.InsetDrawable
 import android.view.Menu
 import android.view.MenuItem
 import androidx.annotation.DrawableRes
-import androidx.appcompat.view.menu.MenuBuilder
-import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.core.view.forEach
-import com.google.android.material.color.MaterialColors
 import com.ichi2.anki.common.utils.dp
-import com.ichi2.anki.common.android.R as CommonR
 
 private const val DEFAULT_HORIZONTAL_PADDING = 4F
 
@@ -21,20 +17,6 @@ private fun Menu.itemsRecursive(): Sequence<MenuItem> =
         forEach { item ->
             yield(item)
             item.subMenu?.let { yieldAll(it.itemsRecursive()) }
-        }
-    }
-
-private fun Menu.overflowItemsRecursive(): Sequence<MenuItem> =
-    sequence {
-        (this@overflowItemsRecursive as? MenuBuilder)?.flagActionItems()
-
-        forEach { item ->
-            if ((item as? MenuItemImpl)?.isActionButton == false) {
-                yield(item)
-            }
-            item.subMenu?.let {
-                yieldAll(it.overflowItemsRecursive())
-            }
         }
     }
 
@@ -68,17 +50,6 @@ fun MenuItem.setPaddedIcon(
 }
 
 /**
- * Recursively increase horizontal icon padding for the overflown items of the given menu,
- * so that the icon visually appears at the same distance from the starting edge of the popup
- * as from the top and the bottom edges, as well as from the label.
- * Has no effect for items that have no icon, or for items this has processed before.
- */
-fun Context.increaseHorizontalPaddingOfOverflowMenuIcons(
-    menu: Menu,
-    paddingDp: Float = DEFAULT_HORIZONTAL_PADDING,
-) = increaseHorizontalPaddingOfMenuIcons(menu.overflowItemsRecursive(), paddingDp)
-
-/**
  * Recursively increase horizontal icon padding for the items of the given menu,
  * so that the icon visually appears at the same distance from the starting edge of the popup
  * as from the top and the bottom edges, as well as from the label.
@@ -88,28 +59,3 @@ fun Context.increaseHorizontalPaddingOfMenuIcons(
     menu: Menu,
     paddingDp: Float = DEFAULT_HORIZONTAL_PADDING,
 ) = increaseHorizontalPaddingOfMenuIcons(menu.itemsRecursive(), paddingDp)
-
-/**
- * Recursively mutates and tints the icons of the items of the given overflow or popup menu
- * with the color [CommonR.attr.overflowAndPopupMenuIconColor] that is specified in the theme.
- * Has no effect for items that have no icon.
- */
-fun Context.tintOverflowMenuIcons(
-    menu: Menu,
-    skipIf: ((MenuItem) -> Boolean)? = null,
-) {
-    val iconColor = MaterialColors.getColor(this, CommonR.attr.overflowAndPopupMenuIconColor, 0)
-
-    menu.overflowItemsRecursive().forEach { item ->
-        if (skipIf == null || !skipIf(item)) {
-            item.icon?.mutate()?.setTint(iconColor)
-        }
-    }
-}
-
-fun Menu.configureIconsDirection(context: Context) {
-    val direction = context.resources.configuration.layoutDirection
-    itemsRecursive().forEach { item ->
-        item.icon?.layoutDirection = direction
-    }
-}

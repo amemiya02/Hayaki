@@ -21,20 +21,13 @@
 <resources>
     <!-- 11-arrays.xml used to contain arrays. This caused problems when changing the ordering.
     Now arrays are defined in constants.xml, and the strings are here -->
-    <!-- error_reporting_choice_labels -->
-    <string name="error_reporting_choice_always_report">ھەمىشە دوكلات قىل</string>
-    <string name="error_reporting_choice_never_report">ھەرگىز دوكلات قىلما</string>
-    <string name="error_reporting_choice_ask_user">مەندىن سورا</string>
     <!-- add_to_cur_labels -->
     <string name="add_to_deck_use_current_deck">نۆۋەتتىكى دەستىنى ئىشلەت</string>
     <string name="add_to_deck_decide_by_note_type">خاتىرە تۈرى بەلگىلەيدۇ</string>
     <!-- theme labels -->
     <string name="theme_follow_system">سىستېمىغا ئەگەش</string>
-    <string name="theme_day" comment="Day/Light theme color scheme">كۈندۈز</string>
     <!-- day_theme_labels -->
     <string name="day_theme_light">يورۇق</string>
-    <string name="day_theme_plain">ئادەتتىكى</string>
-    <string name="day_theme_eink">ئې-سىياھ</string>
     <!-- night_theme_labels -->
     <string name="night_theme_black">قارا</string>
     <string name="night_theme_dark">قاراڭغۇ</string>

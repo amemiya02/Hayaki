@@ -279,15 +279,6 @@ abstract class NavigationDrawerActivity(
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
     }
 
-    /**
-     * This function allows swipes to open the navigation drawer. This
-     * function in a noop if the drawer hasn't been initialized.
-     */
-    protected fun enableDrawerSwipe() {
-        if (!hasNavigationDrawer) return
-        drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
-    }
-
     private data class RecreationState(
         val themeStyle: Int,
         val locales: String,
@@ -471,16 +462,6 @@ abstract class NavigationDrawerActivity(
     @VisibleForTesting
     open val isDrawerOpen: Boolean
         get() = drawerLayout.isDrawerOpen(GravityCompat.START)
-
-    /** Opens the drawer if closed, closes it if open */
-    @Suppress("unused")
-    fun toggleDrawer() {
-        if (!isDrawerOpen) {
-            openDrawer()
-        } else {
-            closeDrawer()
-        }
-    }
 
     private fun openDrawer() {
         if (!hasNavigationDrawer) return

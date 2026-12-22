@@ -73,8 +73,6 @@ object WidgetStatus {
     /** Returns the status of each of the decks.  */
     fun fetchSmall(): SmallWidgetStatus = widgetRepository.getWidgetSmallStatus()
 
-    fun fetchDue(): Int = widgetRepository.dueCardsCount()
-
     private suspend fun querySmallWidgetStatus(): SmallWidgetStatus =
         withCol {
             val total = sched.allDecksCounts()

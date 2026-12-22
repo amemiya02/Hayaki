@@ -519,6 +519,7 @@ class CardBrowserFragment :
         searchViewModel.submittedSearchFlow.filterNotNull().collectInLifecycle { value ->
             if (activity?.isFinishing != true) {
                 activityViewModel.launchSearchForCards(value, forceRefresh = false, feedbackMode = BrowserSearchFeedbackMode.SEARCH_RESULTS)
+                searchViewModel.onSubmittedSearchLaunched()
             }
         }
         searchViewModel.userMessageFlow.filterNotNull().collectInLifecycle { message ->

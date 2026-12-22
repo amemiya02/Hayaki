@@ -30,16 +30,6 @@ fun stripSpecialFields(input: String): String {
 }
 
 /**
- * Strip HTML and special fields from a string.
- * @param input The text to be cleaned.
- * @return The text without HTML and special fields.
- */
-fun stripHTMLAndSpecialFields(input: String): String {
-    val s = stripHTML(input)
-    return stripSpecialFields(s)
-}
-
-/**
  * Strips a text from <style>...</style>, <script>...</script> and <_any_tag_> HTML tags.
  * @param inputParam The HTML text to be cleaned.
  * @return The text without the aforementioned tags.

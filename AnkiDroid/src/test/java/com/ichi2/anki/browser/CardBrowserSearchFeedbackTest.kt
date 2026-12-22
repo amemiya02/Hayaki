@@ -6,6 +6,8 @@ import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.fragment.app.commitNow
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.RobolectricTest
@@ -89,6 +91,55 @@ class CardBrowserSearchFeedbackTest : RobolectricTest() {
             assertThat(activityViewModel.searchTerms, equalTo("cat"))
             assertThat(activityViewModel.rowCount, equalTo(1))
         }
+    }
+
+    @Test
+    fun `search all decks still shows every deck after opening another screen and returning`() {
+        addBasicNote("cat", "meows")
+        val emptyDeck = addDeck("Empty")
+        withBrowser {
+            activityViewModel.setSelectedDeck(emptyDeck)
+            awaitSearch()
+            submitSearch("cat")
+            val action = assertNotNull(snackbarAction)
+            assertThat(action.text.toString(), equalTo("Search all decks"))
+            action.performClick()
+            awaitSearch()
+            assertThat("before leaving", activityViewModel.hasSelectedAllDecks(), equalTo(true))
+
+            coverAndReturn()
+            awaitSearch()
+
+            assertThat("still searches all decks", activityViewModel.hasSelectedAllDecks(), equalTo(true))
+            assertThat(activityViewModel.searchTerms, equalTo("cat"))
+            assertThat(activityViewModel.rowCount, equalTo(1))
+        }
+    }
+
+    @Test
+    fun `a search submitted while another screen covers Browse is shown on return`() {
+        addBasicNote("cat", "meows")
+        addBasicNote("dog", "barks")
+        withBrowser {
+            assertThat(activityViewModel.rowCount, equalTo(2))
+            coverAndReturn {
+                searchViewModel.submitCurrentSearch(activityViewModel.searchRequestFlow.value.copy(query = "cat")).join()
+            }
+            awaitSearch()
+
+            assertThat(activityViewModel.searchTerms, equalTo("cat"))
+            assertThat(activityViewModel.rowCount, equalTo(1))
+        }
+    }
+
+    /** What navigation does to a screen when another one covers it: its view is destroyed, the fragment is kept */
+    private suspend fun CardBrowserFragment.coverAndReturn(whileCovered: suspend () -> Unit = {}) {
+        val fragmentManager = parentFragmentManager
+        fragmentManager.commitNow { setMaxLifecycle(this@coverAndReturn, Lifecycle.State.CREATED) }
+        assertThat(view, nullValue())
+        whileCovered()
+        fragmentManager.commitNow { setMaxLifecycle(this@coverAndReturn, Lifecycle.State.RESUMED) }
+        advanceRobolectricLooper()
     }
 
     @Test
@@ -197,6 +248,6 @@ class CardBrowserSearchFeedbackTest : RobolectricTest() {
 
     private suspend fun CardBrowserFragment.awaitSearch() {
         activityViewModel.searchJob?.join()
-        advanceRobolectricLooper()
+        settleBrowse()
     }
 }

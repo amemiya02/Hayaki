@@ -51,8 +51,6 @@
     <string name="custom_study_tags">Nombro da kartoj por elekti el la kartaro:</string>
     <string name="storage_full_title">Konservejo plena</string>
     <string name="storage_almost_full_title">Konservejo preskaŭ plena</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Mankas spaco</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki postulas %s da libera spaco por pluigi. Liberigu iom da spaco.</string>
     <string name="restore_backup_title">Ĉu restarigi sekurkopion?</string>
     <string name="restore_backup">Via kolekto estos anstataŭigita per eksa kopio. Ĉiu nekonservita progreso perdiĝos.</string>
     <string name="restore_backup_choose_another">Elekti alian</string>
@@ -72,7 +70,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Krei</string>
     <string name="dialog_positive_delete" maxLength="28">Forigi</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Malaktivigi</string>
     <string name="dialog_positive_repair">Ripari</string>
     <string name="dialog_positive_replace">Anstataŭigi</string>
     <string name="dialog_collection_path_not_dir">La difinita dosier-indiko estas malĝusta</string>
@@ -156,9 +153,6 @@
     <string name="help_item_ankidroid_privacy_policy">AnkiDroid: privateca politiko</string>
     <string name="help_item_ankiweb_privacy_policy">AnkiWeb: privateca politiko</string>
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb: kondiĉoj de uzado</string>
-    <string name="help_title_send_exception">Sendi raporton pri problemo</string>
-    <string name="help_dialog_exception_report_debounce">Raporto sendita</string>
-    <string name="help_dialog_exception_report_sent">Raporto estas sendita!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">Aŭtomata samtempigo povas startigi post %d sekundo</item>
@@ -215,11 +209,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Densigi</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Lingvo nesubtenata</string>
-    <string name="tts_error_dialog_reason_text">La lingvo <b>%2$s</b> ne estas subtenata de la parolsintezilo <b>%1$s</b>.</string>
-    <string name="tts_error_dialog_change_button_text">Ŝanĝi</string>
     <string name="tts_error_dialog_supported_voices_button_text">Agordi</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">reenportu la dosieron</string>

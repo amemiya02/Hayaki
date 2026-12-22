@@ -28,14 +28,8 @@
     <string name="vague_error" comment="Network error dialog title">Błąd</string>
     <string name="menu_get_shared_decks">Pobierz udostępniane talie</string>
     <string name="not_logged_in_title">Zaloguj się do AnkiWeb</string>
-    <string name="login_create_account_message">Musisz zalogować się na konto zewnętrznego serwisu, aby korzystać z usługi synchronizacji w chmurze. Możesz utworzyć nowe konto w następnym kroku.</string>
     <!-- MyAccount.kt -->
     <string name="password">Hasło</string>
-    <string name="sign_up_description">Nie masz konta AnkiWeb? Jest darmowe!</string>
-    <string name="sign_up_not_affiliated">Uwaga: AnkiWeb nie jest powiązane z AnkiDroid</string>
-    <string name="sign_up">Zarejestruj się</string>
-    <string name="reset_password">Resetuj hasło</string>
-    <string name="lost_mail_instructions">Nie pamiętasz adresu e-mail?</string>
     <string name="sign_in">Logowanie</string>
     <!-- AndroidManifest.xml -->
     <string name="sync_title">Synchronizacja</string>

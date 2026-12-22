@@ -21,20 +21,13 @@
 <resources>
     <!-- 11-arrays.xml used to contain arrays. This caused problems when changing the ordering.
     Now arrays are defined in constants.xml, and the strings are here -->
-    <!-- error_reporting_choice_labels -->
-    <string name="error_reporting_choice_always_report">Pedi·mi·lu</string>
-    <string name="error_reporting_choice_never_report">Non sinnales mai</string>
-    <string name="error_reporting_choice_ask_user">Sinnala semper</string>
     <!-- add_to_cur_labels -->
     <string name="add_to_deck_use_current_deck">Imprea su matzu atuale</string>
     <string name="add_to_deck_decide_by_note_type">Detzide pro casta de nota</string>
     <!-- theme labels -->
     <string name="theme_follow_system">Sighi su sistema</string>
-    <string name="theme_day" comment="Day/Light theme color scheme">Day</string>
     <!-- day_theme_labels -->
     <string name="day_theme_light">Craru</string>
-    <string name="day_theme_plain">Simpre</string>
-    <string name="day_theme_eink">E-Ink</string>
     <!-- night_theme_labels -->
     <string name="night_theme_black">Iscuru</string>
     <string name="night_theme_dark">Nieddu</string>

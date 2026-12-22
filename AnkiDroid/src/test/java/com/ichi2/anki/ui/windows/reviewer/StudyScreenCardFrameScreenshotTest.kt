@@ -96,7 +96,7 @@ class StudyScreenCardFrameScreenshotTest : ScreenshotTest() {
                 runCatching { composeRule.onNodeWithText(good, substring = true).assertIsDisplayed() }.isSuccess
             }
             // Robolectric's WebView runs no Card Template scheduler: tell the study screen it ran
-            viewModel.onStateMutationCallback()
+            viewModel.onStateMutationCallback(viewModel.stateMutationKey)
             viewModel.answerCard(Rating.GOOD)
             // the next Card is up, its question showing, with the chip in place of the counts
             composeRule.waitUntil(timeoutMillis = 10_000) {

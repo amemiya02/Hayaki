@@ -11,6 +11,7 @@ import com.ichi2.anki.libanki.AvTag
 import com.ichi2.anki.libanki.SoundOrVideoTag
 import com.ichi2.anki.libanki.TemplateManager
 import com.ichi2.anki.libanki.TtsPlayer
+import com.ichi2.anki.reviewer.CardSide
 import com.ichi2.testutils.JvmTest
 import com.ichi2.testutils.TestException
 import io.mockk.coEvery
@@ -22,8 +23,11 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CardMediaPlayerTest : JvmTest() {
     internal val tagPlayer: SoundTagPlayer = mockk<SoundTagPlayer>()
@@ -181,6 +185,25 @@ class CardMediaPlayerTest : JvmTest() {
                 tagPlayer.play(SoundOrVideoTag("a.mp3"), any())
                 tagPlayer.play(SoundOrVideoTag("a.mp3"), any())
             }
+        }
+
+    @Test
+    fun `nothing is playing once playback was stopped`() =
+        runSoundPlayerTest(
+            questions = listOf(SoundOrVideoTag("aa.mp3")),
+        ) {
+            val started = CompletableDeferred<Unit>()
+            coEvery { tagPlayer.play(any(), any()) } coAnswers {
+                started.complete(Unit)
+                awaitCancellation()
+            }
+            playAllForSide(CardSide.QUESTION)
+            started.await()
+            assertTrue(isPlaying)
+
+            stop()
+
+            assertFalse(isPlaying)
         }
 
     private fun verifyNoSoundsPlayed() {

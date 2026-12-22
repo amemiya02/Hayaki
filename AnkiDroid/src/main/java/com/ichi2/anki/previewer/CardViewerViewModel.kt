@@ -44,6 +44,23 @@ abstract class CardViewerViewModel(
 
     val showingAnswer = savedStateHandle.getMutableStateFlow(KEY_SHOWING_ANSWER, false)
 
+    /**
+     * Whether a page has shown the current Card. A page created after that shows the same side of it
+     * again, whether the view was only covered by another screen or the whole process was recreated.
+     */
+    var hasShownCard: Boolean
+        get() = savedStateHandle[KEY_HAS_SHOWN_CARD] ?: false
+        set(value) {
+            savedStateHandle[KEY_HAS_SHOWN_CARD] = value
+        }
+
+    /** Whether the page of the current view has loaded. What a page is sent before that is lost. */
+    @Volatile
+    var isPageLoaded = false
+
+    /** Whether there is a page to show a Card: not while another screen covers this one, nor while it loads */
+    protected val hasPage get() = isPageLoaded && eval.subscriptionCount.value > 0
+
     @VisibleForTesting(otherwise = VisibleForTesting.PROTECTED)
     val cardMediaPlayer =
         CardMediaPlayer(
@@ -61,7 +78,7 @@ abstract class CardViewerViewModel(
     /**
      * Call this after the webView has finished loading the page
      *
-     * @param isAfterRecreation whether this is being called after an `Activity` recreation
+     * @param isAfterRecreation whether an earlier page, now destroyed, has shown the current Card. See [hasShownCard]
      */
     abstract fun onPageFinished(isAfterRecreation: Boolean)
 
@@ -103,11 +120,7 @@ abstract class CardViewerViewModel(
     private suspend fun mungeQA(text: String) = typeAnsFilter(prepareCardTextForDisplay(text))
 
     @VisibleForTesting
-    suspend fun prepareCardTextForDisplay(text: String): String =
-        replaceAvRefsWithPlayButtons(
-            text = withCol { media.escapeMediaFilenames(text) },
-            renderOutput = currentCard.await().let { card -> withCol { card.renderOutput(this) } },
-        )
+    suspend fun prepareCardTextForDisplay(text: String): String = replaceAvRefsWithPlayButtons(text, currentCard.await())
 
     protected open suspend fun showQuestion() {
         Timber.v("showQuestion")
@@ -115,10 +128,8 @@ abstract class CardViewerViewModel(
         mediaErrorHandler.onCardSideChange()
 
         val card = currentCard.await()
-        val questionData = withCol { card.question(this) }
+        val (questionData, answer) = withCol { card.question(this) to media.escapeMediaFilenames(card.answer(this)) }
         val question = mungeQA(questionData)
-        val answer =
-            withCol { media.escapeMediaFilenames(card.answer(this)) }
 
         eval.emit("_showQuestion(${Json.encodeToString(question)}, ${Json.encodeToString(answer)}, '${bodyClass()}');")
     }
@@ -155,5 +166,6 @@ abstract class CardViewerViewModel(
 
     companion object {
         private const val KEY_SHOWING_ANSWER = "showingAnswer"
+        private const val KEY_HAS_SHOWN_CARD = "hasShownCard"
     }
 }

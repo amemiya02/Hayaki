@@ -96,7 +96,6 @@
     <string name="sync_media_only_unmetered">მხოლოდ ულიმიტო ინტერნეტ-კავშირის ქონისას</string>
     <string name="sync_media_never">არასდროს</string>
     <string name="app_theme" maxLength="41">იერსახე</string>
-    <string name="day_theme" maxLength="41">დღის იერსახე</string>
     <string name="night_theme" maxLength="41">ღამის იერსახე</string>
     <string name="language" maxLength="41">ენა</string>
     <string name="language_system">სისტემის ენა</string>
@@ -149,14 +148,6 @@
     <string name="media_import_allow_all_files" maxLength="41">ყველა ფაილის დაშვება მედიაფაილების იმპორტირებისას</string>
     <string name="media_import_allow_all_files_summ">შემთხვევებისთვის, როცა Hayaki ვერ ცნობს გარკვეულ მედიაფაილებს</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">სინქრონიზაციის სხვა სერვერი</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">არაა გამოყენებული</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        As an alternative to synchronizing with AnkiWeb,
-        you may use your own server for synchronization.
-        If not set, the default AnkiWeb server will be used instead.
-        <a href="%s">Learn more</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">ინდივიდუალური ძირეული სერტიფიკატი (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">პასუხის ღილაკები</string>
@@ -210,9 +201,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">ძებნა</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">მოგვეხმარეთ AnkiDroid-ის გაუმჯობესებაში!</string>
-    <string name="analytics_title" maxLength="41">ფუნქციათა მოხმარების მონაცემთა გაზიარება</string>
-    <string name="analytics_summ">დეველოპერთა გუნდისთვის ფუნქციების გამოყენების სტატისტიკის გაზიარებით შეგიძლიათ AnkiDroid-ში წვლილი შეიტანოთ</string>
     <string name="note_editor_replace_newlines" maxLength="41">აბზაცების ჩანაცვლება HTML-ით</string>
     <string name="note_editor_replace_newlines_summ">In the note editor, convert any instances of &lt;br&gt; to newlines when editing a card.</string>
     <string name="type_in_answer_focus" maxLength="41">დაფოკუსება „პასუხის ჩაწერაზე“</string>
@@ -255,8 +243,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">\"%s-ს\" წაშლა</string>
     <string name="bindings_already_bound">უკვე მიბმულია „%s-ზე“</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">ექსპერიმენტალური</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Please upgrade to the new text to speech format</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Allow templates to record audio</string>
     <string name="template_is_trying_to_record_audio">This template is trying to record audio</string>
     <!-- Developer options -->

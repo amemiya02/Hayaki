@@ -689,13 +689,6 @@ open class AnkiDroidApp :
          */
         fun sharedPrefs() = SharedPreferencesTestHook.override ?: instance.sharedPrefs()
 
-        /**
-         * [sharedPrefs], or `null` if unavailable: [instance] is not initialized when running
-         * under a test-only [Application] (e.g. `EmptyApplication`) or in pure JVM tests
-         */
-        fun sharedPrefsOrNull(): SharedPreferences? =
-            SharedPreferencesTestHook.override ?: if (isInitialized) instance.sharedPrefs() else null
-
         fun wrapForActiveProfile(base: Context): Context = (base.applicationContext as? AnkiDroidApp)?.profileManager?.wrap(base) ?: base
 
         @get:JvmName("isInitialized")
@@ -713,20 +706,6 @@ open class AnkiDroidApp :
             // Mirror reality: when AnkiDroidApp.onCreate doesn't run (the bmgr-restore
             // scenario), appContext is also uninitialized.
             ApplicationContextInitializer.clearForTesting()
-        }
-
-        @VisibleForTesting(otherwise = VisibleForTesting.NONE)
-        fun internalSetInstanceValue(value: AnkiDroidApp) {
-            val field = AnkiDroidApp::class.java.getDeclaredField("instance")
-
-            with(field) {
-                isAccessible = true
-                set(field, value)
-            }
-            // Production code (AnkiDroidApp.onCreate) sets appContext
-            // right after AnkiDroidApp.instance. Mirror that in tests so callers using the
-            // common-side accessor see the same mock.
-            ApplicationContextInitializer.setInstance(value)
         }
 
         /** Load the libraries to allow access to Anki-Android-Backend */

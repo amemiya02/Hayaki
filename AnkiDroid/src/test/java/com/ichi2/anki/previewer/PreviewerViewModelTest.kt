@@ -5,6 +5,7 @@ package com.ichi2.anki.previewer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.collection.opChanges
 import com.ichi2.anki.Flag
 import com.ichi2.anki.pages.PostRequestBridge
 import com.ichi2.anki.servicelayer.NoteService
@@ -324,6 +325,24 @@ class PreviewerViewModelTest : JvmTest() {
             advanceUntilIdle()
 
             assertFalse("audio should keep playing", audio.isCancelled)
+        }
+
+    @Test
+    fun `audio added while the Note Editor covers the Previewer can be replayed`() =
+        runTest {
+            viewModel.onPageFinished(false)
+            advanceUntilIdle()
+            assertFalse("audio before the edit", viewModel.cardMediaPlayer.hasMedia(displayAnswer = false))
+
+            val note = viewModel.currentCard.await().note(col)
+            note.setItem("Front", "[sound:front.mp3]")
+            col.updateNote(note)
+            viewModel.opExecuted(opChanges { noteText = true }, handler = null)
+            advanceUntilIdle()
+            viewModel.onPageFinished(isAfterRecreation = true)
+            advanceUntilIdle()
+
+            assertTrue("audio after the edit", viewModel.cardMediaPlayer.hasMedia(displayAnswer = false))
         }
 
     private fun audioPlaying() = Job().also { viewModel.cardMediaPlayer.playAvTagsJob = it }

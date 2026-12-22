@@ -18,7 +18,6 @@ import com.ichi2.anki.libanki.SoundOrVideoTag.Type
 import com.ichi2.anki.libanki.TTSTag
 import com.ichi2.anki.libanki.TemplateManager.TemplateRenderContext.TemplateRenderOutput
 import com.ichi2.anki.libanki.getFileUri
-import com.ichi2.anki.utils.CollectionPreferences
 import org.intellij.lang.annotations.Language
 import org.jetbrains.annotations.VisibleForTesting
 import java.io.File
@@ -116,20 +115,29 @@ suspend fun getAvTag(
     }
 
 /**
- * Return card text with play buttons added, or stripped.
+ * Return card text with media filenames escaped, and play buttons added, or stripped.
  *
  * @param text A string, maybe containing `[anki:play]` tags to replace
- * @param renderOutput Context: whether a file is audio or video
+ * @param card Context: whether a file is audio or video
  *
  * @see AvRef
  */
 suspend fun replaceAvRefsWithPlayButtons(
     text: String,
-    renderOutput: TemplateRenderOutput,
+    card: Card,
 ): String {
-    val mediaDir = CollectionManager.withCol { media.dir }
-    val hidePlayButtons = CollectionPreferences.getHidePlayAudioButtons()
-    return expandSounds(text, renderOutput, showAudioPlayButtons = !hidePlayButtons, mediaDir)
+    lateinit var renderOutput: TemplateRenderOutput
+    lateinit var mediaDir: File
+    var hidePlayButtons = false
+    // one call, as the Card is not shown until it returns
+    val escapedText =
+        CollectionManager.withCol {
+            renderOutput = card.renderOutput(this)
+            mediaDir = media.dir
+            hidePlayButtons = getPreferences().reviewing.hideAudioPlayButtons
+            media.escapeMediaFilenames(text)
+        }
+    return expandSounds(escapedText, renderOutput, showAudioPlayButtons = !hidePlayButtons, mediaDir)
 }
 
 fun SoundOrVideoTag.getTagType(mediaDir: File): Type {

@@ -274,7 +274,6 @@ private suspend fun handleNormalSync(
             setLastSuccessfulSyncTime(auth)
             val message = if (syncMedia) CommonString.col_synced_media_in_background else CommonString.sync_database_acknowledge
             deckPicker.showSyncLogMessage(message, output.serverMessage)
-            deckPicker.refreshState()
             if (syncMedia) {
                 SyncMediaWorker.start(deckPicker, auth2, mediaNetworkType, session)
             }
@@ -361,7 +360,6 @@ private suspend fun handleDownload(
                 reopen(afterFullSync = true)
             }
         }
-        deckPicker.refreshState()
         if (mediaUsn != null && session == Prefs.syncSession) {
             SyncMediaWorker.start(deckPicker, auth, mediaNetworkType, session)
         }
@@ -410,7 +408,6 @@ private suspend fun handleUpload(
                 reopen(afterFullSync = true)
             }
         }
-        deckPicker.refreshState()
         if (mediaUsn != null && session == Prefs.syncSession) {
             SyncMediaWorker.start(deckPicker, auth, mediaNetworkType, session)
         }

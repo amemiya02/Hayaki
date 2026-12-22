@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">𐌰𐍆𐍆𐌹𐌻𐌷𐌰𐌽</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">𐌷𐌿𐌶𐌳 𐌹𐍃𐍄 𐌻𐌰𐌿𐍃</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">𐌼𐌹𐌽𐌿𐍄𐌿𐍃 %d 𐌱𐌹𐌻𐌴𐌹𐌱𐌹𐌸</item>
-        <item quantity="other">𐌼𐌹𐌽𐌿𐍄𐌾𐌿𐍃 %d 𐌱𐌹𐌻𐌴𐌹𐌱𐌰𐌽𐌳</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">𐍈𐌴𐌹𐌻𐌰 %1$d %2$d 𐌱𐌹𐌻𐌴𐌹𐌱𐌹𐌸</item>
-        <item quantity="other">𐍈𐌴𐌹𐌻𐍉𐍃 %1$d  %2$d 𐌱𐌹𐌻𐌴𐌹𐌱𐌰𐌽𐌳</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">%1$d 𐌳𐌰𐌲𐍃 %2$d𐍈 𐌱𐌹𐌻𐌴𐌹𐌱𐌹𐌸</item>
-        <item quantity="other">%1$d 𐌳𐌰𐌲𐍉𐍃 %2$d𐍈 𐌱𐌹𐌻𐌴𐌹𐌱𐌰𐌽𐌳</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">𐌰𐌽𐌳𐌰𐌷𐌰𐍆𐍄 𐌼𐌴𐌻𐌾𐌰𐌽</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">𐌰𐌽𐌳𐌰𐌷𐌰𐍆𐍄 𐌱𐌰𐌽𐌳𐍅𐌾𐌰𐌽</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">𐌰𐌽𐌳𐌰𐌷𐌰𐍆𐍄 𐌰𐍆𐍆𐌹𐌻𐌷𐌰𐌽</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">𐌻𐌰𐌿𐍃𐌾𐌰𐌳𐌰 𐍆𐌹𐌻𐌻𐌾𐌹𐌽𐍃 𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳&#8230;</string>
     <string name="empty_deck">𐌸𐌰𐍄𐌰 𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳 𐌻𐌰𐌿𐍃 𐌹𐍃𐍄</string>
     <string name="invalid_deck_name">𐌽𐌰𐌼𐍉 𐌿𐌽𐍂𐌰𐌹𐌷𐍄 𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳𐌹𐍃</string>
-    <string name="studyoptions_congrats_finished">𐍅𐌰𐌹𐌻𐌰 𐍄𐌰𐍅𐌹𐌳𐌴𐍃! 𐌿𐍃𐍄𐌰𐌿𐌷𐍄 𐌷𐌹𐌼𐌼𐌰 𐌳𐌰𐌲𐌰.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳 𐌽𐌿 𐌿𐍃𐍄𐌰𐌿𐌷! %s</string>
     <string name="studyoptions_no_cards_due">𐌽𐌹 𐌺𐌰𐍂𐍄𐌰 𐌱𐌹𐌽𐌰𐌷 𐌲𐌰𐌺𐌹𐌿𐍃𐌰𐌽.</string>
     <string name="sd_card_not_mounted">Apparataus rum ingalagiþ nist</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">𐌲𐌰𐌻𐌴𐌹𐌺</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">𐍅𐌹𐌻𐌴𐌹𐌶𐌿 𐌸𐍉 𐌱𐌹𐍅𐌰𐌽𐌳𐌾𐌰𐌽 𐌲𐌰𐌻𐌴𐌹𐌺𐌴𐌹𐌽?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">𐌸𐌰𐌹𐍂𐌷𐍅𐌹𐍃 𐌲𐌰𐌻𐌴𐌹𐌺𐍉𐌽</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">𐌱𐌹𐍅𐌰𐌽𐌳𐌹𐌳𐌰 𐌲𐌰𐌻𐌴𐌹𐌺𐍉𐌽</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">𐌱𐌹𐍅𐌰𐌽𐌳𐌾𐌰𐌽𐌳𐍉&#8230;\n𐍈𐌴𐌹𐌻𐌰 𐍅𐌰𐌹𐍂𐌸𐌰𐌹 𐌼𐌰𐌷𐍄𐍃 𐌹𐍃𐍄.</string>
     <string name="export_deck" maxLength="28">𐌿𐍄𐌱𐌰𐌹𐍂 𐌺𐌰𐍂𐍄𐌰𐌷𐌿𐌶𐌳</string>
     <string name="export_collection">𐌿𐍄𐌱𐌰𐌹𐍂 𐌷𐌿𐌶𐌳</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">𐌼𐌰𐌷𐍄𐌴𐌹𐌲</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">This permission must be manually granted from Settings</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">This permission must be manually revoked from Settings</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">𐍂𐌰𐌷𐌽𐌴𐌹𐌽 𐌿𐍃𐌽𐌹𐌼𐌰𐌽</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">𐌰𐌽𐌰𐌺𐍃 𐌺𐌰𐍂𐍄𐌰</string>
     <!-- Multiple profile -->

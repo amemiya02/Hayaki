@@ -39,18 +39,6 @@
     <string name="collapse" comment="In the deck picker: accessibility label of the buttons that hide the subdecks of a deck.">ჩაკეცვა</string>
     <string name="no_cards_placeholder_title" comment="Text shown the first time AnkiDroid is opened, to explain to the user why they can\'t yet review.">კოლექცია ცარიელია</string>
     <!-- Reviewer -->
-    <plurals name="reviewer_window_title" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards.">
-        <item quantity="one">დარჩენილია %d წუთი</item>
-        <item quantity="other">დარჩენილია %d წუთი</item>
-    </plurals>
-    <plurals name="reviewer_window_title_hours_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of minutes.">
-        <item quantity="one">დარჩენილია %1$d საათი და %2$d წუთი</item>
-        <item quantity="other">დარჩენილია %1$d საათი და %2$d წუთი</item>
-    </plurals>
-    <plurals name="reviewer_window_title_days_new" comment="Header of the reviewer, telling the users how many minutes remains before they have seen all cards. The second parameter is the number of hours.">
-        <item quantity="one">დარჩენილია %1$d დღე და %2$d საათი</item>
-        <item quantity="other">დარჩენილია %1$d დღე და %2$d საათი</item>
-    </plurals>
     <string name="type_answer_hint" comment="In the reviewer. When the user use note type with hint. It\'s the default content of the text field in which the user is invited to type their answer. It disappears as soon as the user start to type.">პასუხის ჩაწერა</string>
     <string name="show_answer" maxLength="41" comment="When displaying the question side of a card. This is the label of a button that display the answer side.">პასუხის ჩვენება</string>
     <string name="hide_answer" comment="In the previewer, when the answer side is displayed. This is the label of the button that sends back to the question side.">პასუხის დამალვა</string>
@@ -87,15 +75,9 @@
     <string name="empty_filtered_deck">გაფილტრული დეკის დაცარიელება</string>
     <string name="empty_deck">ეს დასტა ცარიელია</string>
     <string name="invalid_deck_name">დასტის სახელი არასწორია</string>
-    <string name="studyoptions_congrats_finished">გილოცავთ! დღეისათვის სულ ეს იყო.</string>
-    <string name="studyoptions_congrats_next_due_in" comment="The param will be replaced with \'The next card will be ready in X time\'">ეს დასტა დროებით მოითავეთ! %s</string>
     <string name="studyoptions_no_cards_due">ჯერ ბარათები არ არის</string>
     <string name="sd_card_not_mounted">მოწყობილობის მეხსიერება არაა ჩაყენებული</string>
     <string name="button_sync" comment="Text of the sync button" maxLength="28">სინქრონიზაცია</string>
-    <string name="cancel_sync_confirm" tools:ignore="UnusedResources">გინდათ დაასრულოთ სინქრონიზაცია?</string>
-    <string name="continue_sync" tools:ignore="UnusedResources">სინქრონიზაციის გაგრძელება</string>
-    <string name="sync_cancelled" tools:ignore="UnusedResources">სინქრონიზაცია გაუქმებულია</string>
-    <string name="sync_cancel_message" tools:ignore="UnusedResources">გაუქმება\&#8230;\nამან შეიძლება ცოტა დრო წაიღოს.</string>
     <string name="export_deck" maxLength="28">დასტის ექსპორტი</string>
     <string name="export_collection">კოლექციის ექსპორტი</string>
     <!-- Card template editor -->
@@ -147,7 +129,6 @@
     <string name="heading_optional_permissions" comment="Heading for the section of optional permissions that the app needs to function, shown in the permissions explanation screen.">Optional</string>
     <string name="manually_grant_permissions" comment="Pop-up message that is shown to the user when they want to grant an app permission that must be granted via the OS settings screen.">This permission must be manually granted from Settings</string>
     <string name="revoke_permissions" comment="Pop-up message that is shown to the user when they are revoking an app permission.">This permission must be manually revoked from Settings</string>
-    <string name="remove_account" comment="open a website to start the deletion of an AnkiWeb account">ანგარიშის წაშლა</string>
     <!-- Instant Note Editor -->
     <string name="instant_card" comment="Used in the Android system context menu/share dialog to quickly create a note. This does not need to be translated literally, translate the concept of quickly adding a Cloze note with a popup. ">სწრაფი ბარათი</string>
     <!-- Multiple profile -->

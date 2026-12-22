@@ -8,8 +8,6 @@ package com.ichi2.utils
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
-import android.widget.ImageView
 import androidx.annotation.CheckResult
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import timber.log.Timber
@@ -60,23 +58,6 @@ object BitmapUtil {
             CrashReportService.sendExceptionReport(e, "BitmapUtil decodeFile")
         }
         return bmp
-    }
-
-    fun freeImageView(imageView: ImageView?) {
-        // This code behaves differently on various OS builds. That is why put into try catch.
-        try {
-            if (imageView != null) {
-                @Suppress("UNUSED_VARIABLE")
-                val dr = (imageView.drawable ?: return) as? BitmapDrawable ?: return
-                val bd = imageView.drawable as BitmapDrawable
-                if (bd.bitmap != null) {
-                    bd.bitmap.recycle()
-                    imageView.setImageBitmap(null)
-                }
-            }
-        } catch (e: Exception) {
-            Timber.e(e)
-        }
     }
 
     /**

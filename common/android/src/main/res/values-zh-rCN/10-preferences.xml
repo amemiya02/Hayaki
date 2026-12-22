@@ -95,7 +95,6 @@
     <string name="sync_media_only_unmetered">仅在不按流量计费的的连接时</string>
     <string name="sync_media_never">从不</string>
     <string name="app_theme" maxLength="41">主题</string>
-    <string name="day_theme" maxLength="41">白天主题</string>
     <string name="night_theme" maxLength="41">夜间主题</string>
     <string name="language" maxLength="41">语言</string>
     <string name="language_system">系统语言</string>
@@ -146,14 +145,6 @@
     <string name="media_import_allow_all_files" maxLength="41">导入所有媒体文件</string>
     <string name="media_import_allow_all_files_summ">如果 Android 系统无法识别媒体文件</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">自定义同步服务器</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">未使用</string>
-    <string name="custom_sync_server_help2"><![CDATA[
-        作为与AnkiWeb同步的替代方法，
-        您可以使用自己的服务器进行同步。
-        如果未设置，将使用默认AnkiWeb服务器。
-        <a href="%s">了解更多</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">自定义根证书 (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">回答按钮</string>
@@ -207,9 +198,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">搜索</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">帮助改进 AnkiDroid！</string>
-    <string name="analytics_title" maxLength="41">分享软件使用情况</string>
-    <string name="analytics_summ">通过让开发人员了解您在使用哪些功能，您可用让 AnkiDroid 变得更好</string>
     <string name="note_editor_replace_newlines" maxLength="41">用 HTML 替换换行</string>
     <string name="note_editor_replace_newlines_summ">在笔记编辑器中，编辑卡片时将所有的&lt;br&gt;转换为换行符。</string>
     <string name="type_in_answer_focus" maxLength="41">定位答案输入框</string>
@@ -252,8 +240,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">移除「%s」</string>
     <string name="bindings_already_bound">已绑定到「%s」</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">实验性功能</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">请升级到新文本到语音格式</string>
     <string name="allow_templates_to_record_audio" maxLength="41">允许模板录制音频</string>
     <string name="template_is_trying_to_record_audio">此模板正在尝试录制音频</string>
     <!-- Developer options -->

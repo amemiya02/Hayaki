@@ -13,10 +13,6 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 object ExceptionUtil {
-    /** This throwable followed lazily by its causes. Cyclic chains repeat instances indefinitely. */
-    internal val Throwable.causeChain: Sequence<Throwable>
-        get() = generateSequence(this) { it.cause }
-
     /**
      * Produces a sequence of this throwable and all throwables reachable through
      * [Throwable.cause] or [Throwable.getSuppressed].

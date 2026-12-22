@@ -251,19 +251,13 @@
     <string name="scoped_storage_learn_more">瞭解更多</string>
     <string name="search_card_js_api_no_results">搜尋沒有任何結果</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s 不是有效的 JavaScript 附加元件套件</string>
     <string name="could_not_create_dir">無法建立目錄 %s</string>
-    <string name="malicious_archive_entry_outside">發現惡意檔案：內含目標網址外的入侵：%s</string>
-    <string name="malicious_archive_exceeds_limit">發現惡意檔案：檔案大小超過%1$s，或內含超過%2$d個檔案</string>
-    <string name="file_extract_exceeds_storage_space">解壓縮的檔案大小超出可用儲存空間</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">展開標籤「%s」</string>
     <!-- Manage note types -->
     <plurals name="note_types_selected">
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">從AnkiWeb同步</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">已創建牌組</string>

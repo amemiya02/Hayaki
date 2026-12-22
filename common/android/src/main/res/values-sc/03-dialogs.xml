@@ -56,8 +56,6 @@
     <string name="custom_study_tags">Select x cards from the deck:</string>
     <string name="storage_full_title">Memòria prena</string>
     <string name="storage_almost_full_title">Memòria belle prena</string>
-    <string name="no_space_to_downgrade_title" tools:ignore="UnusedResources">Non b\'at ispàtziu</string>
-    <string name="no_space_to_downgrade_content" tools:ignore="UnusedResources">Hayaki tenet bisòngiu de %s de memòria lìbera pro sighire. Lìbera unu pagu de ispàtziu</string>
     <string name="restore_backup_title">Ripristinare sa còpia de seguresa?</string>
     <string name="restore_backup">Sa colletzione tua s\'at a remplasare cun una còpia prus betza. Cale si siat progressu non sarvadu s\'at a pèrdere.</string>
     <string name="restore_backup_choose_another">Issèbera·nde un\'àteru</string>
@@ -77,7 +75,6 @@
     <string name="dialog_positive_create" comment="Create a new collection, probably erasing the previous one, may be necessary in case of error.">Crea</string>
     <string name="dialog_positive_delete" maxLength="28">Iscantzella</string>
     <!-- Currently unsued, should be useful in the future -->
-    <string name="dialog_positive_disable" tools:ignore="UnusedResources">Disabìlita</string>
     <string name="dialog_positive_repair">Acontza</string>
     <string name="dialog_positive_replace">Remplasa</string>
     <string name="dialog_collection_path_not_dir">S\'àndala dislindada non fiat una cartella vàlida</string>
@@ -168,9 +165,6 @@
     <string name="help_item_ankidroid_privacy_policy">Polìtica de riservadesa de AnkiDroid</string>
     <string name="help_item_ankiweb_privacy_policy">Polìtica de riservadesa de AnkiWeb</string>
     <string name="help_item_ankiweb_terms_and_conditions">Tèrmines e cunditziones de AnkiWeb</string>
-    <string name="help_title_send_exception">Imbia unu raportu in subra de sa risolutzione de problemas</string>
-    <string name="help_dialog_exception_report_debounce">Sinnalatzione giai imbiada</string>
-    <string name="help_dialog_exception_report_sent">Sinnalatzione imbiada!</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
         <item quantity="one" comment="Consider keeping the unbreakable space after the digit">An automatic sync may be triggered in %d second</item>
@@ -227,11 +221,6 @@
     <string name="webview_unsupported_message">Your WebView is incompatible with Hayaki. Some features won’t work correctly. Please update it.</string>
     <string name="compress">Cumprime</string>
     <!-- Tts playback error dialog -->
-    <string name="tts_no_engine_title">No text-to-speech engine installed</string>
-    <string name="tts_no_engine_message">Install an app that provides a text-to-speech engine for your device.</string>
-    <string name="tts_error_dialog_title">Limba non suportada</string>
-    <string name="tts_error_dialog_reason_text">Su motore de sìntesi vocale <b>%1$s</b> non suportat custa limba: <b>%2$s</b></string>
-    <string name="tts_error_dialog_change_button_text">Càmbia motore</string>
     <string name="tts_error_dialog_supported_voices_button_text">Optziones de boghe</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">Re-import the file</string>

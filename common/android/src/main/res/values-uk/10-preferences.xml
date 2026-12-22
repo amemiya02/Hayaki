@@ -98,7 +98,6 @@
     <string name="sync_media_only_unmetered">Лише під час безлімітного з\'єднання</string>
     <string name="sync_media_never">Ніколи</string>
     <string name="app_theme" maxLength="41">Тема</string>
-    <string name="day_theme" maxLength="41">Денна тема</string>
     <string name="night_theme" maxLength="41">Нічна тема</string>
     <string name="language" maxLength="41">Мова</string>
     <string name="language_system">Мова системи</string>
@@ -155,13 +154,6 @@
     <string name="media_import_allow_all_files" maxLength="41">Дозволити всі файли при імпорті медіа</string>
     <string name="media_import_allow_all_files_summ">Якщо Android не розпізнає медіа-файл</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_server_title" maxLength="41">Користувацький сервер</string>
-    <string name="custom_sync_server_summary_none_of_the_two_servers_used" comment="This summary is shown when neither of the two custom sync servers are used,         which is the default.">Не використовується</string>
-    <string name="custom_sync_server_help2"><![CDATA[        Замість синхронізації з AnkiWeb,
-        ви можете вибрати свій сервер для синхронізації.
-        Якщо нічого не вказано, буде використаний сервер AnkiWeb.
-        <a href="%s">Дізнатися більше</a>
-        ]]></string>
     <string name="custom_sync_certificate_title" maxLength="41">Власний кореневий сертифікат (PEM)</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">Кнопки відповідей</string>
@@ -215,9 +207,6 @@
     <!-- Deck configurations -->
     <string name="deck_conf_cram_search" maxLength="41" comment="Label of a text field that contains a search query.">Пошук</string>
     <!-- analytics options -->
-    <string name="analytics_dialog_title">Допоможіть зробити AnkiDroid кращим!</string>
-    <string name="analytics_title" maxLength="41">Поділитися інформацією про використання функцій</string>
-    <string name="analytics_summ">Ви можете зробити власний внесок в AnkiDroid, допомагаючи розробникам побачити, які функції використовуються найчастіше</string>
     <string name="note_editor_replace_newlines" maxLength="41">Замінити нові рядки на HTML</string>
     <string name="note_editor_replace_newlines_summ">Замінювати у редакторі записів будь-які випадки &lt;br&gt; на нові рядки під час редагування картки.</string>
     <string name="type_in_answer_focus" maxLength="41">Переходити до «Ввести відповідь»</string>
@@ -260,8 +249,6 @@
     <string name="binding_remove_binding" comment="The parameter is the name of the key/gesture.     Keys cannot be translated yet.">Видалити \'%s\'</string>
     <string name="bindings_already_bound">Вже прив\'язано до %s</string>
     <!-- Advanced -->
-    <string name="pref_cat_experimental" maxLength="41" tools:ignore="UnusedResources">Експериментальні</string>
-    <string name="readtext_reviewer_warn" tools:ignore="UnusedResources">Оновіться, будь ласка, до нового формату синтезу мовлення</string>
     <string name="allow_templates_to_record_audio" maxLength="41">Дозволити шаблонам записувати аудіо</string>
     <string name="template_is_trying_to_record_audio">Цей шаблон намагається записати аудіо</string>
     <!-- Developer options -->

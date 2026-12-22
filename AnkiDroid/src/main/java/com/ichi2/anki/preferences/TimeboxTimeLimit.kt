@@ -93,12 +93,6 @@ value class TimeboxTimeLimit(
         /** Returns `true` if [minutes] is within [INPUT_RANGE]. */
         fun isValid(minutes: Int): Boolean = minutes in INPUT_RANGE
 
-        /**
-         * Creates a [TimeboxTimeLimit] if [minutes] falls within [INPUT_RANGE],
-         * or returns `null` if the value is out of bounds.
-         */
-        fun fromValidInput(minutes: Int): TimeboxTimeLimit? = fromMinutes(minutes)
-
         /** Returns `true` if [minutes] can be decremented within [INPUT_RANGE]. */
         fun canDecrement(minutes: Int): Boolean = minutes > MIN_TIMEBOX_MINUTES
 

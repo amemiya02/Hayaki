@@ -252,11 +252,7 @@
     <string name="scoped_storage_learn_more">Matuto Nang Higit Pa</string>
     <string name="search_card_js_api_no_results">Nagbalik ang paghahanap ng walang resulta.</string>
     <!--  JS Addons  -->
-    <string name="not_valid_js_addon_package">%s ay hindi isang wastong JavaScript add-on package</string>
     <string name="could_not_create_dir">Hindi makalikha ng direktoryo na %s</string>
-    <string name="malicious_archive_entry_outside">Malisiyosong archive. Mayroong entry sa labas ng target na dir: %s</string>
-    <string name="malicious_archive_exceeds_limit">Malisiyosong archive. Lumagpas ang laki nito sa %1$s o nagkakalaman ng mahigit sa %2$d na mga files</string>
-    <string name="file_extract_exceeds_storage_space">Lumampas ang inilabas na mga file sa magagamit na storage</string>
     <!--  Hierarchical Tags  -->
     <string name="expand_tag">Palawakin ang tag \'%s\'</string>
     <!-- Manage note types -->
@@ -264,8 +260,6 @@
         <item quantity="one">%d note type selected</item>
         <item quantity="other">%d note types selected</item>
     </plurals>
-    <!-- App Intro -->
-    <string name="intro_sync_from_ankiweb">Mag-sync mula sa AnkiWeb</string>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
     <string name="deck_created">Nailikha ang deck</string>
