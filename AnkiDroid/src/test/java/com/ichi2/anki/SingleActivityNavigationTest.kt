@@ -628,6 +628,9 @@ class SingleActivityNavigationTest : RobolectricTest() {
         }
 
     private fun ReviewerViewModel.rateGood() {
+        // A new Card is known just before its question shows. Until then the last answer still counts as showing,
+        // and 'Show answer' does nothing.
+        advanceRobolectricLooperUntil { !showingAnswer.value }
         onShowAnswer()
         advanceRobolectricLooperUntil { showingAnswer.value }
         answerCard(Rating.GOOD)

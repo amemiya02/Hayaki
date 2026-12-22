@@ -87,7 +87,7 @@ class BrowserResultRowTest : RobolectricTest() {
         runTest {
             val note = addBasicNote("Ginkgo", "Tree")
             note.addTag("marked")
-            col.updateNote(note)
+            assertTrue(col.updateNote(note).note)
             assertEquals(1, col.setUserFlagForCards(listOf(note.firstCard().id), Flag.BLUE.code).count)
             val row = loadCard(note, cardDefaults)
             assertTrue(row.marked)

@@ -336,7 +336,7 @@ class PreviewerViewModelTest : JvmTest() {
 
             val note = viewModel.currentCard.await().note(col)
             note.setItem("Front", "[sound:front.mp3]")
-            col.updateNote(note)
+            assertTrue(col.updateNote(note).note)
             viewModel.opExecuted(opChanges { noteText = true }, handler = null)
             advanceUntilIdle()
             viewModel.onPageFinished(isAfterRecreation = true)
