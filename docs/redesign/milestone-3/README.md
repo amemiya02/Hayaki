@@ -13,13 +13,13 @@ The Official App was the same published APK verified for Milestone 2. [Release a
 
 | Locale | Light | Dark | Black |
 | --- | --- | --- | --- |
-| English (`en-US`) | [Light walk](en-light.png) | [Dark walk](en-dark.png) | [Black walk](en-black.png) |
-| Simplified Chinese (`zh-CN`) | [Light walk](zh-light.png) | [Dark walk](zh-dark.png) | [Black walk](zh-black.png) |
+| English (`en-US`) | [Light walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/en-light.png) | [Dark walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/en-dark.png) | [Black walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/en-black.png) |
+| Simplified Chinese (`zh-CN`) | [Light walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/zh-light.png) | [Dark walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/zh-dark.png) | [Black walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/zh-black.png) |
 
 1. Start with a disposable collection containing Anatomy and English Decks, and make a PNG available to Android's photo picker. In each locale and theme, add a Basic Note to Anatomy with a unique Front, `Forest` on the Back, the PNG attached to the Back, and the tag `M3walk`.
 2. Open Browse and search by that Front. Open the single result, append `Edited` to the Back, and show the answer in the note editor's preview. Check that the answer shows both the image and the appended text. Return to the editor and tap Save.
 3. Select the Card in Browse, open Change deck and choose English. Check the new Deck name on its row. The five captures in each sheet show Add, the search result, the edited answer, the Deck picker and the moved Card.
-4. Search for `tag:M3walk`, select the two Cards named `M3enblack` and `M3endark`, and move both to Anatomy. Check both rows show Anatomy and the four unselected Cards still show English. Select those same two Cards and move them back to English. [Two-Card move](bulk-move.png)
+4. Search for `tag:M3walk`, select the two Cards named `M3enblack` and `M3endark`, and move both to Anatomy. Check both rows show Anatomy and the four unselected Cards still show English. Select those same two Cards and move them back to English. [Two-Card move](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/bulk-move.png)
 
 ## Rendered baselines
 
@@ -36,7 +36,7 @@ The Fork exported its 42-Card collection after the walkthroughs. The Official Ap
 | Official App → Fork | Reviewed English Deck | 13 | 13 | 2 | 1 |
 | Official App → Fork | Collection | 42 | 42 | 11 | 1 |
 
-All four imports ran through the apps' production importers. Each comparison returned zero missing or extra Cards, Notes or review entries. The received image `m3-field.png` was 10,666 bytes in all four comparisons and matched the package SHA-256 `c9c2e1d2dea49eb47970f48cd6635e5925c05787ea03c5c01054b7a22398411c`. [Export and import captures](round-trip.png)
+All four imports ran through the apps' production importers. Each comparison returned zero missing or extra Cards, Notes or review entries. The received image `m3-field.png` was 10,666 bytes in all four comparisons and matched the package SHA-256 `c9c2e1d2dea49eb47970f48cd6635e5925c05787ea03c5c01054b7a22398411c`. [Export and import captures](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-3/round-trip.png)
 
 ### Repeat the comparison
 

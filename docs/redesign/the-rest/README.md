@@ -1,5 +1,7 @@
 # Mockups for the rest of the app
 
+> The pictures named here are no longer kept on `main`. They are in [version 0.6.0](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/the-rest).
+
 Mockups for ticket 41, in Quiet paper. They cover Note Type management, the Card Template editor and its previewer, sync setup, the first-run screen, the home-screen widgets and notifications. Each surface is shown in English and Simplified Chinese, and each picture shows Light, Dark and Black side by side. Colours come from `../quiet-paper.values.json`; `node mockups/scripts/check-contrast.mjs` passes, and no new colour pairing was added. The only colours not taken from the values are the ones Android draws around the app: the scrim, the keyboard, the notification shade and the wallpaper.
 
 The Light pictures here show the earlier cream Light palette, replaced by 白纸 Plain paper on 2026-11-18 (see `../light-palette/README.md`); the Mockups themselves now draw Plain paper.

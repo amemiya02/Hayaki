@@ -16,16 +16,16 @@ Each walk started from a fresh import of the test collection. One tap on 中文 
 
 | Locale | Light | Dark | Black |
 | --- | --- | --- | --- |
-| English (`en-US`) | [Light walk](en-light.png) | [Dark walk](en-dark.png) | [Black walk](en-black.png) |
-| Simplified Chinese (`zh-CN`) | [Light walk](zh-light.png) | [Dark walk](zh-dark.png) | [Black walk](zh-black.png) |
+| English (`en-US`) | [Light walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/en-light.png) | [Dark walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/en-dark.png) | [Black walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/en-black.png) |
+| Simplified Chinese (`zh-CN`) | [Light walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/zh-light.png) | [Dark walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/zh-dark.png) | [Black walk](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/zh-black.png) |
 
-Each sheet shows the deck list, question, answer and finished screen in that order. Light pairs the walk with the original Upstream captures. Dark and Black pair it with Milestone 1 captures in the same theme and locale. The question and answer show the Card 熟悉. The collections in the historical captures have different counts. [Before the Redesign](../before/) · [Milestone 1](../milestone-1/)
+Each sheet shows the deck list, question, answer and finished screen in that order. Light pairs the walk with the original Upstream captures. Dark and Black pair it with Milestone 1 captures in the same theme and locale. The question and answer show the Card 熟悉. The collections in the historical captures have different counts. [Before the Redesign](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/before) · [Milestone 1](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/milestone-1)
 
 ## Shared Decks using the JavaScript API
 
 Imported the unmodified AnkiVoice v38 test `.apkg` (SHA-256 `1bdf801dce366422f900386ebff8ad237ee90bc5ae1ca2fb161c58e476d9cca8`). Its Card Content initialized API 0.0.3 and displayed its reading controls. Revealed and graded all three Cards using the native buttons and reached the finished screen without an API warning. [Published AnkiVoice test package](https://github.com/tylerecouture/Ankivoice/releases/tag/v38)
 
-The test Deck linked by Upstream's wiki ships API 0.0.2 (SHA-256 `48b104e97c699e920ced44a40ca105623315c5a45de68113835f333cf6238fe5`). Its Mark Card button displayed the API version-update notice on the unmodified download. The screenshots show that notice and the completed session with the current API contract. [Upstream JavaScript API guide](https://github.com/ankidroid/Anki-Android/wiki/AnkiDroid-Javascript-API) · [JavaScript API captures](javascript.png)
+The test Deck linked by Upstream's wiki ships API 0.0.2 (SHA-256 `48b104e97c699e920ced44a40ca105623315c5a45de68113835f333cf6238fe5`). Its Mark Card button displayed the API version-update notice on the unmodified download. The screenshots show that notice and the completed session with the current API contract. [Upstream JavaScript API guide](https://github.com/ankidroid/Anki-Android/wiki/AnkiDroid-Javascript-API) · [JavaScript API captures](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/javascript.png)
 
 ## Rendered baselines
 
@@ -33,7 +33,7 @@ The test Deck linked by Upstream's wiki ships API 0.0.2 (SHA-256 `48b104e97c699e
 
 ## Round trip with the Official App
 
-Both apps exported fresh packages through their Export menus after two new grades, Good and Easy. The whole collections included media. The Deck exports included scheduling, Deck presets and media. All packages used the current format. Each recipient started without the Deck being merged and imported it with learning progress and presets enabled. The Official App also imported the Fork's whole collection with Replace. [Round-trip captures](round-trip.png)
+Both apps exported fresh packages through their Export menus after two new grades, Good and Easy. The whole collections included media. The Deck exports included scheduling, Deck presets and media. All packages used the current format. Each recipient started without the Deck being merged and imported it with learning progress and presets enabled. The Official App also imported the Fork's whole collection with Replace. [Round-trip captures](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-2/round-trip.png)
 
 The comparisons checked Cards and all stored scheduling fields, Note GUIDs, fields and tags, review log entries, and media filenames, byte counts and SHA-256 digests. The Official App re-exported both imports. After the reverse Deck import, the Fork's stored database, write-ahead log and media file were read directly from the disposable device. All four comparisons matched.
 

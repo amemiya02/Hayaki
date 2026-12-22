@@ -25,7 +25,7 @@
 
 ## Verification
 
-The original setup failed the rendered regression at the missing first step. On the emulator, username sign-in triggered a full upload to the disposable self-hosted server. A separate desktop Engine downloaded all 43 fixture Cards and 43 Notes. The account page showed the account, server, successful sync time and retained settings. Removing the emulator's connection produced the plain-language error with the server address. Retry reached the restored server, and Sign out kept the server address and collection. [Emulator screenshots](../../../docs/redesign/milestone-5/self-hosted-sync.png)
+The original setup failed the rendered regression at the missing first step. On the emulator, username sign-in triggered a full upload to the disposable self-hosted server. A separate desktop Engine downloaded all 43 fixture Cards and 43 Notes. The account page showed the account, server, successful sync time and retained settings. Removing the emulator's connection produced the plain-language error with the server address. Retry reached the restored server, and Sign out kept the server address and collection. [Emulator screenshots](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-5/self-hosted-sync.png)
 
 The six sync and welcome icons were regenerated from the pinned Material Symbols assets and passed the Foundation icon checks. All 96 rendered checks passed on the integration branch across the three themes, English, Simplified Chinese, Japanese and Arabic, at normal and 200% font size.
 

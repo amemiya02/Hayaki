@@ -13,8 +13,8 @@ AnkiDroid 2.25.3 was the current stable release at verification. The installed A
 
 | Locale | Settings search | Light dialogs | Dark dialogs | Black dialogs |
 | --- | --- | --- | --- | --- |
-| English (`en-US`) | [Settings](en-settings.png) | [Light](en-light.png) | [Dark](en-dark.png) | [Black](en-black.png) |
-| Simplified Chinese (`zh-CN`) | [Settings](zh-settings.png) | [Light](zh-light.png) | [Dark](zh-dark.png) | [Black](zh-black.png) |
+| English (`en-US`) | [Settings](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/en-settings.png) | [Light](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/en-light.png) | [Dark](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/en-dark.png) | [Black](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/en-black.png) |
+| Simplified Chinese (`zh-CN`) | [Settings](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/zh-settings.png) | [Light](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/zh-light.png) | [Dark](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/zh-dark.png) | [Black](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/zh-black.png) |
 
 1. Open Settings from More. Search for Theme, choose Dark, Black and Light, and check the selected tile in every palette.
 2. Search for Fetch media on sync and open the result. Open the single-choice dialog, choose Never, check the setting's value and restore the starting value.
@@ -24,7 +24,7 @@ AnkiDroid 2.25.3 was the current stable release at verification. The installed A
 
 ## Add button after changing theme
 
-The initial build let the bottom bar cover part of the Add button after changing the theme from More. The regression replay searched for Theme, selected Black and Light, returned to More and opened Decks. On the original build the button ended at pixel 1483 while the bar started at 1420. With the fix, the button ended at pixel 1374 and kept the same 46-pixel gap as fresh Decks. Tapping Add and Create deck opened the input dialog. The patched APK SHA-256 was `c831c9be44f239af562e850e9651df481a59d9d569191063bb2b748b0d84d076`. The focused Android instrumentation regression passed as well. [Before and after](add-button.png)
+The initial build let the bottom bar cover part of the Add button after changing the theme from More. The regression replay searched for Theme, selected Black and Light, returned to More and opened Decks. On the original build the button ended at pixel 1483 while the bar started at 1420. With the fix, the button ended at pixel 1374 and kept the same 46-pixel gap as fresh Decks. Tapping Add and Create deck opened the input dialog. The patched APK SHA-256 was `c831c9be44f239af562e850e9651df481a59d9d569191063bb2b748b0d84d076`. The focused Android instrumentation regression passed as well. [Before and after](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/add-button.png)
 
 ## Rendered baselines
 
@@ -41,7 +41,7 @@ Both apps began with the same disposable collection. The Fork graded two English
 | Official App → Fork | English Deck | 13 | 13 | 6 | 1 |
 | Official App → Fork | Collection | 42 | 42 | 15 | 3 |
 
-Both apps used their normal import and export screens. English was removed from the receiving collection before the Deck merge. Learning progress and Deck presets were enabled at import. For each import, the saved database had zero missing or extra Cards, Notes or review entries. Card scheduling fields matched the exported package. Every packaged media file matched the received file byte for byte. The image attached to an English Note was present in all four exchanges. The collection packages also carried a 3GP audio file and a WebP image. [Export and import captures](round-trip.png) · [Database and media comparison procedure](../milestone-3/README.md#repeat-the-comparison)
+Both apps used their normal import and export screens. English was removed from the receiving collection before the Deck merge. Learning progress and Deck presets were enabled at import. For each import, the saved database had zero missing or extra Cards, Notes or review entries. Card scheduling fields matched the exported package. Every packaged media file matched the received file byte for byte. The image attached to an English Note was present in all four exchanges. The collection packages also carried a 3GP audio file and a WebP image. [Export and import captures](https://github.com/amemiya02/Hayaki/blob/v0.6.0/docs/redesign/milestone-4/round-trip.png) · [Database and media comparison procedure](../milestone-3/README.md#repeat-the-comparison)
 
 | Export | Package SHA-256 |
 | --- | --- |

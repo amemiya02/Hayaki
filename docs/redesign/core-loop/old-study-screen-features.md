@@ -1,5 +1,7 @@
 # Features only the old study screen has
 
+> The pictures named here are no longer kept on `main`. They are in [version 0.6.0](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/core-loop).
+
 ADR-0004 says the old study screen (`Reviewer` / `AbstractFlashcardViewer`) is removed once the newer one (`ReviewerFragment`) can replace it. Before that, each feature only the old screen has is marked "build" or "drop" by the owner. This is that list, found by reading the code in this repository at `redesign` (upstream `2f6b7a649e`), not from memory.
 
 How it was found:

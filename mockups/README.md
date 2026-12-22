@@ -45,7 +45,5 @@ file against the Quality Bar with:
 node scripts/check-contrast.mjs
 ```
 
-Captured pictures are in `docs/redesign/directions/`,
-`docs/redesign/quiet-paper/`, `docs/redesign/core-loop/`,
-`docs/redesign/finding-and-adding/`, `docs/redesign/settings-and-dialogs/`,
-`docs/redesign/the-rest/` and `docs/redesign/light-palette/`.
+Captured pictures are no longer kept on `main`. They are in
+[`docs/redesign/` of version 0.6.0](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign).

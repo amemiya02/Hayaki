@@ -1,5 +1,7 @@
 # Finding and adding Mockups
 
+> The pictures named here are no longer kept on `main`. They are in [version 0.6.0](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/finding-and-adding).
+
 These are the Mockups for ticket 25: the card browser, the note editor and the previewer, drawn in Quiet paper. They were drawn on 2026-11-18, ahead of their Milestone, because the owner asked to see every remaining surface at once.
 
 The Light pictures here show the earlier cream Light palette, replaced by 白纸 Plain paper on 2026-11-18 (see `../light-palette/README.md`); the Mockups themselves now draw Plain paper.

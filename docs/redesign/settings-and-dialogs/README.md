@@ -1,5 +1,7 @@
 # Settings and dialogs Mockups
 
+> The pictures named here are no longer kept on `main`. They are in [version 0.6.0](https://github.com/amemiya02/Hayaki/tree/v0.6.0/docs/redesign/settings-and-dialogs).
+
 Mockups for ticket 32: how settings are grouped and searched, and the seven dialog patterns every dialog is built from, in Quiet paper. Each surface is shown in English and Simplified Chinese, and each picture shows Light, Dark and Black side by side. Colours come from `../quiet-paper.values.json`; no new colour pairing is added, and `node mockups/scripts/check-contrast.mjs` passes.
 
 The Light pictures here show the earlier cream Light palette, replaced by 白纸 Plain paper on 2026-11-18 (see `../light-palette/README.md`); the Mockups themselves now draw Plain paper.
