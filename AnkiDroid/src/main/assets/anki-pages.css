@@ -370,8 +370,8 @@ html[data-hayaki-route="graphs"] .graphs-container {
     gap: 12px;
 }
 
-/* A graph's card: Group Tint, 16dp corners, flat (the One Shadow Rule), no rule under its title */
-html[data-hayaki-route="graphs"] .container:is(.light, .dark) {
+/* A card: Group Tint, 16dp corners, flat (the One Shadow Rule), no rule under its title */
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .container:is(.light, .dark) {
     /* a word or a table which is too wide does not widen the column */
     min-width: 0;
     padding: 16px;
@@ -381,7 +381,7 @@ html[data-hayaki-route="graphs"] .container:is(.light, .dark) {
     box-shadow: none;
 }
 
-html[data-hayaki-route="graphs"] .container:is(.light, .dark) h1 {
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .container:is(.light, .dark) h1 {
     margin: 0 0 8px;
     padding: 0 32px 0 0;
     border: 0;
@@ -389,12 +389,35 @@ html[data-hayaki-route="graphs"] .container:is(.light, .dark) h1 {
     font: 400 22px/28px var(--hayaki-face);
 }
 
-html[data-hayaki-route="graphs"] .container.rtl:is(.light, .dark) h1 {
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .container.rtl:is(.light, .dark) h1 {
     padding: 0 0 0 32px;
 }
 
-html[data-hayaki-route="graphs"] .container:is(.light, .dark) .help-badge {
+/* Its help: a 24dp icon in a 48dp button, level with the title */
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .container:is(.light, .dark) .help-badge {
+    top: calc(50% - 24px);
+    margin-inline-end: -12px;
     color: var(--hayaki-muted);
+}
+
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .help-badge .badge {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+}
+
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .help-badge .badge > span {
+    width: 24px;
+    height: 24px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M479.56-255.39q17.13 0 28.94-11.82 11.81-11.83 11.81-28.97 0-17.13-11.83-28.94-11.83-11.8-28.96-11.8-17.13 0-28.94 11.83-11.81 11.83-11.81 28.96 0 17.13 11.83 28.94 11.83 11.8 28.96 11.8Zm-28.33-143.23h56.31q.77-29.53 8.65-47.19 7.89-17.65 38.27-46.8 26.39-26.39 40.42-48.74 14.04-22.34 14.04-52.77 0-51.65-37.11-80.69-37.12-29.03-87.81-29.03-50.08 0-82.88 26.73-32.81 26.73-46.81 62.96l51.38 20.61q7.31-19.92 25-38.81 17.69-18.88 52.54-18.88 35.46 0 52.42 19.42 16.97 19.43 16.97 42.73 0 20.39-11.62 37.31-11.61 16.92-29.61 32.69-39.39 35.54-49.77 56.7-10.39 21.15-10.39 63.76ZM480.07-100q-78.84 0-148.21-29.92t-120.68-81.21q-51.31-51.29-81.25-120.63Q100-401.1 100-479.93q0-78.84 29.92-148.21t81.21-120.68q51.29-51.31 120.63-81.25Q401.1-860 479.93-860q78.84 0 148.21 29.92t120.68 81.21q51.31 51.29 81.25 120.63Q860-558.9 860-480.07q0 78.84-29.92 148.21t-81.21 120.68q-51.29 51.31-120.63 81.25Q558.9-100 480.07-100Zm-.07-60q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M479.56-255.39q17.13 0 28.94-11.82 11.81-11.83 11.81-28.97 0-17.13-11.83-28.94-11.83-11.8-28.96-11.8-17.13 0-28.94 11.83-11.81 11.83-11.81 28.96 0 17.13 11.83 28.94 11.83 11.8 28.96 11.8Zm-28.33-143.23h56.31q.77-29.53 8.65-47.19 7.89-17.65 38.27-46.8 26.39-26.39 40.42-48.74 14.04-22.34 14.04-52.77 0-51.65-37.11-80.69-37.12-29.03-87.81-29.03-50.08 0-82.88 26.73-32.81 26.73-46.81 62.96l51.38 20.61q7.31-19.92 25-38.81 17.69-18.88 52.54-18.88 35.46 0 52.42 19.42 16.97 19.43 16.97 42.73 0 20.39-11.62 37.31-11.61 16.92-29.61 32.69-39.39 35.54-49.77 56.7-10.39 21.15-10.39 63.76ZM480.07-100q-78.84 0-148.21-29.92t-120.68-81.21q-51.31-51.29-81.25-120.63Q100-401.1 100-479.93q0-78.84 29.92-148.21t81.21-120.68q51.29-51.31 120.63-81.25Q401.1-860 479.93-860q78.84 0 148.21 29.92t120.68 81.21q51.31 51.29 81.25 120.63Q860-558.9 860-480.07q0 78.84-29.92 148.21t-81.21 120.68q-51.29 51.31-120.63 81.25Q558.9-100 480.07-100Zm-.07-60q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+html:is([data-hayaki-route="graphs"], [data-hayaki-route="deck-options"]) .help-badge .badge svg {
+    display: none;
 }
 
 html[data-hayaki-route="graphs"] .subtitle {
@@ -601,4 +624,311 @@ html[data-hayaki-route="graphs"] .table-container th:is(.young, .mature)::before
 
 html[data-hayaki-route="graphs"] .table-container th.young::before {
     background: color-mix(in srgb, var(--hayaki-review) 67%, var(--hayaki-container));
+}
+
+/* Deck options keep Anki's words and order, in the app's cards, fields, switches and buttons */
+html[data-hayaki-route="deck-options"] .sticky-container {
+    border: 0;
+}
+
+html[data-hayaki-route="deck-options"] :is(.sticky-container > .container, .deck-options-page .container-columns) {
+    padding: 8px 16px;
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page .container-columns > div {
+    min-width: 0;
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page .row-columns {
+    padding: 8px 0;
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) {
+    --gutter-inline: 0px;
+}
+
+/* The preset, and beside it Save with the menu of what else can be done */
+html[data-hayaki-route="deck-options"] .button-bar {
+    gap: 8px;
+}
+
+html[data-hayaki-route="deck-options"] .button-bar .select-container {
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+html[data-hayaki-route="deck-options"] .button-bar :is(.label-button.primary, .icon-button) {
+    min-width: 48px;
+    height: 48px !important;
+    margin: 0;
+    border: 0;
+    border-radius: 20px;
+    background: var(--hayaki-primary);
+    box-shadow: none;
+    color: var(--hayaki-on-primary);
+    font: 500 14px/20px var(--hayaki-face);
+}
+
+html[data-hayaki-route="deck-options"] .button-bar .label-button.primary {
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+}
+
+html[data-hayaki-route="deck-options"] .button-bar .floating-reference .icon-button {
+    margin-inline-start: 2px;
+    border-start-start-radius: 4px;
+    border-end-start-radius: 4px;
+}
+
+/* A setting: its name, then its field or switch, 48dp high with 8dp between two fields */
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .row {
+    padding: 4px 0;
+    font: 400 14px/20px var(--hayaki-face);
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .col > .row {
+    padding: 0;
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .row:has(> svelte-css-wrapper > .col .form-switch) {
+    min-height: 48px;
+    padding: 0;
+}
+
+/* Anki insets part of a card by 4px */
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) > * > :is(.ms-1, .m-1) {
+    margin-inline: 0 !important;
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .setting-title {
+    padding: 4px 8px 4px 0;
+}
+
+html[data-hayaki-route="deck-options"] :is(.spin-box, .select-container, .config-input > input, input[type="date"], textarea) {
+    min-height: 48px;
+    border: 1px solid var(--hayaki-outline);
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--hayaki-ink);
+    font: 400 14px/20px var(--hayaki-face);
+}
+
+html[data-hayaki-route="deck-options"] :is(.spin-box:focus-within, .select-container:focus-visible, .config-input > input:focus, input[type="date"]:focus, textarea:focus) {
+    outline: 0;
+    border-color: var(--hayaki-primary);
+    box-shadow: inset 0 0 0 1px var(--hayaki-primary);
+}
+
+html[data-hayaki-route="deck-options"] :is(.spin-box input, .config-input > input, input[type="date"], textarea) {
+    padding-inline: 12px;
+}
+
+html[data-hayaki-route="deck-options"] textarea {
+    padding-block: 12px;
+}
+
+html[data-hayaki-route="deck-options"] ::placeholder {
+    color: var(--hayaki-muted);
+}
+
+html[data-hayaki-route="deck-options"] .spin-box input {
+    min-width: 0;
+    font: inherit;
+}
+
+html[data-hayaki-route="deck-options"] .spin-box .suffix {
+    inset: 0 auto 0 12px;
+    align-content: center;
+}
+
+html[data-hayaki-route="deck-options"] .select-container {
+    align-items: center;
+    height: auto;
+}
+
+html[data-hayaki-route="deck-options"] .select-container .inner {
+    min-width: 0;
+}
+
+html[data-hayaki-route="deck-options"] .select-container .label {
+    position: static !important;
+    padding: 4px 0 4px 12px;
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .select-container .label {
+    white-space: normal;
+}
+
+html[data-hayaki-route="deck-options"] .select-container .chevron {
+    display: grid;
+    flex: none;
+    place-items: center;
+    align-self: center;
+    width: 40px;
+    height: 24px;
+    border: 0;
+    color: var(--hayaki-muted);
+}
+
+/* The way back to the default, inside the card: at the end of a changed field, or before a switch */
+html[data-hayaki-route="deck-options"] .config-input > .revert {
+    z-index: 1;
+    inset-block: 0;
+    inset-inline: auto 0;
+    display: flex;
+    align-items: center;
+    color: var(--hayaki-muted);
+}
+
+html[data-hayaki-route="deck-options"] .config-input:has(> .select-container) > .revert {
+    inset-inline-end: 36px;
+}
+
+html[data-hayaki-route="deck-options"] .config-input:has(> .form-switch) > .revert {
+    inset-inline-end: 56px;
+}
+
+html[data-hayaki-route="deck-options"] .revert .badge {
+    width: 40px;
+    height: 48px;
+}
+
+html[data-hayaki-route="deck-options"] .config-input:has(> .revert > :not(.hide, .floating)) :is(input:not([type="checkbox"]), .label) {
+    padding-inline-end: 40px;
+}
+
+/* Switches as in the app's own settings */
+html[data-hayaki-route="deck-options"] .form-switch {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+html[data-hayaki-route="deck-options"] .form-switch .form-check-input {
+    position: relative;
+    float: none;
+    display: block;
+    width: 52px;
+    height: 32px;
+    margin: 0;
+    border: 2px solid var(--hayaki-muted);
+    border-radius: 16px;
+    background: radial-gradient(circle closest-side, var(--hayaki-muted) 95%, transparent) 6px center / 16px 16px no-repeat;
+}
+
+html[data-hayaki-route="deck-options"] .form-switch .form-check-input:checked {
+    border-color: var(--hayaki-primary);
+    background: radial-gradient(circle closest-side, var(--hayaki-on-primary) 95%, transparent) 22px center / 24px 24px no-repeat var(--hayaki-primary);
+}
+
+html[data-hayaki-route="deck-options"] .form-switch .form-check-input::after {
+    position: absolute;
+    inset: -10px -2px;
+    content: "";
+}
+
+html[data-hayaki-route="deck-options"] .form-switch.rtl .form-check-input {
+    transform: scaleX(-1);
+}
+
+/* What a number applies to: tabs, the chosen one in ink with a line below it */
+html[data-hayaki-route="deck-options"] .deck-options-page .container ul {
+    flex-wrap: wrap;
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page .container .col:has(ul) {
+    min-width: min(100%, 240px);
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page li > button {
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--hayaki-muted);
+    font: 500 14px/20px var(--hayaki-face);
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page li.active > button {
+    border-bottom-color: var(--hayaki-primary);
+    color: var(--hayaki-ink);
+}
+
+html[data-hayaki-route="deck-options"] .btn {
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 20px;
+    font: 500 14px/20px var(--hayaki-face);
+}
+
+/* The names above the Easy Days sliders do not break inside a word */
+html[data-hayaki-route="deck-options"] .easy-days-settings {
+    grid-template-columns: auto auto 1fr auto;
+}
+
+html[data-hayaki-route="deck-options"] .easy-days-settings > * {
+    padding-inline: 8px;
+}
+
+html[data-hayaki-route="deck-options"] .easy-days-settings > .header:not(.min-col) {
+    padding-inline-start: 4px;
+}
+
+html[data-hayaki-route="deck-options"] .easy-days-settings > .header:not(.normal-col) {
+    padding-inline-end: 4px;
+}
+
+/* The lists that a preset, a choice and Save open */
+html[data-hayaki-route="deck-options"] .popover {
+    --highlight-bg: var(--hayaki-tonal);
+    --highlight-fg: var(--hayaki-on-tonal);
+    padding: 4px 0;
+    border-radius: 4px;
+}
+
+html[data-hayaki-route="deck-options"] .popover .dropdown-item {
+    align-items: center;
+    min-height: 48px;
+    font: 400 14px/20px var(--hayaki-face);
+}
+
+/* Large text puts a field below its name, and a long name of a preset wraps */
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .row:not(:has(> svelte-css-wrapper > .col .form-switch)) > svelte-css-wrapper > .col {
+    flex-basis: 100%;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .select-container .label {
+    white-space: normal;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .deck-options-page .container ul {
+    justify-content: flex-start;
+}
+
+/* There a day is above its slider, and the three names above the first one share the whole line */
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .easy-days-settings {
+    grid-template-columns: auto 1fr auto;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .easy-days-settings > * {
+    padding-inline: 0;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .easy-days-settings > :is(.day, .input-container) {
+    grid-column: 1 / -1;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .easy-days-settings > .day {
+    justify-content: flex-start;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .easy-days-settings > :first-child {
+    display: none;
 }
