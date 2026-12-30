@@ -981,7 +981,9 @@ class NoteEditorFragment :
                 Timber.w(e)
             }
 
-            if (sourceText != null) {
+            // the instant editor sends its other fields along with the text
+            val hasInstantFields = caller == NoteEditorCaller.INSTANT_NOTE_EDITOR && requireArguments().containsKey(EXTRA_CONTENTS)
+            if (sourceText != null && !hasInstantFields) {
                 if (aedictIntent && editFields!!.size == 3 && sourceText!![1]!!.contains("[")) {
                     contents =
                         sourceText!![1]!!

@@ -34,6 +34,7 @@ import com.ichi2.anki.dialogs.startDeckSelection
 import com.ichi2.anki.instantnoteeditor.InstantNoteEditorActivity.ClozeMode
 import com.ichi2.anki.instantnoteeditor.InstantNoteEditorActivity.DialogType
 import com.ichi2.anki.instantnoteeditor.InstantNoteEditorActivity.EditMode
+import com.ichi2.anki.libanki.Utils
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.noteeditor.toIntent
@@ -223,10 +224,17 @@ class InstantNoteEditorFragment : Fragment() {
     }
 
     private fun openNoteEditor() {
+        // Text alone may become a note of any type; what was typed in the other fields belongs to this one.
+        val hasExtraValues = extraValues.any(String::isNotEmpty)
         val fullEditor =
             NoteEditorDestination
-                .AddInstantNote(viewModel.actualClozeFieldText.value.orEmpty())
-                .toIntent(requireContext())
+                .AddInstantNote(
+                    sharedText = viewModel.actualClozeFieldText.value.orEmpty(),
+                    // without a cloze note type there was no Deck to see or choose
+                    deckId = viewModel.deckId.takeIf { fieldNames.isNotEmpty() },
+                    noteTypeId = if (hasExtraValues) viewModel.editorNote.noteTypeId else null,
+                    fieldsText = if (hasExtraValues) Utils.joinFields(fieldNames.indices.map(::fieldValue).toTypedArray()) else null,
+                ).toIntent(requireContext())
                 .addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
         startActivity(fullEditor)
     }
@@ -251,11 +259,13 @@ class InstantNoteEditorFragment : Fragment() {
         if (isSaveIgnored()) return
         val note = viewModel.editorNote
         fieldNames.indices.forEach { index ->
-            val text = if (index == clozeFieldIndex) viewModel.actualClozeFieldText.value.orEmpty() else extraValues[index]
-            note.values()[index] = NoteService.convertToHtmlNewline(text, false)
+            note.values()[index] = NoteService.convertToHtmlNewline(fieldValue(index), false)
         }
         saveNoteWithProgress(skipClozeCheck = false)
     }
+
+    private fun fieldValue(index: Int): String =
+        if (index == clozeFieldIndex) viewModel.actualClozeFieldText.value.orEmpty() else extraValues[index]
 
     private fun isSaveIgnored(): Boolean {
         if (closing || view == null) {

@@ -32,6 +32,9 @@ fun NoteEditorDestination.toIntent(context: Context): Intent =
             Intent(context, NoteEditorActivity::class.java).also { intent ->
                 intent.putExtra(NoteEditorFragment.EXTRA_CALLER, NoteEditorCaller.INSTANT_NOTE_EDITOR.value)
                 intent.putExtra(Intent.EXTRA_TEXT, sharedText)
+                deckId?.let { intent.putExtra(NoteEditorFragment.EXTRA_DID, it) }
+                noteTypeId?.let { intent.putExtra(NoteEditorFragment.EXTRA_NOTE_TYPE_ID, it) }
+                fieldsText?.let { intent.putExtra(NoteEditorFragment.EXTRA_CONTENTS, it) }
             }
         is NoteEditorDestination.EditNoteFromPreviewer ->
             Intent(context, NoteEditorActivity::class.java).also { intent ->

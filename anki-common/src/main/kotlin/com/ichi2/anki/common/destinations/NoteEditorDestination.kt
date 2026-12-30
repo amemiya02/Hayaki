@@ -36,9 +36,15 @@ sealed class NoteEditorDestination : Destination() {
      * Continues editing in the standard Note Editor from the instant editor,
      * carrying the in-progress text.
      * @property sharedText The text to pre-populate.
+     * @property deckId The Deck chosen for the note.
+     * @property noteTypeId The note type of [fieldsText].
+     * @property fieldsText Every field's text, if more than [sharedText] was filled in.
      */
     data class AddInstantNote(
         val sharedText: String,
+        val deckId: DeckId? = null,
+        val noteTypeId: NoteTypeId? = null,
+        val fieldsText: String? = null,
     ) : NoteEditorDestination()
 
     /**

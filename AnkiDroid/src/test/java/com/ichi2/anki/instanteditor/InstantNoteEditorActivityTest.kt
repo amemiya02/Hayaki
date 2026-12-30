@@ -22,6 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
+import com.ichi2.anki.NoteEditorFragment
+import com.ichi2.anki.NoteEditorPaneFragment
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.instantnoteeditor.InstantEditorViewModel
 import com.ichi2.anki.instantnoteeditor.InstantNoteEditorFragment
@@ -31,6 +33,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -183,6 +186,41 @@ class InstantNoteEditorActivityTest : RobolectricTest() {
         compose.onNodeWithText("3.14,").performClick()
         compose.onNodeWithText("so").performClick()
         assertEquals(shared, viewModel.actualClozeFieldText.value)
+    }
+
+    @Test
+    fun `the full editor goes on with the other fields and the Deck`() {
+        val deck = addDeck("Shared notes")
+        val activity = startInstantNoteEditor("{{c1::Hello}} world")
+        val viewModel = ViewModelProvider(checkNotNull(activity.currentScreenFragment))[InstantEditorViewModel::class.java]
+        viewModel.deckId = deck
+        compose.onNodeWithContentDescription(getResourceString(CommonString.change_editor_mode)).performClick()
+        compose.onNode(hasSetTextAction() and hasText("Back Extra")).performTextReplacement("typed\nextra")
+
+        val editor = activity.openFullEditor()
+
+        assertEquals("Cloze", editor.selectedNoteTypeName)
+        assertEquals(listOf("{{c1::Hello}} world", "typed\nextra"), editor.currentFieldStrings.toList())
+        assertEquals(deck, editor.deckId)
+        assertTrue("Back asks before the text is lost", editor.hasUnsavedChanges())
+        assertNotEquals("the Deck to study stays", deck, col.decks.selected())
+    }
+
+    @Test
+    fun `the full editor keeps its own note type for text alone`() {
+        val activity = startInstantNoteEditor("Hello world")
+
+        val editor = activity.openFullEditor()
+
+        assertEquals("Basic", editor.selectedNoteTypeName)
+        assertEquals(listOf("Hello world", ""), editor.currentFieldStrings.toList())
+    }
+
+    private fun DeckPicker.openFullEditor(): NoteEditorFragment {
+        compose.onNodeWithContentDescription(getResourceString(CommonString.open_note_editor)).performClick()
+        compose.waitUntil(10_000) { (currentScreenFragment as? NoteEditorPaneFragment)?.view != null }
+        advanceRobolectricLooper()
+        return (currentScreenFragment as NoteEditorPaneFragment).noteEditorFragment
     }
 
     private fun startInstantNoteEditor(text: String): DeckPicker {
