@@ -158,7 +158,7 @@ class FinishedFragment :
             }
         }
 
-        setFragmentResultListener(CUSTOM_STUDY_REQUEST_KEY) { _, bundle ->
+        setFragmentResultListener(REQUEST_CUSTOM_STUDY) { _, bundle ->
             when (CustomStudyAction.fromBundle(bundle)) {
                 CustomStudyAction.CUSTOM_STUDY_SESSION,
                 CustomStudyAction.EXTEND_STUDY_LIMITS,
@@ -236,7 +236,7 @@ class FinishedFragment :
     @androidx.annotation.VisibleForTesting
     internal fun onCustomStudy() {
         launchCatchingTask {
-            val customStudy = CustomStudyDialog.createInstance(withCol { decks.selected() }, CUSTOM_STUDY_REQUEST_KEY)
+            val customStudy = CustomStudyDialog.createInstance(withCol { decks.selected() }, REQUEST_CUSTOM_STUDY)
             requireActivity().showDialogFragment(customStudy)
         }
     }
@@ -246,7 +246,7 @@ class FinishedFragment :
         const val RESULT_STUDY_SELECTED_DECK = Activity.RESULT_FIRST_USER
 
         /** Not the default key: the Deck Picker, which hosts this screen, listens to that one */
-        internal const val CUSTOM_STUDY_REQUEST_KEY = "FinishedFragment.customStudy"
+        internal const val REQUEST_CUSTOM_STUDY = "FinishedFragment.customStudy"
 
         fun getIntent(
             context: Context,

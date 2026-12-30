@@ -597,7 +597,7 @@ class FinishedFragmentTest : RobolectricTest() {
     private fun AnkiFragmentScenario<FinishedFragment>.postCustomStudyResult(action: CustomStudyAction) {
         onFragment { screen ->
             screen.requireActivity().supportFragmentManager.setFragmentResult(
-                FinishedFragment.CUSTOM_STUDY_REQUEST_KEY,
+                FinishedFragment.REQUEST_CUSTOM_STUDY,
                 Bundle().apply { putInt(CustomStudyAction.RESULT_CUSTOM_STUDY_ACTION, action.ordinal) },
             )
         }
