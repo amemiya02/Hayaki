@@ -18,7 +18,6 @@ import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import anki.collection.OpChanges
@@ -42,14 +41,13 @@ import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.pages.CongratsRefreshState
 import com.ichi2.anki.pages.CongratsViewModel
 import com.ichi2.anki.pages.UnburyState
+import com.ichi2.anki.utils.ext.collectInViewLifecycle
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -111,31 +109,24 @@ class FinishedFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        viewModel.onError
-            .flowWithLifecycle(lifecycle)
-            .onEach { errorMessage ->
-                createPaperDialog(requireContext()) { dialog ->
-                    ErrorDialog(getString(CommonString.vague_error), errorMessage, onDismissRequest = dialog::dismiss)
-                }.show()
-            }.launchIn(lifecycleScope)
+        // the fragment outlives its view while another screen covers it, so collecting in its own
+        // lifecycle would add one more collector on each return
+        viewModel.onError.collectInViewLifecycle { errorMessage ->
+            createPaperDialog(requireContext()) { dialog ->
+                ErrorDialog(getString(CommonString.vague_error), errorMessage, onDismissRequest = dialog::dismiss)
+            }.show()
+        }
 
-        viewModel.unburyState
-            .onEach { state ->
-                when (state) {
-                    UnburyState.OpenStudy -> openStudyScreenAndFinish()
-                    UnburyState.SelectMode -> showUnburyModes()
-                }
-            }.launchIn(lifecycleScope)
+        viewModel.unburyState.collectInViewLifecycle(Lifecycle.State.CREATED) { state ->
+            when (state) {
+                UnburyState.OpenStudy -> openStudyScreenAndFinish()
+                UnburyState.SelectMode -> showUnburyModes()
+            }
+        }
 
-        viewModel.openStudy
-            .flowWithLifecycle(lifecycle)
-            .onEach { openStudyScreenAndFinish() }
-            .launchIn(lifecycleScope)
+        viewModel.openStudy.collectInViewLifecycle { openStudyScreenAndFinish() }
 
-        viewModel.deckOptionsDestination
-            .flowWithLifecycle(lifecycle)
-            .onEach { destination -> navigate(destination) }
-            .launchIn(lifecycleScope)
+        viewModel.deckOptionsDestination.collectInViewLifecycle { destination -> navigate(destination) }
 
         // a rebuild triggered elsewhere (eg. deck options) while this screen wasn't visible may
         // have been missed, so recheck on every STARTED entry instead of trusting only the

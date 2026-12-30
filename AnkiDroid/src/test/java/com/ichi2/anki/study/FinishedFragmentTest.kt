@@ -39,6 +39,7 @@ import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.pages.DeckOptions
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.anki.ui.windows.reviewer.ReviewerFragment
 import com.ichi2.anki.withDeckPicker
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.testutils.AnkiFragmentScenario
@@ -67,6 +68,9 @@ import androidx.compose.ui.test.isDialog as isPaperDialog
 class FinishedFragmentTest : RobolectricTest() {
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    /** Showing a Card needs the media folder */
+    override fun getCollectionStorageMode() = CollectionStorageMode.IN_MEMORY_WITH_MEDIA
 
     @Test
     fun `finished screen back button clears the status bar and side cutout`() =
@@ -474,10 +478,45 @@ class FinishedFragmentTest : RobolectricTest() {
             assertEquals(finishedAgain, deckPicker.currentScreenFragment)
         }
 
+    @Test
+    fun `Deck options opens once after an earlier visit`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val screen = deckPicker.openFinishedScreen()
+            deckPicker.openDeckOptions(screen)
+            deckPicker.leaveScreen()
+
+            deckPicker.openDeckOptions(screen)
+
+            deckPicker.leaveScreen()
+            assertEquals(screen, deckPicker.currentScreenFragment)
+        }
+
+    @Test
+    fun `Continue opens one study screen after a visit to Deck options`() =
+        withDeckPicker(deckCount = 0) { deckPicker ->
+            val next = addDeck("Geography")
+            repeat(4) { col.setDeck(listOf(addBasicNote("front $it").firstCard().id), next) }
+            col.decks.select(Consts.DEFAULT_DECK_ID)
+            val screen = deckPicker.openFinishedScreen()
+            deckPicker.openDeckOptions(screen)
+            deckPicker.leaveScreen()
+
+            clickText("Continue with Geography · 4")
+            waitUntil { deckPicker.currentScreenFragment is ReviewerFragment }
+
+            deckPicker.leaveScreen()
+            assertNull(deckPicker.currentScreenFragment, "Decks is under the study screen")
+        }
+
     private fun DeckPicker.openFinishedScreen(): FinishedFragment {
         startActivity(FinishedFragment.getIntent(this))
         waitUntil { (currentScreenFragment as? FinishedFragment)?.view != null }
         return currentScreenFragment as FinishedFragment
+    }
+
+    private fun DeckPicker.openDeckOptions(screen: FinishedFragment) {
+        clickText("Deck options")
+        waitUntil { currentScreenFragment is DeckOptions && screen.view == null }
     }
 
     /** Closes the current screen and shows the one it covered: the same again if it was opened twice */
