@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.getSystemService
+import anki.stats.GraphsRequest
+import anki.stats.copy
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
@@ -109,7 +111,22 @@ class Statistics : PageFragment() {
     }
 
     override fun onCreateWebViewClient(savedInstanceState: Bundle?) =
-        super.onCreateWebViewClient(savedInstanceState).apply { onPageFinishedCallbacks.add { applyScope() } }
+        super.onCreateWebViewClient(savedInstanceState).apply { onPageFinishedCallbacks.add { applyScope(redraw = false) } }
+
+    /**
+     * The page opens on the current Deck, and names it again when only the time range is changed.
+     * It is given the graphs of [scope] instead.
+     */
+    override suspend fun handlePostRequest(
+        uri: PostRequestUri,
+        bytes: ByteArray,
+    ): ByteArray {
+        if (uri.backendMethodName != "graphs") return super.handlePostRequest(uri, bytes)
+        val request = GraphsRequest.parseFrom(bytes)
+        if (request.search != CURRENT_DECK_SEARCH) return super.handlePostRequest(uri, bytes)
+        val scopeSearch = searchFor(scope)
+        return super.handlePostRequest(uri, request.copy { search = scopeSearch }.toByteArray())
+    }
 
     override fun onWebViewCreated() {
         // Also called when the WebView is recreated after a renderer crash, so the listener is re-attached.
@@ -154,7 +171,7 @@ class Statistics : PageFragment() {
                 is SelectableDeck.AllDecks -> null
                 is SelectableDeck.Deck -> deck.name
             }
-        applyScope()
+        applyScope(redraw = true)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -167,18 +184,27 @@ class Statistics : PageFragment() {
      *
      * The page offers no call for this (issue #3394 in the Anki repository), so its search box is
      * filled in instead: a search for the Deck, or an empty one for the whole collection. The page
-     * opens on the current Deck and draws the box some time after it has loaded, hence the retries.
+     * draws the box some time after it has loaded, hence the retries.
+     *
+     * @param redraw whether the page has to ask for the graphs again. When it opens it is only told
+     * what it shows, as [handlePostRequest] answers its first request with the graphs of [scope].
      */
-    private fun applyScope() {
+    private fun applyScope(redraw: Boolean) {
         val deck = scope
         launchCatchingTask {
-            val search = deck?.let { withCol { buildSearchString(listOf(deckSearchNode(it))) } }.orEmpty()
+            val search = searchFor(deck)
             // another Deck may have been chosen, or the screen left, in the meantime
-            if (deck == scope && view != null) showStatisticsOf(search)
+            if (deck == scope && view != null) showStatisticsOf(search, redraw)
         }
     }
 
-    private fun showStatisticsOf(search: String) {
+    /** The search for [deck] and its subdecks, or for the whole collection if it is null */
+    private suspend fun searchFor(deck: String?) = deck?.let { withCol { buildSearchString(listOf(deckSearchNode(it))) } }.orEmpty()
+
+    private fun showStatisticsOf(
+        search: String,
+        redraw: Boolean,
+    ) {
         webViewLayout.evaluateJavascript(
             """
             window.hayakiStatisticsSearch = ${JSONObject.quote(search)};
@@ -191,7 +217,7 @@ class Statistics : PageFragment() {
                 textBox.dispatchEvent(new Event("focus"));
                 textBox.value = window.hayakiStatisticsSearch;
                 textBox.dispatchEvent(new Event("input", { bubbles: true }));
-                textBox.dispatchEvent(new Event("change"));
+                ${if (redraw) """textBox.dispatchEvent(new Event("change"));""" else ""}
             })(100);
             """.trimIndent(),
             null,
@@ -201,6 +227,9 @@ class Statistics : PageFragment() {
     companion object {
         const val ARG_HIDE_BACK_BUTTON = "hideBackButton"
         private const val STATE_DECK_NAME = "key_deck_name"
+
+        /** The search the page opens with, set in Anki's `routes/graphs/+page.svelte` */
+        private const val CURRENT_DECK_SEARCH = "deck:current"
     }
 }
 

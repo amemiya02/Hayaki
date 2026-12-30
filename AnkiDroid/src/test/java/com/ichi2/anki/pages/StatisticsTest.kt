@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.pages
 
+import android.webkit.WebView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -12,7 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.stats.GraphsResponse
+import anki.stats.graphsRequest
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.R
@@ -23,6 +27,7 @@ import com.ichi2.anki.common.destinations.launchActivity
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.dialogs.DeckSelectionDialog
 import com.ichi2.anki.libanki.Decks
+import com.ichi2.anki.libanki.stats.graphsRaw
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.testutils.dispatchInsets
 import kotlinx.coroutines.test.TestScope
@@ -94,6 +99,61 @@ class StatisticsTest : RobolectricTest() {
         }
 
     @Test
+    fun `the graphs the page opens on are those of the chosen scope, whichever Deck is current`() =
+        runTest {
+            val current = addDeck("Current")
+            val chosen = addDeck("Chosen")
+            col.setDeck(listOf(addBasicNote("one").firstCard().id), current)
+            col.setDeck(listOf(addBasicNote("two").firstCard().id, addBasicNote("three").firstCard().id), chosen)
+            withCol { decks.select(current) }
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                lateinit var statistics: Statistics
+                scenario.onActivity { statistics = it.fragment as Statistics }
+
+                suspend fun shown(days: Int = 365) =
+                    GraphsResponse.parseFrom(
+                        statistics.handlePostRequest(PostRequestUri("/_anki/graphs"), graphsRequestFor("deck:current", days)),
+                    )
+
+                fun graphs(
+                    search: String,
+                    days: Int = 365,
+                ) = GraphsResponse.parseFrom(col.graphsRaw(graphsRequestFor(search, days)))
+
+                assertEquals(3, shown().cardCounts.includingInactive.newCards)
+                assertEquals(graphs(""), shown())
+                // the page still names the current Deck when only the time range is changed
+                assertEquals(graphs("", days = 0), shown(days = 0))
+
+                chooseDeck("Chosen")
+                assertEquals(2, shown().cardCounts.includingInactive.newCards)
+                assertEquals(graphs("deck:Chosen"), shown())
+            }
+        }
+
+    @Test
+    fun `opening the page fills in its search box without asking for the graphs again`() =
+        runTest {
+            addDeck("Spanish")
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                scenario.onActivity { activity ->
+                    val webView = activity.statisticsWebView
+                    shadowOf(webView).webViewClient.onPageFinished(webView, webView.url)
+                }
+                advanceUntilIdle()
+                val onOpen = scenario.lastScript()
+                assertContains(onOpen, """Event("focus")""")
+                assertContains(onOpen, """Event("input"""")
+                assertFalse("""Event("change")""" in onOpen, "The page has asked for its graphs already: $onOpen")
+
+                chooseDeck("Spanish")
+                assertContains(scenario.lastScript(), """Event("change")""", message = "Only 'change' makes the page draw another Deck")
+            }
+        }
+
+    @Test
     fun `changing decks shows new deck name`() =
         runTest {
             val testDeckName1 = "TestDeckName1"
@@ -148,14 +208,7 @@ class StatisticsTest : RobolectricTest() {
             launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
                 advanceUntilIdle()
                 chooseDeck("Spanish")
-                var script = ""
-                scenario.onActivity { activity ->
-                    val stats = activity.fragment as Statistics
-                    val webView =
-                        stats.requireView().findViewById<android.webkit.WebView>(R.id.web_view)
-                            ?: (stats.webViewLayout.getChildAt(0) as android.webkit.WebView)
-                    script = shadowOf(webView).lastEvaluatedJavascript.orEmpty()
-                }
+                val script = scenario.lastScript()
                 val focusIndex = script.indexOf("Event(\"focus\")")
                 val valueIndex = script.indexOf("textBox.value")
                 assertTrue(focusIndex >= 0, "applyScope must dispatch focus so Svelte switches searchRange to Custom: $script")
@@ -187,16 +240,28 @@ class StatisticsTest : RobolectricTest() {
             launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
                 advanceUntilIdle()
                 chooseDeck("C_1")
-                var script = ""
-                scenario.onActivity { activity ->
-                    val webView = (activity.fragment as Statistics).webViewLayout.getChildAt(0) as android.webkit.WebView
-                    script = shadowOf(webView).lastEvaluatedJavascript.orEmpty()
-                }
-                val search = JSONTokener(script.substringAfter("window.hayakiStatisticsSearch = ")).nextValue() as String
+                val search = JSONTokener(scenario.lastScript().substringAfter("window.hayakiStatisticsSearch = ")).nextValue() as String
 
                 assertEquals(listOf(card.id), col.findCards(search), "found by '$search'")
             }
         }
+
+    private fun graphsRequestFor(
+        search: String,
+        days: Int,
+    ) = graphsRequest {
+        this.search = search
+        this.days = days
+    }.toByteArray()
+
+    private val SingleFragmentActivity.statisticsWebView
+        get() = (fragment as Statistics).webViewLayout.getChildAt(0) as WebView
+
+    private fun ActivityScenario<SingleFragmentActivity>.lastScript(): String {
+        var script = ""
+        onActivity { script = shadowOf(it.statisticsWebView).lastEvaluatedJavascript.orEmpty() }
+        return script
+    }
 
     private fun TestScope.chooseDeck(name: String) {
         compose.onNodeWithText(allDecks).performClick()
