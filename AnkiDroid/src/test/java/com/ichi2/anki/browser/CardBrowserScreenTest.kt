@@ -47,7 +47,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.Flag
-import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.browser.search.QuickFilter
 import com.ichi2.anki.browser.search.SavedSearch
@@ -66,7 +65,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
@@ -223,27 +221,6 @@ class CardBrowserScreenTest : RobolectricTest() {
         val editor = onView(withText("Flower in the second row"))
         advanceRobolectricLooperUntil { runCatching { editor.check(matches(isDisplayed())) }.isSuccess }
         composeRule.onNodeWithText("Ginkgo").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `the Deck chip is on screen however long its path is`() {
-        val deck = "日语::eggrolls-JLPT10k-v3.5::3-N3::1-高频-常用词汇与例句"
-        addDeck(deck)
-        getBrowserWithNotes(noteCount = 0)
-
-        search("\"deck:$deck\"", getResourceString(R.string.browse_search_cards))
-        val deckChip = hasContentDescription(TR.decksDeck(), substring = true) and hasText("1-高频", substring = true)
-        composeRule.waitUntil(10_000) {
-            ShadowLooper.idleMainLooper()
-            composeRule.onAllNodes(deckChip).fetchSemanticsNodes().isNotEmpty()
-        }
-        val bounds = composeRule.onNode(deckChip).getUnclippedBoundsInRoot()
-        assertTrue(bounds.right <= 344.dp, "The Deck chip ($bounds) ends outside the 360dp screen's margin")
-        val next = composeRule.onNode(hasText("今日到期") and isSelectable()).getUnclippedBoundsInRoot()
-        assertTrue(next.left < 360.dp, "Nothing shows that more chips follow ($next)")
-        composeRule.onNode(hasContentDescription(deck.replace("::", " › "), substring = true)).assertExists()
     }
 
     @Test

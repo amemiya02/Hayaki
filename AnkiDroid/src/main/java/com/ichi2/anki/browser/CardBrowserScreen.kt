@@ -68,7 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -703,6 +703,7 @@ internal fun BrowserChips(
         label: String,
         sheet: BrowserSheet,
         overflow: TextOverflow = TextOverflow.Ellipsis,
+        showsCheck: Boolean = true,
     ) {
         val separator = stringResource(CommonString.spoken_separator)
         val text = value.firstOrNull()?.let { first -> if (value.size == 1) first else "$first +${value.size - 1}" } ?: label
@@ -712,6 +713,7 @@ internal fun BrowserChips(
             selected = value.isNotEmpty(),
             opensChoices = true,
             overflow = overflow,
+            showsCheck = showsCheck,
             onClick = { onClick(sheet) },
         )
     }
@@ -727,7 +729,9 @@ internal fun BrowserChips(
             ModeAndDeck(
                 width = this@BoxWithConstraints.maxWidth - margins,
                 mode = { if (mode != null) BrowserModeSwitch(mode, asChip = true, onMode = onMode) },
-                deck = { choices(filters.decks.map { it.path() }, TR.decksDeck(), BrowserSheet.DECKS, TextOverflow.MiddleEllipsis) },
+                deck = { showsCheck ->
+                    choices(filters.decks.map { it.path() }, TR.decksDeck(), BrowserSheet.DECKS, TextOverflow.MiddleEllipsis, showsCheck)
+                },
             )
             QuickFilter.entries.forEach { filter ->
                 BrowserChip(
@@ -745,22 +749,31 @@ internal fun BrowserChips(
     }
 }
 
-/** The switch, if any, and the Deck chip, which is cut to end within [width] so that both are on screen without scrolling */
+/**
+ * The switch, if any, and the Deck chip, which is cut to end within [width] so that both are on screen without scrolling.
+ *
+ * Where that leaves too little of the Deck's path, the chip gives up its check: the Deck's name says that it is on.
+ */
 @Composable
 private fun ModeAndDeck(
     width: Dp,
     mode: @Composable () -> Unit,
-    deck: @Composable () -> Unit,
+    deck: @Composable (showsCheck: Boolean) -> Unit,
 ) {
-    // a few letters of each end of a Deck's path
-    val shortestLabel = MaterialTheme.foundation.type.button.fontSize * 5
-    Layout(contents = listOf(mode, deck)) { (modeMeasurables, deckMeasurables), _ ->
-        val switch = modeMeasurables.firstOrNull()?.measure(Constraints())
+    val textSize = MaterialTheme.foundation.type.button.fontSize
+    SubcomposeLayout { _ ->
+        val switch = subcompose("mode", mode).firstOrNull()?.measure(Constraints())
         val start = if (switch != null) switch.width + 8.dp.roundToPx() else 0
         val room = width.roundToPx() - start
-        // with large text a few letters are all that would fit: then the chip runs on past the edge, as those after it do
-        val fits = room >= CHIP_FRAME_WIDTH.toPx() + shortestLabel.toPx()
-        val chip = deckMeasurables.single().measure(Constraints(maxWidth = if (fits) room else Constraints.Infinity))
+        // a letter of each end of the path and the dots between them
+        val shortestLabel = textSize.toPx() * 3
+        val fitsWithCheck = room >= (CHIP_FRAME_WIDTH + FilterChipDefaults.IconSize).toPx() + shortestLabel
+        // with very large text not even that fits: then the chip runs on past the edge, as those after it do
+        val fits = room >= CHIP_FRAME_WIDTH.toPx() + shortestLabel
+        val chip =
+            subcompose("deck") { deck(fitsWithCheck || !fits) }
+                .single()
+                .measure(Constraints(maxWidth = if (fits) room else Constraints.Infinity))
         val height = maxOf(switch?.height ?: 0, chip.height)
         layout(start + chip.width, height) {
             switch?.placeRelative(0, (height - switch.height) / 2)
@@ -786,6 +799,7 @@ private fun BrowserChip(
     description: String = text,
     opensChoices: Boolean = false,
     overflow: TextOverflow = TextOverflow.Ellipsis,
+    showsCheck: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
@@ -801,7 +815,7 @@ private fun BrowserChip(
         },
         modifier = if (opensChoices) Modifier.semantics { contentDescription = description } else Modifier,
         leadingIcon =
-            if (selected) {
+            if (selected && showsCheck) {
                 { Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
             } else {
                 null
@@ -821,8 +835,8 @@ private const val MILLIS_BEFORE_LABELS_AGE = 60_000L
 /** A chip's label is cut at this width, so one long choice never hides the chips after it */
 private val CHIP_LABEL_MAX_WIDTH = 160.dp
 
-/** What a chip which opens a list needs beside its label: its padding and two icons */
-private val CHIP_FRAME_WIDTH = 68.dp
+/** What a chip which opens a list needs beside its label: its padding and its arrow */
+private val CHIP_FRAME_WIDTH = 50.dp
 
 /** Lays the content out [horizontal] wider on each side, over its parent's padding */
 internal fun Modifier.bleed(horizontal: Dp): Modifier =
