@@ -62,7 +62,6 @@ class ConventionsTest {
             "Choose the style by its job from MaterialTheme.foundation.type: rowTitle, body, caption.",
             allowed =
                 mapOf(
-                    "DeckPicker.kt" to 1,
                     "ImageEditorToolbar.kt" to 1,
                     "SharedDecksDownloadScreen.kt" to 8,
                     "ToolbarLayoutDialog.kt" to 2,

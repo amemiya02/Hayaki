@@ -867,7 +867,7 @@ open class DeckPicker :
                             Text(
                                 text = getString(deckMediaStatus.intValue),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.foundation.type.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
