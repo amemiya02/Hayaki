@@ -21,6 +21,7 @@ import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.utils.ImportResolution
 import com.ichi2.utils.ImportResult
 import com.ichi2.utils.ImportUtils
+import com.ichi2.utils.TextEncoding
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,8 +57,11 @@ fun AnkiActivity.onSelectedFileToImport(data: Intent): Job =
         }
     }
 
-fun Activity.openCsvImporter(path: String) {
-    val destination = CsvImporterDestination(path).toIntent(this)
+fun Activity.openCsvImporter(
+    path: String,
+    convertedFrom: TextEncoding? = null,
+) {
+    val destination = CsvImporterDestination(path).toIntent(this, convertedFrom)
     if (this is DeckPicker) startActivity(destination) else startActivity(DeckPicker.getEntryIntent(this, destination))
 }
 
@@ -69,7 +73,7 @@ fun Activity.openImport(result: ImportResult.Success) {
                 is ImportResolution.DeckPackage -> ImportUtils.CollectionImportAdd(result.path)
                 is ImportResolution.CollectionPackage -> ImportUtils.CollectionImportReplace(result.path)
                 is ImportResolution.Text -> {
-                    openCsvImporter(result.path)
+                    openCsvImporter(result.path, result.convertedFrom)
                     return@runOnUiThread
                 }
             }

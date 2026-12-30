@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="import_encoding_used">文字コード：%s。文字が正しく表示されない場合は、ファイルを UTF-8 で保存し直してから、もう一度読み込んでください。</string>
+    <string name="import_encoding_unknown">選択したファイルは UTF-8 形式ではありません。UTF-8（Excel では「CSV UTF-8」）で保存し直してから、もう一度読み込んでください。</string>
+    <string name="import_encoding_gb18030">中国語（GB18030）</string>
+    <string name="import_encoding_shift_jis">日本語（Shift_JIS）</string>
+</resources>

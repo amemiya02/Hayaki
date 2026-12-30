@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="import_encoding_used" comment="Shown over the preview of a text file being imported. %s is an encoding, such as “Japanese (Shift_JIS)”">File encoding: %s. If the text looks wrong, save the file as UTF-8, then import it again.</string>
+    <string name="import_encoding_unknown">Selected file was not in UTF-8 format. Save it as UTF-8 (in Excel: “CSV UTF-8”), then import it again.</string>
+    <string name="import_encoding_gb18030">Chinese (GB18030)</string>
+    <string name="import_encoding_shift_jis">Japanese (Shift_JIS)</string>
+    <string name="import_encoding_utf_16" translatable="false">UTF-16</string>
+</resources>

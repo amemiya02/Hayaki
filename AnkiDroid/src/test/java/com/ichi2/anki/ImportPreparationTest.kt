@@ -17,6 +17,7 @@ import com.ichi2.anki.common.crashreporting.CrashReporter
 import com.ichi2.anki.pages.CsvImporter
 import com.ichi2.utils.ImportResult
 import com.ichi2.utils.ImportUtils
+import com.ichi2.utils.TextEncoding
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -30,15 +31,19 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowContentResolver
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -123,6 +128,92 @@ class ImportPreparationTest : RobolectricTest() {
         assertEquals(File(activity.cacheDir, "notes.csv").absolutePath, result.path)
         assertEquals(contents, File(result.path).readText())
         assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test
+    fun `text saved by Chinese Excel becomes UTF-8`() {
+        // longer than a read buffer, with Characters of two bytes across its end
+        val contents = "单词,意思\n" + "苹果,りんご a\n".repeat(5_000)
+
+        assertConverted(contents, contents.toByteArray(charset("GBK")), TextEncoding.GB18030)
+    }
+
+    @Test
+    fun `text saved by Japanese Excel becomes UTF-8 in a Japanese app`() {
+        RuntimeEnvironment.setQualifiers("ja")
+        val contents = "単語,意味\n林檎,①りんご\n"
+        val bytes = contents.toByteArray(charset("windows-31j"))
+        assertNotEquals(contents, String(bytes, charset("GB18030")), "also valid Chinese")
+
+        assertConverted(contents, bytes, TextEncoding.SHIFT_JIS)
+    }
+
+    @Test
+    fun `Chinese text which cannot be Japanese is read as Chinese in a Japanese app`() {
+        RuntimeEnvironment.setQualifiers("ja")
+        val contents = "你好,世界\n"
+
+        assertConverted(contents, contents.toByteArray(charset("GBK")), TextEncoding.GB18030)
+    }
+
+    @Test
+    fun `text saved by Excel as Unicode text becomes UTF-8`() {
+        val contents = "单词\t意思\r\n苹果\t林檎 🍎\r\n"
+
+        assertConverted(contents, byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + contents.toByteArray(Charsets.UTF_16LE), TextEncoding.UTF_16)
+        assertConverted(contents, byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + contents.toByteArray(Charsets.UTF_16BE), TextEncoding.UTF_16)
+    }
+
+    @Test
+    fun `a UTF-8 file stays as it is`() {
+        val contents = "单词,意思\r\n林檎,りんご\n"
+        for (bytes in listOf(contents.toByteArray(), "\uFEFF$contents".toByteArray(), byteArrayOf())) {
+            val result = assertIs<ImportResult.Success>(prepareText(bytes))
+
+            assertContentEquals(bytes, File(result.path).readBytes())
+            assertNull(result.convertedFrom)
+        }
+    }
+
+    @Test
+    fun `text in no known encoding asks for a UTF-8 file`() {
+        val western = "caf\u00e9,co\u00f9\n".toByteArray(Charsets.ISO_8859_1)
+        val cutUtf16 = byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0x61)
+        for ((language, message) in listOf(
+            "en" to "Selected file was not in UTF-8 format. Save it as UTF-8",
+            "zh-rCN" to "选择的文件不是 UTF-8 格式的。请将其另存为 UTF-8",
+            "ja" to "選択したファイルは UTF-8 形式ではありません。UTF-8",
+        )) {
+            RuntimeEnvironment.setQualifiers(language)
+            for (bytes in listOf(western, cutUtf16)) {
+                val failure = assertIs<ImportResult.Failure>(prepareText(bytes))
+
+                assertContains(failure.humanReadableMessage, message)
+                assertNull(failure.toDebugInfo(), "nothing for a developer to look at")
+            }
+        }
+        verifyNoInteractions(crashReporter)
+    }
+
+    /** Asserts that [bytes] are cached as UTF-8 [contents], which the Engine reads, and that [encoding] is named */
+    private fun assertConverted(
+        contents: String,
+        bytes: ByteArray,
+        encoding: TextEncoding,
+    ) {
+        val result = assertIs<ImportResult.Success>(prepareText(bytes))
+
+        assertEquals(encoding, result.convertedFrom)
+        assertEquals(contents, File(result.path).readText())
+        val metadata = col.getCsvMetadata(result.path, delimiter = null)
+        assertEquals(2, metadata.previewList.first().valsCount)
+        val leftovers = targetContext.cacheDir.listFiles { file -> file.extension == "tmp" }
+        assertEquals(0, leftovers?.size, "temporary files left")
+    }
+
+    private fun prepareText(bytes: ByteArray): ImportResult {
+        val uri = textSource("notes.csv") { bytes.inputStream() }
+        return ImportUtils.prepareImport(importActivity(), Intent(Intent.ACTION_VIEW, uri))
     }
 
     @Test

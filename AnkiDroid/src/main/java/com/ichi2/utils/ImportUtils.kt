@@ -15,6 +15,7 @@ import android.os.Message
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.annotation.CheckResult
+import androidx.annotation.StringRes
 import com.ichi2.anki.AnkiActivity
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager.TR
@@ -44,9 +45,14 @@ import org.jetbrains.annotations.Contract
 import timber.log.Timber
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import java.util.Locale
 
 object ImportUtils {
@@ -61,7 +67,7 @@ object ImportUtils {
     ): ImportResolution = FileImporter().resolveImport(context, intent)
 
     /**
-     * Resolve the source and copy it to the cache synchronously on the calling thread.
+     * Resolve the source and copy it to the cache, text as UTF-8, synchronously on the calling thread.
      * Does not launch UI or store a package confirmation.
      *
      * @return The resolved source metadata and cached path, or details of a preparation failure.
@@ -267,7 +273,28 @@ object ImportUtils {
                     exception = details.userFacingException,
                 )
             }
-            return ImportResult.Success(file, tempOutDir)
+            val cachedFile = File(tempOutDir)
+            if (file !is ImportResolution.Text || cachedFile.isEncodedIn(Charsets.UTF_8)) return ImportResult.Success(file, tempOutDir)
+            val encoding =
+                TextEncoding.detect(cachedFile, LanguageUtil.getLocaleCompat(context.resources))
+                    ?: return ImportResult.Failure(context.getString(R.string.import_encoding_unknown))
+            Timber.i("Converting text import from %s to UTF-8", encoding)
+            convertToUtf8(cachedFile, encoding)
+            return ImportResult.Success(file, tempOutDir, encoding)
+        }
+
+        /** The Engine only reads text in UTF-8 */
+        private fun convertToUtf8(
+            file: File,
+            encoding: TextEncoding,
+        ) {
+            val converted = File.createTempFile("import", null, file.parentFile)
+            try {
+                file.reader(encoding.charset).use { reader -> converted.writer().use { reader.copyTo(it) } }
+                if (!converted.renameTo(file)) throw IOException("Could not replace the cached text file")
+            } finally {
+                converted.delete()
+            }
         }
 
         private fun isAnkiDatabase(filename: String?): Boolean = filename != null && hasExtension(filename, "anki2")
@@ -630,6 +657,8 @@ sealed class ImportResult {
     data class Success(
         val file: ImportResolution.ResolvedFile,
         val path: String,
+        /** The encoding a text file was converted from, `null` if it was UTF-8 */
+        val convertedFrom: TextEncoding? = null,
     ) : ImportResult()
 
     data class Failure(
@@ -638,5 +667,61 @@ sealed class ImportResult {
         val title: String? = null,
     ) : ImportResult() {
         fun toDebugInfo(): String? = exception?.stackTraceToString()
+    }
+}
+
+/** The encodings, other than UTF-8, in which Excel saves text on a Chinese or Japanese computer */
+enum class TextEncoding(
+    val charset: Charset,
+    @StringRes val label: Int,
+) {
+    UTF_16(Charsets.UTF_16, R.string.import_encoding_utf_16),
+    GB18030(charset("GB18030"), R.string.import_encoding_gb18030),
+
+    /** With the additions of Windows, such as ① */
+    SHIFT_JIS(charset("windows-31j"), R.string.import_encoding_shift_jis),
+    ;
+
+    companion object {
+        /**
+         * The encoding of [file], which is not UTF-8, or `null` if it is none of these.
+         *
+         * Most Japanese text is valid GB18030 as well, so the language of the app decides what is tried first.
+         */
+        fun detect(
+            file: File,
+            appLocale: Locale?,
+        ): TextEncoding? {
+            val candidates =
+                when {
+                    file.hasUtf16ByteOrderMark() -> listOf(UTF_16)
+                    appLocale?.language == Locale.JAPANESE.language -> listOf(SHIFT_JIS, GB18030)
+                    else -> listOf(GB18030, SHIFT_JIS)
+                }
+            return candidates.firstOrNull { file.isEncodedIn(it.charset) }
+        }
+
+        private fun File.hasUtf16ByteOrderMark(): Boolean =
+            inputStream().use { it.read() to it.read() } in listOf(0xFF to 0xFE, 0xFE to 0xFF)
+    }
+}
+
+/** Whether every byte of the file is valid in [charset] */
+private fun File.isEncodedIn(charset: Charset): Boolean {
+    val decoder =
+        charset
+            .newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+    val buffer = CharArray(DEFAULT_BUFFER_SIZE)
+    return try {
+        InputStreamReader(inputStream(), decoder).use { reader ->
+            do {
+                val count = reader.read(buffer)
+            } while (count != -1)
+        }
+        true
+    } catch (_: CharacterCodingException) {
+        false
     }
 }

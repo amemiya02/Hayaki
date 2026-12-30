@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="import_encoding_used">文件编码：%s。如果文字显示不正确，请将文件另存为 UTF-8，然后重新导入。</string>
+    <string name="import_encoding_unknown">选择的文件不是 UTF-8 格式的。请将其另存为 UTF-8（在 Excel 中选择“CSV UTF-8”），然后重新导入。</string>
+    <string name="import_encoding_gb18030">中文（GB18030）</string>
+    <string name="import_encoding_shift_jis">日文（Shift_JIS）</string>
+</resources>
