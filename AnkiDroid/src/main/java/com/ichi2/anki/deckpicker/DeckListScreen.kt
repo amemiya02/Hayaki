@@ -549,7 +549,7 @@ private fun countColumnWidths(
     val foundation = MaterialTheme.foundation
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(decks, availableWidth, roomBesideNames, foundation.type, foundation.spacing.countColumn, density, measurer) {
+    return remember(decks, availableWidth, roomBesideNames, foundation.type, density, measurer) {
         val textWidths =
             Queue.entries.map { queue ->
                 val count = decks.maxOfOrNull { it.count(queue) } ?: 0
@@ -559,7 +559,7 @@ private fun countColumnWidths(
                     maxOf(countWidth, headingWidth).toDp() + COUNT_GAP
                 }
             }
-        val widths = textWidths.map { it.coerceAtLeast(foundation.spacing.countColumn) }
+        val widths = textWidths.map { it.coerceAtLeast(COUNT_COLUMN_MIN) }
         val chosen = if (widths.reduce(Dp::plus) <= roomBesideNames) widths else textWidths
         val scale = (availableWidth / chosen.reduce(Dp::plus)).coerceAtMost(1f)
         chosen.map { it * scale }
@@ -590,6 +590,9 @@ private val ROW_END_PADDING = 16.dp
 
 /** Room after a Deck name */
 private val NAME_END_PADDING = 8.dp
+
+/** A count column is at least this wide where the names leave it room */
+private val COUNT_COLUMN_MIN = 48.dp
 
 /** The least space between a count or a heading and the column before it */
 private val COUNT_GAP = 6.dp

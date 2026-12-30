@@ -112,7 +112,6 @@
     <dimen name="foundation_spacing_touch_target">48dp</dimen>
     <dimen name="foundation_spacing_deck_row">56dp</dimen>
     <dimen name="foundation_spacing_deck_row_nested">52dp</dimen>
-    <dimen name="foundation_spacing_count_column">48dp</dimen>
     <dimen name="foundation_spacing_primary_button">56dp</dimen>
     <dimen name="foundation_spacing_answer_button">64dp</dimen>
     <dimen name="foundation_spacing_add_button">56dp</dimen>
