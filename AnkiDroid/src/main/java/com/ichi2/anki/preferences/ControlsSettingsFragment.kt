@@ -10,30 +10,24 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.XmlRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -48,11 +42,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
@@ -75,7 +69,6 @@ import com.ichi2.preferences.ControlPreference
 import com.ichi2.preferences.PreferenceGroup
 import com.ichi2.preferences.PreferenceScreen
 import com.ichi2.preferences.loadSettings
-import kotlin.math.roundToInt
 
 class ControlsSettingsFragment : Fragment() {
     override fun onCreateView(
@@ -208,47 +201,69 @@ private fun ControlsSettings(
             }
         }
 
-    SettingsScrollPage(stringResource(CommonString.pref_cat_controls), onBack) {
-        SettingsDivider()
-        SettingsSearchTarget(revealTarget == cornerKey) { modifier, highlighted ->
-            SettingsSwitchRow(
-                title = stringResource(CommonString.gestures_corner_touch),
-                summary = stringResource(CommonString.gestures_corner_touch_summary),
-                checked = cornerTouch,
-                onChange = {
-                    Analytics.send(AnalyticsEvent.SettingTapped(cornerKey))
-                    cornerTouch = it
-                    preferences.edit { putBoolean(cornerKey, it) }
-                },
-                modifier = modifier,
-                highlighted = highlighted,
-            )
-        }
-        SettingsSearchTarget(revealTarget == swipeKey) { modifier, highlighted ->
-            SwipeSensitivityRow(
-                sensitivity,
-                { sensitivity = it },
-                {
-                    Analytics.send(AnalyticsEvent.SettingTapped(swipeKey))
-                    preferences.edit { putInt(swipeKey, sensitivity) }
-                },
-                highlighted,
-                modifier,
-            )
+    fun SegmentedGroupScope.actionRow(action: ControlPreference) =
+        row(key = action.key) { isFirst, isLast ->
+            ControlActionRow(action, bindings.getValue(action.key), revealTarget, isFirst, isLast) { editorKey = it }
         }
 
-        if (LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY) {
-            SettingsSearchTarget(revealTarget == shortcutKey) { modifier, highlighted ->
-                SettingsRow(
-                    title = stringResource(CommonString.show_keyboard_shortcuts),
-                    modifier = modifier,
-                    highlighted = highlighted,
-                    onClick = {
-                        Analytics.send(AnalyticsEvent.SettingTapped(shortcutKey))
-                        onShortcuts()
-                    },
-                    trailing = { SettingsChevron() },
-                )
+    val hasKeyboard = LocalConfiguration.current.keyboard == Configuration.KEYBOARD_QWERTY
+    SettingsScrollPage(stringResource(CommonString.pref_cat_controls), onBack) {
+        SettingsSection {
+            row { isFirst, isLast ->
+                SettingsSearchTarget(revealTarget == cornerKey) { modifier, highlighted ->
+                    SegmentedSwitchRow(
+                        title = stringResource(CommonString.gestures_corner_touch),
+                        summary = stringResource(CommonString.gestures_corner_touch_summary),
+                        checked = cornerTouch,
+                        onChange = {
+                            Analytics.send(AnalyticsEvent.SettingTapped(cornerKey))
+                            cornerTouch = it
+                            preferences.edit { putBoolean(cornerKey, it) }
+                        },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
+            }
+            row { isFirst, isLast ->
+                SettingsSearchTarget(revealTarget == swipeKey) { modifier, highlighted ->
+                    val resources = LocalResources.current
+                    SettingsSlider(
+                        title = stringResource(CommonString.swipe_sensitivity),
+                        value = sensitivity,
+                        valueRange = 20..180,
+                        label = { resources.getString(CommonString.percentage, "%d".format(it)) },
+                        onValueChangeFinished = {
+                            Analytics.send(AnalyticsEvent.SettingTapped(swipeKey))
+                            preferences.edit { putInt(swipeKey, it) }
+                            sensitivity = it
+                            it
+                        },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
+            }
+            if (hasKeyboard) {
+                row { isFirst, isLast ->
+                    SettingsSearchTarget(revealTarget == shortcutKey) { modifier, highlighted ->
+                        SegmentedRow(
+                            title = stringResource(CommonString.show_keyboard_shortcuts),
+                            onClick = {
+                                Analytics.send(AnalyticsEvent.SettingTapped(shortcutKey))
+                                onShortcuts()
+                            },
+                            isFirst = isFirst,
+                            isLast = isLast,
+                            modifier = modifier,
+                            highlighted = highlighted,
+                        )
+                    }
+                }
             }
         }
 
@@ -256,24 +271,31 @@ private fun ControlsSettings(
             if (selectedTab != it) revealTarget = null
             selectedTab = it
         }
-        for (setting in screen.children) {
-            if (setting is PreferenceGroup) {
-                SettingsSectionTitle(setting.title.toString())
-                if (setting is ExtendedPreferenceCategory) {
-                    SettingsRow(
-                        title = setting.summary.toString(),
-                        value = stringResource(CommonString.help),
-                        onClick = onUserActionsHelp,
-                        trailing = { SettingsChevron() },
-                    )
-                } else {
-                    SettingsDivider()
+        val ungrouped = screen.children.filterIsInstance<ControlPreference>()
+        if (ungrouped.isNotEmpty()) {
+            SettingsSection { for (action in ungrouped) actionRow(action) }
+        }
+        for (group in screen.children.filterIsInstance<PreferenceGroup>()) {
+            SettingsSection(group.title.toString()) {
+                if (group is ExtendedPreferenceCategory) {
+                    row { isFirst, isLast ->
+                        SegmentedRow(
+                            title = group.summary.toString(),
+                            value = stringResource(CommonString.help),
+                            onClick = onUserActionsHelp,
+                            isFirst = isFirst,
+                            isLast = isLast,
+                            trailing = {
+                                Icon(
+                                    painterResource(R.drawable.symbol_open_in_new),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.foundation.colors.onBackgroundMuted,
+                                )
+                            },
+                        )
+                    }
                 }
-                for (action in setting.children.filterIsInstance<ControlPreference>()) {
-                    ControlActionRow(action, bindings.getValue(action.key), revealTarget) { editorKey = it }
-                }
-            } else if (setting is ControlPreference) {
-                ControlActionRow(setting, bindings.getValue(setting.key), revealTarget) { editorKey = it }
+                for (action in group.children.filterIsInstance<ControlPreference>()) actionRow(action)
             }
         }
     }
@@ -289,64 +311,13 @@ private fun ControlsSettings(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeSensitivityRow(
-    sensitivity: Int,
-    onChange: (Int) -> Unit,
-    onSave: () -> Unit,
-    highlighted: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val foundation = MaterialTheme.foundation
-    val title = stringResource(CommonString.swipe_sensitivity)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (highlighted) {
-                    Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button)
-                } else {
-                    Modifier
-                },
-            ).padding(top = 12.dp, bottom = 4.dp),
-    ) {
-        Text(title, style = foundation.type.rowTitle, color = foundation.colors.onBackground)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            val colors = foundation.colors
-            val percent = stringResource(CommonString.percentage, "%d".format(sensitivity))
-            Slider(
-                value = sensitivity.toFloat(),
-                onValueChange = { onChange(it.roundToInt()) },
-                onValueChangeFinished = onSave,
-                modifier =
-                    Modifier.weight(1f).height(foundation.spacing.touchTarget).semantics {
-                        contentDescription = title
-                        stateDescription = percent
-                    },
-                valueRange = 20f..180f,
-                thumb = { Box(Modifier.size(18.dp).background(colors.progressFill, CircleShape)) },
-                track = {
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(colors.progressTrack)) {
-                        Box(
-                            Modifier.fillMaxWidth((sensitivity - 20) / 160f).height(3.dp).background(colors.progressFill),
-                        )
-                    }
-                },
-            )
-            Text(percent, style = foundation.type.body, color = colors.onBackground)
-        }
-    }
-    SettingsDivider()
-}
-
 @Composable
 private fun ControlTabs(
     selected: ControlPreferenceScreen,
     onSelect: (ControlPreferenceScreen) -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
         HorizontalDivider(
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -391,6 +362,8 @@ private fun ControlActionRow(
     action: ControlPreference,
     bindings: List<String>,
     searchTarget: String?,
+    isFirst: Boolean,
+    isLast: Boolean,
     openEditor: (String) -> Unit,
 ) {
     val edit = {
@@ -409,24 +382,24 @@ private fun ControlActionRow(
                 Column(
                     modifier =
                         modifier
-                            .fillMaxWidth()
-                            .heightIn(min = foundation.spacing.settingsRow)
+                            .segment(isFirst, isLast, highlighted)
                             .clickable(role = Role.Button, onClick = edit)
-                            .then(
-                                if (highlighted) {
-                                    Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button)
-                                } else {
-                                    Modifier
-                                },
-                            ).padding(vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(action.title.toString(), style = foundation.type.rowTitle, color = foundation.colors.onBackground)
                     BindingChips(bindings)
                 }
-                SettingsDivider()
             } else {
-                SettingsRow(action.title.toString(), onClick = edit, highlighted = highlighted, modifier = modifier, trailing = chips)
+                SegmentedRow(
+                    title = action.title.toString(),
+                    onClick = edit,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier,
+                    highlighted = highlighted,
+                    trailing = chips,
+                )
             }
         }
     }

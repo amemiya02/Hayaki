@@ -13,12 +13,18 @@ import com.ichi2.anki.IncludeLanguages
 import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
+import net.ankiweb.rsdroid.testing.RustBackendLoader
+import org.junit.Before
 import org.junit.Test
 
 @CheckAccessibility
 @IncludeLanguages(SIMPLIFIED_CHINESE, JAPANESE, ARABIC)
 @IncludeFontSizes(PERCENT_200)
 class AboutScreenshotTest : ComposeScreenshotTest() {
+    // "Check for updates" is the Engine's text
+    @Before
+    fun loadBackend() = RustBackendLoader.ensureSetup()
+
     @Test
     fun aboutAndLicences() {
         capture(

@@ -4,7 +4,6 @@ package com.ichi2.anki.preferences
 
 import android.text.InputType
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -81,10 +77,12 @@ import com.ichi2.anki.common.android.R as CommonR
 @Composable
 internal fun PreferenceRow(
     preference: Preference,
+    isFirst: Boolean,
+    isLast: Boolean,
     modifier: Modifier,
     highlighted: Boolean,
 ) {
-    val title = preference.title?.toString() ?: return
+    val title = preference.title.toString()
     val summary = preference.summary?.toString()
     val enabled = preference.isEnabled
     val warningIcon =
@@ -96,47 +94,40 @@ internal fun PreferenceRow(
         }
     when (preference) {
         is SwitchPreference ->
-            SettingsSwitchRow(
+            SegmentedSwitchRow(
                 title = title,
                 checked = preference.isChecked,
                 onChange = { preference.performClick() },
+                isFirst = isFirst,
+                isLast = isLast,
                 summary = summary,
                 enabled = enabled,
                 modifier = modifier,
                 highlighted = highlighted,
                 icon = warningIcon,
             )
-        is SliderPreference -> SliderSetting(preference, title, summary, modifier, highlighted)
+        is SliderPreference -> SliderSetting(preference, title, summary, isFirst, isLast, modifier, highlighted)
         else ->
-            SettingsRow(
+            SegmentedRow(
                 title = title,
-                summary = summary,
+                summary = summary.takeUnless { preference.summaryIsValue },
+                value = summary.takeIf { preference.summaryIsValue },
                 enabled = enabled,
                 onClick = if (preference.isSelectable) preference::performClick else null,
+                isFirst = isFirst,
+                isLast = isLast,
                 modifier = modifier,
                 highlighted = highlighted,
                 trailing = {
                     if (preference is VersatileTextWithASwitchPreference) {
-                        val colors = MaterialTheme.foundation.colors
                         val canToggle = !preference.text.isNullOrEmpty()
-                        Switch(
+                        SettingsSwitch(
                             checked = preference.switchChecked,
-                            onCheckedChange = if (canToggle) { checked -> preference.switchChecked = checked } else null,
                             enabled = enabled,
-                            modifier =
-                                Modifier.semantics {
-                                    contentDescription = preference.title.toString()
-                                },
-                            colors =
-                                SwitchDefaults.colors(
-                                    checkedThumbColor = colors.onPrimary,
-                                    checkedTrackColor = colors.primary,
-                                    uncheckedThumbColor = colors.onBackgroundMuted,
-                                    uncheckedTrackColor = Color.Transparent,
-                                    uncheckedBorderColor = colors.onBackgroundMuted,
-                                ),
+                            modifier = Modifier.semantics { contentDescription = title },
+                            onChange = if (canToggle) { checked -> preference.switchChecked = checked } else null,
                         )
-                    } else if (preference is DialogPreference || preference.fragment != null) {
+                    } else if (preference.fragment != null) {
                         SettingsChevron()
                     }
                 },
@@ -150,6 +141,8 @@ private fun SliderSetting(
     preference: SliderPreference,
     title: String,
     summary: String?,
+    isFirst: Boolean,
+    isLast: Boolean,
     modifier: Modifier,
     highlighted: Boolean,
 ) {
@@ -161,6 +154,8 @@ private fun SliderSetting(
         stepSize = preference.stepSize,
         label = preference::valueLabel,
         enabled = preference.isEnabled,
+        isFirst = isFirst,
+        isLast = isLast,
         modifier = modifier,
         highlighted = highlighted,
         onValueChangeFinished = { proposed ->
@@ -180,6 +175,8 @@ internal fun SettingsSlider(
     value: Int,
     valueRange: IntRange,
     onValueChangeFinished: (Int) -> Int,
+    isFirst: Boolean,
+    isLast: Boolean,
     modifier: Modifier = Modifier,
     summary: String? = null,
     stepSize: Float = 0f,
@@ -193,15 +190,9 @@ internal fun SettingsSlider(
     val range = valueRange.first.toFloat()..valueRange.last.toFloat()
     val span = range.endInclusive - range.start
     val valueLabel = label(current.roundToInt())
-    Column(
-        modifier
-            .fillMaxWidth()
-            .then(
-                if (highlighted) Modifier.border(foundation.shapes.hairline, colors.emphasis, foundation.shapes.button) else Modifier,
-            ).padding(top = 12.dp, bottom = 4.dp),
-    ) {
+    Column(modifier.segment(isFirst, isLast, highlighted).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)) {
         Text(title, style = foundation.type.rowTitle, color = colors.onBackground)
-        if (summary != null) Text(summary, style = foundation.type.caption, color = colors.onBackgroundMuted)
+        if (summary != null) Text(summary, style = foundation.type.body, color = colors.onBackgroundMuted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Slider(
                 value = current,
@@ -222,10 +213,9 @@ internal fun SettingsSlider(
                     }
                 },
             )
-            if (valueLabel != null) Text(valueLabel, style = foundation.type.body, color = colors.onBackground)
+            if (valueLabel != null) Text(valueLabel, style = foundation.type.body, color = colors.onBackgroundMuted)
         }
     }
-    SettingsDivider()
 }
 
 @Composable

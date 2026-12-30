@@ -8,21 +8,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.IdRes
 import androidx.annotation.XmlRes
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.analytics.Analytics
@@ -35,7 +31,6 @@ import com.ichi2.preferences.DialogPreference
 import com.ichi2.preferences.HtmlHelpPreference
 import com.ichi2.preferences.Preference
 import com.ichi2.preferences.PreferenceCategory
-import com.ichi2.preferences.PreferenceGroup
 import com.ichi2.preferences.PreferenceScreen
 import com.ichi2.preferences.loadSettings
 import com.ichi2.utils.FragmentFactoryUtils
@@ -123,7 +118,7 @@ abstract class RemainingSettingsFragment(
     private fun SettingsBody() {
         SettingsScrollPage(settingsPageTitle, settingsBackAction) {
             SettingsHeader()
-            PreferenceGroupContent(screen)
+            PreferenceSections()
         }
         val preference = activePreferenceKey?.let { findPreference<DialogPreference>(it) }
         if (preference != null) {
@@ -134,52 +129,58 @@ abstract class RemainingSettingsFragment(
         dialogContent?.invoke { dialogContent = null }
     }
 
+    /** A section for each category, and one for the rows between them, which a help text ends as its caption */
     @Composable
-    private fun PreferenceGroupContent(group: PreferenceGroup) {
-        for (preference in group.children) {
-            if (!preference.isVisible) continue
-            key(preference) {
-                PreferenceContent(preference)
-                if (preference is PreferenceGroup) PreferenceGroupContent(preference)
+    private fun PreferenceSections() {
+        var loose = emptyList<Preference>()
+        for (preference in screen.children) {
+            when (preference) {
+                is PreferenceCategory -> {
+                    PreferenceSection(loose)
+                    loose = emptyList()
+                    if (preference.isVisible) {
+                        val explanation = preference.summary?.let { AnnotatedString(it.toString()) }
+                        PreferenceSection(preference.children, preference.title?.toString(), explanation)
+                    }
+                }
+                is HtmlHelpPreference -> {
+                    PreferenceSection(loose, caption = preference.text())
+                    loose = emptyList()
+                }
+                else -> loose = loose + preference
+            }
+        }
+        PreferenceSection(loose)
+    }
+
+    @Composable
+    private fun PreferenceSection(
+        preferences: List<Preference>,
+        title: String? = null,
+        caption: AnnotatedString? = null,
+    ) {
+        val shown = preferences.filter { it.isVisible && it.title != null }
+        if (shown.isEmpty()) return
+        SettingsSection(title, caption = caption) {
+            for (preference in shown) {
+                row(key = preference) { isFirst, isLast ->
+                    SettingsSearchTarget(preference.key == settingsSearchTarget) { modifier, highlighted ->
+                        PreferenceRow(preference, isFirst, isLast, modifier, highlighted)
+                    }
+                }
             }
         }
     }
 
     @Composable
-    private fun PreferenceContent(preference: Preference) {
-        when (preference) {
-            is PreferenceCategory -> {
-                preference.title?.let { SettingsSectionTitle(it.toString()) }
-                preference.summary?.let {
-                    Text(
-                        it.toString(),
-                        modifier = Modifier.padding(bottom = 12.dp),
-                        style = MaterialTheme.foundation.type.caption,
-                        color = MaterialTheme.foundation.colors.onBackgroundMuted,
-                    )
-                }
-            }
-            is HtmlHelpPreference -> {
-                val foundation = MaterialTheme.foundation
-                Text(
-                    AnnotatedString.fromHtml(
-                        preference.htmlSummary,
-                        linkStyles =
-                            TextLinkStyles(
-                                SpanStyle(color = foundation.colors.emphasis, textDecoration = TextDecoration.Underline),
-                            ),
-                    ),
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    style = foundation.type.body,
-                    color = foundation.colors.onBackground,
-                )
-            }
-            else ->
-                SettingsSearchTarget(preference.key == settingsSearchTarget) { modifier, highlighted ->
-                    PreferenceRow(preference, modifier, highlighted)
-                }
-        }
-    }
+    private fun HtmlHelpPreference.text() =
+        AnnotatedString.fromHtml(
+            htmlSummary,
+            linkStyles =
+                TextLinkStyles(
+                    SpanStyle(color = MaterialTheme.foundation.colors.emphasis, textDecoration = TextDecoration.Underline),
+                ),
+        )
 }
 
 private const val STATE_ACTIVE_PREFERENCE = "active_preference"

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,12 +19,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -99,98 +104,108 @@ internal fun AppearanceSettingsScreen(
     val foundation = MaterialTheme.foundation
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
     SettingsScrollPage(stringResource(R.string.settings_appearance), onBack) {
-        SettingsSearchTarget(searchTarget == stringResource(R.string.hayaki_theme_key)) { modifier, highlighted ->
-            SettingsRow(
-                title = stringResource(CommonString.app_theme),
-                value = stringResource(state.theme.label),
-                icon = R.drawable.symbol_palette,
-                highlighted = highlighted,
-                modifier = modifier,
-                onClick = { choosingTheme = true },
-                trailing = {
-                    ThemeSwatch(foundation.colors.primary)
-                    SettingsChevron()
-                },
-            )
-        }
-        SettingsDivider()
-        SettingsSearchTarget(searchTarget == stringResource(R.string.app_theme_key)) { modifier, highlighted ->
-            Column(
-                if (highlighted) {
-                    modifier.border(
-                        foundation.shapes.hairline,
-                        foundation.colors.emphasis,
-                        foundation.shapes.button,
+        SettingsSection {
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == stringResource(R.string.hayaki_theme_key)) { modifier, highlighted ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.app_theme),
+                        value = stringResource(state.theme.label),
+                        icon = R.drawable.symbol_palette,
+                        onClick = { choosingTheme = true },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                        trailing = { ThemeSwatch(foundation.colors.primary) },
                     )
-                } else {
-                    modifier
-                },
-            ) {
-                SettingsSectionTitle(stringResource(R.string.settings_appearance_mode))
-                AppearanceTiles(state, onAppearanceChange)
+                }
             }
         }
         Column {
-            Text(
-                stringResource(R.string.settings_theme_note),
-                Modifier.padding(top = 12.dp, bottom = 8.dp),
-                style = foundation.type.caption,
-                color = foundation.colors.onBackgroundMuted,
-            )
-            SettingsDivider()
-            SettingsSearchTarget(searchTarget == stringResource(R.string.night_theme_key)) { modifier, highlighted ->
-                NightThemeRow(state, highlighted, onNightThemeChange, modifier)
+            SettingsSearchTarget(searchTarget == stringResource(R.string.app_theme_key)) { modifier, highlighted ->
+                Column(
+                    if (highlighted) {
+                        modifier.border(
+                            foundation.shapes.hairline,
+                            foundation.colors.emphasis,
+                            foundation.shapes.button,
+                        )
+                    } else {
+                        modifier
+                    },
+                ) {
+                    SegmentedGroupTitle(stringResource(R.string.settings_appearance_mode))
+                    AppearanceTiles(state, onAppearanceChange)
+                }
             }
-            SettingsDivider()
+            SegmentedGroupCaption(AnnotatedString(stringResource(R.string.settings_theme_note)))
         }
-        SettingsSectionTitle(stringResource(R.string.settings_deck_list_background))
-        SettingsDivider()
-        SettingsSearchTarget(searchTarget == stringResource(R.string.pref_deck_picker_background_key)) { modifier, highlighted ->
-            SettingsRow(
-                title = stringResource(R.string.settings_choose_image),
-                summary = stringResource(R.string.settings_choose_image_summary),
-                icon = R.drawable.symbol_image,
-                highlighted = highlighted,
-                modifier = modifier,
-                onClick = onChooseBackground,
-                trailing = { SettingsChevron() },
-            )
+        SettingsSearchTarget(searchTarget == stringResource(R.string.night_theme_key)) { modifier, highlighted ->
+            NightThemeRow(state, highlighted, onNightThemeChange, modifier)
         }
-        SettingsSearchTarget(searchTarget == stringResource(R.string.pref_remove_wallpaper_key)) { modifier, highlighted ->
-            SettingsRow(
-                title = stringResource(R.string.settings_remove_background),
-                icon = R.drawable.symbol_hide_image,
-                onClick = onRemoveBackground,
-                enabled = state.hasBackground,
-                highlighted = highlighted,
-                modifier = modifier,
-            )
-        }
-        if (state.hasBackground) {
-            SettingsDivider()
-            SettingsSearchTarget(searchTarget == stringResource(R.string.pref_background_image_opacity_key)) { modifier, highlighted ->
-                SettingsSlider(
-                    title = stringResource(R.string.settings_background_image_opacity),
-                    value = state.backgroundImageOpacity,
-                    valueRange = 0..100,
-                    stepSize = 1f,
-                    label = { "$it%" },
-                    onValueChangeFinished = onBackgroundImageOpacityChange,
-                    highlighted = highlighted,
-                    modifier = modifier,
-                )
+        SettingsSection(stringResource(R.string.settings_deck_list_background)) {
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == stringResource(R.string.pref_deck_picker_background_key)) { modifier, highlighted ->
+                    SegmentedRow(
+                        title = stringResource(R.string.settings_choose_image),
+                        summary = stringResource(R.string.settings_choose_image_summary),
+                        icon = R.drawable.symbol_image,
+                        onClick = onChooseBackground,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
             }
-            SettingsSearchTarget(searchTarget == stringResource(R.string.pref_deck_row_opacity_key)) { modifier, highlighted ->
-                SettingsSlider(
-                    title = stringResource(R.string.settings_deck_row_opacity),
-                    value = state.deckRowOpacity,
-                    valueRange = 0..100,
-                    stepSize = 1f,
-                    label = { "$it%" },
-                    onValueChangeFinished = onDeckRowOpacityChange,
-                    highlighted = highlighted,
-                    modifier = modifier,
-                )
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == stringResource(R.string.pref_remove_wallpaper_key)) { modifier, highlighted ->
+                    SegmentedRow(
+                        title = stringResource(R.string.settings_remove_background),
+                        icon = R.drawable.symbol_hide_image,
+                        onClick = onRemoveBackground,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        enabled = state.hasBackground,
+                        highlighted = highlighted,
+                    )
+                }
+            }
+            if (state.hasBackground) {
+                row { isFirst, isLast ->
+                    val key = stringResource(R.string.pref_background_image_opacity_key)
+                    SettingsSearchTarget(searchTarget == key) { modifier, highlighted ->
+                        SettingsSlider(
+                            title = stringResource(R.string.settings_background_image_opacity),
+                            value = state.backgroundImageOpacity,
+                            valueRange = 0..100,
+                            stepSize = 1f,
+                            label = { "$it%" },
+                            onValueChangeFinished = onBackgroundImageOpacityChange,
+                            isFirst = isFirst,
+                            isLast = isLast,
+                            highlighted = highlighted,
+                            modifier = modifier,
+                        )
+                    }
+                }
+                row { isFirst, isLast ->
+                    SettingsSearchTarget(searchTarget == stringResource(R.string.pref_deck_row_opacity_key)) { modifier, highlighted ->
+                        SettingsSlider(
+                            title = stringResource(R.string.settings_deck_row_opacity),
+                            value = state.deckRowOpacity,
+                            valueRange = 0..100,
+                            stepSize = 1f,
+                            label = { "$it%" },
+                            onValueChangeFinished = onDeckRowOpacityChange,
+                            isFirst = isFirst,
+                            isLast = isLast,
+                            highlighted = highlighted,
+                            modifier = modifier,
+                        )
+                    }
+                }
             }
         }
     }
@@ -391,36 +406,24 @@ private fun NightThemeRow(
     val foundation = MaterialTheme.foundation
     BoxWithConstraints(
         modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .then(
-                if (highlighted) {
-                    Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button)
-                } else {
-                    Modifier
-                },
-            ).padding(vertical = 6.dp),
+            .segment(isFirst = true, isLast = true, highlighted)
+            .heightIn(min = foundation.spacing.listRow)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         val title: @Composable () -> Unit = {
             Text(stringResource(R.string.settings_night_theme), style = foundation.type.rowTitle, color = foundation.colors.onBackground)
         }
-        val options: @Composable () -> Unit = {
-            NightThemeOptions(state.nightTheme, enabled = state.appearance == AppearanceMode.SYSTEM, onChange = onChange)
-        }
-        if (maxWidth / LocalDensity.current.fontScale >= 300.dp) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+        val enabled = state.appearance == AppearanceMode.SYSTEM
+        if (maxWidth / LocalDensity.current.fontScale >= 280.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.weight(1f)) { title() }
-                options()
+                NightThemeOptions(state.nightTheme, enabled, onChange)
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 title()
-                options()
+                NightThemeOptions(state.nightTheme, enabled, onChange, Modifier.fillMaxWidth())
             }
         }
     }
@@ -431,49 +434,28 @@ private fun NightThemeOptions(
     selected: NightTheme,
     enabled: Boolean,
     onChange: (NightTheme) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    val foreground = if (enabled) foundation.colors.onBackground else foundation.colors.onBackgroundMuted
-    Row(
-        Modifier
-            .selectableGroup()
-            .border(foundation.shapes.hairline, foundation.colors.outline, foundation.shapes.button)
-            .clip(foundation.shapes.button),
-    ) {
-        val options = listOf(NightTheme.DARK to R.string.settings_theme_dark, NightTheme.BLACK to R.string.settings_theme_black)
-        options.forEach { (theme, label) ->
-            val current = theme == selected
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    Modifier
-                        .heightIn(min = foundation.spacing.touchTarget)
-                        .selectable(current, enabled, Role.RadioButton) { onChange(theme) }
-                        .drawWithContent {
-                            drawContent()
-                            if (current) {
-                                val thickness = foundation.shapes.hairline.toPx() * 2
-                                drawLine(
-                                    color = if (enabled) foundation.colors.emphasis else foreground,
-                                    start = Offset(0f, size.height - thickness / 2),
-                                    end = Offset(size.width, size.height - thickness / 2),
-                                    strokeWidth = thickness,
-                                )
-                            }
-                        }.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (current) {
-                        Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(16.dp), tint = foreground)
-                    }
-                    Text(
-                        stringResource(label),
-                        color = foreground,
-                        style = foundation.type.body,
-                        fontWeight = if (current) FontWeight.SemiBold else null,
-                    )
-                }
-            }
+    val options = listOf(NightTheme.DARK to R.string.settings_theme_dark, NightTheme.BLACK to R.string.settings_theme_black)
+    SingleChoiceSegmentedButtonRow(modifier) {
+        options.forEachIndexed { index, (theme, label) ->
+            SegmentedButton(
+                selected = theme == selected,
+                onClick = { onChange(theme) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                modifier = Modifier.heightIn(min = foundation.spacing.touchTarget),
+                enabled = enabled,
+                colors =
+                    SegmentedButtonDefaults.colors(
+                        disabledActiveContentColor = foundation.colors.onBackgroundMuted,
+                        disabledInactiveContentColor = foundation.colors.onBackgroundMuted,
+                    ),
+                label = {
+                    // the buttons share their least width, at which Chinese and Japanese could break anywhere
+                    Text(stringResource(label), Modifier.width(IntrinsicSize.Max), style = foundation.type.button, maxLines = 1)
+                },
+            )
         }
     }
 }

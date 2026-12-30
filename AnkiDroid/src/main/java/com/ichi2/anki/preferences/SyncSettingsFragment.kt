@@ -100,10 +100,9 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
     }
 
     private fun updateCertificateSummary() {
-        requirePreference<Preference>(R.string.custom_sync_certificate_key).summary =
-            getString(
-                if (Prefs.customSyncCertificate.isNullOrBlank()) CommonString.paper_sync_optional else CommonString.paper_sync_configured,
-            )
+        val configured = !Prefs.customSyncCertificate.isNullOrBlank()
+        val status = if (configured) CommonString.paper_sync_configured else CommonString.paper_sync_optional
+        requirePreference<Preference>(R.string.custom_sync_certificate_key).setSummaryProvider { getString(status) }
     }
 
     override fun onResume() {
@@ -136,12 +135,11 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
     override fun SettingsHeader() {
         val foundation = MaterialTheme.foundation
         val server = account.server
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
+        Column(
+            Modifier.segment(isFirst = true, isLast = true).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 // the account's state is a status, so its mark is neutral (docs/redesign/ink-and-signal.md §4.1 rule 2)
                 Box(
                     Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
@@ -196,46 +194,61 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
                 )
             }
         }
-        SettingsSearchTarget(settingsSearchTarget == getString(R.string.custom_sync_server_key)) { modifier, highlighted ->
-            SettingsRow(
-                title =
-                    stringResource(
-                        if (server == null) CommonString.paper_sync_server_title_action else CommonString.paper_sync_change_server,
-                    ),
-                icon = R.drawable.symbol_dns,
-                onClick = { startActivity(AccountActivity.getSetupIntent(requireContext())) },
-                modifier = modifier,
-                highlighted = highlighted,
-                trailing = { SettingsChevron() },
-            )
-        }
-        if (Prefs.switchProfileEnabled) {
-            SettingsRow(
-                title = stringResource(CommonString.switch_profile),
-                icon = R.drawable.symbol_switch_account,
-                onClick = { (requireParentFragment() as PreferencesFragment).openSubpage(SwitchProfilesFragment()) },
-                trailing = { SettingsChevron() },
-            )
-        }
-        if (account.signedIn) {
-            SettingsRow(
-                title = stringResource(CommonString.paper_sync_sign_out),
-                summary = stringResource(CommonString.paper_sync_sign_out_hint),
-                icon = R.drawable.symbol_logout,
-                onClick = {
-                    confirmSettingChange(
-                        title = getString(CommonString.paper_sync_sign_out),
-                        message = getString(CommonString.paper_sync_sign_out_hint),
-                        confirmText = getString(CommonString.paper_sync_sign_out),
-                    ) {
-                        accountViewModel.onLogout(requireContext())
-                        lastSync = CollectionSyncStatus()
-                        updateAccount()
-                    }
-                },
-            )
+        SettingsSection {
+            row(key = "server") { isFirst, isLast ->
+                SettingsSearchTarget(settingsSearchTarget == getString(R.string.custom_sync_server_key)) { modifier, highlighted ->
+                    SegmentedRow(
+                        title =
+                            stringResource(
+                                if (server == null) CommonString.paper_sync_server_title_action else CommonString.paper_sync_change_server,
+                            ),
+                        icon = R.drawable.symbol_dns,
+                        onClick = { startActivity(AccountActivity.getSetupIntent(requireContext())) },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                        trailing = { SettingsChevron() },
+                    )
+                }
+            }
+            if (Prefs.switchProfileEnabled) {
+                row(key = "profile") { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.switch_profile),
+                        icon = R.drawable.symbol_switch_account,
+                        onClick = { (requireParentFragment() as PreferencesFragment).openSubpage(SwitchProfilesFragment()) },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        trailing = { SettingsChevron() },
+                    )
+                }
+            }
+            if (account.signedIn) {
+                row(key = "sign out") { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.paper_sync_sign_out),
+                        summary = stringResource(CommonString.paper_sync_sign_out_hint),
+                        icon = R.drawable.symbol_logout,
+                        onClick = ::confirmSignOut,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                    )
+                }
+            }
         }
     }
+
+    private fun confirmSignOut() =
+        confirmSettingChange(
+            title = getString(CommonString.paper_sync_sign_out),
+            message = getString(CommonString.paper_sync_sign_out_hint),
+            confirmText = getString(CommonString.paper_sync_sign_out),
+        ) {
+            accountViewModel.onLogout(requireContext())
+            lastSync = CollectionSyncStatus()
+            updateAccount()
+        }
 
     private fun syncNow() {
         startActivity(

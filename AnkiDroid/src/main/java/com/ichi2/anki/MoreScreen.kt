@@ -53,7 +53,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -62,6 +61,7 @@ import androidx.compose.ui.zIndex
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.preferences.ScreenTitleBar
+import com.ichi2.anki.preferences.SegmentedGroupTitle
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsSearchEntry
@@ -202,15 +202,9 @@ private fun LazyListScope.section(
     if (rows.isEmpty()) return
     item(key = section) {
         val foundation = MaterialTheme.foundation
-        Text(
+        SegmentedGroupTitle(
             stringResource(section.title),
-            style = foundation.type.button,
-            color = foundation.colors.onBackgroundMuted,
-            modifier =
-                Modifier
-                    .padding(horizontal = foundation.spacing.screenMargin + 4.dp)
-                    .padding(top = 24.dp, bottom = 8.dp)
-                    .semantics { heading() },
+            Modifier.padding(horizontal = foundation.spacing.screenMargin).padding(top = 24.dp),
         )
     }
     itemsIndexed(rows, key = { _, row -> row }) { index, row ->
@@ -251,11 +245,11 @@ private fun LazyListScope.results(
             } else {
                 pluralStringResource(R.plurals.settings_search_results, results.size, results.size)
             },
-            style = foundation.type.button,
+            style = foundation.type.label,
             color = foundation.colors.onBackgroundMuted,
             modifier =
                 Modifier
-                    .padding(horizontal = foundation.spacing.screenMargin + 4.dp)
+                    .padding(horizontal = foundation.spacing.screenMargin + 16.dp)
                     .padding(top = 24.dp, bottom = 8.dp),
         )
     }

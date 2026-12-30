@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,9 +52,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.ichi2.anki.R
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
 import kotlinx.coroutines.delay
@@ -60,44 +64,70 @@ import com.ichi2.anki.common.android.R as CommonR
 
 /**
  * The app bar of a screen: its title on up to two lines, then [actions]. [onBack] is null where the screen is a tab.
+ *
+ * @param onTitleClick changes what the title names, such as the Deck of an Image Occlusion Note
  */
 @Composable
 internal fun ScreenTitleBar(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit = {},
+    onTitleClick: (() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
 ) {
     val foundation = MaterialTheme.foundation
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(start = if (onBack == null) foundation.spacing.screenMargin else 4.dp, end = 4.dp),
+            .padding(
+                start = if (onBack == null) foundation.spacing.screenMargin else 4.dp,
+                end = if (actions == null) foundation.spacing.screenMargin else 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) {
-                SettingsDirectionalIcon(
-                    CommonR.drawable.symbol_arrow_back,
-                    stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
-                )
+        if (onBack != null) BackButton(onBack)
+        val press =
+            if (onTitleClick == null) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button, onClick = onTitleClick).heightIn(min = foundation.spacing.touchTarget)
+            }
+        Row(Modifier.weight(1f).then(press), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = foundation.type.summary,
+                color = foundation.colors.onBackground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            if (onTitleClick != null) {
+                Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = foundation.colors.onBackground)
             }
         }
-        Text(
-            text = title,
-            style = foundation.type.summary,
-            color = foundation.colors.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        actions()
+        actions?.invoke()
     }
 }
 
-/** Shared settings toolbar, system insets and page margin. Content owns its scrolling. */
+/** An action of the [ScreenTitleBar] */
+@Composable
+internal fun ScreenTitleAction(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(icon), contentDescription = label, tint = MaterialTheme.foundation.colors.onBackground)
+    }
+}
+
+/**
+ * A page with its app bar, system insets and page margin. Content owns its scrolling.
+ *
+ * @param titleBelowNavigation shows the title as a heading under the app bar: for Welcome and the sync setup
+ */
 @Composable
 internal fun SettingsPage(
     title: String,
@@ -114,49 +144,34 @@ internal fun SettingsPage(
             .background(foundation.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        Row(
-            Modifier
-                // Keep the toolbar's touch targets above scrollable content.
-                .zIndex(1f)
-                .fillMaxWidth()
-                .heightIn(min = if (titleBelowNavigation) 48.dp else 64.dp)
-                .padding(start = if (onBack == null) foundation.spacing.screenMargin else 8.dp, end = foundation.spacing.screenMargin)
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    SettingsDirectionalIcon(
-                        CommonR.drawable.symbol_arrow_back,
-                        stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
-                    )
-                }
-            }
-            if (!titleBelowNavigation) SettingsPageTitle(title, if (actions == null) Modifier else Modifier.weight(1f))
-            actions?.invoke()
-        }
+        // Keep the toolbar's touch targets above scrollable content.
+        val toolbar = Modifier.zIndex(1f)
         if (titleBelowNavigation) {
-            SettingsPageTitle(title, Modifier.padding(horizontal = foundation.spacing.screenMargin))
+            Box(toolbar.heightIn(min = 48.dp).padding(4.dp)) { if (onBack != null) BackButton(onBack) }
+            Text(
+                text = title,
+                style = foundation.type.pageTitle,
+                color = foundation.colors.onBackground,
+                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin).semantics { heading() },
+            )
+        } else {
+            ScreenTitleBar(title, onBack, toolbar, actions = actions)
         }
         Column(Modifier.weight(1f).padding(horizontal = foundation.spacing.screenMargin), content = content)
     }
 }
 
 @Composable
-private fun SettingsPageTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    val foundation = MaterialTheme.foundation
-    Text(
-        text = title,
-        style = foundation.type.pageTitle,
-        color = foundation.colors.onBackground,
-        modifier = modifier.semantics { heading() },
-    )
+private fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        SettingsDirectionalIcon(
+            CommonR.drawable.symbol_arrow_back,
+            stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
+        )
+    }
 }
 
+/** A page of [SettingsSection]s */
 @Composable
 internal fun SettingsScrollPage(
     title: String,
@@ -164,10 +179,55 @@ internal fun SettingsScrollPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SettingsPage(title, onBack) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 20.dp), content = content)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            content = content,
+        )
     }
 }
 
+/** A [SegmentedGroup] under its [title]. The [caption] below explains the rows, which themselves stay short. */
+@Composable
+internal fun SettingsSection(
+    title: String? = null,
+    modifier: Modifier = Modifier,
+    caption: AnnotatedString? = null,
+    rows: SegmentedGroupScope.() -> Unit,
+) {
+    Column(modifier) {
+        if (title != null) SegmentedGroupTitle(title)
+        SegmentedGroup(content = rows)
+        if (caption != null) SegmentedGroupCaption(caption)
+    }
+}
+
+@Composable
+internal fun SegmentedGroupTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val foundation = MaterialTheme.foundation
+    Text(
+        title,
+        modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
+        style = foundation.type.label,
+        color = foundation.colors.onBackgroundMuted,
+    )
+}
+
+@Composable
+internal fun SegmentedGroupCaption(caption: AnnotatedString) {
+    val foundation = MaterialTheme.foundation
+    Text(
+        caption,
+        Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+        style = foundation.type.caption,
+        color = foundation.colors.onBackgroundMuted,
+    )
+}
+
+/** The title of a section of flat [SettingsRow]s */
 @Composable
 internal fun SettingsSectionTitle(
     title: String,
@@ -188,6 +248,7 @@ internal fun SettingsDivider() {
     HorizontalDivider(thickness = foundation.shapes.hairline, color = foundation.colors.outline)
 }
 
+/** A flat row, for dialogs and for pages without groups */
 @Composable
 internal fun SettingsRow(
     title: String,
@@ -197,35 +258,6 @@ internal fun SettingsRow(
     @DrawableRes icon: Int? = null,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    highlighted: Boolean = false,
-    selected: Boolean = false,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    SettingsRow(
-        title = AnnotatedString(title),
-        modifier = modifier,
-        summary = summary?.let(::AnnotatedString),
-        value = value?.let(::AnnotatedString),
-        icon = icon,
-        onClick = onClick,
-        enabled = enabled,
-        highlighted = highlighted,
-        selected = selected,
-        trailing = trailing,
-    )
-}
-
-@Composable
-internal fun SettingsRow(
-    title: AnnotatedString,
-    modifier: Modifier = Modifier,
-    summary: AnnotatedString? = null,
-    value: AnnotatedString? = null,
-    @DrawableRes icon: Int? = null,
-    onClick: (() -> Unit)? = null,
-    enabled: Boolean = true,
-    highlighted: Boolean = false,
-    selected: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val foundation = MaterialTheme.foundation
@@ -244,13 +276,6 @@ internal fun SettingsRow(
                             enabled = enabled,
                             onClick = onClick,
                         )
-                    },
-                ).then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
-                .then(
-                    if (highlighted || selected) {
-                        Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button)
-                    } else {
-                        Modifier
                     },
                 ).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -305,9 +330,58 @@ internal class SegmentedGroupScope {
     }
 }
 
+/** The surface of a row in a [SegmentedGroup]: a gap to the next one, and the group's corners at its ends */
+@Composable
+internal fun Modifier.segment(
+    isFirst: Boolean,
+    isLast: Boolean,
+    highlighted: Boolean = false,
+    selected: Boolean = false,
+): Modifier {
+    val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
+    val shape = segmentShape(isFirst, isLast)
+    return padding(bottom = if (isLast) 0.dp else SEGMENT_GAP)
+        .fillMaxWidth()
+        .clip(shape)
+        .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
+        .then(if (highlighted) Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, shape) else Modifier)
+}
+
+@Composable
+internal fun SegmentedRow(
+    title: String,
+    onClick: (() -> Unit)?,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    value: String? = null,
+    @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
+    destructive: Boolean = false,
+    trailing: @Composable (() -> Unit)? = null,
+) = SegmentedRow(
+    title = AnnotatedString(title),
+    onClick = onClick,
+    isFirst = isFirst,
+    isLast = isLast,
+    modifier = modifier,
+    summary = summary?.let(::AnnotatedString),
+    value = value,
+    icon = icon,
+    enabled = enabled,
+    highlighted = highlighted,
+    destructive = destructive,
+    trailing = trailing,
+)
+
 /**
  * A row of a segmented list: rows on their own surface with a hairline gap between them, the
  * corners of the group's ends rounded (docs/redesign/ink-and-signal.md §5.7). [value] is what the row is set to.
+ *
+ * @param destructive the row deletes something, so its title and icon are in the error colour while it can
  */
 @Composable
 internal fun SegmentedRow(
@@ -322,7 +396,55 @@ internal fun SegmentedRow(
     enabled: Boolean = true,
     highlighted: Boolean = false,
     selected: Boolean = false,
+    destructive: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
+) = SegmentedRowContent(
+    press = if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    modifier = modifier.segment(isFirst, isLast, highlighted, selected),
+    title = title,
+    summary = summary,
+    value = value,
+    icon = icon,
+    enabled = enabled,
+    selected = selected,
+    destructive = destructive,
+    trailing = trailing,
+)
+
+@Composable
+internal fun SegmentedSwitchRow(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
+    @DrawableRes icon: Int? = null,
+) = SegmentedRowContent(
+    press = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+    modifier = modifier.segment(isFirst, isLast, highlighted),
+    title = AnnotatedString(title),
+    summary = summary?.let(::AnnotatedString),
+    icon = icon,
+    enabled = enabled,
+    trailing = { SettingsSwitch(checked, enabled) },
+)
+
+@Composable
+private fun SegmentedRowContent(
+    press: Modifier,
+    title: AnnotatedString,
+    summary: AnnotatedString?,
+    enabled: Boolean,
+    trailing: @Composable (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    @DrawableRes icon: Int? = null,
+    selected: Boolean = false,
+    destructive: Boolean = false,
 ) {
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
@@ -330,38 +452,73 @@ internal fun SegmentedRow(
     val ink =
         when {
             !enabled -> muted
+            destructive -> scheme.error
             selected -> scheme.onSecondaryContainer
             else -> foundation.colors.onBackground
         }
-    val shape = segmentShape(isFirst, isLast)
-    // at large text sizes the value moves under the title, which needs the width
-    val valueBelow = LocalDensity.current.fontScale > VALUE_BELOW_SCALE
     Row(
         modifier =
             modifier
-                .padding(bottom = if (isLast) 0.dp else SEGMENT_GAP)
-                .fillMaxWidth()
-                .clip(shape)
-                .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
-                .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick))
+                .then(press)
                 .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
-                .then(if (highlighted) Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, shape) else Modifier)
                 .heightIn(min = if (summary == null) foundation.spacing.listRow else 72.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (icon != null) {
-            val tint = if (enabled) muted else muted.copy(alpha = DISABLED_ICON_ALPHA)
+            val tint =
+                when {
+                    !enabled -> muted.copy(alpha = DISABLED_ICON_ALPHA)
+                    destructive -> scheme.error
+                    else -> muted
+                }
             Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = foundation.type.rowTitle, color = ink)
-            if (summary != null) Text(summary, style = foundation.type.body, color = muted)
-            if (value != null && valueBelow) Text(value, style = foundation.type.body, color = muted)
-        }
-        if (value != null && !valueBelow) Text(value, style = foundation.type.body, color = muted)
+        // at large text sizes the title needs the width
+        val valueBelow = LocalDensity.current.fontScale > VALUE_BELOW_SCALE
+        TitleAndValue(
+            valueBelow = valueBelow,
+            modifier = Modifier.weight(1f),
+            title = {
+                Column {
+                    Text(title, style = foundation.type.rowTitle, color = ink)
+                    if (summary != null) Text(summary, style = foundation.type.body, color = muted)
+                }
+            },
+            value = {
+                // a value may come as two short lines
+                val align = if (!valueBelow && value?.contains('\n') == true) TextAlign.End else null
+                if (value != null) Text(value, style = foundation.type.body, color = muted, textAlign = align)
+            },
+        )
         trailing?.invoke()
+    }
+}
+
+/** Puts [value] at the end of the row while it takes up to [VALUE_SHARE] of the width there, and else under [title]. */
+@Composable
+private fun TitleAndValue(
+    valueBelow: Boolean,
+    title: @Composable () -> Unit,
+    value: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) = Layout(contents = listOf(title, value), modifier = modifier) { (titles, values), constraints ->
+    val width = constraints.maxWidth
+    val texts = constraints.copy(minWidth = 0, minHeight = 0)
+    val valueWidth = values.firstOrNull()?.maxIntrinsicWidth(constraints.maxHeight) ?: 0
+    val below = valueBelow || valueWidth > width * VALUE_SHARE
+    val taken = if (below || valueWidth == 0) 0 else valueWidth + 16.dp.roundToPx()
+    val titleText = titles.single().measure(texts.copy(maxWidth = width - taken))
+    val valueText = values.firstOrNull()?.measure(texts)
+    val valueHeight = valueText?.height ?: 0
+    val height = if (below) titleText.height + valueHeight else maxOf(titleText.height, valueHeight)
+    layout(width, height) {
+        titleText.placeRelative(0, if (below) 0 else (height - titleText.height) / 2)
+        valueText?.placeRelative(
+            x = if (below) 0 else width - valueText.width,
+            y = if (below) titleText.height else (height - valueHeight) / 2,
+        )
     }
 }
 
@@ -411,32 +568,40 @@ internal fun SettingsSwitchRow(
     modifier: Modifier = Modifier,
     summary: String? = null,
     enabled: Boolean = true,
-    highlighted: Boolean = false,
     @DrawableRes icon: Int? = null,
 ) {
-    val colors = MaterialTheme.foundation.colors
     SettingsRow(
         title = title,
         icon = icon,
         summary = summary,
         enabled = enabled,
-        highlighted = highlighted,
         modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-        trailing = {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                colors =
-                    SwitchDefaults.colors(
-                        checkedThumbColor = colors.onPrimary,
-                        checkedTrackColor = colors.primary,
-                        uncheckedThumbColor = colors.onBackgroundMuted,
-                        uncheckedTrackColor = Color.Transparent,
-                        uncheckedBorderColor = colors.onBackgroundMuted,
-                    ),
-            )
-        },
+        trailing = { SettingsSwitch(checked, enabled) },
+    )
+}
+
+/** The switch at the end of a row. [onChange] is null where the whole row takes the taps. */
+@Composable
+internal fun SettingsSwitch(
+    checked: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onChange: ((Boolean) -> Unit)? = null,
+) {
+    val colors = MaterialTheme.foundation.colors
+    Switch(
+        checked = checked,
+        onCheckedChange = onChange,
+        modifier = modifier,
+        enabled = enabled,
+        colors =
+            SwitchDefaults.colors(
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
+                uncheckedThumbColor = colors.onBackgroundMuted,
+                uncheckedTrackColor = Color.Transparent,
+                uncheckedBorderColor = colors.onBackgroundMuted,
+            ),
     )
 }
 
@@ -447,3 +612,6 @@ private const val DISABLED_ICON_ALPHA = 0.6f
 private val SEGMENT_GAP = 2.dp
 
 private const val VALUE_BELOW_SCALE = 1.3f
+
+/** The part of a row that its value may take beside the title */
+private const val VALUE_SHARE = 0.4f

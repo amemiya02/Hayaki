@@ -11,8 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,7 +43,6 @@ import com.ichi2.anki.preferences.reviewer.ReviewerMenuSettingsFragment
 import com.ichi2.anki.scheduling.RwkvScheduling
 import com.ichi2.anki.utils.CollectionPreferences
 import com.ichi2.anki.utils.ext.sharedPrefs
-import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
@@ -332,112 +330,122 @@ private fun StudyingSettings(
 
     SettingsScrollPage(stringResource(R.string.settings_studying), onBack) {
         for (section in StudySection.entries) {
-            SettingsSectionTitle(stringResource(section.title))
-            SettingsDivider()
-            for (setting in StudySetting.entries.filter { it.section == section }) {
-                val key = stringResource(setting.key)
-                val title = setting.label(resources)
-                val openDialog = {
-                    Analytics.send(AnalyticsEvent.SettingTapped(key))
-                    dialog = setting
-                }
-                SettingsSearchTarget(searchTarget == key) { modifier, highlighted ->
-                    when (setting) {
-                        StudySetting.ROLLOVER, StudySetting.LEARN_AHEAD, StudySetting.TIMEBOX -> {
-                            val value =
-                                when (setting) {
-                                    StudySetting.ROLLOVER ->
-                                        collection?.scheduling?.rollover?.let {
-                                            pluralStringResource(CommonPlurals.day_offset_summ, it, it)
-                                        }
-                                    StudySetting.LEARN_AHEAD ->
-                                        collection?.scheduling?.learnAheadSecs?.div(60)?.let {
-                                            pluralStringResource(CommonPlurals.pref_summ_minutes, it, it)
-                                        }
-                                    else ->
-                                        collection?.reviewing?.timeLimitSecs?.div(60)?.let {
-                                            if (it <= 0) {
-                                                stringResource(CommonString.disabled)
-                                            } else {
-                                                pluralStringResource(CommonPlurals.pref_summ_minutes, it, it)
-                                            }
-                                        }
-                                }
-                            SettingsRow(
-                                title = title,
-                                value = value,
-                                onClick =
-                                    if (setting == StudySetting.TIMEBOX) {
-                                        {
-                                            Analytics.send(AnalyticsEvent.SettingTapped(key))
-                                            onOpenTimebox()
-                                        }
-                                    } else {
-                                        openDialog
-                                    },
-                                enabled = setting == StudySetting.TIMEBOX || collection != null,
-                                highlighted = highlighted,
-                                modifier = modifier,
-                                trailing = if (setting == StudySetting.TIMEBOX) ({ SettingsChevron() }) else null,
-                            )
+            SettingsSection(stringResource(section.title)) {
+                for (setting in StudySetting.entries.filter { it.section == section }) {
+                    row(key = setting) { isFirst, isLast ->
+                        val key = stringResource(setting.key)
+                        val title = setting.label(resources)
+                        val openDialog = {
+                            Analytics.send(AnalyticsEvent.SettingTapped(key))
+                            dialog = setting
                         }
-                        StudySetting.TOOLBAR_ACTIONS ->
-                            SettingsRow(
-                                title,
-                                onClick = {
-                                    Analytics.send(AnalyticsEvent.SettingTapped(key))
-                                    onOpenToolbar()
-                                },
-                                modifier = modifier,
-                                trailing = { SettingsChevron() },
-                            )
-                        StudySetting.FRAME, StudySetting.HIDE_BARS, StudySetting.TOOLBAR_POSITION ->
-                            SettingsRow(
-                                title,
-                                value = resources.getStringArray(setting.choices)[deviceValues.getValue(setting)],
-                                onClick = openDialog,
-                                highlighted = highlighted,
-                                modifier = modifier,
-                            )
-                        else -> {
-                            val collectionValue =
-                                when (setting) {
-                                    StudySetting.REMAINING -> collection?.reviewing?.showRemainingDueCounts
-                                    StudySetting.AUDIO -> collection?.reviewing?.hideAudioPlayButtons?.not()
-                                    StudySetting.ESTIMATES -> collection?.reviewing?.showIntervalsOnButtons
-                                    else -> null
+                        SettingsSearchTarget(searchTarget == key) { modifier, highlighted ->
+                            when (setting) {
+                                StudySetting.ROLLOVER, StudySetting.LEARN_AHEAD, StudySetting.TIMEBOX -> {
+                                    val value =
+                                        when (setting) {
+                                            StudySetting.ROLLOVER ->
+                                                collection?.scheduling?.rollover?.let {
+                                                    pluralStringResource(CommonPlurals.day_offset_summ, it, it)
+                                                }
+                                            StudySetting.LEARN_AHEAD ->
+                                                collection?.scheduling?.learnAheadSecs?.div(60)?.let {
+                                                    pluralStringResource(CommonPlurals.pref_summ_minutes, it, it)
+                                                }
+                                            else ->
+                                                collection?.reviewing?.timeLimitSecs?.div(60)?.let {
+                                                    if (it <= 0) {
+                                                        stringResource(CommonString.disabled)
+                                                    } else {
+                                                        pluralStringResource(CommonPlurals.pref_summ_minutes, it, it)
+                                                    }
+                                                }
+                                        }
+                                    SegmentedRow(
+                                        title = title,
+                                        value = value,
+                                        onClick =
+                                            if (setting == StudySetting.TIMEBOX) {
+                                                {
+                                                    Analytics.send(AnalyticsEvent.SettingTapped(key))
+                                                    onOpenTimebox()
+                                                }
+                                            } else {
+                                                openDialog
+                                            },
+                                        enabled = setting == StudySetting.TIMEBOX || collection != null,
+                                        highlighted = highlighted,
+                                        isFirst = isFirst,
+                                        isLast = isLast,
+                                        modifier = modifier,
+                                        trailing = if (setting == StudySetting.TIMEBOX) ({ SettingsChevron() }) else null,
+                                    )
                                 }
-                            val isCollectionSetting = setting in collectionSwitches
-                            val enabled =
-                                when (setting) {
-                                    StudySetting.CUTOUT -> deviceValues.getValue(StudySetting.HIDE_BARS) != 0
-                                    StudySetting.ESTIMATES -> isChecked(StudySetting.ANSWERS) && collectionValue != null
-                                    StudySetting.HIDE_HARD_EASY -> isChecked(StudySetting.ANSWERS)
-                                    else -> !isCollectionSetting || collectionValue != null
+                                StudySetting.TOOLBAR_ACTIONS ->
+                                    SegmentedRow(
+                                        title,
+                                        onClick = {
+                                            Analytics.send(AnalyticsEvent.SettingTapped(key))
+                                            onOpenToolbar()
+                                        },
+                                        isFirst = isFirst,
+                                        isLast = isLast,
+                                        modifier = modifier,
+                                        trailing = { SettingsChevron() },
+                                    )
+                                StudySetting.FRAME, StudySetting.HIDE_BARS, StudySetting.TOOLBAR_POSITION ->
+                                    SegmentedRow(
+                                        title,
+                                        value = resources.getStringArray(setting.choices)[deviceValues.getValue(setting)],
+                                        onClick = openDialog,
+                                        highlighted = highlighted,
+                                        isFirst = isFirst,
+                                        isLast = isLast,
+                                        modifier = modifier,
+                                    )
+                                else -> {
+                                    val collectionValue =
+                                        when (setting) {
+                                            StudySetting.REMAINING -> collection?.reviewing?.showRemainingDueCounts
+                                            StudySetting.AUDIO -> collection?.reviewing?.hideAudioPlayButtons?.not()
+                                            StudySetting.ESTIMATES -> collection?.reviewing?.showIntervalsOnButtons
+                                            else -> null
+                                        }
+                                    val isCollectionSetting = setting in collectionSwitches
+                                    val enabled =
+                                        when (setting) {
+                                            StudySetting.CUTOUT -> deviceValues.getValue(StudySetting.HIDE_BARS) != 0
+                                            StudySetting.ESTIMATES -> isChecked(StudySetting.ANSWERS) && collectionValue != null
+                                            StudySetting.HIDE_HARD_EASY -> isChecked(StudySetting.ANSWERS)
+                                            else -> !isCollectionSetting || collectionValue != null
+                                        }
+                                    SegmentedSwitchRow(
+                                        title = title,
+                                        summary = setting.summary.takeIf { it != 0 }?.let { stringResource(it) },
+                                        checked = collectionValue ?: isChecked(setting),
+                                        onChange = {
+                                            Analytics.send(AnalyticsEvent.SettingTapped(key))
+                                            if (isCollectionSetting) {
+                                                onChangeCollectionSwitch(setting, it)
+                                            } else {
+                                                preferences.edit { putBoolean(key, it) }
+                                                preferencesVersion++
+                                            }
+                                        },
+                                        enabled = enabled,
+                                        highlighted = highlighted,
+                                        isFirst = isFirst,
+                                        isLast = isLast,
+                                        modifier = modifier,
+                                    )
                                 }
-                            SettingsSwitchRow(
-                                title = title,
-                                summary = setting.summary.takeIf { it != 0 }?.let { stringResource(it) },
-                                checked = collectionValue ?: isChecked(setting),
-                                onChange = {
-                                    Analytics.send(AnalyticsEvent.SettingTapped(key))
-                                    if (isCollectionSetting) {
-                                        onChangeCollectionSwitch(setting, it)
-                                    } else {
-                                        preferences.edit { putBoolean(key, it) }
-                                        preferencesVersion++
-                                    }
-                                },
-                                enabled = enabled,
-                                highlighted = highlighted,
-                                modifier = modifier,
-                            )
+                            }
                         }
                     }
                 }
             }
             if (section == StudySection.SCHEDULING) {
-                RwkvSchedulingRows(
+                RwkvSection(
                     rwkvStatus,
                     rwkvDownload,
                     onChangeRwkv,
@@ -448,10 +456,12 @@ private fun StudyingSettings(
                 )
             }
         }
-        SettingsSectionTitle(stringResource(CommonString.related_settings_title))
-        SettingsDivider()
-        for (group in listOf(SettingsGroup.CONTROLS, SettingsGroup.ACCESSIBILITY)) {
-            SettingsRow(stringResource(group.title), onClick = { onRelated(group) }, trailing = { SettingsChevron() })
+        SettingsSection(stringResource(CommonString.related_settings_title)) {
+            for (group in listOf(SettingsGroup.CONTROLS, SettingsGroup.ACCESSIBILITY)) {
+                row { isFirst, isLast ->
+                    SegmentedRow(stringResource(group.title), { onRelated(group) }, isFirst, isLast, trailing = { SettingsChevron() })
+                }
+            }
         }
     }
 
@@ -552,7 +562,7 @@ private fun RwkvModel.summaryRes(): Int =
 
 /** The RWKV scheduling switch, its model and its status (ADR-0009). */
 @Composable
-private fun RwkvSchedulingRows(
+private fun RwkvSection(
     status: RwkvStatusResponse?,
     download: RwkvScheduling.Download,
     onChange: (Boolean) -> Unit,
@@ -562,28 +572,41 @@ private fun RwkvSchedulingRows(
     onRetry: () -> Unit,
 ) {
     var pickingModel by rememberSaveable { mutableStateOf(false) }
-    SettingsSwitchRow(
-        title = stringResource(R.string.rwkv_scheduling_title),
-        summary = stringResource(R.string.rwkv_scheduling_summary),
-        checked = status?.enabled == true,
-        onChange = onChange,
-        enabled = status != null,
-    )
-    if (status?.enabled != true) return
-    // The Engine owns the choice: the row shows status.model and never a local copy.
-    SettingsRow(
-        title = stringResource(R.string.rwkv_model_title),
-        summary = stringResource(status.model.summaryRes()),
-        onClick = { pickingModel = true },
-        trailing = {
-            Text(
-                stringResource(status.model.nameRes()),
-                style = MaterialTheme.foundation.type.body,
-                color = MaterialTheme.foundation.colors.onBackgroundMuted,
+    SettingsSection(caption = AnnotatedString(stringResource(R.string.rwkv_scheduling_summary))) {
+        row { isFirst, isLast ->
+            SegmentedSwitchRow(
+                title = stringResource(R.string.rwkv_scheduling_title),
+                checked = status?.enabled == true,
+                onChange = onChange,
+                isFirst = isFirst,
+                isLast = isLast,
+                enabled = status != null,
             )
-        },
-    )
-    if (pickingModel) {
+        }
+        if (status?.enabled != true) return@SettingsSection
+        row { isFirst, isLast ->
+            // The Engine owns the choice: the row shows status.model and never a local copy.
+            SegmentedRow(
+                title = stringResource(R.string.rwkv_model_title),
+                value = stringResource(status.model.nameRes()),
+                onClick = { pickingModel = true },
+                isFirst = isFirst,
+                isLast = isLast,
+            )
+        }
+        row { isFirst, isLast ->
+            SegmentedSwitchRow(
+                title = stringResource(R.string.rwkv_daily_list_title),
+                summary = stringResource(R.string.rwkv_daily_list_summary),
+                checked = dailyList,
+                onChange = onChangeDailyList,
+                isFirst = isFirst,
+                isLast = isLast,
+            )
+        }
+        row { isFirst, isLast -> RwkvStatusRow(status, download, onRetry, isFirst, isLast) }
+    }
+    if (pickingModel && status?.enabled == true) {
         val dismiss = { pickingModel = false }
         SingleChoiceDialog(
             stringResource(R.string.rwkv_model_title),
@@ -597,17 +620,23 @@ private fun RwkvSchedulingRows(
             hint = stringResource(R.string.rwkv_model_hint),
         )
     }
-    SettingsSwitchRow(
-        title = stringResource(R.string.rwkv_daily_list_title),
-        summary = stringResource(R.string.rwkv_daily_list_summary),
-        checked = dailyList,
-        onChange = onChangeDailyList,
-    )
+}
+
+@Composable
+private fun RwkvStatusRow(
+    status: RwkvStatusResponse,
+    download: RwkvScheduling.Download,
+    onRetry: () -> Unit,
+    isFirst: Boolean,
+    isLast: Boolean,
+) {
     if (status.state == RwkvStatusResponse.State.NOT_PREPARED && download == RwkvScheduling.Download.FAILED) {
-        SettingsRow(
+        SegmentedRow(
             title = stringResource(R.string.rwkv_status_download_failed),
             summary = stringResource(R.string.rwkv_status_download_failed_summary),
             onClick = onRetry,
+            isFirst = isFirst,
+            isLast = isLast,
         )
         return
     }
@@ -620,5 +649,5 @@ private fun RwkvSchedulingRows(
             download == RwkvScheduling.Download.RUNNING -> stringResource(R.string.rwkv_status_downloading)
             else -> stringResource(R.string.rwkv_status_waiting)
         }
-    SettingsRow(title = text, onClick = if (failed) onRetry else null)
+    SegmentedRow(title = text, onClick = if (failed) onRetry else null, isFirst = isFirst, isLast = isLast)
 }

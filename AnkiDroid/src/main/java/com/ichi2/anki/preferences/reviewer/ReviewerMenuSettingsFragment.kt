@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
@@ -51,11 +52,11 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
-import com.ichi2.anki.preferences.SettingsDivider
+import com.ichi2.anki.preferences.SegmentedGroup
+import com.ichi2.anki.preferences.SegmentedGroupTitle
+import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsPage
-import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.anki.preferences.SettingsSearchTarget
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.preferences.settingsBackAction
 import com.ichi2.anki.preferences.settingsComposeView
 import com.ichi2.anki.preferences.settingsSearchTarget
@@ -191,40 +192,44 @@ private fun ToolbarActionsPage(
             Column(Modifier.verticalScroll(scroll).padding(bottom = 24.dp)) {
                 Text(
                     stringResource(R.string.settings_toolbar_drag_hint),
-                    Modifier.padding(top = 8.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = foundation.type.body,
                     color = foundation.colors.onBackgroundMuted,
                 )
                 for ((group, actions) in groups) {
-                    Box(Modifier.fillMaxWidth().onGloballyPositioned { layout.headers[group] = it }) {
-                        SettingsSectionTitle(stringResource(group.title))
+                    // the space above the title is the group's too, so that a drop between two groups has a place
+                    Box(Modifier.fillMaxWidth().onGloballyPositioned { layout.headers[group] = it }.padding(top = 16.dp)) {
+                        SegmentedGroupTitle(stringResource(group.title))
                     }
-                    SettingsDivider()
-                    for (action in actions) {
-                        key(action) {
-                            SettingsSearchTarget(revealTarget == action.name) { modifier, highlighted ->
-                                ToolbarActionRow(
-                                    action = action,
-                                    modifier =
-                                        modifier
-                                            .onGloballyPositioned { layout.rows[action] = it }
-                                            .alpha(if (drag?.action == action) 0f else 1f),
-                                    highlighted = highlighted,
-                                    onMove = { moveAction = action },
-                                    onStartDrag = { y ->
-                                        val row = layout.rows.getValue(action)
-                                        val offset = (y - row.positionInRoot().y).coerceIn(0f, row.size.height.toFloat())
-                                        drag = ToolbarDrag(action, y, offset)
-                                    },
-                                    onDrag = { y -> drag = drag?.copy(pointerY = y) },
-                                    onDrop = {
-                                        drag?.let { moving ->
-                                            layout.target(moving.pointerY, groups, action)?.let { move(action, it) }
-                                        }
-                                        drag = null
-                                    },
-                                    onCancelDrag = { drag = null },
-                                )
+                    SegmentedGroup {
+                        for (action in actions) {
+                            row(key = action) { isFirst, isLast ->
+                                SettingsSearchTarget(revealTarget == action.name) { modifier, highlighted ->
+                                    ToolbarActionRow(
+                                        action = action,
+                                        isFirst = isFirst,
+                                        isLast = isLast,
+                                        modifier =
+                                            modifier
+                                                .onGloballyPositioned { layout.rows[action] = it }
+                                                .alpha(if (drag?.action == action) 0f else 1f),
+                                        highlighted = highlighted,
+                                        onMove = { moveAction = action },
+                                        onStartDrag = { y ->
+                                            val row = layout.rows.getValue(action)
+                                            val offset = (y - row.positionInRoot().y).coerceIn(0f, row.size.height.toFloat())
+                                            drag = ToolbarDrag(action, y, offset)
+                                        },
+                                        onDrag = { y -> drag = drag?.copy(pointerY = y) },
+                                        onDrop = {
+                                            drag?.let { moving ->
+                                                layout.target(moving.pointerY, groups, action)?.let { move(action, it) }
+                                            }
+                                            drag = null
+                                        },
+                                        onCancelDrag = { drag = null },
+                                    )
+                                }
                             }
                         }
                     }
@@ -240,20 +245,19 @@ private fun ToolbarActionsPage(
                         if (y == null || top == null) -1_000_000 else (y - top).roundToInt() - markerOffset
                     },
                 )
-                Column(
-                    Modifier
-                        .offset { IntOffset(0, (moving.pointerY - (layout.viewport.top ?: 0f) - moving.grabOffset).roundToInt()) }
-                        .graphicsLayer { rotationZ = -1.5f }
-                        .background(foundation.colors.background, foundation.shapes.button)
-                        .border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button)
-                        .padding(horizontal = 8.dp),
-                ) {
-                    SettingsRow(
-                        title = moving.action.title(context),
-                        icon = moving.action.drawableRes,
-                        trailing = { DragHandleIcon() },
-                    )
-                }
+                SegmentedRow(
+                    title = moving.action.title(context),
+                    icon = moving.action.drawableRes,
+                    onClick = null,
+                    isFirst = true,
+                    isLast = true,
+                    modifier =
+                        Modifier
+                            .offset { IntOffset(0, (moving.pointerY - (layout.viewport.top ?: 0f) - moving.grabOffset).roundToInt()) }
+                            .graphicsLayer { rotationZ = -1.5f },
+                    highlighted = true,
+                    trailing = { Box(Modifier.size(foundation.spacing.touchTarget), Alignment.Center) { DragHandleIcon() } },
+                )
             }
         }
     }
@@ -290,6 +294,8 @@ private fun ToolbarActionsPage(
 @Composable
 private fun ToolbarActionRow(
     action: ViewerAction,
+    isFirst: Boolean,
+    isLast: Boolean,
     modifier: Modifier,
     highlighted: Boolean,
     onMove: () -> Unit,
@@ -304,9 +310,12 @@ private fun ToolbarActionRow(
     val drag by rememberUpdatedState(onDrag)
     val drop by rememberUpdatedState(onDrop)
     val cancel by rememberUpdatedState(onCancelDrag)
-    SettingsRow(
+    SegmentedRow(
         title = name,
         icon = action.drawableRes,
+        onClick = null,
+        isFirst = isFirst,
+        isLast = isLast,
         modifier = modifier,
         highlighted = highlighted,
         trailing = {

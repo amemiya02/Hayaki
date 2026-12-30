@@ -36,23 +36,33 @@ class BackupLimitsSettingsFragment : RemainingSettingsFragment(R.id.settings_bac
     override fun SettingsHeader() {
         // both replace or read the open collection, which DeckPicker looks after
         val deckPicker = activity as? DeckPicker ?: return
-        SettingsSearchTarget(settingsSearchTarget == CREATE_BACKUP) { modifier, highlighted ->
-            SettingsRow(
-                title = stringResource(CommonString.menu_create_backup),
-                icon = R.drawable.symbol_save,
-                onClick = { deckPicker.createBackup() },
-                modifier = modifier,
-                highlighted = highlighted,
-            )
-        }
-        SettingsSearchTarget(settingsSearchTarget == RESTORE_BACKUP) { modifier, highlighted ->
-            SettingsRow(
-                title = stringResource(CommonString.backup_restore),
-                icon = R.drawable.symbol_settings_backup_restore,
-                onClick = { deckPicker.showDatabaseErrorDialog(DatabaseErrorDialogType.DIALOG_CONFIRM_RESTORE_BACKUP) },
-                modifier = modifier,
-                highlighted = highlighted,
-            )
+        SettingsSection {
+            row { isFirst, isLast ->
+                SettingsSearchTarget(settingsSearchTarget == CREATE_BACKUP) { modifier, highlighted ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.menu_create_backup),
+                        icon = R.drawable.symbol_save,
+                        onClick = { deckPicker.createBackup() },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
+            }
+            row { isFirst, isLast ->
+                SettingsSearchTarget(settingsSearchTarget == RESTORE_BACKUP) { modifier, highlighted ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.backup_restore),
+                        icon = R.drawable.symbol_settings_backup_restore,
+                        onClick = { deckPicker.showDatabaseErrorDialog(DatabaseErrorDialogType.DIALOG_CONFIRM_RESTORE_BACKUP) },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
+            }
         }
     }
 

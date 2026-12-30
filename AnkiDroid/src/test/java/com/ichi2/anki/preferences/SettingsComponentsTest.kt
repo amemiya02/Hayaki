@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,24 +17,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.EmptyApplicationCategory
@@ -167,15 +174,85 @@ class SettingsComponentsTest {
     }
 
     @Test
+    fun `a short value stands at the end of its row and a long one under the title`() {
+        val short = "Automatic"
+        val long = "Every day at four in the morning, when nobody studies"
+        showGroup({ listOf(short, long) }) { value, isFirst, isLast ->
+            SegmentedRow("Start of the next day", {}, isFirst, isLast, value = value)
+        }
+
+        val titles = compose.onAllNodesWithText("Start of the next day", useUnmergedTree = true)
+        val shortTitle = titles[0].getUnclippedBoundsInRoot()
+        val shortValue = compose.onNodeWithText(short, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(shortValue.left > shortTitle.right, "$shortValue is beside $shortTitle")
+        assertEquals(shortTitle.top + shortTitle.height / 2, shortValue.top + shortValue.height / 2)
+
+        val longTitle = titles[1].getUnclippedBoundsInRoot()
+        val longValue = compose.onNodeWithText(long, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(longTitle.bottom, longValue.top)
+        assertEquals(shortTitle.height, longTitle.height, "the title keeps to its line")
+    }
+
+    @Test
+    fun `at large text sizes every value stands under its title`() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f, fontScale = 2f)) {
+                AnkiDroidPreview { SegmentedRow("Theme", {}, isFirst = true, isLast = true, value = "Dark") }
+            }
+        }
+
+        val title = compose.onNodeWithText("Theme", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val value = compose.onNodeWithText("Dark", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(title.bottom, value.top)
+    }
+
+    @Test
+    fun `a row that deletes something is in the error colour while it can`() {
+        var error = Color.Unspecified
+        compose.setContent {
+            AnkiDroidPreview {
+                error = MaterialTheme.colorScheme.error
+                Column {
+                    SegmentedRow("Delete collection", {}, isFirst = true, isLast = false, destructive = true)
+                    SegmentedRow("Delete backups", {}, isFirst = false, isLast = true, destructive = true, enabled = false)
+                    SegmentedRow("Off", {}, isFirst = false, isLast = true, enabled = false)
+                }
+            }
+        }
+
+        assertEquals(
+            error,
+            compose
+                .onNodeWithText("Delete collection")
+                .textLayout()
+                .layoutInput.style.color,
+        )
+        assertEquals(
+            compose
+                .onNodeWithText("Off")
+                .textLayout()
+                .layoutInput.style.color,
+            compose
+                .onNodeWithText("Delete backups")
+                .textLayout()
+                .layoutInput.style.color,
+        )
+    }
+
+    @Test
     fun `a long screen title ends after two lines and is still spoken in full`() {
         val title = "Manage the Note Types of this collection and everything else that has a very long name ".repeat(3).trim()
         compose.setContent { AnkiDroidPreview { ScreenTitleBar(title, onBack = {}) } }
 
         val heading = compose.onNodeWithText(title).assertIsDisplayed().assert(isHeading())
-        val getLayout = heading.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult]
+        val layout = heading.textLayout()
+        assertEquals(2, layout.lineCount)
+        assertTrue(layout.isLineEllipsized(1))
+    }
+
+    private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        getLayout.action!!(layouts)
-        assertEquals(2, layouts.single().lineCount)
-        assertTrue(layouts.single().isLineEllipsized(1))
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        return layouts.first()
     }
 }

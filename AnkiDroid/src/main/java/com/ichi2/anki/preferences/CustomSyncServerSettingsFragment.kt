@@ -123,36 +123,53 @@ class CustomSyncServerSettingsFragment : Fragment() {
                 keyboardActions = KeyboardActions(onNext = { requestSwitch(false) }),
                 singleLine = true,
             )
-            SettingsRow(
-                title = stringResource(CommonString.custom_sync_certificate_title),
-                summary = stringResource(CommonString.paper_sync_certificate_hint),
-                value = if (certificate.isBlank()) stringResource(CommonString.paper_sync_optional) else null,
-                icon = R.drawable.symbol_verified_user,
-                onClick = { showCertificate = true },
-                trailing = { SettingsChevron() },
-            )
-            SettingsRow(
-                title = stringResource(CommonString.paper_sync_server_help),
-                icon = R.drawable.symbol_menu_book,
-                onClick = { requireContext().openUrl(R.string.link_custom_sync_server_help_learn_more_en) },
-                trailing = {
-                    Icon(
-                        painterResource(R.drawable.symbol_open_in_new),
-                        contentDescription = null,
-                        tint = foundation.colors.onBackgroundMuted,
+            SegmentedGroup {
+                row { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.custom_sync_certificate_title),
+                        summary = stringResource(CommonString.paper_sync_certificate_hint),
+                        value = if (certificate.isBlank()) stringResource(CommonString.paper_sync_optional) else null,
+                        icon = R.drawable.symbol_verified_user,
+                        onClick = { showCertificate = true },
+                        isFirst = isFirst,
+                        isLast = isLast,
                     )
-                },
-            )
-            SettingsRow(
-                title = stringResource(CommonString.paper_sync_from_ankiweb),
-                icon = R.drawable.symbol_cloud_off,
-                onClick = { showImportHelp = true },
-                trailing = { SettingsChevron() },
-            )
-            SettingsRow(
-                title = stringResource(CommonString.sync_use_ankiweb),
-                onClick = { requestSwitch(true) },
-            )
+                }
+                row { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.paper_sync_server_help),
+                        icon = R.drawable.symbol_menu_book,
+                        onClick = { requireContext().openUrl(R.string.link_custom_sync_server_help_learn_more_en) },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        trailing = {
+                            Icon(
+                                painterResource(R.drawable.symbol_open_in_new),
+                                contentDescription = null,
+                                tint = foundation.colors.onBackgroundMuted,
+                            )
+                        },
+                    )
+                }
+                row { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.paper_sync_from_ankiweb),
+                        icon = R.drawable.symbol_cloud_off,
+                        onClick = { showImportHelp = true },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                    )
+                }
+                row { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(CommonString.sync_use_ankiweb),
+                        icon = R.drawable.symbol_cloud_done,
+                        onClick = { requestSwitch(true) },
+                        isFirst = isFirst,
+                        isLast = isLast,
+                    )
+                }
+            }
         }
         if (showCertificate) {
             SyncCertificateEditor(

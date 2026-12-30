@@ -6,6 +6,7 @@ package com.ichi2.anki.preferences.profiles
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -38,6 +39,16 @@ class SwitchProfilesScreenTest : RobolectricTest() {
         composeRule.onNodeWithText(targetContext.getString(CommonString.rename)).performClick()
 
         assertEquals("Work", renamedTo?.value)
+    }
+
+    @Test
+    fun `a profile is added from the app bar`() {
+        var adding = false
+        setScreen(profiles = listOf(default), onAddProfileClick = { adding = true })
+
+        composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.add_profile)).performClick()
+
+        assertTrue(adding)
     }
 
     @Test
@@ -99,6 +110,7 @@ class SwitchProfilesScreenTest : RobolectricTest() {
         isSwitchBlocked: Boolean = false,
         profileSwitchFailed: ProfileItem? = null,
         onProfileClick: (ProfileItem) -> Unit = {},
+        onAddProfileClick: () -> Unit = {},
         onRenameProfileConfirm: (ProfileName) -> Unit = {},
         onSwitchProfileConfirm: () -> Unit = {},
         onSwitchFailedDismiss: () -> Unit = {},
@@ -114,7 +126,7 @@ class SwitchProfilesScreenTest : RobolectricTest() {
                     profileSwitchFailed = profileSwitchFailed,
                     onNavigateUp = {},
                     onProfileClick = onProfileClick,
-                    onAddProfileClick = {},
+                    onAddProfileClick = onAddProfileClick,
                     onAddProfileConfirm = {},
                     onAddProfileDismiss = {},
                     onEditProfile = {},

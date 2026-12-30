@@ -58,7 +58,7 @@ internal fun AboutScreen(
     val name = stringResource(CommonString.fork_name)
     SettingsScrollPage(stringResource(CommonString.pref_cat_about_title), onBack) {
         Column(
-            Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -73,83 +73,119 @@ internal fun AboutScreen(
             AboutValue(state.backendVersion, searchTarget == "backend_version")
             state.fsrsVersion?.let { AboutValue(it, searchTarget == "fsrs_version") }
         }
-        SettingsDivider()
-        AboutSectionHeading(stringResource(CommonString.about_fork_title), searchTarget == "about_contributors_title")
-        AboutLinks(
-            stringResource(
-                CommonString.about_fork_description,
-                stringResource(R.string.link_source),
-                stringResource(R.string.link_contributors),
-            ),
-            onLink,
-        )
-        AboutSectionHeading(stringResource(CommonString.license), searchTarget == "about_license_title")
-        SettingsSearchTarget(searchTarget == "license_description") { modifier, highlighted ->
-            Column(modifier.aboutHighlight(highlighted)) {
-                AboutLinks(
-                    stringResource(
-                        CommonString.license_description,
-                        stringResource(R.string.licence_wiki),
-                        stringResource(R.string.link_agpl_wiki),
-                        stringResource(R.string.link_fork_source),
-                    ),
-                    onLink,
-                )
+        val forkLinks =
+            linksIn(
+                stringResource(
+                    CommonString.about_fork_description,
+                    stringResource(R.string.link_source),
+                    stringResource(R.string.link_contributors),
+                ),
+            )
+        Column {
+            AboutGroupTitle(stringResource(CommonString.about_fork_title), searchTarget == "about_contributors_title")
+            SegmentedGroup { for (link in forkLinks) linkRow(link, onLink) }
+        }
+        val licenseLinks =
+            linksIn(
+                stringResource(
+                    CommonString.license_description,
+                    stringResource(R.string.licence_wiki),
+                    stringResource(R.string.link_agpl_wiki),
+                    stringResource(R.string.link_fork_source),
+                ),
+            )
+        val otherLicenses = linksIn(stringResource(CommonString.other_licenses, stringResource(R.string.dependency_license_wiki)))
+        Column {
+            AboutGroupTitle(stringResource(CommonString.license), searchTarget == "about_license_title")
+            SegmentedGroup {
+                for (link in licenseLinks) linkRow(link, onLink, isSearchTarget = searchTarget == "license_description")
+                for (link in otherLicenses) linkRow(link, onLink)
             }
         }
-        AboutLinks(stringResource(CommonString.other_licenses, stringResource(R.string.dependency_license_wiki)), onLink)
-        SettingsRow(
-            stringResource(CommonString.help_title_support_ankidroid),
-            icon = R.drawable.symbol_volunteer_activism,
-            onClick = onSupportUpstream,
-        )
-        Column(Modifier.padding(top = 18.dp)) {
-            SettingsDivider()
-            SettingsSearchTarget(searchTarget == "check_for_updates") { modifier, highlighted ->
-                SettingsRow(
-                    trCase().checkForUpdates(),
-                    icon = R.drawable.symbol_download,
-                    modifier = modifier,
-                    highlighted = highlighted,
-                    onClick = onCheckForUpdates,
+        SettingsSection {
+            row { isFirst, isLast ->
+                SegmentedRow(
+                    stringResource(CommonString.help_title_support_ankidroid),
+                    icon = R.drawable.symbol_volunteer_activism,
+                    onClick = onSupportUpstream,
+                    isFirst = isFirst,
+                    isLast = isLast,
                 )
             }
-            SettingsSearchTarget(searchTarget == "auto_check_for_updates") { modifier, highlighted ->
-                SettingsSwitchRow(
-                    stringResource(CommonString.update_check_auto),
-                    checked = state.updateCheckEnabled,
-                    onChange = onUpdateCheckEnabledChange,
-                    modifier = modifier,
-                    highlighted = highlighted,
-                )
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == "check_for_updates") { modifier, highlighted ->
+                    SegmentedRow(
+                        trCase().checkForUpdates(),
+                        icon = R.drawable.symbol_download,
+                        onClick = onCheckForUpdates,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
             }
-            SettingsSearchTarget(searchTarget == "copy_debug_info") { modifier, highlighted ->
-                SettingsRow(
-                    state.copyDebugInfoLabel,
-                    icon = R.drawable.symbol_content_copy,
-                    modifier = modifier,
-                    highlighted = highlighted,
-                    onClick = onCopyDebugInfo,
-                )
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == "auto_check_for_updates") { modifier, highlighted ->
+                    SegmentedSwitchRow(
+                        stringResource(CommonString.update_check_auto),
+                        checked = state.updateCheckEnabled,
+                        onChange = onUpdateCheckEnabledChange,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                        icon = R.drawable.symbol_sync,
+                    )
+                }
+            }
+            row { isFirst, isLast ->
+                SettingsSearchTarget(searchTarget == "copy_debug_info") { modifier, highlighted ->
+                    SegmentedRow(
+                        state.copyDebugInfoLabel,
+                        icon = R.drawable.symbol_content_copy,
+                        onClick = onCopyDebugInfo,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        modifier = modifier,
+                        highlighted = highlighted,
+                    )
+                }
             }
         }
     }
 }
 
+private class AboutLink(
+    val label: String,
+    val url: String,
+)
+
+/** The links of a translated text */
 @Composable
-private fun AboutLinks(
-    html: String,
+private fun linksIn(html: String): List<AboutLink> =
+    remember(html) {
+        val text = html.parseAsHtml()
+        text.getSpans(0, text.length, URLSpan::class.java).map { link ->
+            AboutLink(text.subSequence(text.getSpanStart(link), text.getSpanEnd(link)).toString(), link.url)
+        }
+    }
+
+private fun SegmentedGroupScope.linkRow(
+    link: AboutLink,
     onLink: (String) -> Unit,
-) {
-    val foundation = MaterialTheme.foundation
-    val description = remember(html) { html.parseAsHtml() }
-    description.getSpans(0, description.length, URLSpan::class.java).forEach { link ->
-        val label = description.subSequence(description.getSpanStart(link), description.getSpanEnd(link)).toString()
-        SettingsRow(
-            label,
+    isSearchTarget: Boolean = false,
+) = row { isFirst, isLast ->
+    SettingsSearchTarget(isSearchTarget) { modifier, highlighted ->
+        SegmentedRow(
+            link.label,
             onClick = { onLink(link.url) },
+            isFirst = isFirst,
+            isLast = isLast,
+            modifier = modifier,
+            highlighted = highlighted,
             trailing = {
-                Icon(painterResource(R.drawable.symbol_open_in_new), null, tint = foundation.colors.onBackgroundMuted)
+                Icon(painterResource(R.drawable.symbol_open_in_new), null, tint = MaterialTheme.foundation.colors.onBackgroundMuted)
             },
         )
     }
@@ -173,12 +209,12 @@ private fun AboutValue(
 }
 
 @Composable
-private fun AboutSectionHeading(
+private fun AboutGroupTitle(
     title: String,
     isSearchTarget: Boolean,
 ) {
     SettingsSearchTarget(isSearchTarget) { modifier, highlighted ->
-        SettingsSectionTitle(title, modifier.aboutHighlight(highlighted))
+        SegmentedGroupTitle(title, modifier.aboutHighlight(highlighted))
     }
 }
 

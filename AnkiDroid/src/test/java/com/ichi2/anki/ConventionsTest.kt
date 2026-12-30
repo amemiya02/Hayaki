@@ -53,7 +53,6 @@ class ConventionsTest {
         checkCode(
             Regex("""\d[fF]?\.sp\b|\btextSize\s*=\s*\d|\bTextUnit\(\s*\d|\bsetTextSize\((?:[^,()]+,)?\s*\d"""),
             "Use a style of MaterialTheme.foundation.type, or TextAppearance.Foundation in a View.",
-            allowed = mapOf("PreferenceCards.kt" to 2),
         )
 
     @Test
@@ -65,9 +64,7 @@ class ConventionsTest {
                 mapOf(
                     "DeckPicker.kt" to 1,
                     "ImageEditorToolbar.kt" to 1,
-                    "PreferenceCards.kt" to 4,
                     "SharedDecksDownloadScreen.kt" to 8,
-                    "SwitchProfilesScreen.kt" to 2,
                     "ToolbarLayoutDialog.kt" to 2,
                 ),
         )
@@ -96,7 +93,6 @@ class ConventionsTest {
                     "ReminderEditor.kt" to 2,
                     // still to be moved to the Foundation
                     "ImageEditorToolbar.kt" to 1,
-                    "PreferenceCards.kt" to 6,
                     "StudyBar.kt" to 1,
                     "ToolbarLayoutDialog.kt" to 1,
                 ),
@@ -168,7 +164,6 @@ class ConventionsTest {
                     "DeckBottomBar.kt" to 1,
                     "InsertFieldDialog.kt" to 1,
                     "PronunciationControls.kt" to 1,
-                    "TimeboxSettingsScreen.kt" to 1,
                     "WhiteboardToolbar.kt" to 2,
                 ),
             files = interfaceCode.filter { it.find(ASKS_FOR_ANIMATIONS).isEmpty() },

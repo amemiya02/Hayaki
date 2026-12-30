@@ -48,6 +48,9 @@ open class Preference(
         set(value) {
             summaryValue = value
         }
+
+    /** Whether [summary] says what this is set to, rather than what it does */
+    val summaryIsValue get() = computeSummary != null
     var isVisible by mutableStateOf(true)
     var isEnabled by mutableStateOf(true)
     var isSelectable = true
