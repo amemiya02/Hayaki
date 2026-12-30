@@ -51,7 +51,7 @@ object AndroidPermanentlyRevokedPermissionsDialog {
                 listItemData.forEach { item ->
                     DialogChoiceRow(
                         DialogChoice(context.getString(item.stringRes)),
-                        checked = false,
+                        checked = null,
                         onClick = {
                             item.onClick(context)
                             if (item.dismissesDialog) dialog.dismiss()

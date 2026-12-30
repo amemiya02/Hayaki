@@ -229,7 +229,7 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                         backupFiles.forEach { file ->
                             DialogChoiceRow(
                                 DialogChoice(formatter.getTimeOfBackupAsText(file)),
-                                checked = false,
+                                checked = null,
                                 onClick = { selectBackup(file) },
                                 multiple = false,
                             )
@@ -306,14 +306,14 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                     DialogBody(body)
                     DialogChoiceRow(
                         DialogChoice(getString(CommonString.backup_restore)),
-                        checked = false,
+                        checked = null,
                         onClick = { showDatabaseErrorDialog(DIALOG_RESTORE_BACKUP) },
                         multiple = false,
                     )
                     if (isLoggedIn()) {
                         DialogChoiceRow(
                             DialogChoice(getString(CommonString.backup_one_way_sync_from_server)),
-                            checked = false,
+                            checked = null,
                             onClick = { showDatabaseErrorDialog(DIALOG_ONE_WAY_SYNC_FROM_SERVER) },
                             multiple = false,
                         )
@@ -326,7 +326,7 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                     UninstallListItem.createList().forEach { item ->
                         DialogChoiceRow(
                             DialogChoice(getString(item.stringRes)),
-                            checked = false,
+                            checked = null,
                             onClick = {
                                 item.onClick(requireAnkiActivity())
                                 if (item.dismissesDialog) dismiss()

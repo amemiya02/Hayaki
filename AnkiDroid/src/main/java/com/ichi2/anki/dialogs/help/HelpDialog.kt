@@ -60,7 +60,7 @@ class HelpDialog : AnalyticsDialogFragment() {
                     items.forEach { item ->
                         DialogChoiceRow(
                             DialogChoice(getString(item.titleResId), icon = item.iconResId),
-                            checked = false,
+                            checked = null,
                             onClick = { select(item) },
                             multiple = false,
                         )
