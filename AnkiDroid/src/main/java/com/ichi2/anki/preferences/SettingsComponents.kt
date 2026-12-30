@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ichi2.compose.theme.foundation
@@ -56,7 +58,9 @@ import com.ichi2.compose.theme.segmentShape
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
 
-/** The app bar of a main screen: its title, then [actions]. [onBack] is null where the screen is a tab. */
+/**
+ * The app bar of a screen: its title on up to two lines, then [actions]. [onBack] is null where the screen is a tab.
+ */
 @Composable
 internal fun ScreenTitleBar(
     title: String,
@@ -85,6 +89,8 @@ internal fun ScreenTitleBar(
             text = title,
             style = foundation.type.summary,
             color = foundation.colors.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         actions()
@@ -271,26 +277,63 @@ internal fun SettingsRow(
 }
 
 /**
+ * A group of [SegmentedRow]s, which get their places from it: the first and the last of the rows that are there have
+ * the group's own corners.
+ */
+@Composable
+internal fun SegmentedGroup(
+    modifier: Modifier = Modifier,
+    content: SegmentedGroupScope.() -> Unit,
+) {
+    val rows = SegmentedGroupScope().apply(content).rows
+    Column(modifier) {
+        rows.forEachIndexed { index, (rowKey, row) ->
+            key(rowKey ?: index) { row(index == 0, index == rows.lastIndex) }
+        }
+    }
+}
+
+internal class SegmentedGroupScope {
+    val rows = mutableListOf<Pair<Any?, @Composable (isFirst: Boolean, isLast: Boolean) -> Unit>>()
+
+    /** Adds a row. A [key] keeps its state when a row above it comes or goes. */
+    fun row(
+        key: Any? = null,
+        content: @Composable (isFirst: Boolean, isLast: Boolean) -> Unit,
+    ) {
+        rows += key to content
+    }
+}
+
+/**
  * A row of a segmented list: rows on their own surface with a hairline gap between them, the
  * corners of the group's ends rounded (docs/redesign/ink-and-signal.md §5.7). [value] is what the row is set to.
  */
 @Composable
 internal fun SegmentedRow(
     title: AnnotatedString,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     isFirst: Boolean,
     isLast: Boolean,
     modifier: Modifier = Modifier,
     summary: AnnotatedString? = null,
     value: String? = null,
     @DrawableRes icon: Int? = null,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
     selected: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
-    val ink = if (selected) scheme.onSecondaryContainer else foundation.colors.onBackground
     val muted = if (selected) scheme.onSecondaryContainer else foundation.colors.onBackgroundMuted
+    val ink =
+        when {
+            !enabled -> muted
+            selected -> scheme.onSecondaryContainer
+            else -> foundation.colors.onBackground
+        }
+    val shape = segmentShape(isFirst, isLast)
     // at large text sizes the value moves under the title, which needs the width
     val valueBelow = LocalDensity.current.fontScale > VALUE_BELOW_SCALE
     Row(
@@ -298,16 +341,20 @@ internal fun SegmentedRow(
             modifier
                 .padding(bottom = if (isLast) 0.dp else SEGMENT_GAP)
                 .fillMaxWidth()
-                .clip(segmentShape(isFirst, isLast))
+                .clip(shape)
                 .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
-                .clickable(role = Role.Button, onClick = onClick)
+                .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick))
                 .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
+                .then(if (highlighted) Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, shape) else Modifier)
                 .heightIn(min = if (summary == null) foundation.spacing.listRow else 72.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = muted, modifier = Modifier.size(24.dp))
+        if (icon != null) {
+            val tint = if (enabled) muted else muted.copy(alpha = DISABLED_ICON_ALPHA)
+            Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = foundation.type.rowTitle, color = ink)
             if (summary != null) Text(summary, style = foundation.type.body, color = muted)

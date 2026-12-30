@@ -51,18 +51,19 @@ internal fun Resources.queueCount(
 
 internal fun Resources.queueWord(queue: Queue): String = queue.title().lowercase(locale)
 
-/** [queueCount] with the number in [color]; the rest takes the colour of the text around it. */
+/** [queueCount] with the number in [color] and [weight]; the rest takes the style of the text around it. */
 internal fun Resources.queueCountText(
     queue: Queue,
     count: Int,
     color: Color,
+    weight: FontWeight = FontWeight.SemiBold,
 ): AnnotatedString {
     val text = queueCount(queue, count)
     val number = formatCount(count)
     val start = text.indexOf(number)
     return buildAnnotatedString {
         append(text)
-        addStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold), start, start + number.length)
+        addStyle(SpanStyle(color = color, fontWeight = weight), start, start + number.length)
     }
 }
 
