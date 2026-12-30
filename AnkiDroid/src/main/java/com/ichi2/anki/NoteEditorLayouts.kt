@@ -27,6 +27,7 @@ internal class NoteFieldsLayout(
     val root: View get() = rootLayout
     val noteEditorLayout = ScrollView(context).apply { id = R.id.note_editor_layout }
     val editorSelectors = ComposeView(context).apply { id = R.id.editor_selectors }
+    val editorImage = ComposeView(context).apply { id = View.generateViewId() }
     val editorDetails = ComposeView(context).apply { id = R.id.editor_details }
     val editorToolbar = EditorToolbar(context, null).apply { id = R.id.editor_toolbar }
     val toolbarLayoutDialog = ComposeView(context).apply { id = R.id.toolbar_layout_dialog }
@@ -36,26 +37,30 @@ internal class NoteFieldsLayout(
             LinearLayout(context).apply {
                 id = R.id.CardEditorEditFieldsLayout
                 orientation = LinearLayout.VERTICAL
-                setPadding(0, context.editorDp(14), 0, 0)
             }
         val column =
             LinearLayout(context).apply {
                 id = R.id.CardEditorLayout
                 orientation = LinearLayout.VERTICAL
-                addView(editorSelectors, MATCH_PARENT, WRAP_CONTENT)
+                setPadding(0, context.editorDp(8), 0, 0)
+                addView(editorImage, MATCH_PARENT, WRAP_CONTENT)
                 addView(fields, MATCH_PARENT, WRAP_CONTENT)
                 addView(editorDetails, MATCH_PARENT, WRAP_CONTENT)
             }
         val margin = context.resources.getDimensionPixelSize(CommonR.dimen.foundation_spacing_screen_margin)
+        editorSelectors.setPadding(margin, 0, margin, 0)
         noteEditorLayout.setPadding(margin, 0, margin, 0)
+        // in the margin, beside the cards
+        noteEditorLayout.scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY
         noteEditorLayout.addView(column, MATCH_PARENT, WRAP_CONTENT)
-        rootLayout.addView(
-            noteEditorLayout,
-            CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = context.resources.getDimensionPixelSize(R.dimen.note_editor_toolbar_height)
-            },
-        )
+        // only the fields and what follows them scroll
+        val content =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(editorSelectors, MATCH_PARENT, WRAP_CONTENT)
+                addView(noteEditorLayout, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            }
+        rootLayout.addView(content, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootLayout.addView(editorToolbar, CoordinatorLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { gravity = Gravity.BOTTOM })
         rootLayout.addView(toolbarLayoutDialog, WRAP_CONTENT, WRAP_CONTENT)
     }

@@ -1,0 +1,315 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package com.ichi2.anki.noteeditor
+
+import android.content.Intent
+import android.graphics.Rect
+import android.view.KeyEvent
+import android.view.View
+import android.widget.ScrollView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.core.content.edit
+import androidx.core.graphics.get
+import androidx.core.view.drawToBitmap
+import androidx.core.view.isVisible
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.CommonString
+import com.ichi2.anki.FieldEditLine
+import com.ichi2.anki.NoteEditorActivity
+import com.ichi2.anki.NoteEditorFragment
+import com.ichi2.anki.R
+import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.common.destinations.NoteEditorDestination
+import com.ichi2.anki.common.ui.TransitionDirection
+import com.ichi2.anki.common.utils.android.getColorFromAttr
+import com.ichi2.testutils.ext.snackbarText
+import com.ichi2.testutils.simulateKeyboard
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import com.ichi2.anki.common.android.R as CommonR
+
+/** What the parts of the editor's screen offer: the action in its bar, the cards of the fields and the formatting bar */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NoteEditorScreenTest : RobolectricTest() {
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
+    @Test
+    fun `Add waits for something in the first field, which can be media alone`() {
+        val editor = openEditor().noteEditorFragment
+        val add = action(CommonString.menu_add)
+        add.assertIsNotEnabled()
+
+        editor.type(1, "only the answer")
+        add.assertIsNotEnabled()
+
+        editor.type(0, "cat")
+        add.assertIsEnabled()
+        editor.type(0, " ")
+        add.assertIsNotEnabled()
+        editor.type(0, "<b></b>")
+        add.assertIsNotEnabled()
+
+        editor.type(0, "<img src=\"cat.jpg\">")
+        add.assertIsEnabled()
+        editor.type(0, "[sound:cat.mp3]")
+        add.assertIsEnabled()
+    }
+
+    @Test
+    fun `once the Note is added, Add waits again and the first field has the focus`() {
+        val editor = openEditor().noteEditorFragment
+        editor.type(0, "cat")
+        editor.type(1, "meows")
+        editor.line(1).editText.requestFocus()
+
+        action(CommonString.menu_add).performClick()
+        advanceRobolectricLooper()
+
+        assertEquals(1, col.noteCount())
+        action(CommonString.menu_add).assertIsNotEnabled()
+        assertTrue(editor.line(0).editText.hasFocus())
+        assertTrue(editor.formattingBar.isVisible)
+    }
+
+    @Test
+    fun `Save is there for a Note with an empty first field`() {
+        val card = addBasicNote("cat", "meows").firstCard()
+        val editor = openEditor(NoteEditorDestination.EditSelection(listOf(card.id), TransitionDirection.DEFAULT)).noteEditorFragment
+        action(CommonString.save).assertIsEnabled()
+
+        editor.type(0, "")
+        action(CommonString.save).assertIsEnabled()
+    }
+
+    @Test
+    fun `Ctrl+Enter on an empty Note says why it is not added`() {
+        val editor = openEditor().noteEditorFragment
+
+        assertTrue(editor.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, 0, KeyEvent.META_CTRL_ON)))
+        advanceRobolectricLooper()
+
+        assertEquals(TR.addingTheFirstFieldIsEmpty(), editor.snackbarText)
+        assertEquals(0, col.noteCount())
+    }
+
+    @Test
+    fun `the name of a field collapses it and says so`() {
+        val front = openEditor().noteEditorFragment.line(0)
+        val name = composeRule.onNode(hasText("Front") and hasClickAction())
+
+        name.assert(clickSays(TR.editingCollapseField())).performClick()
+        advanceRobolectricLooper()
+        assertFalse(front.editText.isVisible)
+
+        name.assert(clickSays(TR.editingExpandField())).performClick()
+        advanceRobolectricLooper()
+        assertTrue(front.editText.isVisible)
+    }
+
+    @Test
+    fun `a tap on the card of a field goes to its text, also when it is collapsed`() {
+        val editor = openEditor().noteEditorFragment
+        val back = editor.line(1)
+
+        back.performClick()
+        advanceRobolectricLooper()
+        assertTrue(back.editText.isFocused)
+
+        composeRule.onNode(hasText("Back") and hasClickAction()).performClick()
+        advanceRobolectricLooper()
+        assertFalse(back.editText.isVisible)
+        back.performClick()
+        advanceRobolectricLooper()
+        assertTrue(back.editText.isVisible && back.editText.isFocused)
+    }
+
+    @Test
+    fun `the card of the field with the focus has the whole outline, also when it was drawn without`() {
+        val back = openEditor().noteEditorFragment.line(1)
+        val outline = back.leftEdge(2)
+        assertEquals(1, outline.toSet().size)
+
+        back.editText.requestFocus()
+
+        val accent = getColorFromAttr(back.context, CommonR.attr.foundationEmphasis)
+        assertEquals(listOf(accent, accent), back.leftEdge(2))
+        back.editText.clearFocus()
+        assertEquals(outline, back.leftEdge(2))
+    }
+
+    @Test
+    fun `a pinned field says it is on`() {
+        openEditor()
+        val pin = composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.note_editor_toggle_sticky, "Front"))
+
+        // a checkbox is read as "checked", a switch as "on"
+        pin.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).assertIsOff()
+        pin.performClick()
+        pin.assertIsOn()
+    }
+
+    @Test
+    fun `the Note Type and the Deck are named for a screen reader`() {
+        openEditor()
+
+        for ((label, name) in listOf(TR.notetypesNotetype() to "Basic", TR.decksDeck() to "Default")) {
+            composeRule.onNode(hasContentDescription("$label, $name") and hasText(name) and hasClickAction()).assertExists()
+        }
+    }
+
+    @Test
+    fun `the formatting bar is there while a field has the focus`() {
+        val editor = openEditor().noteEditorFragment
+        val bar = editor.formattingBar
+        assertTrue(bar.isVisible, "the first field has the focus when the editor opens")
+
+        editor.line(0).editText.clearFocus()
+        advanceRobolectricLooper()
+        assertFalse(bar.isVisible)
+        assertEquals(0, editor.spaceBelowFields)
+
+        editor.line(1).editText.requestFocus()
+        advanceRobolectricLooper()
+        assertTrue(bar.isVisible)
+        assertTrue(editor.spaceBelowFields > 0)
+
+        composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.format_insert_bold)).performClick()
+        advanceRobolectricLooper()
+        assertEquals("<b></b>", editor.getFieldForTest(1).fieldText)
+        assertTrue(bar.isVisible)
+
+        composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.insert_heading)).performClick()
+        advanceRobolectricLooper()
+        assertTrue(bar.isVisible, "behind its dialog")
+    }
+
+    @Test
+    fun `without touch the focus reaches the formatting bar`() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val editor = openEditor().noteEditorFragment
+
+        assertTrue(editor.requireView().findViewById<View>(R.id.editor_details).requestFocus())
+        advanceRobolectricLooper()
+        assertTrue(editor.formattingBar.isVisible)
+
+        assertTrue(editor.formattingBar.requestFocus())
+        advanceRobolectricLooper()
+        assertTrue(editor.formattingBar.isVisible)
+    }
+
+    @Test
+    fun `the setting still hides the formatting bar`() {
+        getPreferences().edit { putBoolean("noteEditorShowToolbar", false) }
+        val editor = openEditor().noteEditorFragment
+
+        editor.line(1).editText.requestFocus()
+        advanceRobolectricLooper()
+
+        assertFalse(editor.formattingBar.isVisible)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `only the list of fields scrolls, and the field with the focus stays above the bar and the keyboard`() {
+        addStandardNoteType("Ten fields", Array(10) { "Field ${it + 1}" }, "{{Field 1}}", "{{Field 2}}")
+        val noteType = checkNotNull(col.notetypes.byName("Ten fields"))
+        val activity = openEditor { putExtra(NoteEditorFragment.EXTRA_NOTE_TYPE_ID, noteType.id) }
+        val editor = activity.noteEditorFragment
+        val list = editor.requireView().findViewById<ScrollView>(R.id.note_editor_layout)
+        val chips = editor.requireView().findViewById<View>(R.id.editor_selectors)
+        // a smooth scroll needs frames, which are not drawn here
+        list.isSmoothScrollingEnabled = false
+        val last = editor.line(9).editText
+
+        last.requestFocus()
+        advanceRobolectricLooper()
+        activity.simulateKeyboard()
+
+        assertTrue(list.scrollY > 0)
+        val text = last.onScreen()
+        assertEquals(last.height, text.height(), "the whole field shows")
+        assertTrue(text.top >= chips.onScreen().bottom)
+        assertTrue(text.bottom <= editor.formattingBar.onScreen().top)
+
+        val chipsAfterScrolling = chips.onScreen()
+        list.scrollTo(0, 0)
+        assertEquals(chipsAfterScrolling, chips.onScreen())
+    }
+
+    @Test
+    fun `every tag is shown`() {
+        val tags = List(12) { "chapter::section-$it" }
+        openEditor { putExtra(NoteEditorFragment.EXTRA_TAGS, tags.toTypedArray()) }
+
+        val shown =
+            composeRule
+                .onNode(hasText(TR.browsingSidebarTags()) and hasClickAction())
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .joinToString(" ")
+        assertEquals(emptyList(), tags.filter { it !in shown })
+    }
+
+    private fun openEditor(
+        destination: NoteEditorDestination = NoteEditorDestination.AddNote(),
+        extras: Intent.() -> Unit = {},
+    ): NoteEditorActivity =
+        startActivityNormallyOpenCollectionWithIntent(NoteEditorActivity::class.java, destination.toIntent(targetContext).apply(extras))
+            .also { advanceRobolectricLooper() }
+
+    /** The button in the app bar, whose title can be the same word */
+    private fun action(label: Int) = composeRule.onNode(hasText(targetContext.getString(label)) and hasClickAction())
+
+    private fun NoteEditorFragment.type(
+        field: Int,
+        text: String,
+    ) {
+        setFieldValueFromUi(field, text)
+        advanceRobolectricLooper()
+    }
+
+    private fun NoteEditorFragment.line(field: Int): FieldEditLine =
+        generateSequence(getFieldForTest(field).parent) { it.parent }.firstNotNullOf { it as? FieldEditLine }
+
+    private val NoteEditorFragment.formattingBar: View get() = requireView().findViewById(R.id.editor_toolbar)
+
+    /** What the list of fields leaves free for the bar */
+    private val NoteEditorFragment.spaceBelowFields: Int
+        get() = requireView().height - requireView().findViewById<View>(R.id.note_editor_layout).bottom
+
+    /** The first pixels of the row halfway down */
+    private fun View.leftEdge(pixels: Int): List<Int> {
+        val picture = drawToBitmap()
+        return List(pixels) { picture[it, height / 2] }
+    }
+
+    private fun View.onScreen() = Rect().also { check(getGlobalVisibleRect(it)) { "not on the screen" } }
+
+    private fun clickSays(label: String) =
+        SemanticsMatcher("click says \"$label\"") { node -> node.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+}

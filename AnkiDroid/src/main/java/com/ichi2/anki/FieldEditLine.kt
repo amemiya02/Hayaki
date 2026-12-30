@@ -3,6 +3,7 @@
 package com.ichi2.anki
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
 import android.os.Parcelable
 import android.text.InputType
 import android.util.SparseArray
@@ -14,21 +15,25 @@ import android.widget.LinearLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.isVisible
 import com.ichi2.anki.common.android.themes.interfaceTypeface
 import com.ichi2.anki.common.utils.android.getColorFromAttr
 import com.ichi2.anki.common.utils.annotation.KotlinCleanup
 import com.ichi2.anki.common.utils.dp
-import com.ichi2.anki.noteeditor.NoteEditorFieldFooter
+import com.ichi2.anki.noteeditor.NoteEditorDuplicateNotice
 import com.ichi2.anki.noteeditor.NoteEditorFieldHeader
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.segmentShape
 import com.ichi2.ui.AnimationUtil.collapseView
 import com.ichi2.ui.AnimationUtil.expandView
 import kotlinx.parcelize.Parcelize
 import java.util.Locale
 import com.ichi2.anki.common.android.R as CommonR
 
+/** A field in its card: the name and the actions, then the text, in a list of cards which share their corners */
 @KotlinCleanup("replace _name with `field`")
 class FieldEditLine(
     context: Context,
@@ -40,20 +45,40 @@ class FieldEditLine(
     private var _name by mutableStateOf<String?>(null)
     private var expansionState by mutableStateOf(ExpansionState.EXPANDED)
     var sticky by mutableStateOf<Boolean?>(null)
-    var focused by mutableStateOf(false)
     var duplicate by mutableStateOf(false)
 
     var enableAnimation = true
 
+    private val card = GradientDrawable().apply { setColor(getColorFromAttr(context, CommonR.attr.colorSurfaceContainerLow)) }
+
+    /** Whether the text has the focus, which outlines the card in the accent */
+    var focused = false
+        set(value) {
+            field = value
+            // only the colour changes: the drawable does not make room for an outline it gets later
+            val outline = if (value) CommonR.attr.foundationEmphasis else CommonR.attr.colorSurfaceContainerLow
+            card.setStroke(2.dp.toPx(context), getColorFromAttr(context, outline))
+        }
+
     init {
         orientation = VERTICAL
+        focused = false
+        background = card
+        // What the name, the actions and the text leave of the card leads to the text. A screen reader has the text itself.
+        setOnClickListener {
+            if (expansionState == ExpansionState.COLLAPSED) toggleExpansionState()
+            editText.focusWithKeyboard()
+        }
+        isFocusable = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         editText.apply {
             id = generateViewId()
             background = null
             gravity = Gravity.START or Gravity.TOP
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minHeight = 48.dp.toPx(context)
-            setPadding(0, 6.dp.toPx(context), 0, 9.dp.toPx(context))
+            minLines = 3
+            val padding = 16.dp.toPx(context)
+            setPadding(padding, 0, padding, padding)
             setTextAppearance(CommonR.style.TextAppearance_Foundation_EditorField)
             setTextColor(getColorFromAttr(context, CommonR.attr.foundationOnBackground))
             typeface = context.interfaceTypeface()
@@ -62,6 +87,18 @@ class FieldEditLine(
         addView(fieldHeader, MATCH_PARENT, WRAP_CONTENT)
         addView(editText, MATCH_PARENT, WRAP_CONTENT)
         addView(fieldFooter, MATCH_PARENT, WRAP_CONTENT)
+    }
+
+    /** Rounds the corners of the card for its place in the list */
+    fun setPlace(
+        isFirst: Boolean,
+        isLast: Boolean,
+    ) {
+        val shape = segmentShape(isFirst, isLast)
+        val density = Density(context)
+        val top = shape.topStart.toPx(Size.Zero, density)
+        val bottom = shape.bottomStart.toPx(Size.Zero, density)
+        card.cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
     }
 
     fun bindPresentation(
@@ -83,8 +120,8 @@ class FieldEditLine(
         }
         fieldFooter.setContent {
             AnkiDroidTheme {
-                if (expansionState == ExpansionState.EXPANDED) {
-                    NoteEditorFieldFooter(focused, duplicate, onShowDuplicates)
+                if (duplicate && expansionState == ExpansionState.EXPANDED) {
+                    NoteEditorDuplicateNotice(onShowDuplicates)
                 }
             }
         }

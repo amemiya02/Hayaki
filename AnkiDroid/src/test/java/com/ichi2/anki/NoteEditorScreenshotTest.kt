@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ScrollView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -24,9 +25,12 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -43,8 +47,10 @@ import androidx.test.espresso.ViewAction
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.pressKey
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -71,6 +77,9 @@ import com.ichi2.testutils.ext.reopenWithLanguage
 import com.ichi2.testutils.grantPermissions
 import com.ichi2.testutils.insetsOf
 import com.ichi2.testutils.simulateKeyboard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.resetMain
 import org.hamcrest.Matcher
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.allOf
@@ -100,6 +109,12 @@ import com.ichi2.testutils.Robolectric as RobolectricActivities
 class NoteEditorScreenshotTest : ScreenshotTest() {
     @get:Rule
     val composeRule = createEmptyComposeRule()
+
+    override fun setupTestDispatcher(dispatcher: TestDispatcher) {
+        super.setupTestDispatcher(dispatcher)
+        // undo the Main dispatcher override from `runTest`, on whose clock the pause before the Engine's check never ends
+        Dispatchers.resetMain()
+    }
 
     override fun applyDeviceConfig() {
         super.applyDeviceConfig()
@@ -321,7 +336,10 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
                     .first()
                     .name
             onView(allOf(withContentDescription(front), isDisplayed())).perform(replaceText("熟悉"))
-            composeRule.onNodeWithText(TR.editingShowDuplicates()).assertIsDisplayed()
+            val showDuplicates = composeRule.onAllNodesWithText(TR.editingShowDuplicates())
+            // the Engine checks the field on another thread
+            advanceRobolectricLooperUntil { showDuplicates.fetchSemanticsNodes().isNotEmpty() }
+            showDuplicates.onFirst().assertIsDisplayed()
             captureScreen("duplicate_first_field")
         }
     }
@@ -346,7 +364,7 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
             composeRule.onNode(hasText(deckName) and hasAnyAncestor(isComposeDialog())).performClick()
             advanceRobolectricLooper()
             composeRule.onNodeWithText(deckName).assertIsDisplayed()
-            composeRule.onNode(hasText(TR.notetypesNotetype()) and hasText(cloze.name)).assertIsDisplayed()
+            composeRule.onNode(hasContentDescription(TR.notetypesNotetype(), substring = true) and hasText(cloze.name)).assertIsDisplayed()
             captureScreen("selected_note_type_and_deck")
             composeRule.onNode(hasText(targetContext.getString(CommonString.menu_add)) and hasClickAction()).performClick()
             advanceRobolectricLooper()
@@ -408,6 +426,59 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
             onView(allOf(withContentDescription(front), isDisplayed())).check(matches(withText("日本語")))
             onView(allOf(withContentDescription(back), isDisplayed())).check(matches(withText("日本語の例")))
             captureScreen("shared_text")
+        }
+    }
+
+    /** Only the list of fields scrolls, and the field with the focus stays above the formatting bar and the keyboard */
+    @Test
+    fun noteTypeWithTenFields() {
+        addStandardNoteType("Ten fields", Array(10) { "Field ${it + 1}" }, "{{Field 1}}", "{{Field 2}}")
+        withNoteEditor(addNoteIntent(requireNotNull(col.notetypes.byName("Ten fields")).id)) { activity ->
+            onView(withContentDescription("Field 1")).perform(replaceText("熟悉"))
+            composeRule.waitForIdle()
+            captureScreen("ten_fields")
+            // a smooth scroll needs frames, which are only drawn for the pictures
+            activity.findViewById<ScrollView>(R.id.note_editor_layout).isSmoothScrollingEnabled = false
+            onView(withContentDescription("Field 9")).perform(scrollTo(), click())
+            activity.simulateKeyboard()
+            composeRule.waitForIdle()
+            onView(withContentDescription("Field 9")).check(matches(isCompletelyDisplayed()))
+            captureScreen("ten_fields_keyboard")
+        }
+    }
+
+    @Test
+    fun imageOcclusion() {
+        val camera = ComponentName("com.android.camera2", "com.android.camera.CaptureActivity")
+        shadowOf(targetContext.packageManager).apply {
+            addActivityIfNotPresent(camera)
+            addIntentFilterForActivity(camera, IntentFilter(MediaStore.ACTION_IMAGE_CAPTURE).apply { addCategory(Intent.CATEGORY_DEFAULT) })
+        }
+        withNoteEditor(addNoteIntent(noteType(StockNotetype.Kind.KIND_IMAGE_OCCLUSION).id)) { activity ->
+            activity.simulateNavigationBar()
+            composeRule.onNodeWithText(targetContext.getString(CommonString.paste_from_clipboard)).assertIsDisplayed()
+            captureScreen("image_occlusion")
+        }
+    }
+
+    /** A long Deck path, a pinned field, a collapsed one and more tags than fit in one line */
+    @Test
+    fun fullNote() {
+        val deckId = addDeck("Languages::日本語::Core 2000::Step 10 · 上級の語彙と文法")
+        val note = addNoteUsingNoteTypeName(basicNoteType.name, "熟悉", "familiar with")
+        note.tags = mutableListOf("vocabulary", "日本語::文法", "JLPT::N1", "textbook::chapter-12::section-3", "leech", "marked")
+        col.updateNote(note)
+        val intent =
+            addNoteIntent(basicNoteType.id)
+                .putExtra(NoteEditorFragment.EXTRA_DID, deckId)
+                .putExtra(NoteEditorFragment.EXTRA_CONTENTS, "熟知している\u001f<img src=\"familiar.jpg\">")
+                .putExtra(NoteEditorFragment.EXTRA_TAGS, note.tags.toTypedArray())
+        withNoteEditor(intent) { activity ->
+            activity.simulateNavigationBar()
+            val front = basicNoteType.fields.first().name
+            composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.note_editor_toggle_sticky, front)).performClick()
+            composeRule.waitForIdle()
+            captureScreen("full_note")
         }
     }
 

@@ -50,16 +50,19 @@ class NoteEditorInsetsTest : RobolectricTest() {
         }
 
     @Test
-    fun `the fields are padded past a side navigation bar and cutout`() =
+    fun `the fields and the chips above them are padded past a side navigation bar and cutout`() =
         withNoteEditor { activity ->
             val fields = activity.editorFields
+            val chips = activity.findViewById<View>(R.id.editor_selectors)
             val baseLeft = fields.paddingLeft
             val baseRight = fields.paddingRight
 
             activity.dispatchInsets(navBarRight = 48.dp, cutoutLeft = 32.dp)
 
-            assertThat(fields.paddingLeft, equalTo(baseLeft + 32.dp.toPx(targetContext)))
-            assertThat(fields.paddingRight, equalTo(baseRight + 48.dp.toPx(targetContext)))
+            for (view in listOf(fields, chips)) {
+                assertThat(view.paddingLeft, equalTo(baseLeft + 32.dp.toPx(targetContext)))
+                assertThat(view.paddingRight, equalTo(baseRight + 48.dp.toPx(targetContext)))
+            }
         }
 
     @Test

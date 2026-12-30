@@ -4,10 +4,9 @@ package com.ichi2.anki.noteeditor
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.KeyEvent
+import android.view.ViewTreeObserver.OnGlobalFocusChangeListener
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import androidx.annotation.DrawableRes
@@ -34,8 +33,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,7 +46,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -74,6 +70,14 @@ class Toolbar(
 ) : FrameLayout(context, attrs) {
     var formatListener: TextFormatListener? = null
 
+    /** Whether the focus is in a field, which the formats are for */
+    var isFieldFocused: () -> Boolean = { false }
+
+    /** Called when the bar appears or disappears */
+    var onVisibilityChange: () -> Unit = {}
+
+    private val focusListener = OnGlobalFocusChangeListener { _, _ -> updateVisibility() }
+
     @VisibleForTesting
     internal val scrollView =
         HorizontalScrollView(context).apply {
@@ -86,11 +90,9 @@ class Toolbar(
     private var layout by mutableStateOf(ToolbarLayoutMode.HIDDEN)
     private val stacked = composeToolbar(stacked = true)
     internal val stackedControlsHeight get() = stacked.height
-    private val rulePaint = Paint().apply { color = getColorFromAttr(context, CommonR.attr.foundationOutline) }
 
     init {
-        setBackgroundColor(getColorFromAttr(context, CommonR.attr.foundationBackground))
-        setWillNotDraw(false)
+        setBackgroundColor(getColorFromAttr(context, CommonR.attr.colorSurfaceContainer))
         scrollView.addView(
             composeToolbar(stacked = false),
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
@@ -130,10 +132,27 @@ class Toolbar(
         )
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val hairline = resources.getDimensionPixelSize(CommonR.dimen.foundation_shape_hairline)
-        canvas.drawRect(0f, 0f, width.toFloat(), hairline.toFloat(), rulePaint)
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        viewTreeObserver.addOnGlobalFocusChangeListener(focusListener)
+        // the first field can have the focus since before the bar was on the screen
+        updateVisibility()
+    }
+
+    override fun onDetachedFromWindow() {
+        viewTreeObserver.removeOnGlobalFocusChangeListener(focusListener)
+        super.onDetachedFromWindow()
+    }
+
+    /**
+     * The bar is there while a field has the focus, which it keeps when a button of the bar is touched and behind the
+     * bar's dialogs. Without touch the focus moves to the button, past other controls, so the bar stays.
+     */
+    private fun updateVisibility() {
+        val show = layout != ToolbarLayoutMode.HIDDEN && (isFieldFocused() || !isInTouchMode)
+        if (show == isVisible) return
+        isVisible = show
+        onVisibilityChange()
     }
 
     /**
@@ -157,7 +176,7 @@ class Toolbar(
         this.layout = layout
         scrollView.isVisible = layout == ToolbarLayoutMode.SCROLL
         stacked.isVisible = layout == ToolbarLayoutMode.STACK
-        isVisible = layout != ToolbarLayoutMode.HIDDEN
+        updateVisibility()
     }
 
     private fun defaultActions(separated: Boolean): List<Action> =
@@ -369,11 +388,11 @@ private fun FormatActions(
 ) {
     if (stacked) {
         FlowRow(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 2.dp)) {
-            actions.forEach { FormatAction(it, showGroupRule = false) }
+            actions.forEach { FormatAction(it) }
         }
     } else {
         Row(Modifier.padding(vertical = 2.dp)) {
-            actions.forEach { FormatAction(it, showGroupRule = it.separated) }
+            actions.forEach { FormatAction(it, Modifier.padding(start = if (it.separated) 12.dp else 0.dp)) }
         }
     }
 }
@@ -382,23 +401,9 @@ private fun FormatActions(
 @Composable
 private fun FormatAction(
     action: Toolbar.Action,
-    showGroupRule: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    val sideRule =
-        if (showGroupRule) {
-            Modifier.drawBehind {
-                val x = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width
-                drawLine(
-                    color = foundation.colors.outline,
-                    start = Offset(x, 11.dp.toPx()),
-                    end = Offset(x, size.height - 11.dp.toPx()),
-                    strokeWidth = foundation.shapes.hairline.toPx(),
-                )
-            }
-        } else {
-            Modifier
-        }
     val contextClick =
         if (action.onLongClick != null) {
             Modifier.pointerInput(action.onLongClick) {
@@ -419,8 +424,7 @@ private fun FormatAction(
     val color = if (action.emphasis) foundation.colors.emphasis else foundation.colors.onBackground
     Box(
         modifier =
-            Modifier
-                .then(sideRule)
+            modifier
                 .then(contextClick)
                 .widthIn(min = foundation.spacing.touchTarget, max = 84.dp)
                 .heightIn(min = foundation.spacing.touchTarget)

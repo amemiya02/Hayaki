@@ -3,34 +3,32 @@
 package com.ichi2.anki.noteeditor
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +42,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
@@ -55,6 +57,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.preferences.SegmentedGroup
+import com.ichi2.anki.preferences.SegmentedRow
+import com.ichi2.anki.preferences.SettingsChevron
+import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.ui.internationalization.tr
 import com.ichi2.compose.theme.foundation
 import androidx.appcompat.R as AppCompatR
@@ -71,6 +77,7 @@ internal data class NoteEditorMenuAction(
 internal fun NoteEditorAppBar(
     adding: Boolean,
     showSave: Boolean,
+    canSave: Boolean,
     showPreview: Boolean,
     menuActions: List<NoteEditorMenuAction>,
     onBack: () -> Unit,
@@ -85,8 +92,9 @@ internal fun NoteEditorAppBar(
                 .fillMaxWidth()
                 .background(foundation.colors.background)
                 .padding(horizontal = 4.dp)
-                .heightIn(min = 56.dp),
+                .heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         EditorIconButton(
             icon = if (adding) CommonR.drawable.symbol_close else CommonR.drawable.symbol_arrow_back,
@@ -96,9 +104,9 @@ internal fun NoteEditorAppBar(
         )
         Text(
             text = stringResource(if (adding) CommonString.menu_add else CommonString.cardeditor_title_edit_card),
-            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            modifier = Modifier.weight(1f).semantics { heading() },
             color = foundation.colors.onBackground,
-            style = foundation.type.studyTitle,
+            style = foundation.type.summary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -111,21 +119,18 @@ internal fun NoteEditorAppBar(
             )
         }
         if (showSave) {
-            Box(
-                modifier =
-                    Modifier
-                        .padding(horizontal = 4.dp)
-                        .clip(foundation.shapes.button)
-                        .background(foundation.colors.primary)
-                        .clickable(role = Role.Button, onClick = onSave)
-                        .heightIn(min = foundation.spacing.touchTarget)
-                        .widthIn(min = foundation.spacing.touchTarget)
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
+            Button(
+                onClick = onSave,
+                enabled = canSave,
+                shape = foundation.shapes.button,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        disabledContainerColor = foundation.colors.progressTrack,
+                        disabledContentColor = foundation.colors.onBackgroundMuted,
+                    ),
             ) {
                 Text(
                     text = stringResource(if (adding) CommonString.menu_add else CommonString.save),
-                    color = foundation.colors.onPrimary,
                     style = foundation.type.button,
                     maxLines = 1,
                 )
@@ -138,15 +143,7 @@ internal fun NoteEditorAppBar(
                 onClick = { menuOpen = true },
                 tint = foundation.colors.onBackground,
             )
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                containerColor = foundation.colors.background,
-                shape = foundation.shapes.button,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
-                border = BorderStroke(foundation.shapes.hairline, foundation.colors.outline),
-            ) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 menuActions.forEach { action ->
                     DropdownMenuItem(
                         modifier =
@@ -185,6 +182,7 @@ internal fun NoteEditorAppBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NoteEditorSelectors(
     noteType: String,
@@ -194,56 +192,50 @@ internal fun NoteEditorSelectors(
     onNoteTypeClick: () -> Unit,
     onDeckClick: () -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
-    Column {
-        EditorRule()
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            EditorSelector(
-                label = tr().notetypesNotetype(),
-                value = noteType,
-                icon = if (adding) R.drawable.symbol_arrow_drop_down else R.drawable.symbol_swap_horiz,
-                onClick = onNoteTypeClick,
-                modifier = Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp),
-            )
-            Box(Modifier.fillMaxHeight().width(foundation.shapes.hairline).background(foundation.colors.outline))
-            EditorSelector(
-                label = if (isCardDeck) stringResource(CommonString.CardEditorCardDeck).trimEnd(':', '：') else tr().decksDeck(),
-                value = deck.replace("::", " › "),
-                icon = R.drawable.symbol_arrow_drop_down,
-                onClick = onDeckClick,
-                modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp),
-            )
-        }
-        EditorRule()
+    val deckPath = deck.replace("::", " › ")
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        EditorChip(
+            label = tr().notetypesNotetype(),
+            value = noteType,
+            icon = if (adding) R.drawable.symbol_arrow_drop_down else R.drawable.symbol_swap_horiz,
+            onClick = onNoteTypeClick,
+        )
+        EditorChip(
+            label = tr().decksDeck(),
+            // a Note with several Cards can have them in several Decks, and only this Card moves
+            value = if (isCardDeck) "${stringResource(CommonString.CardEditorCardDeck)} $deckPath" else deckPath,
+            icon = R.drawable.symbol_arrow_drop_down,
+            onClick = onDeckClick,
+        )
     }
 }
 
+/** Shows [value] alone; a screen reader hears what it is the value of */
 @Composable
-private fun EditorSelector(
+private fun EditorChip(
     label: String,
     value: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
-    modifier: Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    Row(
-        modifier = modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = foundation.type.caption, color = foundation.colors.onBackgroundMuted)
-            Text(
-                text = value,
-                style = foundation.type.button,
-                color = foundation.colors.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(painterResource(icon), contentDescription = null, tint = foundation.colors.onBackgroundMuted, modifier = Modifier.size(20.dp))
-    }
+    val description = label + stringResource(CommonR.string.spoken_separator) + value
+    AssistChip(
+        onClick = onClick,
+        // both ends tell long names apart: a Deck's own name is last, as is "(and reversed card)"
+        label = { Text(value, style = foundation.type.button, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+        trailingIcon = { Icon(painterResource(icon), contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
+        colors =
+            AssistChipDefaults.assistChipColors(
+                labelColor = foundation.colors.onBackground,
+                trailingIconContentColor = foundation.colors.onBackgroundMuted,
+            ),
+        border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = foundation.colors.outline),
+        modifier = Modifier.semantics { contentDescription = description },
+    )
 }
 
 @Composable
@@ -256,45 +248,56 @@ internal fun NoteEditorFieldHeader(
     onAttach: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = if (expanded) tr().editingCollapseField() else tr().editingExpandField(),
-                        onClick = onExpandToggle,
-                    ).heightIn(min = foundation.spacing.touchTarget),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f, fill = false),
-                style = foundation.type.caption,
-                color = foundation.colors.onBackgroundMuted,
-            )
-            Icon(
-                painterResource(if (expanded) R.drawable.symbol_expand_less else CommonR.drawable.symbol_expand_more),
-                contentDescription = null,
-                tint = foundation.colors.onBackgroundMuted,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        if (sticky != null) {
-            Box(
+    // with their own padding, the name and the icons line up with the text below
+    Row(
+        modifier = Modifier.padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = if (expanded) 0.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            Row(
                 modifier =
                     Modifier
-                        .size(foundation.spacing.touchTarget)
-                        .toggleable(value = sticky, role = Role.Checkbox, onValueChange = { onStickyToggle() }),
-                contentAlignment = Alignment.Center,
+                        .clip(foundation.shapes.button)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = if (expanded) tr().editingCollapseField() else tr().editingExpandField(),
+                            onClick = onExpandToggle,
+                        ).sizeIn(minWidth = foundation.spacing.touchTarget, minHeight = foundation.spacing.touchTarget)
+                        .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = foundation.type.button,
+                    color = foundation.colors.onBackgroundMuted,
+                )
+                Icon(
+                    painterResource(if (expanded) R.drawable.symbol_expand_less else CommonR.drawable.symbol_expand_more),
+                    contentDescription = null,
+                    tint = foundation.colors.onBackgroundMuted,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (sticky != null) {
+            val scheme = MaterialTheme.colorScheme
+            IconToggleButton(
+                checked = sticky,
+                onCheckedChange = { onStickyToggle() },
+                // read as on and off, where a checkbox is read as checked
+                modifier = Modifier.semantics { role = Role.Switch },
+                colors =
+                    IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = foundation.colors.onBackgroundMuted,
+                        checkedContainerColor = scheme.secondaryContainer,
+                        checkedContentColor = scheme.onSecondaryContainer,
+                    ),
             ) {
                 Icon(
                     painterResource(R.drawable.symbol_keep),
                     contentDescription = stringResource(CommonString.note_editor_toggle_sticky, label),
-                    tint = if (sticky) foundation.colors.emphasis else foundation.colors.onBackgroundMuted,
-                    modifier = Modifier.size(21.dp),
                 )
             }
         }
@@ -306,62 +309,39 @@ internal fun NoteEditorFieldHeader(
     }
 }
 
+/** A duplicate is a status, not an error: the Note can still be added (docs/redesign/ink-and-signal.md §4.1 rule 2) */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun NoteEditorFieldFooter(
-    focused: Boolean,
-    duplicate: Boolean,
-    onShowDuplicates: () -> Unit,
-) {
+internal fun NoteEditorDuplicateNotice(onShowDuplicates: () -> Unit) {
     val foundation = MaterialTheme.foundation
-    val strong = focused || duplicate
-    // Focus is a selection, in the accent; a duplicate is a status, in ink (docs/redesign/ink-and-signal.md §4.1 rule 2)
-    HorizontalDivider(
-        thickness = if (strong) foundation.shapes.currentTabRule else foundation.shapes.hairline,
-        color =
-            when {
-                duplicate -> foundation.colors.onBackground
-                focused -> foundation.colors.emphasis
-                else -> foundation.colors.onBackgroundMuted
-            },
-    )
-    if (duplicate) {
+    FlowRow(
+        // with the button's own padding, its label lines up with the card's text on either side
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(start = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 painterResource(R.drawable.symbol_warning),
                 contentDescription = null,
                 tint = foundation.colors.onBackground,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
             Text(
                 text = stringResource(R.string.note_editor_duplicate_first_field),
                 color = foundation.colors.onBackground,
-                style = foundation.type.caption,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                style = foundation.type.body,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f, fill = false)
-                        .clickable(role = Role.Button, onClick = onShowDuplicates)
-                        .heightIn(min = foundation.spacing.touchTarget)
-                        .padding(vertical = 4.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = tr().editingShowDuplicates(),
-                    style = foundation.type.caption.copy(textDecoration = TextDecoration.Underline),
-                    color = foundation.colors.emphasis,
-                )
-            }
         }
+        TextButton(onClick = onShowDuplicates) { Text(tr().editingShowDuplicates(), style = foundation.type.button) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NoteEditorDetails(
     tags: List<String>,
@@ -370,79 +350,40 @@ internal fun NoteEditorDetails(
     onTagsClick: () -> Unit,
     onCardsClick: () -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
-    Column(Modifier.padding(top = 22.dp)) {
-        EditorRule()
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTagsClick).heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.symbol_label), contentDescription = null, tint = foundation.colors.onBackgroundMuted)
-            FlowRow(
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(tr().browsingSidebarTags(), color = foundation.colors.onBackgroundMuted, style = foundation.type.caption)
-                tags.forEach { tag ->
-                    Text(
-                        text = tag,
-                        style = foundation.type.caption,
-                        color = foundation.colors.onBackground,
-                        modifier =
-                            Modifier
-                                .border(foundation.shapes.hairline, foundation.colors.outline, foundation.shapes.button)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-            }
-            Icon(painterResource(CommonR.drawable.symbol_add), contentDescription = null, tint = foundation.colors.onBackgroundMuted)
-        }
-        EditorRule()
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onCardsClick).heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(painterResource(R.drawable.symbol_cards_star), contentDescription = null, tint = foundation.colors.onBackgroundMuted)
-            FlowRow(
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(tr().browsingCards(), color = foundation.colors.onBackgroundMuted, style = foundation.type.caption)
-                Text(
-                    text =
-                        buildAnnotatedString {
-                            templates.forEachIndexed { index, name ->
-                                if (index > 0) append(", ")
-                                if (name == activeTemplate) {
-                                    withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(name) }
-                                } else {
-                                    append(name)
-                                }
-                            }
-                        },
-                    color = foundation.colors.onBackground,
-                    style = foundation.type.button,
-                )
-            }
-            Icon(
-                painterResource(CommonR.drawable.symbol_chevron_right),
-                contentDescription = null,
-                tint = foundation.colors.onBackgroundMuted,
+    SegmentedGroup(Modifier.padding(vertical = 16.dp)) {
+        row { isFirst, isLast ->
+            SegmentedRow(
+                title = AnnotatedString(tr().browsingSidebarTags()),
+                onClick = onTagsClick,
+                isFirst = isFirst,
+                isLast = isLast,
+                icon = R.drawable.symbol_label,
+                summary = if (tags.isEmpty()) null else AnnotatedString(tags.joinToString(", ")),
+                trailing = { SettingsChevron() },
             )
         }
-        EditorRule()
+        row { isFirst, isLast ->
+            SegmentedRow(
+                title = AnnotatedString(tr().browsingCards()),
+                onClick = onCardsClick,
+                isFirst = isFirst,
+                isLast = isLast,
+                icon = R.drawable.symbol_cards_star,
+                summary =
+                    buildAnnotatedString {
+                        templates.forEachIndexed { index, name ->
+                            if (index > 0) append(", ")
+                            if (name == activeTemplate) {
+                                withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(name) }
+                            } else {
+                                append(name)
+                            }
+                        }
+                    },
+                trailing = { SettingsChevron() },
+            )
+        }
     }
-}
-
-@Composable
-private fun EditorRule() {
-    val foundation = MaterialTheme.foundation
-    HorizontalDivider(thickness = foundation.shapes.hairline, color = foundation.colors.outline)
 }
 
 @Composable
@@ -452,11 +393,12 @@ private fun EditorIconButton(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.foundation.colors.onBackgroundMuted,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(MaterialTheme.foundation.spacing.touchTarget)) {
-        Icon(painterResource(icon), contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+    IconButton(onClick = onClick) {
+        Icon(painterResource(icon), contentDescription = label, tint = tint)
     }
 }
 
+/** The actions for the picture of an Image Occlusion Note, which has its own editor */
 @Composable
 internal fun ImageOcclusionActions(
     adding: Boolean,
@@ -466,26 +408,31 @@ internal fun ImageOcclusionActions(
     onPaste: () -> Unit,
     onEdit: () -> Unit,
 ) {
-    val paper = MaterialTheme.foundation
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    val actions =
         if (adding) {
-            Text(tr().notetypesImage(), style = paper.type.rowTitle, color = paper.colors.onBackground)
-            OutlinedButton(
-                onGallery,
-                Modifier.fillMaxWidth(),
-            ) { Text(stringResource(CommonString.multimedia_editor_image_field_editing_galery)) }
-            if (canTakePicture) {
-                OutlinedButton(
-                    onCamera,
-                    Modifier.fillMaxWidth(),
-                ) { Text(stringResource(CommonString.multimedia_editor_image_field_editing_photo)) }
-            }
-            OutlinedButton(onPaste, Modifier.fillMaxWidth()) { Text(stringResource(CommonString.paste_from_clipboard)) }
+            listOfNotNull(
+                Triple(CommonString.multimedia_editor_image_field_editing_galery, R.drawable.symbol_photo_library, onGallery),
+                Triple(CommonString.multimedia_editor_image_field_editing_photo, R.drawable.symbol_photo_camera, onCamera)
+                    .takeIf { canTakePicture },
+                Triple(CommonString.paste_from_clipboard, R.drawable.symbol_content_copy, onPaste),
+            )
         } else {
-            OutlinedButton(onEdit, Modifier.fillMaxWidth()) { Text(stringResource(CommonString.edit_occlusions)) }
+            listOf(Triple(CommonString.edit_occlusions, R.drawable.symbol_draw, onEdit))
+        }
+    Column(Modifier.padding(bottom = 16.dp)) {
+        SettingsSectionTitle(tr().notetypesImage())
+        SegmentedGroup {
+            actions.forEach { (label, icon, onClick) ->
+                row(key = label) { isFirst, isLast ->
+                    SegmentedRow(
+                        title = AnnotatedString(stringResource(label)),
+                        onClick = onClick,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        icon = icon,
+                    )
+                }
+            }
         }
     }
 }

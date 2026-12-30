@@ -38,7 +38,6 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.CheckResult
 import androidx.annotation.VisibleForTesting
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -273,13 +272,14 @@ class NoteEditorFragment :
         private set
     private var showCardDeckLabel by mutableStateOf(false)
     private var showSave by mutableStateOf(true)
+    private var hasFirstField by mutableStateOf(false)
     private var canCopyNote by mutableStateOf(false)
     private var capitalizeSentences by mutableStateOf(true)
     private var displayTags by mutableStateOf<List<String>>(emptyList())
     private var templateNames by mutableStateOf<List<String>>(emptyList())
     private var activeTemplateName by mutableStateOf<String?>(null)
     private var firstFieldLine: FieldEditLine? = null
-    private var duplicateCheckJob: Job? = null
+    private var firstFieldCheckJob: Job? = null
     private var cardIdsAfterNoteTypeChange: List<CardId>? = null
     private var noteIdChangingType: NoteId? = null
 
@@ -631,6 +631,8 @@ class NoteEditorFragment :
                     val field = fieldForFormatting() ?: return@TextFormatListener
                     modifyCurrentSelection(formatter, field)
                 }
+            isFieldFocused = { editFields.orEmpty().any { it.hasFocus() } }
+            onVisibilityChange = ::applyBottomInset
             addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomInset() }
         }
         val restoredState = stateWhenCovered ?: savedInstanceState
@@ -710,29 +712,34 @@ class NoteEditorFragment :
                 }
             }
         }
+        binding.editorImage.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AnkiDroidTheme {
+                    if (showImageOcclusionActions) {
+                        ImageOcclusionActions(
+                            adding = addNote,
+                            canTakePicture = requireContext().canTakePicture(),
+                            onGallery = ::chooseOcclusionImage,
+                            onCamera = ::dispatchCameraEvent,
+                            onPaste = ::pasteOcclusionImage,
+                            onEdit = { setupImageOcclusionEditor() },
+                        )
+                    }
+                }
+            }
+        }
         binding.editorDetails.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AnkiDroidTheme {
-                    Column {
-                        if (showImageOcclusionActions) {
-                            ImageOcclusionActions(
-                                adding = addNote,
-                                canTakePicture = requireContext().canTakePicture(),
-                                onGallery = ::chooseOcclusionImage,
-                                onCamera = ::dispatchCameraEvent,
-                                onPaste = ::pasteOcclusionImage,
-                                onEdit = { setupImageOcclusionEditor() },
-                            )
-                        }
-                        NoteEditorDetails(
-                            tags = displayTags,
-                            templates = templateNames,
-                            activeTemplate = activeTemplateName,
-                            onTagsClick = ::showTagsDialog,
-                            onCardsClick = ::showCardTemplateEditor,
-                        )
-                    }
+                    NoteEditorDetails(
+                        tags = displayTags,
+                        templates = templateNames,
+                        activeTemplate = activeTemplateName,
+                        onTagsClick = ::showTagsDialog,
+                        onCardsClick = ::showCardTemplateEditor,
+                    )
                 }
             }
         }
@@ -744,6 +751,7 @@ class NoteEditorFragment :
                         NoteEditorAppBar(
                             adding = addNote,
                             showSave = showSave,
+                            canSave = !addNote || hasFirstField,
                             showPreview = showSave && !activity.isPreviewerVisible,
                             menuActions = appBarMenuActions(),
                             onBack = ::closeCardEditorWithCheck,
@@ -815,7 +823,7 @@ class NoteEditorFragment :
                 addInstanceStateToBundle(it)
                 toolbarLayoutDialog.onSaveInstanceState(it)
             }
-        duplicateCheckJob?.cancel()
+        firstFieldCheckJob?.cancel()
         super.onDestroyView()
     }
 
@@ -2053,6 +2061,8 @@ class NoteEditorFragment :
             }
         }
 
+        val shownIndices = editLines.indices - indicesToHide.toSet()
+
         editFields = LinkedList()
 
         firstFieldLine = editLines.firstOrNull()
@@ -2097,7 +2107,7 @@ class NoteEditorFragment :
             newEditText.setCapitalize(prefs.getBoolean(PREF_NOTE_EDITOR_CAPITALIZE, true))
             if (isClozeType) {
                 // Preserve contrast for the accent-coloured cloze mark when the text is selected.
-                val background = getColorFromAttr(requireContext(), CommonR.attr.foundationBackground)
+                val background = getColorFromAttr(requireContext(), CommonR.attr.colorSurfaceContainerLow)
                 newEditText.highlightColor = ColorUtils.blendARGB(background, newEditText.highlightColor, 0.6f)
             }
             if (addNote) {
@@ -2119,8 +2129,9 @@ class NoteEditorFragment :
 
             editLineView.isVisible = i !in indicesToHide
             val fieldLayout = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            if (i > 0 && (i - 1) !in indicesToHide) {
-                fieldLayout.topMargin = 14.dp.toPx(requireContext())
+            editLineView.setPlace(isFirst = i == shownIndices.firstOrNull(), isLast = i == shownIndices.lastOrNull())
+            if (i != shownIndices.firstOrNull()) {
+                fieldLayout.topMargin = 2.dp.toPx(requireContext())
             }
             fieldsLayoutContainer!!.addView(editLineView, fieldLayout)
         }
@@ -2282,20 +2293,24 @@ class NoteEditorFragment :
     }
 
     /**
-     * Marks the first field when another Note already has its text, [after] a pause in typing.
-     * Text entered since then cancels the check, so an answer for old text is never shown.
+     * Offers Add when the first field has something in it, and marks the field when another Note already has its text.
+     * The Engine tells, [after] a pause in typing: markup alone is nothing, media alone is something. Until then any
+     * text will do. Text entered since then cancels the check, so an answer for old text is never shown.
      */
-    private fun updateDuplicateWarning(after: Duration = Duration.ZERO) {
-        duplicateCheckJob?.cancel()
+    private fun checkFirstField(after: Duration = Duration.ZERO) {
+        firstFieldCheckJob?.cancel()
+        hasFirstField = !editFields?.firstOrNull()?.text.isNullOrBlank()
         val line = firstFieldLine ?: return
         val note = editorNote ?: return
-        duplicateCheckJob =
+        firstFieldCheckJob =
             launchCatchingTask {
                 delay(after)
                 // Use the Engine's existing first-field validation without changing the saved baseline.
                 val draft = note.clone().apply { fields = fields.toMutableList() }
                 draft.values()[0] = convertToHtmlNewline(getCurrentFieldText(0), shouldReplaceNewlines())
-                line.duplicate = withCol { draft.fieldsCheck(this) } == NoteFieldsCheckResponse.State.DUPLICATE
+                val state = withCol { draft.fieldsCheck(this) }
+                line.duplicate = state == NoteFieldsCheckResponse.State.DUPLICATE
+                hasFirstField = state != NoteFieldsCheckResponse.State.EMPTY
             }
     }
 
@@ -2322,7 +2337,7 @@ class NoteEditorFragment :
 
     private fun updateFieldPresentation() {
         canCopyNote = editFields.orEmpty().any { !it.text.isNullOrEmpty() }
-        updateDuplicateWarning()
+        checkFirstField()
     }
 
     @KotlinCleanup("remove 'requireNoNulls'")
@@ -2454,16 +2469,18 @@ class NoteEditorFragment :
                 left = initial.padding.left + bars.left,
                 right = initial.padding.right + bars.right,
             )
+            // Compose puts its own listener on a ComposeView, in place of one from here
+            binding.editorSelectors.updatePadding(left = fields.paddingLeft, right = fields.paddingRight)
         }
         ViewCompat.requestApplyInsets(binding.rootLayout)
     }
 
     private fun applyBottomInset() {
         val toolbarHeight =
-            when (toolbarPreferences.layout) {
-                ToolbarLayoutMode.HIDDEN -> 0
-                ToolbarLayoutMode.SCROLL -> resources.getDimensionPixelSize(R.dimen.note_editor_toolbar_height)
-                ToolbarLayoutMode.STACK -> toolbar.stackedControlsHeight
+            when {
+                !toolbar.isVisible -> 0
+                toolbarPreferences.layout == ToolbarLayoutMode.STACK -> toolbar.stackedControlsHeight
+                else -> resources.getDimensionPixelSize(R.dimen.note_editor_toolbar_height)
             }
         toolbar.updatePadding(bottom = bottomInsetPx)
         val fields = binding.noteEditorLayout
@@ -2876,7 +2893,7 @@ class NoteEditorFragment :
                 isFieldEdited = true
             }
             canCopyNote = editFields.orEmpty().any { !it.text.isNullOrEmpty() }
-            if (index == 0) updateDuplicateWarning(after = DUPLICATE_CHECK_DELAY)
+            if (index == 0) checkFirstField(after = FIRST_FIELD_CHECK_DELAY)
         }
 
         override fun beforeTextChanged(
@@ -2960,8 +2977,8 @@ class NoteEditorFragment :
 
         const val RESULT_UPDATED_IO_NOTE = 11
 
-        /** The pause in typing after which the first field is checked for duplicates */
-        private val DUPLICATE_CHECK_DELAY = 300.milliseconds
+        /** The pause in typing after which the Engine checks the first field */
+        private val FIRST_FIELD_CHECK_DELAY = 300.milliseconds
 
         /** How long "Added to {Deck}" and its Undo stay */
         private const val ADDED_MESSAGE_MILLIS = 4000
