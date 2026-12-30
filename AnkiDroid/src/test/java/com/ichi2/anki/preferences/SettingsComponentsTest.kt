@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.preferences
 
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -13,8 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.EmptyApplicationCategory
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
@@ -51,6 +53,7 @@ import kotlin.test.assertTrue
 @Category(EmptyApplicationCategory::class)
 @Config(application = EmptyApplication::class, sdk = [36], qualifiers = "w411dp-h914dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.O)
 class SettingsComponentsTest {
     @get:Rule
     val compose = createComposeRule()
@@ -77,13 +80,13 @@ class SettingsComponentsTest {
 
     /** Whether the row [title] has the group's large corners at its top and at its bottom */
     private fun largeCorners(title: String): Pair<Boolean, Boolean> {
-        val row = compose.onNodeWithTag(title).captureToImage().asAndroidBitmap()
+        val row = compose.onNodeWithTag(title).captureToImage().toPixelMap()
         // 3dp from both edges is inside a 4dp corner and outside a 20dp one
         val inset = 6
-        val gap = if (row.getPixel(row.width / 2, row.height - 1) == surface.toArgb()) 0 else 4
+        val gap = if (row[row.width / 2, row.height - 1].toArgb() == surface.toArgb()) 0 else 4
         val cut = { y: Int ->
-            val left = row.getPixel(inset, y) != surface.toArgb()
-            assertEquals(left, row.getPixel(row.width - 1 - inset, y) != surface.toArgb(), "both sides of $title")
+            val left = row[inset, y].toArgb() != surface.toArgb()
+            assertEquals(left, row[row.width - 1 - inset, y].toArgb() != surface.toArgb(), "both sides of $title")
             left
         }
         return cut(inset) to cut(row.height - 1 - gap - inset)
@@ -157,8 +160,8 @@ class SettingsComponentsTest {
 
         val outline =
             listOf("Sync", "Import").map { title ->
-                val row = compose.onNodeWithTag(title).captureToImage().asAndroidBitmap()
-                row.getPixel(row.width / 2, 0)
+                val row = compose.onNodeWithTag(title).captureToImage().toPixelMap()
+                row[row.width / 2, 0].toArgb()
             }
         assertEquals(listOf(surface.toArgb(), emphasis.toArgb()), outline)
     }
