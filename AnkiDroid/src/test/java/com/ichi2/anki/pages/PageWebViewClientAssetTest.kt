@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.jsoup.Jsoup
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -90,9 +91,32 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
                 assertEquals(path.removePrefix("/").substringBefore("/"), root.attr("data-hayaki-route"), path)
                 root.removeAttr("data-hayaki-page")
                 root.removeAttr("data-hayaki-route")
+                root.removeAttr("data-hayaki-text")
                 assertEquals(expected.outerHtml(), html.outerHtml(), path)
             }
         }
+
+    @Test
+    fun `a page is told of large text`() {
+        val sizes =
+            listOf(
+                Triple(411, 1.5f, "normal"),
+                Triple(411, 1.75f, "large"),
+                Triple(800, 1.75f, "large"),
+                Triple(360, 1.3f, "normal"),
+                Triple(360, 1.5f, "large"),
+                Triple(320, 1.3f, "large"),
+            )
+        for ((width, fontScale, expected) in sizes) {
+            RuntimeEnvironment.setQualifiers("w${width}dp")
+            RuntimeEnvironment.setFontScale(fontScale)
+            withStatistics { view, client ->
+                val response = assertNotNull(client.shouldInterceptRequest(view, request(assertNotNull(view.url))))
+                val html = response.data.bufferedReader().use { Jsoup.parse(it.readText()) }
+                assertEquals(expected, html.root().child(0).attr("data-hayaki-text"), "$width dp at $fontScale")
+            }
+        }
+    }
 
     @Test
     fun `page styles are limited to an exact path on the page origin, and no font is served`() =

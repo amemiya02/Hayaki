@@ -16,7 +16,7 @@ import com.google.android.material.R as MaterialR
 internal object AnkiPageStyle {
     private const val STYLESHEET = "/hayaki/anki-pages.css"
 
-    /** Marks [html] with its colour scheme and [page], so the stylesheet can address one route */
+    /** Marks [html] with its colour scheme, [page] and size of text, so the stylesheet can address each of them */
     fun attachTo(
         html: String,
         context: Context,
@@ -27,8 +27,12 @@ internal object AnkiPageStyle {
                 it.getBoolean(R.styleable.ComposeTheme_isLightTheme, true)
             }
         val scheme = if (isLight) "light" else "dark"
+        // The WebView enlarges the text but not the boxes around it, and no media query tells. Where the
+        // text is large, for itself or for the screen, the stylesheet stacks what is side by side.
+        val isTextLarge = with(context.resources.configuration) { fontScale >= 1.75f || screenWidthDp / fontScale <= 250 }
+        val text = if (isTextLarge) "large" else "normal"
         return html
-            .replaceFirst("<html ", """<html data-hayaki-page="$scheme" data-hayaki-route="${page.route}" """)
+            .replaceFirst("<html ", """<html data-hayaki-page="$scheme" data-hayaki-route="${page.route}" data-hayaki-text="$text" """)
             .replaceFirst("<head>", """<head><meta name="color-scheme" content="$scheme">""")
             .replaceFirst("</head>", """<link rel="stylesheet" href="$STYLESHEET"></head>""")
     }

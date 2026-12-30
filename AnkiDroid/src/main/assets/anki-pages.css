@@ -157,6 +157,13 @@ html[data-hayaki-route="graphs"] .range-box {
     background: var(--hayaki-paper);
 }
 
+/* Large text wraps the range bar, which would leave little of the screen, so it scrolls away */
+@media screen {
+    html[data-hayaki-route="graphs"][data-hayaki-text="large"] .range-box {
+        position: relative;
+    }
+}
+
 /* The native Deck chip above the page chooses the scope, so hide the page's Deck/Collection radios. */
 html[data-hayaki-route="graphs"] .range-box > div:has(> #statisticsSearchText) > label:has(> input[type="radio"]) {
     display: none;
@@ -194,7 +201,6 @@ html[data-hayaki-route="graphs"] label:has(> input[type="radio"]) {
     border-radius: 8px;
     color: var(--hayaki-muted);
     font: 500 14px/20px var(--hayaki-face);
-    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -265,6 +271,8 @@ html[data-hayaki-route="graphs"] .graphs-container {
 
 /* A graph's card: Group Tint, 16dp corners, flat (the One Shadow Rule), no rule under its title */
 html[data-hayaki-route="graphs"] .container:is(.light, .dark) {
+    /* a word or a table which is too wide does not widen the column */
+    min-width: 0;
     padding: 16px;
     border: 0;
     border-radius: 16px;
@@ -290,4 +298,71 @@ html[data-hayaki-route="graphs"] .container:is(.light, .dark) .help-badge {
 
 html[data-hayaki-route="graphs"] .subtitle {
     color: var(--hayaki-muted);
+}
+
+html:root[data-hayaki-route="graphs"] .graph .counts-outer {
+    margin: 0;
+}
+
+html:root[data-hayaki-route="graphs"] .graph .counts-outer .counts-table {
+    flex: 1 1 240px;
+    min-width: 0;
+    max-width: 480px;
+    overflow-x: auto;
+}
+
+html:root[data-hayaki-route="graphs"] .graph .counts-outer .counts-table table {
+    padding: 0;
+}
+
+html:root[data-hayaki-route="graphs"] .graph .counts-outer .counts-table td {
+    padding: 6px 0;
+    white-space: normal;
+}
+
+html:root[data-hayaki-route="graphs"] .graph .counts-outer .counts-table td + td {
+    padding-inline-start: 12px;
+}
+
+/* Large text has a kind's share on a line of its own, below its count */
+html[data-hayaki-route="graphs"][data-hayaki-text="large"] .counts-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+}
+
+html[data-hayaki-route="graphs"][data-hayaki-text="large"] .counts-table td:nth-child(3) {
+    grid-column: 2;
+    margin-top: -12px;
+}
+
+html[data-hayaki-route="graphs"] .table-container {
+    max-width: 480px;
+    margin-top: 8px;
+}
+
+html[data-hayaki-route="graphs"] .table-container tr > :is(th, td) {
+    padding: 6px 0;
+    padding-inline-start: 8px;
+}
+
+html[data-hayaki-route="graphs"] .table-container thead th {
+    white-space: nowrap;
+}
+
+html[data-hayaki-route="graphs"] .table-container tr > :first-child {
+    padding-inline-start: 0;
+}
+
+/* Where the columns do not fit they scroll sideways, and the names of the rows stay */
+@media screen {
+    html[data-hayaki-route="graphs"] .table-container tr > :first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        background: var(--hayaki-container);
+    }
+}
+
+html[data-hayaki-route="graphs"] .table-container th {
+    font-weight: 500;
+    word-break: keep-all;
 }
