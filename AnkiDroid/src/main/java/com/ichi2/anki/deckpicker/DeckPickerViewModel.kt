@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.annotation.CheckResult
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import anki.card_rendering.EmptyCardsReport
@@ -13,7 +14,7 @@ import anki.collection.OpChanges
 import anki.decks.SetDeckCollapsedRequest
 import anki.i18n.GeneratedTranslations
 import anki.sync.SyncStatusResponse
-import anki.zz_hayaki.RwkvStatusResponse
+import anki.zz_hayaki.RwkvStatusResponse.State
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager
 import com.ichi2.anki.CollectionManager.TR
@@ -28,9 +29,11 @@ import com.ichi2.anki.common.destinations.DeckOptionsDestination
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.utils.ext.schedulerVersion
 import com.ichi2.anki.configureRenderingMode
+import com.ichi2.anki.ioDispatcher
 import com.ichi2.anki.isLoggedIn
 import com.ichi2.anki.launchCatchingIO
 import com.ichi2.anki.libanki.CardId
+import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.libanki.Consts.DEFAULT_DECK_ID
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Decks
@@ -54,8 +57,11 @@ import com.ichi2.anki.sync.syncStatus
 import com.ichi2.anki.syncAuth
 import com.ichi2.anki.utils.Destination
 import com.ichi2.utils.NetworkUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,13 +69,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import net.ankiweb.rsdroid.RustCleanup
 import net.ankiweb.rsdroid.exceptions.BackendInvalidInputException.BackendCollectionNotOpenException
 import net.ankiweb.rsdroid.exceptions.BackendNetworkException
 import timber.log.Timber
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import com.ichi2.anki.common.destinations.Destination as NavigateDestination
 
 /**
@@ -174,6 +184,15 @@ class DeckPickerViewModel :
 
     var loadDeckCounts: Job? = null
         private set
+
+    /** Prepares RWKV for the counts of [loadDeckCounts], which does not wait for its end */
+    private var rwkvPreparation: Job? = null
+
+    /** Whether RWKV made the counts of [dueTree]: Upstream's do not replace them while RWKV gets ready again */
+    private var countedByRwkv = false
+
+    /** RWKV got ready, or failed, and the Decks still show the counts from before */
+    val flowOfDeckCountsOutdated = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /**
      * Tracks the scheduler version for which the upgrade dialog was last shown,
@@ -492,30 +511,25 @@ class DeckPickerViewModel :
     }
 
     fun reloadDeckCounts(): Job {
-        loadDeckCounts?.cancel()
+        cancelDeckCounts()
+        val preparations = SupervisorJob(viewModelScope.coroutineContext.job)
+        rwkvPreparation = preparations
+        val rwkvScope = viewModelScope + ioDispatcher + preparations
         val loadDeckCounts =
             launchCatchingIO {
                 Timber.d("Refreshing deck list")
-                var attemptedPreparation = false
-                while (true) {
-                    val published =
-                        withCol {
-                            val rwkv = config.get(RwkvScheduling.CONFIG_KEY, false) == true
-                            if (rwkv && backend.rwkvStatus().state != RwkvStatusResponse.State.READY) return@withCol false
-                            val tree = sched.deckDueTree()
-                            if (rwkv) {
-                                // Counting after sync can itself start a replay.
-                                val status = backend.rwkvStatus()
-                                if (status.state == RwkvStatusResponse.State.FAILED && attemptedPreparation) error(status.error)
-                                if (status.state != RwkvStatusResponse.State.READY) return@withCol false
-                            }
-                            dueTree = tree
-                            flowOfCollectionHasNoCards.value = isEmpty
-                            true
-                        }
-                    if (published) break
-                    RwkvScheduling.prepareIfEnabled(AnkiDroidApp.instance)
-                    attemptedPreparation = true
+                // Study never waits for RWKV (ADR-0009), so Upstream's counts show until it is ready. Only a list that is
+                // still empty waits a moment: the Engine has to prepare RWKV again each time the app starts.
+                val isPreparing = withCol { rwkvState() }.let { it != null && it != State.READY }
+                val preparation = if (isPreparing) rwkvScope.async { prepareRwkv() } else null
+                if (dueTree == null) withTimeoutOrNull(RWKV_COUNTS_WAIT) { preparation?.join() }
+                if (!loadDeckTree()) {
+                    rwkvScope.launch {
+                        val ready = (preparation ?: async { prepareRwkv() }).await()
+                        if (!ready && !countedByRwkv) return@launch
+                        if (!ready) countedByRwkv = false
+                        flowOfDeckCountsOutdated.emit(Unit)
+                    }
                 }
 
                 dueTree?.let { tree -> flowOfTodayDetails.value = withCol { todayDetails(tree.countsToday()) } }
@@ -542,9 +556,53 @@ class DeckPickerViewModel :
                 flowOfRefreshDeckList.emit(Unit)
                 flowOfDecksReloaded.emit(Unit)
             }
+        // A preparation that is still running goes on, and then nothing is left
+        loadDeckCounts.invokeOnCompletion { preparations.complete() }
         this.loadDeckCounts = loadDeckCounts
         return loadDeckCounts
     }
+
+    /** Stops [reloadDeckCounts], and the preparation of RWKV that outlives it */
+    fun cancelDeckCounts() {
+        loadDeckCounts?.cancel()
+        rwkvPreparation?.cancel()
+    }
+
+    /**
+     * Counts the Decks and shows them, unless that would replace RWKV's counts of the same Decks with Upstream's.
+     *
+     * @return `false` if RWKV will have other counts once it is ready
+     */
+    private suspend fun loadDeckTree(): Boolean =
+        withCol {
+            val stateBefore = rwkvState()
+            val tree = sched.deckDueTree()
+            // Counting after sync can itself start a replay. If RWKV fails at it, preparing it again would end the same way.
+            val state = rwkvState()
+            val isFinal = stateBefore == null || (stateBefore == State.READY && state != State.PREPARING)
+            if (isFinal || !countedByRwkv || tree.decks() != dueTree?.decks()) {
+                dueTree = tree
+                countedByRwkv = stateBefore == State.READY && state == State.READY
+            }
+            flowOfCollectionHasNoCards.value = isEmpty
+            isFinal
+        }
+
+    /** Returns whether RWKV is ready. If it is not, its row in the Studying settings says why. */
+    private suspend fun prepareRwkv(): Boolean =
+        try {
+            RwkvScheduling.prepareIfEnabled(AnkiDroidApp.instance)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "RWKV scheduling")
+            false
+        }
+
+    /** How far RWKV is, or `null` if it is switched off */
+    private fun Collection.rwkvState(): State? =
+        if (config.get(RwkvScheduling.CONFIG_KEY, false) == true) backend.rwkvStatus().state else null
 
     fun updateDeckFilter(filterText: String) {
         Timber.d("filter: %s", filterText)
@@ -890,6 +948,10 @@ class DeckPickerViewModel :
     companion object {
         const val PREF_LAST_UPGRADE_VERSION = "lastUpgradeVersion"
 
+        /** How long an empty deck list gives RWKV to restore its state, before it shows Upstream's counts */
+        @VisibleForTesting
+        val RWKV_COUNTS_WAIT = 1.seconds
+
         /** Skip foreground automatic sync until this delay has elapsed. */
         private val AUTOMATIC_SYNC_MINIMAL_INTERVAL = 10.minutes
     }
@@ -932,6 +994,9 @@ data class EmptyCardsResult(
 
 /** Whether the Default Deck, which Anki always keeps, is the only Deck: it holds no others either */
 fun DeckNode.onlyHasDefaultDeck() = children.singleOrNull()?.let { it.did == DEFAULT_DECK_ID && it.children.isEmpty() } == true
+
+/** Which Decks there are, whatever their counts */
+private fun DeckNode.decks() = map { it.did to it.fullDeckName }
 
 /** Sums the top-level Decks: the root's own aggregate is capped. See [DeckNode.totalCardsDue] */
 private fun DeckNode.countsToday() =

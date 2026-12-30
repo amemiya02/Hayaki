@@ -2,6 +2,7 @@
 
 package com.ichi2.anki
 
+import android.content.Intent
 import android.content.SharedPreferences
 import android.widget.ProgressBar
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.deckpicker.DeckPickerViewModel
 import com.ichi2.anki.deckpicker.DeckPickerViewModel.AnkiDroidEnvironment
+import com.ichi2.anki.mediacheck.MediaCheckFragment
 import com.ichi2.anki.testutils.SingleViewModelFactory
 import com.ichi2.testutils.BackupManagerTestUtilities
 import kotlinx.coroutines.Job
@@ -30,6 +32,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -72,6 +75,26 @@ class DeckPickerStartupTest : RobolectricTest() {
         } finally {
             BackupManagerTestUtilities.reset()
         }
+    }
+
+    @Test
+    fun `counts that RWKV changed wait until the screen over the Decks is left`() {
+        setIntroductionSlidesShown(true)
+        BackupManagerTestUtilities.setupSpaceForBackup(targetContext)
+        val deckPicker = startActivityNormallyOpenCollectionWithIntent(DeckPicker::class.java, Intent())
+        val viewModel = deckPicker.viewModel
+        advanceRobolectricLooperUntil { viewModel.startupJob?.isCompleted == true && viewModel.loadDeckCounts?.isCompleted == true }
+        deckPicker.startActivity(MediaCheckFragment.getIntent(deckPicker))
+        compose.waitUntil(10_000) { deckPicker.currentScreenFragment is MediaCheckFragment }
+        val countsBefore = viewModel.loadDeckCounts
+
+        assertTrue(viewModel.flowOfDeckCountsOutdated.tryEmit(Unit))
+        advanceRobolectricLooper()
+        assertSame(countsBefore, viewModel.loadDeckCounts)
+
+        deckPicker.onBackPressedDispatcher.onBackPressed()
+        compose.waitUntil(10_000) { viewModel.loadDeckCounts !== countsBefore }
+        BackupManagerTestUtilities.reset()
     }
 
     @Test

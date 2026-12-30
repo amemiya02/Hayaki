@@ -1048,6 +1048,11 @@ open class DeckPicker :
             tryShowStudyOptionsPanel()
         }
 
+        /** Nobody asked for these counts, so they do not block touches as [updateDeckList] does */
+        fun onDeckCountsOutdated(unit: Unit) {
+            if (showsStandaloneScreen) refreshesOnReturn = true else viewModel.reloadDeckCounts()
+        }
+
         fun onDestinationChanged(destination: Destination) {
             startActivity(destination.toIntent(this))
         }
@@ -1179,6 +1184,7 @@ open class DeckPicker :
         }
         viewModel.emptyCardsNotification.collectInLifecycle(::onCardsEmptied)
         viewModel.flowOfDeckCountsChanged.collectInLifecycle(::onDeckCountsChanged)
+        viewModel.flowOfDeckCountsOutdated.collectInLifecycle(::onDeckCountsOutdated)
         viewModel.flowOfDestination.collectInLifecycle(::onDestinationChanged)
         viewModel.flowOfNavigate.collectInLifecycle { navigate(it) }
         viewModel.flowOfExportDeck.collectInLifecycle(::onExportDeck)
@@ -1869,7 +1875,7 @@ open class DeckPicker :
     override fun onPause() {
         activityPaused = true
         // The deck count will be computed on resume. No need to compute it now
-        viewModel.loadDeckCounts?.cancel()
+        viewModel.cancelDeckCounts()
         super.onPause()
     }
 

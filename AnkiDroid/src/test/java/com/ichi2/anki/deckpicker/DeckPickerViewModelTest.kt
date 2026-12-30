@@ -11,9 +11,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.card_rendering.EmptyCardsReport
 import anki.card_rendering.emptyCardsReport
 import anki.collection.OpChanges
+import anki.decks.DeckTreeNode
 import anki.decks.SetDeckCollapsedRequest
 import anki.scheduler.CardAnswer.Rating
+import anki.zz_hayaki.RwkvStatusResponse.State
+import anki.zz_hayaki.rwkvStatusResponse
+import app.cash.turbine.Event
 import app.cash.turbine.test
+import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.InitialActivity
@@ -30,18 +35,30 @@ import com.ichi2.anki.libanki.Note
 import com.ichi2.anki.libanki.emptyCids
 import com.ichi2.anki.observability.ensureOpsExecuted
 import com.ichi2.anki.progress.ViewModelProgress
+import com.ichi2.anki.scheduling.RwkvScheduling
 import com.ichi2.testutils.JvmTest
 import com.ichi2.testutils.publicCollectionPath
 import com.ichi2.testutils.rules.BackendOverrideRule
 import com.ichi2.testutils.withAllFilesAccess
 import com.ichi2.testutils.withManageExternalStorageInManifest
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import net.ankiweb.rsdroid.Backend
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
@@ -52,6 +69,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import timber.log.Timber
+import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -59,12 +77,17 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 
 /** Test of [DeckPickerViewModel] */
 class DeckPickerViewModelTest : JvmTest() {
+    @get:Rule
+    val backendOverride = BackendOverrideRule()
+
     private val viewModels = ViewModelStore()
     private var viewModelCount = 0
     private val viewModel: DeckPickerViewModel by lazy { buildViewModel() }
@@ -559,7 +582,197 @@ class DeckPickerViewModelTest : JvmTest() {
         }
 
     private fun com.ichi2.anki.libanki.Card.moveToDeck(deckId: DeckId) = col.setDeck(listOf(id), deckId)
+
+    @Test
+    fun `the Decks show Upstream's counts when RWKV cannot be prepared`() =
+        withRwkv(prepare = { throw IOException("offline") }) {
+            viewModel.onError.test {
+                viewModel.reloadDeckCounts().join()
+
+                assertEquals(UPSTREAM_COUNT, shownCount)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `a refresh of the deck list ends while RWKV is still preparing`() =
+        withRwkv(prepare = { awaitCancellation() }) {
+            val refresh = viewModel.updateDeckList()
+
+            withContext(Dispatchers.Default) { withTimeout(10.seconds) { refresh.join() } }
+
+            assertEquals(UPSTREAM_COUNT, shownCount)
+        }
+
+    @Test
+    fun `RWKV that is ready at once shows only its own counts`() =
+        withRwkv(prepare = { rwkvState = State.READY }) {
+            viewModel.flowOfDeckListScreen.filterNotNull().test {
+                viewModel.reloadDeckCounts().join()
+
+                assertEquals(setOf(RWKV_COUNT), cancelAndConsumeRemainingEvents().map { (it as Event.Item).value.dueToday }.toSet())
+            }
+        }
+
+    @Test
+    fun `the Decks wait a moment for RWKV and are counted again once it is ready`() {
+        val ready = CompletableDeferred<Unit>()
+        withRwkv(
+            prepare = {
+                ready.await()
+                rwkvState = State.READY
+            },
+        ) {
+            val refresh = viewModel.reloadDeckCounts()
+            advanceTimeBy(DeckPickerViewModel.RWKV_COUNTS_WAIT)
+            assertNull(shownCount)
+            advanceTimeBy(1.milliseconds)
+            refresh.join()
+            assertEquals(UPSTREAM_COUNT, shownCount)
+
+            viewModel.flowOfDeckCountsOutdated.test {
+                ready.complete(Unit)
+                awaitItem()
+                viewModel.reloadDeckCounts().join()
+                assertEquals(RWKV_COUNT, shownCount)
+                expectNoEvents()
+            }
+        }
+    }
+
+    @Test
+    fun `RWKV's counts stay while it gets ready again, unless the Decks change`() =
+        withRwkv(prepare = { awaitCancellation() }) { backend ->
+            backend.rwkvState = State.READY
+            viewModel.reloadDeckCounts().join()
+            backend.rwkvState = State.PREPARING
+
+            viewModel.reloadDeckCounts().join()
+            assertEquals(RWKV_COUNT, shownCount)
+
+            addDeck("French")
+            viewModel.reloadDeckCounts().join()
+            assertEquals(UPSTREAM_COUNT, shownCount)
+        }
+
+    @Test
+    fun `Upstream's counts replace RWKV's when it cannot get ready again`() =
+        withRwkv(prepare = { throw IOException("offline") }) { backend ->
+            backend.rwkvState = State.READY
+            viewModel.reloadDeckCounts().join()
+            backend.rwkvState = State.NOT_PREPARED
+
+            viewModel.flowOfDeckCountsOutdated.test {
+                viewModel.reloadDeckCounts().join()
+                awaitItem()
+                viewModel.reloadDeckCounts().join()
+                assertEquals(UPSTREAM_COUNT, shownCount)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `a replay that counting starts is followed by RWKV's counts`() =
+        withRwkv(prepare = { rwkvState = State.READY }) { backend ->
+            backend.rwkvState = State.READY
+            backend.onNextCount = { rwkvState = State.PREPARING }
+
+            viewModel.flowOfDeckCountsOutdated.test {
+                viewModel.reloadDeckCounts().join()
+                assertEquals(UPSTREAM_COUNT, shownCount)
+                awaitItem()
+                viewModel.reloadDeckCounts().join()
+                assertEquals(RWKV_COUNT, shownCount)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `RWKV that fails at counting is not prepared again before the next refresh`() =
+        withRwkv(prepare = { error("prepared again") }) { backend ->
+            backend.rwkvState = State.READY
+            backend.onNextCount = { rwkvState = State.FAILED }
+
+            viewModel.flowOfDeckCountsOutdated.test {
+                viewModel.reloadDeckCounts().join()
+
+                assertEquals(UPSTREAM_COUNT, shownCount)
+                expectNoEvents()
+            }
+            coVerify(exactly = 0) { RwkvScheduling.prepareIfEnabled(any()) }
+        }
+
+    @Test
+    fun `one refresh at a time prepares RWKV, and none once the counts are cancelled`() {
+        var preparing = 0
+        withRwkv(
+            prepare = {
+                preparing++
+                try {
+                    awaitCancellation()
+                } finally {
+                    preparing--
+                }
+            },
+        ) {
+            viewModel.reloadDeckCounts().join()
+            assertEquals(1, preparing)
+            viewModel.reloadDeckCounts().join()
+            assertEquals(1, preparing)
+            viewModel.cancelDeckCounts()
+            assertEquals(0, preparing)
+        }
+    }
+
+    private val shownCount get() = viewModel.flowOfDeckListScreen.value?.dueToday
+
+    /** Runs [block] with the RWKV switch on and an Engine that counts by [RwkvBackend]'s rules */
+    private fun withRwkv(
+        prepare: suspend RwkvBackend.() -> Unit,
+        block: suspend TestScope.(RwkvBackend) -> Unit,
+    ) {
+        lateinit var backend: RwkvBackend
+        backendOverride.replaceWith { RwkvBackend().also { backend = it } }
+        runTest {
+            addDeck("Spanish")
+            col.config.set(RwkvScheduling.CONFIG_KEY, true)
+            mockkObject(RwkvScheduling, AnkiDroidApp) {
+                every { AnkiDroidApp.instance } returns mockk()
+                coEvery { RwkvScheduling.prepareIfEnabled(any()) } coAnswers { backend.prepare() }
+                block(backend)
+            }
+        }
+    }
 }
+
+/** An Engine without a model: the test says how far RWKV is, and the counts tell which rule made them. */
+private class RwkvBackend : Backend() {
+    @Volatile
+    var rwkvState = State.NOT_PREPARED
+
+    var onNextCount: RwkvBackend.() -> Unit = {}
+
+    override fun rwkvStatus() =
+        rwkvStatusResponse {
+            enabled = true
+            state = rwkvState
+        }
+
+    override fun deckTree(now: Long): DeckTreeNode {
+        onNextCount().also { onNextCount = {} }
+        val count = if (rwkvState == State.READY) RWKV_COUNT else UPSTREAM_COUNT
+        val tree = super.deckTree(now)
+        val decks = tree.childrenList.map { if (it.name == "Spanish") it.toBuilder().setReviewCount(count).build() else it }
+        return tree
+            .toBuilder()
+            .clearChildren()
+            .addAllChildren(decks)
+            .build()
+    }
+}
+
+private const val UPSTREAM_COUNT = 9
+private const val RWKV_COUNT = 2
 
 @RunWith(AndroidJUnit4::class)
 class DeckPickerStartupViewModelTest : RobolectricTest() {
