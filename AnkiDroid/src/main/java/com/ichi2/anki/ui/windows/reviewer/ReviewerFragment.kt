@@ -623,7 +623,7 @@ class ReviewerFragment :
 
     private fun setupMenu() {
         binding.reviewerMenuView.apply {
-            setup(lifecycle, viewModel)
+            setup(viewLifecycleOwner.lifecycle, viewModel)
             setOnMenuItemClickListener(this@ReviewerFragment)
         }
     }

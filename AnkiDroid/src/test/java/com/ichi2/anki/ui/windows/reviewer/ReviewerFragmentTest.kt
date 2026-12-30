@@ -667,6 +667,22 @@ class ReviewerFragmentTest : RobolectricTest() {
     }
 
     @Test
+    fun `the menu of a view which was covered is not kept up to date`() =
+        runTest {
+            addBasicNote()
+            withReviewer {
+                advanceRobolectricLooper()
+                val collectors = viewModel.undoLabelFlow.subscriptionCount.value
+                assertNotEquals(0, collectors)
+
+                repeat(2) { coverAndReturn(this) }
+                advanceRobolectricLooper()
+
+                assertEquals(collectors, viewModel.undoLabelFlow.subscriptionCount.value)
+            }
+        }
+
+    @Test
     fun `shake reaches the study screen while the whiteboard is hidden`() =
         runTest {
             val cardId = addBasicNote().firstCard().id
