@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,9 +25,16 @@ import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.MORE_LIST_TAG
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
+import com.ichi2.anki.web.HttpFetcher
 import com.ichi2.testutils.ext.reopenWithLanguage
+import io.mockk.every
+import io.mockk.mockkObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.resetMain
+import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @CheckAccessibility
 @IncludeLanguages(SIMPLIFIED_CHINESE, JAPANESE, ARABIC)
@@ -53,6 +61,27 @@ class StudySettingsScreenshotTest : ScreenshotTest() {
             advanceRobolectricLooper()
             compose.onNodeWithText(targetContext.getString(CommonString.custom_buttons_setting_always_show)).assertIsDisplayed()
             captureScreen("toolbar")
+        }
+    }
+
+    @Test
+    fun aFailedRwkvDownloadFitsTheViewport() {
+        setPhoneQualifiers()
+        runTest { col.reopenWithLanguage(language.option) }
+        // runTest leaves its own main dispatcher, on which the page would never see a second pass
+        Dispatchers.resetMain()
+        mockkObject(HttpFetcher) {
+            every { HttpFetcher.getOkHttpBuilder(any()) } answers {
+                OkHttpClient.Builder().addInterceptor { throw IOException("offline") }
+            }
+            val intent = PreferencesActivity.getIntent(targetContext, StudyingSettingsFragment::class)
+            ActivityScenario.launch<PreferencesActivity>(intent).use {
+                compose.onNodeWithText(targetContext.getString(R.string.rwkv_scheduling_title)).performScrollTo().performClick()
+                val failed = targetContext.getString(R.string.rwkv_status_download_failed)
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(failed).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText(failed).performScrollTo().assertIsDisplayed()
+                captureScreen("rwkv-download-failed")
+            }
         }
     }
 

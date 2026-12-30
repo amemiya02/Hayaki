@@ -8,6 +8,8 @@
     <string name="rwkv_daily_list_summary">最初の学習時に、その日の復習カードを一度だけ選びます。終えたカードは明日まで戻ってきません。</string>
     <string name="rwkv_status_waiting">開始待ち</string>
     <string name="rwkv_status_downloading">モデルをダウンロード中</string>
+    <string name="rwkv_status_download_failed">モデルをダウンロードできません</string>
+    <string name="rwkv_status_download_failed_summary">復習は通常のスケジュールです。タップして再試行。</string>
     <string name="rwkv_status_preparing">復習履歴を読み込み中：%1$d / %2$d</string>
     <string name="rwkv_status_ready">準備完了。復習カードは RWKV が選びます。</string>
     <string name="rwkv_status_failed">RWKV を開始できないため、復習は通常のスケジュールです。タップして再試行。%s</string>

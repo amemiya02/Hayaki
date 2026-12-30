@@ -10,6 +10,8 @@ import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.web.HttpFetcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,6 +38,13 @@ object RwkvScheduling {
     private const val MAX_PREPARE_POLLS = 480
     private const val MAX_PREPARE_RETRIES = 2
     private val downloadMutex = Mutex()
+
+    enum class Download { NONE, RUNNING, FAILED }
+
+    private val currentDownload = MutableStateFlow(Download.NONE)
+
+    /** The download of the weights, or how the last one ended. The Engine does not know of it, and stays at NOT_PREPARED. */
+    val download: StateFlow<Download> = currentDownload
 
     /** Shared by every collection, outside the collection folder. */
     fun weightsDirectory(context: Context): File = File(context.filesDir, "rwkv")
@@ -70,10 +79,14 @@ object RwkvScheduling {
         withContext(Dispatchers.IO) {
             val dir = weightsDirectory(context)
             val file = File(dir, weights.fileName)
-            if (weights.acceptsFile(file)) return@withContext
+            if (weights.acceptsFile(file)) {
+                currentDownload.value = Download.NONE
+                return@withContext
+            }
             dir.mkdirs()
             val part = File(dir, "${weights.fileName}.${UUID.randomUUID()}.part")
             val client = HttpFetcher.getOkHttpBuilder(false).build()
+            currentDownload.value = Download.RUNNING
             try {
                 val digest = MessageDigest.getInstance("SHA-256")
                 var totalBytes = 0L
@@ -99,8 +112,10 @@ object RwkvScheduling {
                     file.delete()
                     if (!part.renameTo(file)) throw IOException("RWKV weights: could not save")
                 }
+                currentDownload.value = Download.NONE
             } catch (e: Exception) {
                 part.delete()
+                currentDownload.value = Download.FAILED
                 throw e
             }
         }
@@ -115,12 +130,9 @@ object RwkvScheduling {
         return withCol { backend.prepareRwkv(dir) }
     }
 
-    suspend fun setEnabled(
-        context: Context,
-        enabled: Boolean,
-    ) {
+    /** Switched on, it needs [prepare] too. */
+    suspend fun setEnabled(enabled: Boolean) {
         withCol { config.set(CONFIG_KEY, enabled) }
-        if (enabled) prepare(context)
     }
 
     suspend fun dailyList(): Boolean = withCol { config.get(DAILY_LIST_CONFIG_KEY, false) } ?: false
@@ -129,14 +141,8 @@ object RwkvScheduling {
         withCol { config.set(DAILY_LIST_CONFIG_KEY, enabled) }
     }
 
-    /** Chooses the model, which syncs with the collection. With the switch on, prepares it. */
-    suspend fun setModel(
-        context: Context,
-        model: RwkvModel,
-    ) {
-        val status = withCol { backend.setRwkvModel(model) }
-        if (status.enabled) prepare(context)
-    }
+    /** Chooses the model, which syncs with the collection. With the switch on, it needs [prepare] too. */
+    suspend fun setModel(model: RwkvModel): RwkvStatusResponse = withCol { backend.setRwkvModel(model) }
 
     /** Wait outside the collection lock while the backend restores or replays the model. */
     suspend fun prepareIfEnabled(context: Context) {

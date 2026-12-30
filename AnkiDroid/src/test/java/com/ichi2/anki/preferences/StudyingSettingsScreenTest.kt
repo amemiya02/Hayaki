@@ -2,10 +2,12 @@
 
 package com.ichi2.anki.preferences
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -17,13 +19,29 @@ import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.scheduling.RwkvScheduling
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.enums.HideSystemBars
 import com.ichi2.anki.utils.CollectionPreferences
+import com.ichi2.anki.web.HttpFetcher
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockkObject
+import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowToast
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 @RunWith(AndroidJUnit4::class)
 class StudyingSettingsScreenTest : RobolectricTest() {
@@ -67,5 +85,94 @@ class StudyingSettingsScreenTest : RobolectricTest() {
             assertEquals(HideSystemBars.ALL, Prefs.hideSystemBars)
             assertEquals(true, Prefs.ignoreDisplayCutout)
         }
+    }
+
+    @Test
+    fun `the RWKV switch is on and the page says so while the model downloads`() {
+        val release = CountDownLatch(1)
+        withDownload(attempt = { release.await(10, TimeUnit.SECONDS) }) {
+            launchStudyingSettings().use {
+                rwkvSwitch.performScrollTo().performClick()
+
+                compose.waitUntil(5_000) { isShown(R.string.rwkv_status_downloading) }
+                rwkvSwitch.assertIsOn()
+                release.countDown()
+            }
+        }
+    }
+
+    @Test
+    fun `a failed RWKV download offers another try and is not polled`() {
+        val attempts = AtomicInteger()
+        withDownload(attempt = { attempts.incrementAndGet() }) {
+            launchStudyingSettings().use {
+                rwkvSwitch.performScrollTo().performClick()
+                compose.waitUntil(5_000) { isShown(R.string.rwkv_status_download_failed) }
+                rwkvSwitch.assertIsOn()
+                assertEquals(1, attempts.get())
+                assertNull(ShadowToast.getLatestToast(), "the setting was changed")
+
+                mockkObject(RwkvScheduling) {
+                    ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+                    coVerify(exactly = 0) { RwkvScheduling.status() }
+                }
+
+                compose.onNodeWithText(targetContext.getString(R.string.rwkv_status_download_failed)).performScrollTo().performClick()
+                advanceRobolectricLooperUntil { attempts.get() == 2 }
+            }
+        }
+    }
+
+    @Test
+    fun `leaving the page while the RWKV model downloads shows no error`() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        withDownload(
+            attempt = {
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            },
+        ) {
+            ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext)).use { scenario ->
+                compose.onNodeWithText(targetContext.getString(R.string.settings_studying)).performClick()
+                advanceRobolectricLooper()
+                rwkvSwitch.performScrollTo().performClick()
+                advanceRobolectricLooperUntil { started.count == 0L }
+
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.waitUntil(5_000) { compose.onAllNodesWithText(rwkvTitle).fetchSemanticsNodes().isEmpty() }
+                release.countDown()
+
+                // an error is thrown here: see throwOnShowError
+                val failed = TimeSource.Monotonic.markNow()
+                advanceRobolectricLooperUntil { failed.elapsedNow() > 1.seconds }
+                assertNull(ShadowDialog.getLatestDialog())
+            }
+        }
+    }
+
+    private val rwkvTitle get() = targetContext.getString(R.string.rwkv_scheduling_title)
+
+    private val rwkvSwitch get() = compose.onNodeWithText(rwkvTitle)
+
+    private fun isShown(
+        @StringRes text: Int,
+    ) = compose.onAllNodesWithText(targetContext.getString(text)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun launchStudyingSettings() =
+        ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext, StudyingSettingsFragment::class))
+
+    /** Runs [block] without a network: each download of the RWKV model calls [attempt] and then fails. */
+    private fun withDownload(
+        attempt: () -> Unit,
+        block: () -> Unit,
+    ) = mockkObject(HttpFetcher) {
+        every { HttpFetcher.getOkHttpBuilder(any()) } answers {
+            OkHttpClient.Builder().addInterceptor {
+                attempt()
+                throw IOException("offline")
+            }
+        }
+        block()
     }
 }

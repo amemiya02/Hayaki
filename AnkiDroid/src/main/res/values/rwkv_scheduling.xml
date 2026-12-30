@@ -8,6 +8,8 @@
     <string name="rwkv_daily_list_summary">Choose the day’s reviews once, at your first study. Cards you finish don’t come back until tomorrow.</string>
     <string name="rwkv_status_waiting">Waiting to start</string>
     <string name="rwkv_status_downloading">Downloading the model</string>
+    <string name="rwkv_status_download_failed">The model could not be downloaded</string>
+    <string name="rwkv_status_download_failed_summary">Reviews use your usual schedule. Tap to try again.</string>
     <string name="rwkv_status_preparing">Reading your review history: %1$d of %2$d</string>
     <string name="rwkv_status_ready">Ready. Review cards are chosen by RWKV.</string>
     <string name="rwkv_status_failed">RWKV could not start, so reviews use your usual schedule. Tap to try again. %s</string>

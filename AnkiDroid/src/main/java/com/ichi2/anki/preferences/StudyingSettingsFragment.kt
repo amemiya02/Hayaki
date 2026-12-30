@@ -26,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import anki.config.Preferences
 import anki.zz_hayaki.RwkvModel
 import anki.zz_hayaki.RwkvStatusResponse
@@ -50,12 +51,16 @@ import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import com.ichi2.utils.FragmentFactoryUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -75,6 +80,7 @@ class StudyingSettingsFragment : Fragment() {
         Analytics.sendAnalyticsScreenView("prefs.studyScreen")
         val parent = parentFragment as? PreferencesFragment
         return settingsComposeView(R.id.settings_studying) {
+            val rwkvDownload by RwkvScheduling.download.collectAsStateWithLifecycle()
             StudyingSettings(
                 preferences = sharedPrefs(),
                 collection = collectionSettings,
@@ -88,12 +94,18 @@ class StudyingSettingsFragment : Fragment() {
                     editCollection { CollectionPreferences.setLearnAheadLimit(minutes.toDuration(DurationUnit.MINUTES)) }
                 },
                 rwkvStatus = rwkvStatus,
-                onChangeRwkv = { enabled -> changeRwkv { RwkvScheduling.setEnabled(requireContext(), enabled) } },
-                onRetryRwkv = { changeRwkv { RwkvScheduling.prepare(requireContext()) } },
+                rwkvDownload = rwkvDownload,
+                onChangeRwkv = { enabled ->
+                    changeRwkv {
+                        RwkvScheduling.setEnabled(enabled)
+                        if (enabled) prepareRwkv()
+                    }
+                },
+                onRetryRwkv = { changeRwkv { prepareRwkv() } },
                 rwkvDailyList = rwkvDailyList,
                 onChangeRwkvDailyList = { enabled -> changeRwkv { RwkvScheduling.setDailyList(enabled) } },
                 onChangeRwkvModel = { model ->
-                    changeRwkv(R.string.rwkv_model_save_error) { RwkvScheduling.setModel(requireContext(), model) }
+                    changeRwkv(R.string.rwkv_model_save_error) { if (RwkvScheduling.setModel(model).enabled) prepareRwkv() }
                 },
                 onChangeCollectionSwitch = { setting, checked ->
                     editCollection {
@@ -134,6 +146,8 @@ class StudyingSettingsFragment : Fragment() {
                             (status.state == RwkvStatusResponse.State.PREPARING || status.state == RwkvStatusResponse.State.NOT_PREPARED)
                     if (!preparing) break
                     delay(1.seconds)
+                    // After a failed download nothing changes before another try, here or by the Decks
+                    RwkvScheduling.download.first { it != RwkvScheduling.Download.FAILED }
                 }
             }
     }
@@ -145,12 +159,23 @@ class StudyingSettingsFragment : Fragment() {
         launchCatchingTask {
             try {
                 change()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "RWKV scheduling")
-                showThemedToast(requireContext(), error, shortLength = true)
+                // A download still ends with its own error after the page was left
+                ensureActive()
+                // If only the download failed, the change is saved: the status row tells, and offers another try
+                if (e !is IOException) showThemedToast(requireContext(), error, shortLength = true)
             }
             pollRwkv()
         }
+    }
+
+    /** Shows the change and then the download while it runs. */
+    private suspend fun prepareRwkv() {
+        pollRwkv()
+        RwkvScheduling.prepare(requireContext())
     }
 
     private fun editCollection(edit: suspend () -> Unit) {
@@ -278,6 +303,7 @@ private fun StudyingSettings(
     onChangeRollover: (Int) -> Unit,
     onChangeLearnAhead: (Int) -> Unit,
     rwkvStatus: RwkvStatusResponse?,
+    rwkvDownload: RwkvScheduling.Download,
     onChangeRwkv: (Boolean) -> Unit,
     onRetryRwkv: () -> Unit,
     rwkvDailyList: Boolean,
@@ -411,7 +437,15 @@ private fun StudyingSettings(
                 }
             }
             if (section == StudySection.SCHEDULING) {
-                RwkvSchedulingRows(rwkvStatus, onChangeRwkv, onChangeRwkvModel, rwkvDailyList, onChangeRwkvDailyList, onRetryRwkv)
+                RwkvSchedulingRows(
+                    rwkvStatus,
+                    rwkvDownload,
+                    onChangeRwkv,
+                    onChangeRwkvModel,
+                    rwkvDailyList,
+                    onChangeRwkvDailyList,
+                    onRetryRwkv,
+                )
             }
         }
         SettingsSectionTitle(stringResource(CommonString.related_settings_title))
@@ -520,6 +554,7 @@ private fun RwkvModel.summaryRes(): Int =
 @Composable
 private fun RwkvSchedulingRows(
     status: RwkvStatusResponse?,
+    download: RwkvScheduling.Download,
     onChange: (Boolean) -> Unit,
     onChangeModel: (RwkvModel) -> Unit,
     dailyList: Boolean,
@@ -568,17 +603,21 @@ private fun RwkvSchedulingRows(
         checked = dailyList,
         onChange = onChangeDailyList,
     )
+    if (status.state == RwkvStatusResponse.State.NOT_PREPARED && download == RwkvScheduling.Download.FAILED) {
+        SettingsRow(
+            title = stringResource(R.string.rwkv_status_download_failed),
+            summary = stringResource(R.string.rwkv_status_download_failed_summary),
+            onClick = onRetry,
+        )
+        return
+    }
     val failed = status.state == RwkvStatusResponse.State.FAILED
     val text =
-        when (status.state) {
-            RwkvStatusResponse.State.READY -> stringResource(R.string.rwkv_status_ready)
-            RwkvStatusResponse.State.PREPARING ->
-                if (status.total > 0) {
-                    stringResource(R.string.rwkv_status_preparing, status.done, status.total)
-                } else {
-                    stringResource(R.string.rwkv_status_downloading)
-                }
-            RwkvStatusResponse.State.FAILED -> stringResource(R.string.rwkv_status_failed, status.error)
+        when {
+            failed -> stringResource(R.string.rwkv_status_failed, status.error)
+            status.state == RwkvStatusResponse.State.READY -> stringResource(R.string.rwkv_status_ready)
+            status.total > 0 -> stringResource(R.string.rwkv_status_preparing, status.done, status.total)
+            download == RwkvScheduling.Download.RUNNING -> stringResource(R.string.rwkv_status_downloading)
             else -> stringResource(R.string.rwkv_status_waiting)
         }
     SettingsRow(title = text, onClick = if (failed) onRetry else null)
