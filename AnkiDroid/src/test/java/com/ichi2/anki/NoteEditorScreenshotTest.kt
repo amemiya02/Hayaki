@@ -513,6 +513,19 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
         }
     }
 
+    /** There is no room for the chips as well, so the field being typed in has their place */
+    @Test
+    fun noteEditorLandscapeKeyboard() {
+        RuntimeEnvironment.setQualifiers("+land")
+        withNoteEditor { activity ->
+            activity.findViewById<ScrollView>(R.id.note_editor_layout).isSmoothScrollingEnabled = false
+            onView(withContentDescription(basicNoteType.fields.first().name)).perform(replaceText("熟悉"))
+            activity.simulateKeyboard(keyboardHeight = 240.dp)
+            composeRule.waitForIdle()
+            captureScreen("landscape_keyboard")
+        }
+    }
+
     @Test
     fun `gesture navigation corners do not leak into landscape insets`() {
         RuntimeEnvironment.setQualifiers("+land")

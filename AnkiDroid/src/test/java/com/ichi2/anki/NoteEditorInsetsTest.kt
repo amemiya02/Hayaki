@@ -2,6 +2,7 @@
 
 package com.ichi2.anki
 
+import android.graphics.Point
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
@@ -50,19 +51,19 @@ class NoteEditorInsetsTest : RobolectricTest() {
         }
 
     @Test
-    fun `the fields and the chips above them are padded past a side navigation bar and cutout`() =
+    fun `the fields and the chips above them are clear of a side navigation bar and cutout, as is the scroll bar`() =
         withNoteEditor { activity ->
-            val fields = activity.editorFields
-            val chips = activity.findViewById<View>(R.id.editor_selectors)
-            val baseLeft = fields.paddingLeft
-            val baseRight = fields.paddingRight
+            val views = listOf(activity.editorFields, activity.findViewById(R.id.editor_selectors))
+            val margins = views.map { it.sidesInWindow() }
 
             activity.dispatchInsets(navBarRight = 48.dp, cutoutLeft = 32.dp)
+            advanceRobolectricLooper()
 
-            for (view in listOf(fields, chips)) {
-                assertThat(view.paddingLeft, equalTo(baseLeft + 32.dp.toPx(targetContext)))
-                assertThat(view.paddingRight, equalTo(baseRight + 48.dp.toPx(targetContext)))
-            }
+            val cutout = 32.dp.toPx(targetContext)
+            val navBar = 48.dp.toPx(targetContext)
+            assertThat(views.map { it.sidesInWindow() }, equalTo(margins.map { (left, right) -> left + cutout to right + navBar }))
+            // drawn at the end of the list, in its padding
+            assertThat(activity.window.decorView.width - activity.editorFields.run { locationInWindow.x + width }, equalTo(navBar))
         }
 
     @Test
@@ -248,6 +249,14 @@ class NoteEditorInsetsTest : RobolectricTest() {
 
             assertThat(activity.previewerPane.paddingBottom, equalTo(300.dp.toPx(targetContext)))
         }
+
+    /** The space on the left and on the right of what the view shows, to the edges of the window */
+    private fun View.sidesInWindow(): Pair<Int, Int> {
+        val left = locationInWindow.x
+        return left + paddingLeft to rootView.width - (left + width - paddingRight)
+    }
+
+    private val View.locationInWindow: Point get() = IntArray(2).also(::getLocationInWindow).let { (x, y) -> Point(x, y) }
 
     private val NoteEditorActivity.toolbarContainer: View get() = findViewById(R.id.toolbar_container)
 

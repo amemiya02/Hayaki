@@ -4,8 +4,10 @@ package com.ichi2.anki.noteeditor
 
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.widget.EditText
 import android.widget.ScrollView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -39,15 +41,22 @@ import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.ui.TransitionDirection
 import com.ichi2.anki.common.utils.android.getColorFromAttr
+import com.ichi2.anki.common.utils.dp
+import com.ichi2.testutils.dispatchInsets
 import com.ichi2.testutils.ext.snackbarText
 import com.ichi2.testutils.simulateKeyboard
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -262,6 +271,58 @@ class NoteEditorScreenTest : RobolectricTest() {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `on a phone on its side, the line being typed shows above the bar and the keyboard`() = checkTypingInLandscape()
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp", fontScale = 1.5f)
+    fun `on a phone on its side, the line being typed shows in text half as large again`() = checkTypingInLandscape()
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp", fontScale = 2f)
+    fun `on a phone on its side, the line being typed shows in text twice as large`() = checkTypingInLandscape()
+
+    private fun checkTypingInLandscape() {
+        val controller = startEditor()
+        val activity = controller.get()
+        val editor = activity.noteEditorFragment
+        val list = editor.requireView().findViewById<ScrollView>(R.id.note_editor_layout)
+        val chips = editor.requireView().findViewById<View>(R.id.editor_selectors)
+        val front = editor.line(0).editText
+        list.isSmoothScrollingEnabled = false
+        activity.dispatchInsets(navBarBottom = 24.dp, imeBottom = 300.dp)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible)
+
+        RuntimeEnvironment.setQualifiers("+land")
+        controller.configurationChange()
+        // the window tells its views, which it does not do here
+        activity.window.decorView.dispatchConfigurationChanged(activity.resources.configuration)
+        composeRule.waitForIdle()
+        advanceRobolectricLooper()
+        assertSame(editor, activity.noteEditorFragment, "the editor handles this change itself")
+        // Gboard is 237dp high on such a phone
+        activity.dispatchInsets(navBarBottom = 24.dp, imeBottom = 240.dp)
+        for (text in listOf("one", "one\ntwo\nthree\nfour")) {
+            front.setText(text)
+            front.setSelection(text.length)
+            advanceRobolectricLooper()
+            // the end of the scroll to the line: its frames are not drawn here
+            shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+            list.computeScroll()
+
+            val line = front.lineBeingTyped()
+            val shown = list.onScreen()
+            assertTrue(line.top >= shown.top && line.bottom <= shown.bottom, "$line is not in $shown")
+            assertTrue(shown.bottom <= editor.formattingBar.onScreen().top)
+        }
+
+        activity.dispatchInsets(navBarBottom = 24.dp)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible, "once the keyboard is gone")
+    }
+
+    @Test
     fun `every tag is shown`() {
         val tags = List(12) { "chapter::section-$it" }
         openEditor { putExtra(NoteEditorFragment.EXTRA_TAGS, tags.toTypedArray()) }
@@ -278,9 +339,16 @@ class NoteEditorScreenTest : RobolectricTest() {
     private fun openEditor(
         destination: NoteEditorDestination = NoteEditorDestination.AddNote(),
         extras: Intent.() -> Unit = {},
-    ): NoteEditorActivity =
-        startActivityNormallyOpenCollectionWithIntent(NoteEditorActivity::class.java, destination.toIntent(targetContext).apply(extras))
-            .also { advanceRobolectricLooper() }
+    ): NoteEditorActivity = startEditor(destination, extras).get()
+
+    private fun startEditor(
+        destination: NoteEditorDestination = NoteEditorDestination.AddNote(),
+        extras: Intent.() -> Unit = {},
+    ): ActivityController<NoteEditorActivity> =
+        startActivityControllerNormallyOpenCollectionWithIntent(
+            NoteEditorActivity::class.java,
+            destination.toIntent(targetContext).apply(extras),
+        ).also { advanceRobolectricLooper() }
 
     /** The button in the app bar, whose title can be the same word */
     private fun action(label: Int) = composeRule.onNode(hasText(targetContext.getString(label)) and hasClickAction())
@@ -306,6 +374,14 @@ class NoteEditorScreenTest : RobolectricTest() {
     private fun View.leftEdge(pixels: Int): List<Int> {
         val picture = drawToBitmap()
         return List(pixels) { picture[it, height / 2] }
+    }
+
+    /** Where the line with the cursor is on the screen, also when something covers it */
+    private fun EditText.lineBeingTyped(): Rect {
+        val line = layout.getLineForOffset(selectionEnd)
+        val (left, top) = IntArray(2).also(::getLocationInWindow)
+        val textTop = top + totalPaddingTop - scrollY
+        return Rect(left, textTop + layout.getLineTop(line), left + width, textTop + layout.getLineBottom(line))
     }
 
     private fun View.onScreen() = Rect().also { check(getGlobalVisibleRect(it)) { "not on the screen" } }

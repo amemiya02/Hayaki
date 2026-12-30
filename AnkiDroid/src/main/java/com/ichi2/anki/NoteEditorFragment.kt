@@ -170,7 +170,6 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.HanUnificationDetector
 import com.ichi2.anki.utils.RunOnlyOnce
 import com.ichi2.anki.utils.bottomCornerSideClearance
-import com.ichi2.anki.utils.doOnApplyWindowInsets
 import com.ichi2.anki.utils.ext.getLongOrNull
 import com.ichi2.anki.utils.ext.requireLong
 import com.ichi2.anki.utils.ext.sharedPrefs
@@ -2453,6 +2452,7 @@ class NoteEditorFragment :
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { _, insets ->
             val bars = insets.paneInsets()
             bottomInsetPx = bars.bottom
+            binding.content.updatePadding(left = bars.left, right = bars.right)
             toolbar.updatePadding(left = bars.left, right = bars.right)
             // move the toolbar as low as possible, without being impacted by rounded corners
             val corners = insets.bottomCornerSideClearance(bars.bottom).forEditorPane()
@@ -2462,15 +2462,6 @@ class NoteEditorFragment :
             )
             applyBottomInset()
             insets
-        }
-        binding.noteEditorLayout.doOnApplyWindowInsets { fields, insets, initial ->
-            val bars = insets.paneInsets()
-            fields.updatePadding(
-                left = initial.padding.left + bars.left,
-                right = initial.padding.right + bars.right,
-            )
-            // Compose puts its own listener on a ComposeView, in place of one from here
-            binding.editorSelectors.updatePadding(left = fields.paddingLeft, right = fields.paddingRight)
         }
         ViewCompat.requestApplyInsets(binding.rootLayout)
     }
@@ -2488,6 +2479,10 @@ class NoteEditorFragment :
         if ((fields.layoutParams as MarginLayoutParams).bottomMargin != bottomMargin) {
             fields.updateLayoutParams<MarginLayoutParams> { this.bottomMargin = bottomMargin }
         }
+        // The keyboard on a phone on its side leaves room for the text being typed or for the chips, not for both
+        val windowHeight = resources.configuration.screenHeightDp.dp
+        binding.editorSelectors.isVisible =
+            windowHeight.toPx(requireContext()) - bottomInsetPx >= MIN_HEIGHT_WITH_SELECTORS.toPx(requireContext())
     }
 
     private fun updateToolbar() {
@@ -2976,6 +2971,9 @@ class NoteEditorFragment :
         }
 
         const val RESULT_UPDATED_IO_NOTE = 11
+
+        /** The height above the keyboard from which three lines of a field fit between the chips and the formatting bar */
+        private val MIN_HEIGHT_WITH_SELECTORS = 280.dp
 
         /** The pause in typing after which the Engine checks the first field */
         private val FIRST_FIELD_CHECK_DELAY = 300.milliseconds

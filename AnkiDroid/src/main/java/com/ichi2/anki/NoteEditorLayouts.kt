@@ -26,6 +26,9 @@ internal class NoteFieldsLayout(
     val rootLayout = CoordinatorLayout(context).apply { id = R.id.root_layout }
     val root: View get() = rootLayout
     val noteEditorLayout = ScrollView(context).apply { id = R.id.note_editor_layout }
+
+    /** The chips and the list of fields below them, which alone scrolls */
+    val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     val editorSelectors = ComposeView(context).apply { id = R.id.editor_selectors }
     val editorImage = ComposeView(context).apply { id = View.generateViewId() }
     val editorDetails = ComposeView(context).apply { id = R.id.editor_details }
@@ -53,13 +56,8 @@ internal class NoteFieldsLayout(
         // in the margin, beside the cards
         noteEditorLayout.scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY
         noteEditorLayout.addView(column, MATCH_PARENT, WRAP_CONTENT)
-        // only the fields and what follows them scroll
-        val content =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(editorSelectors, MATCH_PARENT, WRAP_CONTENT)
-                addView(noteEditorLayout, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            }
+        content.addView(editorSelectors, MATCH_PARENT, WRAP_CONTENT)
+        content.addView(noteEditorLayout, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         rootLayout.addView(content, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootLayout.addView(editorToolbar, CoordinatorLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { gravity = Gravity.BOTTOM })
         rootLayout.addView(toolbarLayoutDialog, WRAP_CONTENT, WRAP_CONTENT)

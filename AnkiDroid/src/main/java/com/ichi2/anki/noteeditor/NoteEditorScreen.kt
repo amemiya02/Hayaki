@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,6 +74,9 @@ internal data class NoteEditorMenuAction(
     val checked: Boolean? = null,
 )
 
+/** Below it, Material counts the height of a window as compact */
+private val COMPACT_HEIGHT = 480.dp
+
 @Composable
 internal fun NoteEditorAppBar(
     adding: Boolean,
@@ -86,13 +90,15 @@ internal fun NoteEditorAppBar(
 ) {
     val foundation = MaterialTheme.foundation
     var menuOpen by rememberSaveable { mutableStateOf(false) }
+    // as Android's own bar, lower on a phone on its side, where the keyboard leaves little for the fields
+    val minHeight = if (LocalWindowInfo.current.containerDpSize.height < COMPACT_HEIGHT) 48.dp else 64.dp
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .background(foundation.colors.background)
                 .padding(horizontal = 4.dp)
-                .heightIn(min = 64.dp),
+                .heightIn(min = minHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
