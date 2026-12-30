@@ -42,15 +42,15 @@ class BrowserDialogsScreenshotTest : ScreenshotTest() {
         val truncate = composeRule.onNodeWithText(browser.getString(CommonString.card_browser_truncate))
         truncate
             .performScrollTo()
-            .assertIsOff()
-            .performClick()
             .assertIsOn()
+            .performClick()
+            .assertIsOff()
         captureScreen("browser_options")
         composeRule.onNodeWithText(save).performClick()
         composeRule.onNodeWithText("Ginkgo").assertIsDisplayed()
         browser.cardBrowserFragment.showOptionsDialog()
         advanceRobolectricLooper()
-        truncate.performScrollTo().assertIsOn()
+        truncate.performScrollTo().assertIsOff()
         composeRule.onNodeWithText(browser.getString(CommonString.dialog_cancel)).performClick()
     }
 }
