@@ -31,13 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -54,6 +58,7 @@ import com.ichi2.anki.ui.color
 import com.ichi2.anki.ui.minutesText
 import com.ichi2.anki.ui.of
 import com.ichi2.anki.ui.queueCount
+import com.ichi2.anki.ui.queueCountText
 import com.ichi2.anki.ui.spokenCounts
 import com.ichi2.anki.ui.spokenMinutesLeft
 import com.ichi2.anki.ui.spokenSentences
@@ -189,7 +194,6 @@ private fun rememberNowForNextDay(
  * are left and how long they will take, the day as a bar, then the counts in words. It holds no
  * button: the Study action is the floating button, and a Deck is studied from its row.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TodayStrip(
     state: DeckListScreenState,
@@ -199,7 +203,6 @@ internal fun TodayStrip(
     val foundation = MaterialTheme.foundation
     val resources = LocalResources.current
     val context = LocalContext.current
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val left = state.dueToday
     val nextCards =
         when (val next = state.nextCards.takeIf { left == 0 }) {
@@ -218,49 +221,105 @@ internal fun TodayStrip(
                 .clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        TodayHeadline(state)
+        TodayBar(state, animate)
+        TodayLegend(state, nextCards)
+    }
+}
+
+/** "36 cards left · about 14 min": in large text the time goes to a line of its own, so neither is split */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TodayHeadline(state: DeckListScreenState) {
+    val foundation = MaterialTheme.foundation
+    val resources = LocalResources.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val left = state.dueToday
+    val minutes = state.minutesLeft.takeIf { left > 0 }
+    val style = foundation.type.lead.copy(fontFeatureSettings = "tnum", lineBreak = LineBreak.Heading)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(with(LocalDensity.current) { (style.fontSize * WORD_SPACE_EMS).toDp() })) {
         Text(
             text =
                 buildAnnotatedString {
                     append(if (left > 0) resources.cardsLeftText(left) else resources.getString(CommonR.string.today_caught_up))
-                    val minutes = state.minutesLeft.takeIf { left > 0 }
-                    if (minutes != null) {
-                        withStyle(SpanStyle(color = muted, fontWeight = FontWeight.Normal)) {
-                            append(" · ")
-                            append(resources.aboutMinutesText(minutes))
-                        }
-                    }
+                    if (minutes != null) withStyle(SpanStyle(color = muted, fontWeight = FontWeight.Normal)) { append(" ·") }
                 },
-            style = foundation.type.lead.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            style = style.copy(fontWeight = FontWeight.SemiBold),
             color = foundation.colors.onBackground,
         )
-        TodayBar(state, animate)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val style = foundation.type.body.copy(fontFeatureSettings = "tnum")
-            if (left > 0) {
-                val signals = LocalHayakiSignals.current
-                Queue.entries.forEach { queue ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(8.dp).background(queue.color(signals), CircleShape))
-                        // the words carry the meaning, so colour is never the only cue (docs/redesign/ink-and-signal.md §5.1)
-                        Text(resources.queueCount(queue, state.queuesToday.of(queue)), style = style, color = muted)
-                    }
+        if (minutes != null) Text(resources.aboutMinutesText(minutes), style = style, color = muted)
+    }
+}
+
+/**
+ * The day in words, in the order of the bar: "● 9 studied ● 12 new ● 4 learning ● 20 due", each with a
+ * dot in the colour of its segment. The words carry the meaning, so colour is never the only cue. The
+ * figures stand out, except a zero. Once nothing is left, it is when there is more, and what was studied.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TodayLegend(
+    state: DeckListScreenState,
+    nextCards: String?,
+) {
+    val foundation = MaterialTheme.foundation
+    val resources = LocalResources.current
+    val signals = LocalHayakiSignals.current
+    val ink = foundation.colors.onBackground
+    val style = foundation.type.body.copy(fontFeatureSettings = "tnum")
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (nextCards != null) Text(nextCards, style = style, color = muted)
+        if (state.studiedToday > 0) LegendEntry(studiedColor, resources.studiedTodayFigure(state.studiedToday, ink), style)
+        if (state.dueToday > 0) {
+            Queue.entries.forEach { queue ->
+                val count = state.queuesToday.of(queue)
+                val color = queue.color(signals)
+                if (count > 0) {
+                    LegendEntry(color, resources.queueCountText(queue, count, ink, FontWeight.Medium), style)
+                } else {
+                    LegendEntry(color.copy(alpha = EMPTY_DOT_ALPHA), AnnotatedString(resources.queueCount(queue, 0)), style)
                 }
-            } else if (nextCards != null) {
-                Text(nextCards, style = style, color = muted)
-            }
-            if (state.studiedToday > 0) {
-                val studied = resources.studiedTodayText(state.studiedToday)
-                Text(if (left > 0 || nextCards != null) "· $studied" else studied, style = style, color = muted)
             }
         }
     }
 }
+
+@Composable
+private fun LegendEntry(
+    dot: Color,
+    text: AnnotatedString,
+    style: TextStyle,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Box(Modifier.size(8.dp).background(dot, CircleShape))
+    Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** [studiedTodayText] with its number in [ink], as [queueCountText] does for a queue */
+private fun Resources.studiedTodayFigure(
+    studied: Int,
+    ink: Color,
+): AnnotatedString {
+    val text = studiedTodayText(studied)
+    // a language may write one as a word
+    val number = FIGURE.find(text)?.range ?: return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text)
+        addStyle(SpanStyle(color = ink, fontWeight = FontWeight.Medium), number.first, number.last + 1)
+    }
+}
+
+/** What was studied, in the bar and beside its count */
+private val studiedColor: Color
+    @Composable get() =
+        MaterialTheme.foundation.colors.onBackgroundMuted
+            .copy(alpha = STUDIED_ALPHA)
 
 /**
  * The day as one bar: what was studied, in muted ink, then the New, Learning and Due Cards left.
@@ -272,11 +331,8 @@ private fun TodayBar(
     animate: Boolean,
 ) {
     val signals = LocalHayakiSignals.current
-    val studied =
-        MaterialTheme.foundation.colors.onBackgroundMuted
-            .copy(alpha = STUDIED_ALPHA)
     val segments: List<Pair<Int, Color>> =
-        listOf((if (state.dueToday == 0) 1 else state.studiedToday) to studied) +
+        listOf((if (state.dueToday == 0) 1 else state.studiedToday) to studiedColor) +
             Queue.entries.map { state.queuesToday.of(it) to it.color(signals) }
     val total = segments.sumOf { it.first }.coerceAtLeast(1)
     Row(
@@ -305,6 +361,15 @@ internal const val TODAY_STRIP_TAG = "today_strip"
 
 /** The studied part of the bar: muted ink, faint enough to stay behind the signal colours */
 private const val STUDIED_ALPHA = 0.4f
+
+/** The space between two words, as part of the text size */
+private const val WORD_SPACE_EMS = 0.25f
+
+/** The dot of a queue with nothing left */
+private const val EMPTY_DOT_ALPHA = 0.4f
+
+/** The number in a text, in the digits of any language */
+private val FIGURE = Regex("""\p{Nd}+""")
 
 /** docs/redesign/ink-and-signal.md §4.7: the Today bar fills in this time */
 private const val BAR_FILL_MILLIS = 300

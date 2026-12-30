@@ -2,6 +2,17 @@
 
 package com.ichi2.anki.deckpicker
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.time.MockTime
@@ -11,9 +22,13 @@ import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.study.NextCards
 import com.ichi2.anki.study.nextCards
+import com.ichi2.compose.theme.AnkiDroidTheme
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.test.assertEquals
@@ -25,6 +40,9 @@ import kotlin.test.assertTrue
 /** What the Today strip says, and when it shows (docs/redesign/ink-and-signal.md 5.1) */
 @RunWith(AndroidJUnit4::class)
 class TodayStripTest : RobolectricTest() {
+    @get:Rule
+    val composeRule = createComposeRule()
+
     private val zone = ZoneId.systemDefault()
 
     private fun state(
@@ -62,6 +80,78 @@ class TodayStripTest : RobolectricTest() {
             state(Counts(new = 12, lrn = 4, rev = 20), studied = 9, minutes = 14).todayDescription(resources, nextCards = null),
         )
     }
+
+    @Test
+    fun `the counts read as the bar does, studied then new, learning and due`() {
+        showLegend(state(Counts(new = 12, lrn = 4, rev = 20), studied = 9))
+        assertEquals(listOf("9 studied", "12 new", "4 learning", "20 due"), legend())
+    }
+
+    @Test
+    fun `nothing studied is left out of the counts`() {
+        showLegend(state(Counts(new = 12, rev = 20)))
+        assertEquals(listOf("12 new", "0 learning", "20 due"), legend())
+    }
+
+    @Test
+    fun `once caught up, what was studied follows when there is more`() {
+        showLegend(state(studied = 9), nextCards = "Next card in 8 min")
+        assertEquals(listOf("Next card in 8 min", "9 studied"), legend())
+    }
+
+    @Test
+    fun `a figure stands out from its word, and a zero does not`() {
+        showLegend(state(Counts(new = 12), studied = 9))
+        for ((text, figure) in listOf("12 new" to "12", "9 studied" to "9")) {
+            val emphasis = legendText(text).spanStyles.single()
+            assertEquals(figure, text.substring(emphasis.start, emphasis.end))
+            assertEquals(FontWeight.Medium, emphasis.item.fontWeight)
+        }
+        assertEquals(emptyList(), legendText("0 due").spanStyles)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h800dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `in large text the headline breaks between the count and the time`() {
+        RuntimeEnvironment.setFontScale(2f)
+        composeRule.setContent {
+            AnkiDroidTheme { Box(Modifier.width(379.dp)) { TodayHeadline(state(Counts(rev = 800), minutes = 156)) } }
+        }
+        val lines = shownLines()
+        assertEquals(2, lines.size, "$lines")
+        assertTrue(resources.cardsLeftText(800) in lines.first(), "$lines")
+        assertEquals(resources.aboutMinutesText(156), lines.last())
+    }
+
+    private fun shownLines(): List<String> =
+        composeRule.onAllNodes(keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().flatMap { node ->
+            val layout = buildList { node.config[SemanticsActions.GetTextLayoutResult].action!!(this) }.single()
+            val text = layout.layoutInput.text
+            List(layout.lineCount) { text.substring(layout.getLineStart(it), layout.getLineEnd(it, visibleEnd = true)) }
+        }
+
+    private fun showLegend(
+        state: DeckListScreenState,
+        nextCards: String? = null,
+    ) = composeRule.setContent {
+        AnkiDroidTheme { Box(Modifier.width(400.dp)) { TodayLegend(state, nextCards) } }
+    }
+
+    /** What the legend shows, in reading order */
+    private fun legend(): List<String> =
+        composeRule
+            .onAllNodes(keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes()
+            .sortedWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }))
+            .map { it.config[SemanticsProperties.Text].single().text }
+
+    private fun legendText(text: String): AnnotatedString =
+        composeRule
+            .onNodeWithText(text)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .single()
 
     @Test
     fun `without an estimate the count stands alone, and nothing studied is not said`() {
