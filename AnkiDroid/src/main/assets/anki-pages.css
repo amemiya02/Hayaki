@@ -144,10 +144,11 @@ html[data-hayaki-page] .active-tool {
     color: var(--hayaki-on-primary) !important;
 }
 
-/* Statistics (the "graphs" route), laid out as a Material 3 screen: a quiet range bar, choice
-   chips for every one-of-a-kind option, an outlined search field, and flat cards in Group Tint
-   titled in the Summary role. Svelte's hashed classes are left alone; the selectors follow the
-   page's structure, so an Engine update that only reorders styles keeps this look. */
+/* Statistics (the "graphs" route), laid out as a Material 3 screen: a quiet range bar, segmented
+   buttons and chips for the options, an outlined search field, and flat cards in Group Tint titled
+   in the Summary role, with everything in a card at its left edge. Svelte's hashed classes are left
+   alone; the selectors follow the page's structure, so an Engine update that only reorders styles
+   keeps this look. */
 html[data-hayaki-route="graphs"] .range-box {
     display: flex;
     flex-direction: column;
@@ -157,11 +158,30 @@ html[data-hayaki-route="graphs"] .range-box {
     background: var(--hayaki-paper);
 }
 
-/* Large text wraps the range bar, which would leave little of the screen, so it scrolls away */
+/* The search field scrolls away unless it is in use, and the periods stay. Large text wraps the
+   box, which would leave little of the screen, so there all of it scrolls. */
 @media screen {
+    html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .range-box:not(:has(#statisticsSearchText:focus)) {
+        top: -52px;
+    }
+
     html[data-hayaki-route="graphs"][data-hayaki-text="large"] .range-box {
         position: relative;
     }
+}
+
+/* In the PDF it is above the first graph, not over it */
+@media print {
+    html[data-hayaki-route="graphs"] .range-box {
+        position: static;
+    }
+}
+
+/* The sign that the graphs are being calculated stays in view beside the periods */
+html[data-hayaki-route="graphs"] .range-box .spin {
+    right: 16px;
+    bottom: 16px;
+    font: 24px/1 var(--hayaki-face);
 }
 
 /* The native Deck chip above the page chooses the scope, so hide the page's Deck/Collection radios. */
@@ -179,17 +199,12 @@ html[data-hayaki-route="graphs"] .range-box > div:has(> label) {
     font-size: 14px;
 }
 
-html[data-hayaki-route="graphs"] .range-box > div:has(> label) > * {
-    padding-left: 0;
-    padding-right: 0;
-}
-
 html[data-hayaki-route="graphs"] .range-box-pad {
     height: 8px;
 }
 
-/* A radio option is a Material 3 filter chip: outlined at rest, tonal with a check when chosen */
-html[data-hayaki-route="graphs"] label:has(> input[type="radio"]) {
+/* An option is a Material 3 filter chip: outlined at rest, tonal with a check when chosen */
+html[data-hayaki-route="graphs"] label:has(> input) {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -204,36 +219,84 @@ html[data-hayaki-route="graphs"] label:has(> input[type="radio"]) {
     cursor: pointer;
 }
 
-html[data-hayaki-route="graphs"] label:has(> input[type="radio"]:checked) {
+html[data-hayaki-route="graphs"] label:has(> input:checked) {
     padding-inline-start: 8px;
     border-color: var(--hayaki-tonal);
     background: var(--hayaki-tonal);
     color: var(--hayaki-on-tonal);
+    print-color-adjust: exact;
 }
 
-html[data-hayaki-route="graphs"] label:has(> input[type="radio"]:checked)::before {
+html[data-hayaki-route="graphs"] label:has(> input:checked)::before {
     content: "";
-    width: 18px;
-    height: 18px;
+    flex: none;
+    width: 0.9lh;
+    height: 0.9lh;
     background: currentColor;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-html[data-hayaki-route="graphs"] label:has(> input[type="radio"]:focus-visible) {
+html[data-hayaki-route="graphs"] label:has(> input:focus-visible) {
     outline: 2px solid var(--hayaki-primary);
     outline-offset: 2px;
 }
 
-/* A graph's own options (its period, its toggles) wrap as a row of chips */
-html[data-hayaki-route="graphs"] .container div:has(> label > input[type="radio"]) {
+/* A graph's own options: its periods, then its toggle on a line of its own */
+html[data-hayaki-route="graphs"] .graph > div:has(> label) {
     flex-wrap: wrap;
-    align-items: center;
+    justify-content: flex-start;
     gap: 0 8px;
+    reading-flow: flex-visual;
 }
 
-/* The radio itself stays in place for touch, keyboard and screen readers, just unseen */
-html[data-hayaki-route="graphs"] label > input[type="radio"] {
+html[data-hayaki-route="graphs"] .graph > div:has(> label > input[type="radio"])::before {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+}
+
+html[data-hayaki-route="graphs"] .graph label:has(> input[type="checkbox"]) {
+    order: 2;
+    overflow-wrap: anywhere;
+}
+
+/* The Calendar's year, between the buttons which change it */
+html[data-hayaki-route="graphs"] .graph > div:has(> span > button) {
+    align-items: center;
+    justify-content: flex-start;
+    margin: 4px 0;
+    font: 500 14px/20px var(--hayaki-face);
+}
+
+html[data-hayaki-route="graphs"] .graph > div:has(> span > button) > span:has(> button) {
+    padding: 0;
+}
+
+html[data-hayaki-route="graphs"] .graph > div > span > button {
+    position: relative;
+    width: 48px;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--hayaki-outline);
+    border-radius: 20px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--hayaki-ink);
+}
+
+html[data-hayaki-route="graphs"] .graph > div > span > button::after {
+    position: absolute;
+    inset: -5px -1px;
+    content: "";
+}
+
+html[data-hayaki-route="graphs"] .graph > div > span > button:disabled {
+    opacity: 0.38;
+}
+
+/* The input itself stays in place for touch, keyboard and screen readers, just unseen */
+html[data-hayaki-route="graphs"] label > input {
     position: absolute;
     inset: -8px 0;
     width: 100%;
@@ -241,6 +304,44 @@ html[data-hayaki-route="graphs"] label > input[type="radio"] {
     margin: 0;
     opacity: 0;
     cursor: pointer;
+}
+
+/* The periods are Material 3 segmented buttons. Large text keeps the chips, which can wrap. */
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph > div:has(> label > input[type="radio"]) {
+    gap: 0;
+    max-width: 480px;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph label:has(> input[type="radio"]) {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: min-content;
+    min-height: 40px;
+    margin: 4px 0;
+    margin-inline-start: -1px;
+    padding: 0 4px;
+    border-color: var(--hayaki-outline);
+    border-radius: 0;
+    text-align: center;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph label:has(> input[type="radio"]):nth-child(1 of :has(> input[type="radio"])) {
+    margin-inline-start: 0;
+    border-start-start-radius: 20px;
+    border-end-start-radius: 20px;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph label:has(> input[type="radio"]):nth-last-child(1 of :has(> input[type="radio"])) {
+    border-start-end-radius: 20px;
+    border-end-end-radius: 20px;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph label:has(> input[type="radio"]:checked) {
+    font-weight: 700;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .graph label:has(> input[type="radio"]:checked)::before {
+    content: none;
 }
 
 html[data-hayaki-route="graphs"] #statisticsSearchText {
@@ -298,6 +399,55 @@ html[data-hayaki-route="graphs"] .container:is(.light, .dark) .help-badge {
 
 html[data-hayaki-route="graphs"] .subtitle {
     color: var(--hayaki-muted);
+    margin-bottom: 8px;
+    text-align: start;
+}
+
+html[data-hayaki-route="graphs"] .legend {
+    text-align: start;
+}
+
+/* The figures under a graph: what each one is at the start, and the figure at the end */
+html[data-hayaki-route="graphs"] .graph > div:has(> table) {
+    display: block;
+    max-width: 480px;
+}
+
+html[data-hayaki-route="graphs"] .graph table {
+    width: 100%;
+    font: 400 14px/20px var(--hayaki-face);
+    font-variant-numeric: tabular-nums;
+}
+
+html[data-hayaki-route="graphs"] .graph td:is(.align-end, .align-start) {
+    padding: 6px 0;
+}
+
+html[data-hayaki-route="graphs"] .graph td.align-end {
+    padding-inline-end: 16px;
+    color: var(--hayaki-muted);
+    text-align: start;
+}
+
+html[data-hayaki-route="graphs"] .graph td.align-start {
+    font-weight: 500;
+    text-align: end;
+    word-break: keep-all;
+}
+
+/* Large text has a figure on a line of its own where the two do not fit on one */
+html[data-hayaki-route="graphs"][data-hayaki-text="large"] .graph > div:not(.table-container) > table tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 6px 0;
+}
+
+html[data-hayaki-route="graphs"][data-hayaki-text="large"] .graph td:is(.align-end, .align-start) {
+    padding-block: 0;
+}
+
+html[data-hayaki-route="graphs"][data-hayaki-text="large"] .graph td.align-start {
+    margin-inline-start: auto;
 }
 
 html:root[data-hayaki-route="graphs"] .graph .counts-outer {
