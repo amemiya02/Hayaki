@@ -292,6 +292,7 @@ class NoteEditorFragment :
 
     internal val multimediaViewModel: MultimediaViewModel by activityViewModels()
 
+    /** Where the camera stores the photo for image occlusion. Android may stop the app while the camera is open. */
     private var currentImageOccPath: String? = null
 
     // Null if adding a new card. Presently NonNull if editing an existing note - but this is subject to change
@@ -589,6 +590,7 @@ class NoteEditorFragment :
                 if (savedInstanceState.containsKey("noteTypeId")) savedInstanceState.getLong("noteTypeId") else null
             selectedTags = savedInstanceState.getStringArrayList("tags")
             reloadRequired = savedInstanceState.getBoolean(STATE_RELOAD_REQUIRED)
+            currentImageOccPath = savedInstanceState.getString(STATE_IMAGE_OCCLUSION_PHOTO)
             multimediaController.onRestoreInstanceState(savedInstanceState)
             toggleStickyText =
                 savedInstanceState.getSerializableCompat<HashMap<Int, String?>>("toggleSticky")!!
@@ -832,6 +834,7 @@ class NoteEditorFragment :
         selectedNoteTypeId?.let { savedInstanceState.putLong("noteTypeId", it) }
         savedInstanceState.putBoolean(STATE_NOTE_CHANGED, changed)
         savedInstanceState.putBoolean(STATE_RELOAD_REQUIRED, reloadRequired)
+        savedInstanceState.putString(STATE_IMAGE_OCCLUSION_PHOTO, currentImageOccPath)
         savedInstanceState.putIntegerArrayList("customViewIds", customViewIds)
         fieldState.saveInstanceState(savedInstanceState)
         multimediaController.onSaveInstanceState(savedInstanceState)
@@ -1094,6 +1097,7 @@ class NoteEditorFragment :
                 requireContext().createImageFile()
             } catch (e: Exception) {
                 Timber.w(e, "Error creating the file")
+                activity?.showSnackbar(CommonString.something_wrong)
                 return
             }
 
@@ -2922,6 +2926,7 @@ class NoteEditorFragment :
         const val EXTRA_RELOAD_REQUIRED = "reloadRequired"
         private const val STATE_NOTE_CHANGED = "noteChanged"
         private const val STATE_RELOAD_REQUIRED = "reloadRequired"
+        private const val STATE_IMAGE_OCCLUSION_PHOTO = "imageOcclusionPhoto"
         const val EXTRA_IMG_OCCLUSION = "image_uri"
         const val EXTRA_IN_CARD_BROWSER_ACTIVITY = "inCardBrowserActivity"
         const val EXTRA_CARD_IDS = "EXTRA_CARD_IDS"
