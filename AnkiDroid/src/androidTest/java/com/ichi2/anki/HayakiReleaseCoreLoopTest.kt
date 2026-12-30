@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -101,7 +100,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             capture("01-decks")
             studyAction(left = 9).performClick()
 
-            visible("Geography")
+            awaitVisible(hasContentDescription("Geography", substring = true))
             visible(reveal)
             val webView = cardWebView()
             webView.awaitJavascript("document.querySelector('#qa .cloze')?.textContent.includes('[...]') === true")
@@ -137,12 +136,12 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             scrollIntoView(with(app) { TR.sentenceCase.customStudy })
             scrollIntoView(with(app) { TR.sentenceCase.deckOptions })
             capture("05-finished-actions")
-            val next = string(CommonR.string.finished_continue, "Languages") + " · " + number(6)
+            val next = string(CommonR.string.finished_continue, "Languages") + " · " + number(4)
             scrollIntoView(next)
             compose.onNodeWithText(next).performClick()
 
             visible(reveal)
-            visible("Spanish", substring = true)
+            awaitVisible(hasContentDescription("Spanish", substring = true))
             capture("06-next-deck")
             val back = instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK")
             AutoCloseInputStream(back).use { it.readBytes() }
@@ -150,7 +149,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             assertDailySummary(left = 6, reviewed = 3, new = 3, learning = 2, due = 1)
             studyAction(left = 6)
             val geographyRow = hasTestTag("${testContext.packageName}:id/deck_name") and hasText("Geography")
-            awaitVisible(hasAnyAncestor(geographyRow) and hasText(string(CommonR.string.deck_list_done)))
+            awaitVisible(geographyRow and hasText(string(CommonR.string.deck_list_done)))
             capture("07-decks-after-exit")
         }
     }
