@@ -8,7 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 /**
  * Implementation of the `Auto Advance` deck options
@@ -40,6 +44,9 @@ class AutoAdvance(
                 cancelQuestionAndAnswerActionJobs()
             }
         }
+
+    /** Whether the Card can be seen. While a dialog is over it, no side is shown or rated behind that. */
+    val isInFront = MutableStateFlow(true)
     private var questionActionJob: Job? = null
     private var answerActionJob: Job? = null
 
@@ -61,6 +68,16 @@ class AutoAdvance(
 
     suspend fun shouldWaitForAudio() = settings.await().waitForAudio
 
+    /** Waits until the Card was [isInFront] for all of [duration]: starts again each time something was over it */
+    private suspend fun waitInFront(duration: Duration) {
+        isInFront
+            .transformLatest { inFront ->
+                if (!inFront) return@transformLatest
+                delay(duration)
+                emit(Unit)
+            }.first()
+    }
+
     fun cancelQuestionAndAnswerActionJobs() {
         questionActionJob?.cancel()
         answerActionJob?.cancel()
@@ -80,7 +97,7 @@ class AutoAdvance(
 
         questionActionJob =
             scope.launch {
-                delay(durationToShowQuestionFor())
+                waitInFront(durationToShowQuestionFor())
                 listener.onAutoAdvanceAction(questionAction())
             }
     }
@@ -91,7 +108,7 @@ class AutoAdvance(
 
         answerActionJob =
             scope.launch {
-                delay(durationToShowAnswerFor())
+                waitInFront(durationToShowAnswerFor())
                 listener.onAutoAdvanceAction(answerAction())
             }
     }

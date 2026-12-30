@@ -3,6 +3,7 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import android.graphics.Path
+import android.os.Bundle
 import android.os.Looper
 import android.text.InputType
 import android.view.KeyEvent
@@ -21,6 +22,8 @@ import androidx.core.content.getSystemService
 import androidx.core.text.htmlEncode
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.commitNow
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.scheduler.CardAnswer.Rating
 import app.cash.turbine.test
@@ -32,6 +35,9 @@ import com.ichi2.anki.cardviewer.Gesture
 import com.ichi2.anki.cardviewer.TypeAnswerWebView
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.dialogs.tags.TagsDialog
+import com.ichi2.anki.libanki.CardId
+import com.ichi2.anki.libanki.CardType
+import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.preferences.reviewer.ReviewerMenuRepository
 import com.ichi2.anki.preferences.reviewer.ViewerAction
 import com.ichi2.anki.preferences.reviewer.WhiteboardAction
@@ -40,6 +46,7 @@ import com.ichi2.anki.reviewer.Binding
 import com.ichi2.anki.reviewer.CardSide
 import com.ichi2.anki.reviewer.MappableBinding.Companion.toPreferenceString
 import com.ichi2.anki.reviewer.ReviewerBinding
+import com.ichi2.anki.scheduling.ForgetCardsDialog
 import com.ichi2.anki.scheduling.SetDueDateDialog
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.PrefsRepository
@@ -58,6 +65,7 @@ import com.ichi2.testutils.parcelledCopy
 import com.ichi2.testutils.saveState
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.serialization.json.Json
@@ -84,6 +92,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class ReviewerFragmentTest : RobolectricTest() {
@@ -519,6 +528,143 @@ class ReviewerFragmentTest : RobolectricTest() {
                 assertFalse(reopenedTags.isChecked("unconfirmed"))
             }
         }
+
+    @Test
+    fun `Reset progress is for the Card it was asked for, even if the next one came up meanwhile`() =
+        runTest {
+            addReviewCards()
+            withReviewer {
+                val (asked, next) = openResetProgressAndRate(this)
+                confirmResetProgress(this)
+
+                assertEquals(CardType.New, col.getCard(asked).type, "the Card it was asked for")
+                assertEquals(CardType.Rev, col.getCard(next).type, "the Card which came up")
+            }
+        }
+
+    @Test
+    fun `Reset progress is still for the Card it was asked for after process death`() =
+        runTest {
+            addReviewCards()
+            val intent = ReviewerFragment.getIntent(targetContext)
+            lateinit var cards: Pair<CardId, CardId>
+            val state =
+                Robolectric.buildActivity(CardViewerActivity::class.java, intent).use { controller ->
+                    controller.setup().windowFocusChanged(true)
+                    advanceUntilIdle()
+                    val reviewer = controller.get().fragment as ReviewerFragment
+                    reviewer.viewModel.onPageFinished(false)
+                    advanceUntilIdle()
+                    cards = openResetProgressAndRate(reviewer)
+                    controller.saveState().parcelledCopy(CardViewerActivity::class.java.classLoader)
+                }
+
+            Robolectric.buildActivity(CardViewerActivity::class.java, intent).use { controller ->
+                controller.setup(state).windowFocusChanged(true)
+                advanceUntilIdle()
+                val reviewer = controller.get().fragment as ReviewerFragment
+                reviewer.viewModel.onPageFinished(true)
+                advanceUntilIdle()
+                assertIs<ForgetCardsDialog>(reviewer.currentDialog)
+                confirmResetProgress(reviewer)
+            }
+
+            assertEquals(CardType.New, col.getCard(cards.first).type, "the Card it was asked for")
+            assertEquals(CardType.Rev, col.getCard(cards.second).type, "the Card which came up")
+        }
+
+    private fun addReviewCards() =
+        repeat(2) {
+            addBasicNote("$it").firstCard().update {
+                type = CardType.Rev
+                queue = QueueType.Rev
+                due = 0
+                ivl = 10
+                factor = 2500
+            }
+        }
+
+    /** @return the Card the dialog was opened for, which has a Rating now, and the one which came up behind the dialog */
+    private suspend fun TestScope.openResetProgressAndRate(reviewer: ReviewerFragment): Pair<CardId, CardId> {
+        val asked = reviewer.viewModel.getCardId()
+        reviewer.viewModel.executeAction(ViewerAction.RESET_PROGRESS)
+        advanceUntilIdle()
+        advanceRobolectricLooper()
+        assertIs<ForgetCardsDialog>(reviewer.currentDialog)
+        reviewer.viewModel.onShowAnswer()
+        advanceUntilIdle()
+        reviewer.viewModel.answerCard(Rating.GOOD)
+        advanceUntilIdle()
+        val next = reviewer.viewModel.getCardId()
+        assertNotEquals(asked, next)
+        return asked to next
+    }
+
+    private fun TestScope.confirmResetProgress(reviewer: ReviewerFragment) {
+        reviewer.parentFragmentManager.setFragmentResult(ForgetCardsDialog.REQUEST_KEY_FORGET, Bundle())
+        advanceUntilIdle()
+        advanceRobolectricLooper()
+    }
+
+    @Test
+    fun `Auto Advance waits while something is in front of the study screen`() =
+        runTest {
+            withAutoAdvance { controller ->
+                controller.windowFocusChanged(false)
+                advanceTimeBy(60.seconds)
+                assertFalse(viewModel.showingAnswer.value, "nothing happens behind a dialog")
+
+                controller.windowFocusChanged(true)
+                advanceTimeBy(4.seconds)
+                assertFalse(viewModel.showingAnswer.value, "the wait starts again")
+                advanceTimeBy(2.seconds)
+                assertTrue(viewModel.showingAnswer.value)
+            }
+        }
+
+    @Test
+    fun `Auto Advance goes on after a menu which opened another screen`() =
+        runTest {
+            withAutoAdvance { controller ->
+                // the menu closes only when the other screen has taken this one's view away
+                controller.windowFocusChanged(false)
+                coverAndReturn(this) { controller.windowFocusChanged(true) }
+                viewModel.isPageLoaded = true
+                viewModel.onPageFinished(true)
+                advanceTimeBy(6.seconds)
+
+                assertTrue(viewModel.showingAnswer.value)
+            }
+        }
+
+    /** Shows a question, which turns over after 5 seconds */
+    private suspend fun TestScope.withAutoAdvance(block: suspend ReviewerFragment.(ActivityController<CardViewerActivity>) -> Unit) {
+        updateDeckConfig(col.decks.selected()) {
+            autoplay = false
+            secondsToShowQuestion = 5.0
+        }
+        addBasicNote()
+        withReviewer { controller ->
+            viewModel.isPageLoaded = true
+            viewModel.executeAction(ViewerAction.TOGGLE_AUTO_ADVANCE)
+            runCurrent()
+            assertFalse(viewModel.showingAnswer.value)
+            block(controller)
+        }
+    }
+
+    /** Does what the navigation does when another screen covers [reviewer] */
+    private fun TestScope.coverAndReturn(
+        reviewer: ReviewerFragment,
+        whileCovered: () -> Unit = {},
+    ) {
+        reviewer.parentFragmentManager.commitNow { setMaxLifecycle(reviewer, Lifecycle.State.CREATED) }
+        assertNull(reviewer.view)
+        whileCovered()
+        reviewer.parentFragmentManager.commitNow { setMaxLifecycle(reviewer, Lifecycle.State.RESUMED) }
+        assertNotNull(reviewer.view)
+        runCurrent()
+    }
 
     @Test
     fun `shake reaches the study screen while the whiteboard is hidden`() =

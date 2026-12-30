@@ -583,6 +583,18 @@ class ReviewerViewModelTest : RobolectricTest() {
         }
 
     @Test
+    fun `Reset progress says which Card it is for`() =
+        runTest {
+            addBasicNote()
+            val viewModel = startStudying()
+
+            viewModel.resetProgressFlow.test {
+                viewModel.executeAction(ViewerAction.RESET_PROGRESS)
+                assertEquals<Any>(viewModel.getCardId(), awaitItem())
+            }
+        }
+
+    @Test
     fun `an answer restored after process death can be rated when a timebox is set`() =
         runTest {
             col.config.set("timeLim", 60)

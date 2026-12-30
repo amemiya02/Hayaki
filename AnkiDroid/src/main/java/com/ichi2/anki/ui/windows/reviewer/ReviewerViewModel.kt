@@ -130,7 +130,7 @@ class ReviewerViewModel(
     val navigateFlow = MutableSharedFlow<NavigateDestination>()
     val editNoteTagsFlow = MutableSharedFlow<NoteId>()
     val setDueDateFlow = MutableSharedFlow<CardId>()
-    val resetProgressFlow = MutableSharedFlow<Unit>()
+    val resetProgressFlow = MutableSharedFlow<CardId>()
 
     /** The Undo chip after a Rating, and messages that would otherwise cover the Card */
     val studyBarNotices = StudyBarNotices(viewModelScope, showRatings = { Prefs.showAnswerFeedback })
@@ -187,6 +187,13 @@ class ReviewerViewModel(
         get() = savedStateHandle[KEY_EDITING_NOTE_ID]
         set(value) {
             savedStateHandle[KEY_EDITING_NOTE_ID] = value
+        }
+
+    /** The Card 'Reset progress' was chosen for. Another one may come up before the dialog is confirmed. */
+    internal var resettingCardId: CardId?
+        get() = savedStateHandle[KEY_RESETTING_CARD_ID]
+        set(value) {
+            savedStateHandle[KEY_RESETTING_CARD_ID] = value
         }
 
     /**
@@ -685,6 +692,11 @@ class ReviewerViewModel(
         autoAdvance.cancelQuestionAndAnswerActionJobs()
     }
 
+    /** @param hasFocus whether the study screen is in front, without a dialog, a menu or another app over it */
+    fun onWindowFocusChanged(hasFocus: Boolean) {
+        autoAdvance.isInFront.value = hasFocus
+    }
+
     private suspend fun toggleAutoAdvance() {
         Timber.v("ReviewerViewModel::toggleAutoAdvance")
         autoAdvance.isEnabled = !autoAdvance.isEnabled
@@ -1086,7 +1098,7 @@ class ReviewerViewModel(
         setDueDateFlow.emit(cardId)
     }
 
-    private suspend fun launchResetProgress() = resetProgressFlow.emit(Unit)
+    private suspend fun launchResetProgress() = resetProgressFlow.emit(getCardId())
 
     private suspend fun setupAnswerTimer(card: Card) {
         val (shouldShowTimer, limitMs) = withCol { card.shouldShowTimer(this) to card.timeLimit(this) }
@@ -1276,6 +1288,7 @@ class ReviewerViewModel(
 
     companion object {
         private const val KEY_EDITING_NOTE_ID = "editingNoteId"
+        private const val KEY_RESETTING_CARD_ID = "resettingCardId"
         private const val KEY_TEMPLATE_FULLSCREEN = "cardTemplateFullscreenMode"
         private const val KEY_PREVIOUS_CARD_ID = "key_previous_card_id"
         private const val KEY_COUNTS = "counts"

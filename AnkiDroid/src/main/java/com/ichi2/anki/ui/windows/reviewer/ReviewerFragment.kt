@@ -332,6 +332,7 @@ class ReviewerFragment :
         setupToolbarPosition()
         applyStudyScreenVisibility()
         setupAnswerTimer()
+        setupAutoAdvance()
         setupMargins()
         setupResetProgress()
         setupCheckPronunciation()
@@ -799,13 +800,20 @@ class ReviewerFragment :
             }.launchIn(viewLifecycleOwner.lifecycleScope)
     }
 
+    private fun setupAutoAdvance() {
+        // A menu which opened another screen goes away after this view, which is then not told.
+        if (requireActivity().hasWindowFocus()) viewModel.onWindowFocusChanged(true)
+        binding.windowFocusListener = viewModel::onWindowFocusChanged
+    }
+
     private fun setupResetProgress() {
-        viewModel.resetProgressFlow.collectInViewLifecycle {
+        viewModel.resetProgressFlow.collectInViewLifecycle { cardId ->
+            viewModel.resettingCardId = cardId
             showDialogFragment(ForgetCardsDialog())
         }
         // TODO handle 'Reset progress' in the ViewModel instead of the activity, once
         //  a mechanism of showing a progress bar if the operation takes too long is implemented
-        registerOnForgetHandler { listOf(viewModel.getCardId()) }
+        registerOnForgetHandler { listOfNotNull(viewModel.resettingCardId) }
     }
 
     private fun setupCheckPronunciation() {

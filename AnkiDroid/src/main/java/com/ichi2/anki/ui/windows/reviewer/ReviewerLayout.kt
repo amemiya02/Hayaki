@@ -100,6 +100,13 @@ internal class ReviewerLayout(
         addAnswerControls()
     }
 
+    var windowFocusListener: ((hasFocus: Boolean) -> Unit)? = null
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        windowFocusListener?.invoke(hasWindowFocus)
+    }
+
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
