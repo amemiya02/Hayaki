@@ -210,8 +210,8 @@ internal fun NoteEditorSelectors(
             onClick = onNoteTypeClick,
         )
         EditorChip(
-            label = tr().decksDeck(),
-            // a Note with several Cards can have them in several Decks, and only this Card moves
+            // a Note with several Cards can have them in several Decks, and only this Card moves: its value names itself
+            label = if (isCardDeck) null else tr().decksDeck(),
             value = if (isCardDeck) "${stringResource(CommonString.CardEditorCardDeck)} $deckPath" else deckPath,
             icon = R.drawable.symbol_arrow_drop_down,
             onClick = onDeckClick,
@@ -219,16 +219,16 @@ internal fun NoteEditorSelectors(
     }
 }
 
-/** Shows [value] alone; a screen reader hears what it is the value of */
+/** Shows [value] alone; a screen reader hears what it is the value of, its [label] */
 @Composable
 private fun EditorChip(
-    label: String,
+    label: String?,
     value: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val description = label + stringResource(CommonR.string.spoken_separator) + value
+    val description = listOfNotNull(label, value).joinToString(stringResource(CommonR.string.spoken_separator))
     AssistChip(
         onClick = onClick,
         // both ends tell long names apart: a Deck's own name is last, as is "(and reversed card)"

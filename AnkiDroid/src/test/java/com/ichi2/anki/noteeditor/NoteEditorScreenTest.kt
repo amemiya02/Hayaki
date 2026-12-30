@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -189,6 +190,15 @@ class NoteEditorScreenTest : RobolectricTest() {
         for ((label, name) in listOf(TR.notetypesNotetype() to "Basic", TR.decksDeck() to "Default")) {
             composeRule.onNode(hasContentDescription("$label, $name") and hasText(name) and hasClickAction()).assertExists()
         }
+    }
+
+    @Test
+    fun `the Deck of one of the Note's Cards is named once for a screen reader`() {
+        val card = addNoteUsingNoteTypeName("Basic (and reversed card)", "cat", "meows").firstCard()
+        openEditor(NoteEditorDestination.EditSelection(listOf(card.id), TransitionDirection.DEFAULT))
+
+        val spoken = "${targetContext.getString(CommonString.CardEditorCardDeck)} Default"
+        composeRule.onNode(hasContentDescriptionExactly(spoken) and hasClickAction()).assertExists()
     }
 
     @Test
