@@ -7,9 +7,11 @@ import android.os.Looper
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -46,7 +51,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,9 +66,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
@@ -72,12 +79,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -92,10 +101,12 @@ import com.ichi2.anki.browser.CardBrowserViewModel.SearchState
 import com.ichi2.anki.browser.search.QuickFilter
 import com.ichi2.anki.browser.search.SearchFilters
 import com.ichi2.anki.browser.search.SearchRequest
+import com.ichi2.anki.browser.search.isInChips
 import com.ichi2.anki.browser.search.populateChips
 import com.ichi2.anki.browser.search.quickFilters
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.formatCardCount
+import com.ichi2.anki.libanki.DeckNameId
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.compose.theme.foundation
@@ -150,12 +161,19 @@ internal fun CardBrowserScreen(
     val flagNames by produceState<Map<Flag, String>>(emptyMap(), host.flagNameRevision.collectAsState().value) {
         value = Flag.queryDisplayNames(context)
     }
-    val (displayRequest, quickFilters) =
-        produceState(request to emptySet<QuickFilter>(), request) {
-            value = withCol { request.populateChips().let { it to it.quickFilters() } }
-        }.value
-    val submittedText by produceState(request.query, request) {
-        value = if (request.isEmpty) "" else withCol { request.toSearchString() }.getOrNull()?.value ?: request.query
+    val typedSearch by vm.flowOfTypedSearch.collectAsState()
+    val shownSearch by produceState(ShownSearch(request, emptySet(), request.query, request.query), request, typedSearch) {
+        val text = vm.submittedText()
+        value =
+            withCol {
+                val chips = request.populateChips()
+                ShownSearch(
+                    request = chips,
+                    quickFilters = chips.quickFilters(),
+                    text = text,
+                    fieldText = if (text != typedSearch && chips.isInChips()) "" else text,
+                )
+            }
     }
     val (draftRequest, draftQuickFilters) =
         produceState(SearchRequest(query) to emptySet<QuickFilter>(), query, searchOpen) {
@@ -247,8 +265,9 @@ internal fun CardBrowserScreen(
                 onClose = ::closeSearch,
                 onChip = { sheet = it },
                 onQuickFilter = host::toggleQuickFilter,
-                onSubmit = {
+                onSubmit = { typed ->
                     keyboard?.hide()
+                    if (typed) vm.flowOfTypedSearch.value = query
                     search.submitBrowserSearch(query)
                 },
                 onSaved = {
@@ -310,10 +329,12 @@ internal fun CardBrowserScreen(
                         modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
                         contentPadding = PaddingValues(bottom = foundation.spacing.screenMargin),
                     ) {
+                        val noResults = results.search != null && results.ids.isEmpty()
                         // one item: positions in the list are those of the rows, plus one
                         item {
                             BrowserSearchLauncher(
-                                text = submittedText,
+                                search = shownSearch.text,
+                                text = shownSearch.fieldText,
                                 mode = mode,
                                 modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
                             ) {
@@ -322,8 +343,8 @@ internal fun CardBrowserScreen(
                             }
                             // the chips scroll edge to edge, starting on the screen margin
                             BrowserChips(
-                                filters = displayRequest.filters,
-                                quickFilters = quickFilters,
+                                filters = shownSearch.request.filters,
+                                quickFilters = shownSearch.quickFilters,
                                 flagNames = flagNames,
                                 onClick = { sheet = it },
                                 onQuickFilter = {
@@ -339,34 +360,17 @@ internal fun CardBrowserScreen(
                                 },
                                 contentPadding = PaddingValues(horizontal = foundation.spacing.screenMargin),
                             )
-                            BrowserResultSummary(
-                                state = state,
-                                sort = sort,
-                                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
-                            )
+                            if (!noResults) BrowserResultSummary(state, sort, onSort = { sheet = BrowserSheet.SORT })
                         }
-                        if (state is SearchState.Completed && results.ids.isEmpty()) {
+                        if (noResults) {
                             item {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin, vertical = 20.dp)) {
-                                    Text(
-                                        stringResource(
-                                            if (mode ==
-                                                CardsOrNotes.CARDS
-                                            ) {
-                                                R.string.browse_no_cards
-                                            } else {
-                                                R.string.browse_no_notes
-                                            },
-                                        ),
-                                        style = foundation.type.rowTitle,
-                                        color = colors.onBackground,
-                                    )
-                                    if (request.query.isNotBlank() || request.filters.activeFilters.isNotEmpty()) {
-                                        TextButton(onClick = { search.submitCurrentSearch(SearchRequest("")) }) {
-                                            Text(stringResource(R.string.browse_clear), style = foundation.type.button)
-                                        }
-                                    }
-                                }
+                                BrowserNoResults(
+                                    results,
+                                    onSearch = {
+                                        if (selectionMode) endSelection()
+                                        search.submitCurrentSearch(it)
+                                    },
+                                )
                             }
                         }
                         items(
@@ -425,7 +429,7 @@ internal fun CardBrowserScreen(
     }
 
     sheet?.let { active ->
-        val current = if (searchOpen) draftRequest else displayRequest
+        val current = if (searchOpen) draftRequest else shownSearch.request
         BrowserChoiceSheet(
             sheet = active,
             filters = current.filters,
@@ -453,6 +457,16 @@ internal fun CardBrowserScreen(
         )
     }
 }
+
+/** The submitted search, as the results page shows it */
+private class ShownSearch(
+    /** With the terms of the chips taken out of the query */
+    val request: SearchRequest,
+    val quickFilters: Set<QuickFilter>,
+    val text: String,
+    /** [text] as the search field shows it: blank while the chips say all of it, unless it was typed */
+    val fieldText: String,
+)
 
 /** The bar while rows are selected: as tall as [ScreenTitleBar], with its buttons in the same places */
 @Composable
@@ -483,20 +497,96 @@ private fun BrowserSelectionTitle(
     }
 }
 
-/** How many results there are, and the column they are sorted by */
+/** Why the search has no results, and a button for each part of it which can be taken out */
+@Composable
+private fun BrowserNoResults(
+    results: CardBrowserViewModel.RenderedResults,
+    onSearch: (SearchRequest) -> Unit,
+) {
+    val foundation = MaterialTheme.foundation
+    val (search, isCollectionEmpty) =
+        produceState<Pair<SearchRequest, Boolean>?>(null, results) {
+            value = results.search?.let { withCol { it.populateChips() to isEmpty } }
+        }.value ?: return
+    val decks = search.filters.decks
+    val withoutDecks = search.copyFilters { it.copy(decks = emptyList()) }
+    val ofCards = results.mode == CardsOrNotes.CARDS
+    // the Engine's texts ask for "yes" to be about Notes
+    val ofNotes = if (ofCards) "no" else "yes"
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            when {
+                isCollectionEmpty -> TR.browsingEmptyCollectionTitle(ofNotes)
+                withoutDecks.isEmpty && decks.isNotEmpty() ->
+                    stringResource(
+                        if (ofCards) R.string.browse_no_cards_in_deck else R.string.browse_no_notes_in_deck,
+                        decks.map { it.path() }.joinToString(stringResource(CommonString.spoken_separator)),
+                    )
+                else -> TR.browsingEmptyNoMatchTitle(ofNotes)
+            },
+            style = foundation.type.rowTitle,
+            color = foundation.colors.onBackground,
+        )
+        if (!isCollectionEmpty) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (decks.isNotEmpty()) {
+                    BrowserTonalButton(stringResource(CommonString.card_browser_search_all_decks)) { onSearch(withoutDecks) }
+                }
+                if (!withoutDecks.isEmpty) {
+                    BrowserTonalButton(TR.browsingEmptyClearSearch()) {
+                        onSearch(SearchRequest("", SearchFilters.partial(decks = decks)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserTonalButton(
+    text: String,
+    onClick: () -> Unit,
+) {
+    val foundation = MaterialTheme.foundation
+    FilledTonalButton(onClick, Modifier.heightIn(min = foundation.spacing.secondaryButton), shape = foundation.shapes.button) {
+        Text(text, style = foundation.type.button)
+    }
+}
+
+private fun DeckNameId.path() = name.replace("::", " › ")
+
+/** How many results there are and the column they are sorted by: a button to sort them differently */
 @Composable
 private fun BrowserResultSummary(
     state: SearchState,
     sort: SortChangeNotification?,
-    modifier: Modifier = Modifier,
+    onSort: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
+    // until there is a count to read out, a button here would have no name
+    val button =
+        if (state is SearchState.Completed) {
+            Modifier.clickable(onClickLabel = stringResource(R.string.browse_sort), role = Role.Button, onClick = onSort)
+        } else {
+            Modifier
+        }
     // on a narrow screen the sort wraps under the count
     FlowRow(
-        // the same inset as the text of the rows below
-        modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp).heightIn(min = 20.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .clip(foundation.shapes.medium)
+                .then(button)
+                .heightIn(min = foundation.spacing.touchTarget)
+                // the same inset as the text of the rows below
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.Center,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (state is SearchState.Completed) {
@@ -505,25 +595,38 @@ private fun BrowserResultSummary(
                 color = colors.onBackgroundMuted,
                 style = foundation.type.body,
             )
-            (sort as? SortChangeNotification.CollectionOrdering)?.let { ordering ->
+            if (sort != null) {
+                val ordering = sort as? SortChangeNotification.CollectionOrdering
+                Text("·", Modifier.clearAndSetSemantics {}, color = colors.onBackgroundMuted, style = foundation.type.body)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("·", Modifier.clearAndSetSemantics {}, color = colors.onBackgroundMuted, style = foundation.type.body)
                     Text(
-                        stringResource(R.string.browse_sorted_by, ordering.columnLabel),
+                        if (ordering != null) {
+                            stringResource(R.string.browse_sorted_by, ordering.columnLabel)
+                        } else {
+                            stringResource(CommonString.card_browser_order_no_sorting_title)
+                        },
                         modifier = Modifier.weight(1f, fill = false),
-                        color = colors.onBackgroundMuted,
-                        style = foundation.type.body,
+                        color = colors.onBackground,
+                        style = foundation.type.button,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
-                        painterResource(if (ordering.reverse) R.drawable.symbol_arrow_downward_alt else R.drawable.symbol_arrow_upward_alt),
+                        painterResource(
+                            when (ordering?.reverse) {
+                                true -> R.drawable.symbol_arrow_downward_alt
+                                false -> R.drawable.symbol_arrow_upward_alt
+                                null -> R.drawable.symbol_arrow_drop_down
+                            },
+                        ),
                         contentDescription =
-                            stringResource(
-                                if (ordering.reverse) CommonString.sort_pill_a11y_descending else CommonString.sort_pill_a11y_ascending,
-                            ),
+                            when (ordering?.reverse) {
+                                true -> stringResource(CommonString.sort_pill_a11y_descending)
+                                false -> stringResource(CommonString.sort_pill_a11y_ascending)
+                                null -> null
+                            },
                         modifier = Modifier.size(16.dp),
-                        tint = colors.onBackgroundMuted,
+                        tint = colors.onBackground,
                     )
                 }
             }
@@ -575,12 +678,12 @@ internal fun BrowserModeSwitch(
 /**
  * The search's filters as Material 3 chips, in one row which scrolls sideways inside [contentPadding].
  *
- * First the [quick filters][QuickFilter], each on while the search holds its term. Then the filters
- * which open a list of choices: one with a choice is selected and names it, and a Deck goes by its own
- * name, as the search above already shows its path.
+ * First the Deck, by its path: the search above does not repeat what a chip says. Then the
+ * [quick filters][QuickFilter], each on while the search holds its term, and the other filters which
+ * open a list of choices: one with a choice is selected and names it.
  *
- * @param mode the results' Cards and Notes switch, which starts the row, with Sort after Deck. Null on
- * the search page, where there are no results yet.
+ * @param mode the results' Cards and Notes switch, which starts the row. Null on the search page, where
+ * there are no results yet.
  */
 @Composable
 internal fun BrowserChips(
@@ -599,6 +702,7 @@ internal fun BrowserChips(
         value: List<String>,
         label: String,
         sheet: BrowserSheet,
+        overflow: TextOverflow = TextOverflow.Ellipsis,
     ) {
         val separator = stringResource(CommonString.spoken_separator)
         val text = value.firstOrNull()?.let { first -> if (value.size == 1) first else "$first +${value.size - 1}" } ?: label
@@ -607,35 +711,61 @@ internal fun BrowserChips(
             description = (listOf(label) + value).joinToString(separator),
             selected = value.isNotEmpty(),
             opensChoices = true,
+            overflow = overflow,
             onClick = { onClick(sheet) },
         )
     }
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .horizontalScroll(rememberScrollState())
-                .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (mode != null) BrowserModeSwitch(mode, asChip = true, onMode = onMode)
-        QuickFilter.entries.forEach { filter ->
-            BrowserChip(
-                text = filter.label(),
-                selected = filter in quickFilters,
-                onClick = { onQuickFilter(filter) },
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val margins = LocalLayoutDirection.current.let { contentPadding.calculateStartPadding(it) + contentPadding.calculateEndPadding(it) }
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // both ends of a Deck's path tell it from other Decks: the first Deck and its own name
+            ModeAndDeck(
+                width = this@BoxWithConstraints.maxWidth - margins,
+                mode = { if (mode != null) BrowserModeSwitch(mode, asChip = true, onMode = onMode) },
+                deck = { choices(filters.decks.map { it.path() }, TR.decksDeck(), BrowserSheet.DECKS, TextOverflow.MiddleEllipsis) },
             )
+            QuickFilter.entries.forEach { filter ->
+                BrowserChip(
+                    text = filter.label(),
+                    selected = filter in quickFilters,
+                    onClick = { onQuickFilter(filter) },
+                )
+            }
+            // the states with a chip of their own show there
+            val otherStates = filters.cardStates.filter { it !in QuickFilter.states }
+            choices(otherStates.sortedBy { it.code }.map { it.label }, stringResource(R.string.browse_card_state), BrowserSheet.STATES)
+            choices(filters.flags.sortedBy { it.code }.mapNotNull(flagNames::get), TR.browsingSidebarFlags(), BrowserSheet.FLAGS)
+            choices(filters.tags, stringResource(CommonString.card_details_tags), BrowserSheet.TAGS)
         }
-        choices(filters.decks.map { it.name.substringAfterLast("::") }, TR.decksDeck(), BrowserSheet.DECKS)
-        if (mode != null) choices(emptyList(), stringResource(R.string.browse_sort), BrowserSheet.SORT)
-        // the states with a chip of their own show there
-        val otherStates = filters.cardStates.filter { it !in QuickFilter.states }
-        choices(otherStates.sortedBy { it.code }.map { it.label }, stringResource(R.string.browse_card_state), BrowserSheet.STATES)
-        choices(filters.flags.sortedBy { it.code }.mapNotNull(flagNames::get), TR.browsingSidebarFlags(), BrowserSheet.FLAGS)
-        choices(filters.tags, stringResource(CommonString.card_details_tags), BrowserSheet.TAGS)
+    }
+}
+
+/** The switch, if any, and the Deck chip, which is cut to end within [width] so that both are on screen without scrolling */
+@Composable
+private fun ModeAndDeck(
+    width: Dp,
+    mode: @Composable () -> Unit,
+    deck: @Composable () -> Unit,
+) {
+    // a few letters of each end of a Deck's path
+    val shortestLabel = MaterialTheme.foundation.type.button.fontSize * 5
+    Layout(contents = listOf(mode, deck)) { (modeMeasurables, deckMeasurables), _ ->
+        val switch = modeMeasurables.firstOrNull()?.measure(Constraints())
+        val start = if (switch != null) switch.width + 8.dp.roundToPx() else 0
+        val room = width.roundToPx() - start
+        // with large text a few letters are all that would fit: then the chip runs on past the edge, as those after it do
+        val fits = room >= CHIP_FRAME_WIDTH.toPx() + shortestLabel.toPx()
+        val chip = deckMeasurables.single().measure(Constraints(maxWidth = if (fits) room else Constraints.Infinity))
+        val height = maxOf(switch?.height ?: 0, chip.height)
+        layout(start + chip.width, height) {
+            switch?.placeRelative(0, (height - switch.height) / 2)
+            chip.placeRelative(start, (height - chip.height) / 2)
+        }
     }
 }
 
@@ -655,6 +785,7 @@ private fun BrowserChip(
     onClick: () -> Unit,
     description: String = text,
     opensChoices: Boolean = false,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
     FilterChip(
         selected = selected,
@@ -664,7 +795,7 @@ private fun BrowserChip(
                 text,
                 style = MaterialTheme.foundation.type.button,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = overflow,
                 modifier = Modifier.widthIn(max = CHIP_LABEL_MAX_WIDTH),
             )
         },
@@ -689,6 +820,9 @@ private const val MILLIS_BEFORE_LABELS_AGE = 60_000L
 
 /** A chip's label is cut at this width, so one long choice never hides the chips after it */
 private val CHIP_LABEL_MAX_WIDTH = 160.dp
+
+/** What a chip which opens a list needs beside its label: its padding and two icons */
+private val CHIP_FRAME_WIDTH = 68.dp
 
 /** Lays the content out [horizontal] wider on each side, over its parent's padding */
 internal fun Modifier.bleed(horizontal: Dp): Modifier =

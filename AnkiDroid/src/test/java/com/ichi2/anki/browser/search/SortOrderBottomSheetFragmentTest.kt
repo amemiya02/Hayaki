@@ -10,14 +10,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CommonString
-import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.browser.BrowserColumnKey
 import com.ichi2.anki.getBrowserWithNotes
@@ -33,10 +30,10 @@ class SortOrderBottomSheetFragmentTest : RobolectricTest() {
 
     @Test
     fun sortSheetShowsTheCurrentColumnAndDirection() {
-        val browser = getBrowserWithNotes(noteCount = 0)
+        val browser = getBrowserWithNotes(noteCount = 1)
         browser.viewModel.setSortType(SortType.CollectionOrdering(BrowserColumnKey("noteFld"), reverse = true))
         advanceRobolectricLooper()
-        compose.onNodeWithContentDescription(getResourceString(R.string.browse_sort)).performScrollTo().performClick()
+        compose.onNodeWithText("sorted by Sort Field").performClick()
         compose.onNodeWithText(getResourceString(CommonString.card_browser_order_no_sorting_title)).assertIsDisplayed()
         val option = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         compose.onNode(hasText("Sort Field") and option).assertIsSelected()

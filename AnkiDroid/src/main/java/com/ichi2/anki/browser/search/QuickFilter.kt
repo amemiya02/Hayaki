@@ -38,6 +38,13 @@ internal fun SearchRequest.quickFilters(): Set<QuickFilter> {
     return QuickFilter.entries.filter { it.term in terms || it.state in filters.cardStates }.toSet()
 }
 
+/** Whether the chips say all of this search, once [populateChips] has taken their terms out of it */
+context(col: Collection)
+internal fun SearchRequest.isInChips(): Boolean =
+    // Note Types have no chip, and a chip's Card state left in the query is no plain choice of that state
+    filters.noteTypes.isEmpty() &&
+        query.clauses().all { choices -> QuickFilter.entries.any { it.state == null && choices == listOf(it.term) } }
+
 /** Adds [filter]'s term to this search, or takes every copy of it out. The rest of the search stays. */
 context(col: Collection)
 internal fun SearchRequest.toggle(filter: QuickFilter): SearchRequest {

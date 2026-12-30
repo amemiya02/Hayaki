@@ -9,8 +9,8 @@
     <string name="browse_manage_searches">管理</string>
     <string name="browse_search_manual">検索式の書き方</string>
     <string name="browse_search_manual_description">フィールド、タグ、デッキ、状態、日付で検索する方法をマニュアルで確認します。</string>
-    <string name="browse_no_cards">一致するカードがありません</string>
-    <string name="browse_no_notes">一致するノートがありません</string>
+    <string name="browse_no_cards_in_deck">「%1$s」にカードはありません</string>
+    <string name="browse_no_notes_in_deck">「%1$s」にノートはありません</string>
     <string name="browse_clear">クリア</string>
     <string name="browse_mode_cards">カード</string>
     <string name="browse_mode_notes">ノート</string>

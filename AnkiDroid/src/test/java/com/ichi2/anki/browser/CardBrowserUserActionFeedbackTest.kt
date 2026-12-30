@@ -278,6 +278,12 @@ class CardBrowserUserActionFeedbackTest : RobolectricTest() {
 
     private fun CardBrowserFragment.assertCount(count: Int) {
         assertEquals(count, activityViewModel.rowCount)
-        composeRule.onNodeWithText("$count ${if (count == 1) "card" else "cards"} shown").assertIsDisplayed()
+        val message =
+            when (count) {
+                0 -> "No cards match this search"
+                1 -> "1 card shown"
+                else -> "$count cards shown"
+            }
+        composeRule.onNodeWithText(message).assertIsDisplayed()
     }
 }

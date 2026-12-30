@@ -2,6 +2,9 @@
 
 package com.ichi2.anki.browser
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import com.ichi2.anki.CardBrowser
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
@@ -30,10 +34,13 @@ import com.ichi2.anki.getBrowserWithNotes
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.CardType
 import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.model.SelectableDeck
+import com.ichi2.anki.waitForSearchResults
 import com.ichi2.testutils.ext.reopenWithLanguage
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowLooper
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -94,11 +101,65 @@ class CardBrowserScreenScreenshotTest : ScreenshotTest() {
             composeRule.onNodeWithContentDescription(browser.getString(CommonString.dialog_cancel)).performClick()
         }
 
-        composeRule.onNodeWithContentDescription(browser.getString(R.string.browse_sort)).performScrollTo().performClick()
+        val sort = browser.getString(R.string.browse_sort)
+        composeRule.onNode(SemanticsMatcher("sorts") { it.config.getOrNull(SemanticsActions.OnClick)?.label == sort }).performClick()
         val noSorting = browser.getString(CommonString.card_browser_order_no_sorting_title)
         waitForText(noSorting)
         composeRule.onNodeWithText(noSorting).assertIsDisplayed()
         captureScreen("sort")
+    }
+
+    @Test
+    fun `Browse opens on Cards and says why a search has none`() {
+        runBlocking { col.reopenWithLanguage(language.option) }
+        val noteType = col.notetypes.current().name
+        val studied = "日本語::JLPT N3::1-高频-常用词汇与例句"
+        listOf("猶予 · Grace period" to "Postponement", "把握 · Grasp" to "Understanding").forEach { (front, back) ->
+            addNoteUsingNoteTypeName(noteType, front, back).moveToDeck(studied)
+        }
+        addNoteUsingNoteTypeName(noteType, "alleviate", "To make less severe").moveToDeck("English · CET-6")
+        addDeck("English · CET-6::Listening")
+        setWidth()
+        val browser = getBrowserWithNotes(noteCount = 0)
+
+        fun show(
+            deck: String,
+            capture: String,
+        ) {
+            browser.viewModel.setSelectedDeck(SelectableDeck.Deck(checkNotNull(col.decks.idForName(deck)), deck))
+            settle(browser)
+            captureScreen(capture)
+        }
+        settle(browser)
+        captureScreen("first_open")
+        show(studied, "deck")
+        show("English · CET-6::Listening", "empty_deck")
+        browser.cardBrowserFragment.searchViewModel.submitBrowserSearch("\"deck:English · CET-6::Listening\" is:new severe")
+        settle(browser)
+        captureScreen("no_match")
+    }
+
+    @Test
+    fun `an empty collection has no Cards yet`() {
+        runBlocking { col.reopenWithLanguage(language.option) }
+        setWidth()
+        settle(getBrowserWithNotes(noteCount = 0))
+        captureScreen("empty_collection")
+    }
+
+    /**
+     * The narrow phone leaves the Deck chip the least room. On the tablet the last chip must not be cut
+     * down to a strip of two pixels, whose contrast cannot be measured.
+     */
+    private fun setWidth() = RuntimeEnvironment.setQualifiers(if (device == DeviceConfig.PHONE) "+w360dp-h800dp" else "+w1270dp")
+
+    /** The chips and the empty state read the collection once more after the results are there */
+    private fun settle(browser: CardBrowser) {
+        repeat(3) {
+            advanceRobolectricLooper()
+            browser.waitForSearchResults()
+            composeRule.waitForIdle()
+        }
     }
 
     private fun scheduledNote(

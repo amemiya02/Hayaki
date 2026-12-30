@@ -4,8 +4,10 @@ package com.ichi2.anki.browser
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -54,6 +57,7 @@ import com.ichi2.anki.common.utils.ext.savedFilters
 import com.ichi2.anki.getBrowserWithNotes
 import com.ichi2.anki.libanki.CardType
 import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.waitForSearchResults
 import com.ichi2.anki.withDeckPicker
@@ -224,7 +228,7 @@ class CardBrowserScreenTest : RobolectricTest() {
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a long deck name leaves room for the next chip`() {
+    fun `the Deck chip is on screen however long its path is`() {
         val deck = "日语::eggrolls-JLPT10k-v3.5::3-N3::1-高频-常用词汇与例句"
         addDeck(deck)
         getBrowserWithNotes(noteCount = 0)
@@ -236,7 +240,119 @@ class CardBrowserScreenTest : RobolectricTest() {
             composeRule.onAllNodes(deckChip).fetchSemanticsNodes().isNotEmpty()
         }
         val bounds = composeRule.onNode(deckChip).getUnclippedBoundsInRoot()
-        assertTrue(bounds.right - bounds.left <= 220.dp, "The deck chip ($bounds) pushes the chips after it away")
+        assertTrue(bounds.right <= 344.dp, "The Deck chip ($bounds) ends outside the 360dp screen's margin")
+        val next = composeRule.onNode(hasText("今日到期") and isSelectable()).getUnclippedBoundsInRoot()
+        assertTrue(next.left < 360.dp, "Nothing shows that more chips follow ($next)")
+        composeRule.onNode(hasContentDescription(deck.replace("::", " › "), substring = true)).assertExists()
+    }
+
+    @Test
+    fun `the search field shows only what the chips do not say`() {
+        addBasicNote("Pine")
+        addBasicNote("Ginkgo").moveToDeck("Trees")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("Pine")
+        browser.viewModel.setSelectedDeck(deck("Trees"))
+        waitForGone("Pine")
+
+        // the Deck chip names the Deck, so the field has its placeholder and speaks the search
+        waitForNode(searchFieldSpeaking("deck:Trees") and hasText("Search cards"))
+        // the search page has it all
+        composeRule.onNodeWithContentDescription("Search cards").performClick()
+        waitForNode(hasSetTextAction() and hasText("deck:Trees"))
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        waitForNode(searchFieldSpeaking("deck:Trees") and hasText("Search cards"))
+
+        // text the user typed stays, word for word, even where a chip shows the same
+        search("deck:Trees  is:new", "Search cards")
+        waitForNode(searchFieldSpeaking("deck:Trees  is:new") and hasText("deck:Trees  is:new"))
+        waitUntilSelected("New", true)
+        composeRule.onNodeWithContentDescription("Search cards").performClick()
+        waitForNode(hasSetTextAction() and hasText("deck:Trees  is:new"))
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+
+        // until a chip changes the search
+        chip("New").performScrollTo().performClick()
+        waitForNode(searchFieldSpeaking("deck:Trees") and hasText("Search cards"))
+    }
+
+    @Test
+    fun `an empty Deck is named and offers the other Decks`() {
+        addBasicNote("Pine")
+        addDeck("Trees::Conifers")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("Pine")
+        browser.viewModel.setSelectedDeck(deck("Trees::Conifers"))
+
+        waitForText("No cards in Trees › Conifers")
+        composeRule.onNodeWithText("0 cards shown").assertDoesNotExist()
+        composeRule.onNodeWithText("Clear search").assertDoesNotExist()
+        composeRule.onNodeWithText("Search all decks").performClick()
+        waitForText("Pine")
+        waitForText("1 card shown")
+        assertNull(browser.viewModel.deckId)
+    }
+
+    @Test
+    fun `with no match each button removes only its own part of the search`() {
+        addBasicNote("Pine")
+        addBasicNote("Ginkgo").moveToDeck("Trees")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("Pine")
+
+        search("deck:Trees Pine", "Search cards")
+        waitForText("No cards match this search")
+        composeRule.onNodeWithText("Clear search").performClick()
+        waitForText("Ginkgo")
+        assertEquals(col.decks.idForName("Trees"), browser.viewModel.deckId)
+
+        search("deck:Trees Pine", "Search cards")
+        waitForText("No cards match this search")
+        composeRule.onNodeWithText("Search all decks").performClick()
+        waitForText("1 card shown")
+        assertNull(browser.viewModel.deckId)
+        assertEquals("Pine", browser.viewModel.searchTerms)
+
+        // without a Deck in the search there is no Deck to leave
+        search("Oak", "Search cards")
+        waitForText("No cards match this search")
+        composeRule.onNodeWithText("Search all decks").assertDoesNotExist()
+        composeRule.onNodeWithText("Clear search").performClick()
+        waitForText("Pine")
+        waitForText("Ginkgo")
+    }
+
+    @Test
+    fun `an empty collection offers no button which would do nothing`() {
+        val browser = getBrowserWithNotes(noteCount = 0)
+        waitForText("No cards yet")
+        composeRule.onNodeWithText("Search all decks").assertDoesNotExist()
+        composeRule.onNodeWithText("Clear search").assertDoesNotExist()
+
+        browser.viewModel.setSelectedDeck(deck("Default"))
+        browser.waitForSearchResults()
+        waitForText("No cards yet")
+        composeRule.onNodeWithText("Search all decks").assertDoesNotExist()
+        composeRule.onNodeWithText("Notes").performClick()
+        waitForText("No notes yet")
+    }
+
+    @Test
+    fun `the line above the results is the only Sort control`() {
+        addBasicNote("Pine")
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("1 card shown")
+
+        composeRule.onNodeWithContentDescription("Sort").assertDoesNotExist()
+        composeRule
+            .onNode(hasText("1 card shown") and hasClickAction())
+            .assertHeightIsAtLeast(48.dp)
+            .assertTextContains("sorted by Sort Field")
+            .performClick()
+        waitForText("No sorting")
+        composeRule.onNodeWithText("No sorting").performClick()
+        composeRule.onNodeWithText("Done").performClick()
+        waitForNode(hasText("1 card shown") and hasText("No sorting") and hasClickAction())
     }
 
     @Test
@@ -318,10 +434,10 @@ class CardBrowserScreenTest : RobolectricTest() {
 
         chip("Suspended").performScrollTo().assertIsNotSelected().performClick()
         waitForGone("Ginkgo")
-        searchField("Search cards").assertTextContains("is:suspended", substring = true)
+        waitForNode(searchFieldSpeaking("is:suspended"))
         chip("Suspended").assertIsSelected().performClick()
         waitForText("Ginkgo")
-        assertEquals(0, composeRule.onAllNodesWithText("is:suspended", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(searchFieldSpeaking("is:suspended")).fetchSemanticsNodes().size)
         chip("Suspended").assertIsNotSelected()
     }
 
@@ -359,12 +475,7 @@ class CardBrowserScreenTest : RobolectricTest() {
         val taps = listOf(QuickFilter.Flagged, QuickFilter.AddedToday, QuickFilter.New)
 
         taps.forEach(browser.cardBrowserFragment::toggleQuickFilter)
-        waitForNode(
-            hasContentDescription("Search cards") and
-                hasText("-flag:0", substring = true) and
-                hasText("added:1", substring = true) and
-                hasText("is:new", substring = true),
-        )
+        waitForNode(searchFieldSpeaking("-flag:0") and searchFieldSpeaking("added:1") and searchFieldSpeaking("is:new"))
 
         // and in the search being typed
         composeRule.onNodeWithContentDescription("Search cards").performClick()
@@ -423,7 +534,14 @@ class CardBrowserScreenTest : RobolectricTest() {
         composeRule.onNode(hasSetTextAction()).performImeAction()
     }
 
-    private fun searchField(description: String) = composeRule.onNodeWithContentDescription(description)
+    private fun deck(name: String) = SelectableDeck.Deck(assertNotNull(col.decks.idForName(name)), name)
+
+    /** The results' search field, while the search TalkBack reads out with it contains [term] */
+    private fun searchFieldSpeaking(term: String) =
+        hasContentDescription("Search cards") and
+            SemanticsMatcher("speaks '$term'") { node ->
+                node.config.getOrNull(SemanticsProperties.StateDescription)?.contains(term) == true
+            }
 
     private fun chip(label: String) = composeRule.onNode(hasText(label) and isSelectable())
 

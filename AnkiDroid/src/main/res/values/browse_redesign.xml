@@ -9,8 +9,8 @@
     <string name="browse_manage_searches">Manage</string>
     <string name="browse_search_manual">How to write a search</string>
     <string name="browse_search_manual_description">Field, tag, deck, state and date searches, in the manual.</string>
-    <string name="browse_no_cards">No cards match</string>
-    <string name="browse_no_notes">No notes match</string>
+    <string name="browse_no_cards_in_deck" comment="%1$s is a Deck, with the Decks it is in">No cards in %1$s</string>
+    <string name="browse_no_notes_in_deck">No notes in %1$s</string>
     <string name="browse_clear">Clear</string>
     <string name="browse_mode_cards" comment="Card Browser tab for displaying individual cards">Cards</string>
     <string name="browse_mode_notes">Notes</string>

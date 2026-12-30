@@ -149,7 +149,7 @@ class CardBrowserSearchFeedbackTest : RobolectricTest() {
         withBrowser {
             submitSearch("-is:suspended")
             assertThat(activityViewModel.rowCount, equalTo(2))
-            for ((count, message) in listOf(1 to "1 card shown", 0 to "0 cards shown")) {
+            for ((count, message) in listOf(1 to "1 card shown", 0 to "No cards match this search")) {
                 activityViewModel.selectRowAtPosition(0)
 
                 activityViewModel.toggleSuspendCards().join()

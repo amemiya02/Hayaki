@@ -31,6 +31,7 @@ import com.ichi2.anki.browser.search.SearchFilters
 import com.ichi2.anki.browser.search.SearchRequest
 import com.ichi2.anki.browser.search.SearchString
 import com.ichi2.anki.browser.search.from
+import com.ichi2.anki.browser.search.populateChips
 import com.ichi2.anki.browser.search.toHistoryEntry
 import com.ichi2.anki.common.ALL_DECKS_ID
 import com.ichi2.anki.common.annotations.NeedsTest
@@ -156,9 +157,11 @@ class CardBrowserViewModel(
     internal class RenderedResults(
         val mode: CardsOrNotes,
         val ids: List<CardOrNoteId>,
+        /** The search with these results, or null while there are none to show yet */
+        val search: SearchRequest?,
     )
 
-    internal val renderedResults = MutableStateFlow(RenderedResults(CARDS, emptyList()))
+    internal val renderedResults = MutableStateFlow(RenderedResults(CARDS, emptyList(), search = null))
 
     val flowOfSearchState =
         MutableSharedFlow<SearchState>(
@@ -425,7 +428,14 @@ class CardBrowserViewModel(
                 is SelectableDeck.AllDecks -> ALL_DECKS_ID
                 is SelectableDeck.Deck -> deck.deckId
             }
+        searchInDeck(deck, feedbackMode)
+    }
 
+    /** Searches in [deck] without making it the Deck that Browse remembers */
+    private fun searchInDeck(
+        deck: SelectableDeck,
+        feedbackMode: BrowserSearchFeedbackMode,
+    ) {
         val deckFilter =
             when (deck) {
                 is SelectableDeck.AllDecks -> emptyList()
@@ -437,6 +447,18 @@ class CardBrowserViewModel(
     }
 
     val searchRequestFlow = MutableStateFlow(SearchRequest(query = ""))
+
+    /** The last search which was typed, word for word. It may no longer be the submitted one: see [submittedText] */
+    internal val flowOfTypedSearch = savedStateHandle.getMutableStateFlow<String?>(STATE_TYPED_SEARCH, null)
+
+    /** The submitted search as text: as it was typed, or else as the Engine writes it */
+    internal suspend fun submittedText(): String {
+        val request = searchRequestFlow.value
+        return withCol {
+            flowOfTypedSearch.value?.takeIf { SearchRequest(it).populateChips() == request }
+                ?: if (request.isEmpty) "" else request.toSearchString().getOrNull()?.value ?: request.query
+        }
+    }
 
     var searchTerms
         get() = searchRequestFlow.value.query
@@ -455,7 +477,11 @@ class CardBrowserViewModel(
         return CardInfoDestination(firstSelectedCard, EntryPoint.CURRENT_CARD_BROWSE)
     }
 
-    private suspend fun getInitialDeck(): SelectableDeck {
+    /**
+     * @return `null` if there are no Cards in the Deck Browse would open on. It opens on All Decks then,
+     * and that Deck stays the remembered one.
+     */
+    private suspend fun getInitialDeck(): SelectableDeck? {
         suspend fun consumeIntentDeck(): SelectableDeck.Deck? {
             if (savedStateHandle.get<Boolean>(STATE_LAUNCH_INTENT_CONSUMED) == true) return null
             savedStateHandle[STATE_LAUNCH_INTENT_CONSUMED] = true
@@ -480,7 +506,11 @@ class CardBrowserViewModel(
                 withCol { decks.selected() }
             }
 
-        return SelectableDeck.Deck(deckId = idToUse, name = withCol { decks.name(idToUse) })
+        return withCol {
+            // Cards which are away in a Filtered Deck count too, as the search finds them
+            if (decks.cardCount(idToUse, includeSubdecks = true) == 0) return@withCol null
+            SelectableDeck.Deck(deckId = idToUse, name = decks.name(idToUse))
+        }
     }
 
     val flowOfInitCompleted = MutableStateFlow(false)
@@ -617,8 +647,12 @@ class CardBrowserViewModel(
                 searchRequestFlow.value = SearchRequest(restoredSearch.query, SearchFilters.from(restoredSearch) ?: SearchFilters.EMPTY)
             } else {
                 searchTerms = searchTerms.ifEmpty { defaultBrowserSearch }
-                val initialDeckId = if (selectAllDecks) SelectableDeck.AllDecks else getInitialDeck()
-                setSelectedDeck(initialDeckId, feedbackMode = initialFeedbackMode)
+                val initialDeck = if (selectAllDecks) SelectableDeck.AllDecks else getInitialDeck()
+                if (initialDeck != null) {
+                    setSelectedDeck(initialDeck, feedbackMode = initialFeedbackMode)
+                } else {
+                    searchInDeck(SelectableDeck.AllDecks, feedbackMode = initialFeedbackMode)
+                }
             }
             refreshBackendColumns()
 
@@ -1460,7 +1494,8 @@ class CardBrowserViewModel(
                 launchCatchingIO(
                     errorMessageHandler = { error -> flowOfSearchState.emit(SearchState.Error(error)) },
                 ) {
-                    val searchString = withCol { searchRequestFlow.value.toSearchString().getOrThrow() }
+                    val request = searchRequestFlow.value
+                    val searchString = withCol { request.toSearchString().getOrThrow() }
                     flowOfSearchState.emit(SearchState.Searching)
                     val sortOrder = SortType.buildSortOrder()
                     Timber.d("performing search: '%s'; order: %s", searchString, sortOrder)
@@ -1470,7 +1505,7 @@ class CardBrowserViewModel(
                     withContext(Dispatchers.Main) {
                         ensureActive()
                         this@CardBrowserViewModel.cards.replaceWith(cardsOrNotes, cards)
-                        renderedResults.value = RenderedResults(cardsOrNotes, cards)
+                        renderedResults.value = RenderedResults(cardsOrNotes, cards, request)
                     }
                     ensurePaneRowValid()
                     if (isFragmented) flowOfNoteEditorCommand.emit(NoteEditorCommand.fromCurrentSearchState())
@@ -1512,7 +1547,7 @@ class CardBrowserViewModel(
 
     private suspend fun clearCardsList() {
         cards.reset()
-        renderedResults.value = RenderedResults(cardsOrNotes, emptyList())
+        renderedResults.value = RenderedResults(cardsOrNotes, emptyList(), search = null)
         flowOfCardsUpdated.emit(Unit)
     }
 
@@ -1611,6 +1646,7 @@ class CardBrowserViewModel(
         const val EXTRA_ALL_DECKS = "all_decks"
 
         private const val STATE_SUBMITTED_SEARCH = "submittedBrowserSearch"
+        private const val STATE_TYPED_SEARCH = "typedBrowserSearch"
 
         /** Prevents one-shot extras from being re-applied after process death. */
         private const val STATE_LAUNCH_INTENT_CONSUMED = "launchIntentConsumed"

@@ -9,8 +9,8 @@
     <string name="browse_manage_searches">管理</string>
     <string name="browse_search_manual">如何编写搜索条件</string>
     <string name="browse_search_manual_description">查看手册中有关按字段、标签、牌组、状态和日期搜索的说明。</string>
-    <string name="browse_no_cards">没有匹配的卡片</string>
-    <string name="browse_no_notes">没有匹配的笔记</string>
+    <string name="browse_no_cards_in_deck">「%1$s」中没有卡片</string>
+    <string name="browse_no_notes_in_deck">「%1$s」中没有笔记</string>
     <string name="browse_clear">清除</string>
     <string name="browse_mode_cards">卡片</string>
     <string name="browse_mode_notes">笔记</string>

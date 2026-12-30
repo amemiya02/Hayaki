@@ -132,8 +132,7 @@ class CardBrowserFragmentTest : RobolectricTest() {
         col.config.set("sortBackwards", true)
         getBrowserWithNotes(noteCount = 1)
 
-        composeRule.onNodeWithText("sorted by Created").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Sort").performScrollTo().performClick()
+        composeRule.onNodeWithText("sorted by Created").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("No sorting").performClick()
         composeRule.onNodeWithText("Done").performClick()
         composeRule.waitUntilDoesNotExist(hasText("sorted by Created"), 10_000)

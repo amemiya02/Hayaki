@@ -9,8 +9,6 @@
     <string name="browse_manage_searches">إدارة</string>
     <string name="browse_search_manual">كيفية كتابة استعلام بحث</string>
     <string name="browse_search_manual_description">دليل البحث حسب الحقل والوسم والرزمة والحالة والتاريخ.</string>
-    <string name="browse_no_cards">لا توجد بطاقات مطابقة</string>
-    <string name="browse_no_notes">لا توجد ملاحظات مطابقة</string>
     <string name="browse_clear">مسح</string>
     <string name="browse_mode_cards">البطاقات</string>
     <string name="browse_mode_notes">الملاحظات</string>

@@ -56,6 +56,7 @@ import com.ichi2.anki.libanki.BrowserConfig
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.CardId
 import com.ichi2.anki.libanki.CardType
+import com.ichi2.anki.libanki.Consts
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Note
 import com.ichi2.anki.libanki.QueueType
@@ -370,7 +371,7 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
     @Test
     fun `no initial deck falls back to lastDeckIdRepository`() =
         runTest {
-            val deckId = addDeck("Persisted")
+            val deckId = addDeck("Persisted").withNote()
             viewModel(lastDeckId = deckId).apply {
                 assertThat("repository value is used", deckId, equalTo(this.deckId))
             }
@@ -379,10 +380,67 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
     @Test
     fun `unknown initial deck falls back to lastDeckIdRepository`() =
         runTest {
-            val persisted = addDeck("Persisted")
+            val persisted = addDeck("Persisted").withNote()
             val unknownDeckId: DeckId = 9_999_999_999L
             viewModel(lastDeckId = persisted, initialDeckId = unknownDeckId).apply {
                 assertThat("unknown intent deck is ignored", persisted, equalTo(this.deckId))
+            }
+        }
+
+    @Test
+    fun `an empty Deck opens All Decks and stays the remembered Deck`() =
+        runTest {
+            val studied = addDeck("Geography").withNote()
+            val empty = addDeck("Empty")
+            col.decks.select(empty)
+
+            viewModel(lastDeckId = Consts.DEFAULT_DECK_ID).apply {
+                waitForSearchResults()
+                assertNull(deckId, "Default is empty")
+                assertEquals(1, rowCount)
+                assertEquals(Consts.DEFAULT_DECK_ID, lastDeckId)
+            }
+            viewModel(lastDeckId = null).apply {
+                waitForSearchResults()
+                assertNull(deckId, "the selected Deck is empty")
+                assertEquals(1, rowCount)
+                assertNull(lastDeckId)
+            }
+            assertEquals(empty, col.decks.selected())
+
+            viewModel(lastDeckId = studied).apply { assertEquals(studied, deckId) }
+        }
+
+    @Test
+    fun `a Deck the caller asks for opens even when it is empty`() =
+        runTest {
+            addDeck("Geography").withNote()
+            val empty = addDeck("Empty")
+            viewModel(initialDeckId = empty).apply {
+                waitForSearchResults()
+                assertEquals(empty, deckId)
+                assertEquals(0, rowCount)
+            }
+        }
+
+    @Test
+    fun `a Deck whose Cards are in its subdecks or in a Filtered Deck is not empty`() =
+        runTest {
+            val parent = addDeck("Languages")
+            addDeck("Languages::Japanese").withNote()
+            viewModel(lastDeckId = parent).apply {
+                waitForSearchResults()
+                assertEquals(parent, deckId)
+                assertEquals(1, rowCount)
+            }
+
+            val home = addDeck("Home").withNote()
+            addDynamicDeck("Cram", search = "deck:Home")
+            assertTrue(col.decks.isEmpty(home), "its Card is in the Filtered Deck")
+            viewModel(lastDeckId = home).apply {
+                waitForSearchResults()
+                assertEquals(home, deckId)
+                assertEquals(1, rowCount)
             }
         }
 
@@ -1216,7 +1274,10 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
         addBasicNote("Hello", "").firstCard().update {
             did = addDeck("Non-default Deck")
         }
+        val emptyDeck = SelectableDeck.Deck(deckId = Consts.DEFAULT_DECK_ID, name = "Default")
         runViewModelTest {
+            setSelectedDeck(emptyDeck)
+            waitForSearchResults()
             assertThat("no rows", rowCount, equalTo(0))
             this.previewColumnHeadings(CardsOrNotes.CARDS).apply {
                 assertTrue("no sample values") { allColumns.all { it.sampleValue == null } }
@@ -1230,6 +1291,8 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
         }
 
         runViewModelNotesTest {
+            setSelectedDeck(emptyDeck)
+            waitForSearchResults()
             assertThat("no rows", rowCount, equalTo(0))
             this.previewColumnHeadings(CardsOrNotes.NOTES).apply {
                 assertTrue("no sample values") { allColumns.all { it.sampleValue == null } }
@@ -2098,7 +2161,7 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
 class CardBrowserViewModelAndroidTest : CardBrowserViewModelTestBase() {
     @Test
     fun addCardDeckIsNotSetIfAllDecksSelectedAfterLoad() =
-        runViewModelTest {
+        runViewModelTest(notes = 1) {
             addDeck("NotDefault")
 
             assertThat("All decks should not be selected", !hasSelectedAllDecks())

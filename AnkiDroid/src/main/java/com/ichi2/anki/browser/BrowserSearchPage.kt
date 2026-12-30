@@ -29,7 +29,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,9 +66,15 @@ import com.ichi2.anki.common.android.R as CommonR
 private fun searchHint(mode: CardsOrNotes): String =
     stringResource(if (mode == CardsOrNotes.CARDS) R.string.browse_search_cards else R.string.browse_search_notes)
 
-/** Material 3's search bar: a fully rounded, filled bar that opens the search page */
+/**
+ * Material 3's search bar: a fully rounded, filled bar that opens the search page
+ *
+ * @param search the whole search, which TalkBack reads out
+ * @param text what the bar shows of it, blank while the chips below say the same
+ */
 @Composable
 internal fun BrowserSearchLauncher(
+    search: String,
     text: String,
     mode: CardsOrNotes,
     modifier: Modifier = Modifier,
@@ -80,8 +90,10 @@ internal fun BrowserSearchLauncher(
                 .heightIn(min = SEARCH_BAR_HEIGHT)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .semantics { contentDescription = hint }
-                .clickable(role = Role.Button, onClick = open)
+                .semantics {
+                    contentDescription = hint
+                    if (search.isNotBlank()) stateDescription = search
+                }.clickable(role = Role.Button, onClick = open)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -108,7 +120,7 @@ internal fun BrowserSearchPage(
     onClose: () -> Unit,
     onChip: (BrowserSheet) -> Unit,
     onQuickFilter: (QuickFilter) -> Unit,
-    onSubmit: () -> Unit,
+    onSubmit: (typed: Boolean) -> Unit,
     onSaved: (SavedSearch) -> Unit,
     onRecent: (SearchRequest) -> Unit,
     onManage: () -> Unit,
@@ -123,6 +135,8 @@ internal fun BrowserSearchPage(
     val historyExpanded by search.isHistoryExpandedFlow.collectAsState()
     val savedSearches by search.savedSearchesFlow.collectAsState()
     val hint = searchHint(mode)
+    // the chips write into the field too
+    var typed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         focus.requestFocus()
         keyboard?.show()
@@ -131,7 +145,10 @@ internal fun BrowserSearchPage(
         // the open state of the results' search bar: the same shape, with Back in place of its icon
         TextField(
             value = text,
-            onValueChange = search::updateBrowserDraft,
+            onValueChange = {
+                typed = true
+                search.updateBrowserDraft(it)
+            },
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -143,7 +160,7 @@ internal fun BrowserSearchPage(
             singleLine = true,
             shape = CircleShape,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+            keyboardActions = KeyboardActions(onSearch = { onSubmit(typed) }),
             colors =
                 TextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -160,7 +177,7 @@ internal fun BrowserSearchPage(
                     if (text.isNotEmpty()) {
                         BrowserIcon(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { search.updateBrowserDraft("") }
                     }
-                    BrowserIcon(CommonR.drawable.symbol_search, stringResource(R.string.browse_hide_keyboard), onSubmit)
+                    BrowserIcon(CommonR.drawable.symbol_search, stringResource(R.string.browse_hide_keyboard)) { onSubmit(typed) }
                 }
             },
         )

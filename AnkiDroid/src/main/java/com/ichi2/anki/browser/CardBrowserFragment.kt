@@ -189,11 +189,7 @@ class CardBrowserFragment :
 
     internal fun openSearch() {
         if (!isVisible || activityViewModel.isInMultiSelectMode) return
-        launchCatchingTask {
-            val request = activityViewModel.searchRequestFlow.value
-            val text = if (request.isEmpty) "" else withCol { request.toSearchString() }.getOrNull()?.value ?: request.query
-            searchViewModel.openBrowserSearch(text)
-        }
+        launchCatchingTask { searchViewModel.openBrowserSearch(activityViewModel.submittedText()) }
     }
 
     internal fun replaceSearchDraft(request: SearchRequest) {

@@ -649,6 +649,8 @@ class CardBrowserTest : RobolectricTest() {
     @Test
     fun addCardDeckISetIfDeckIsSelectedOnOpen() {
         val initialDid = addDeck("NotDefault", setAsSelected = true)
+        // a Deck without Cards is not opened
+        addBasicNote().firstCard().update { did = initialDid }
 
         val b = browserWithNoNewCards
 
