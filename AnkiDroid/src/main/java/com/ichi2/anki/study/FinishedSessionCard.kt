@@ -33,9 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ichi2.anki.deckpicker.segmentShape
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.time.Duration

@@ -46,13 +46,13 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
-import com.ichi2.anki.deckpicker.segmentShape
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.FoundationColors
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
 import java.time.DateTimeException

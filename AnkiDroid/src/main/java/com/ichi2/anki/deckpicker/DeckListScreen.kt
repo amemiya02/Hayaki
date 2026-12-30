@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +85,7 @@ import com.ichi2.anki.ui.label
 import com.ichi2.compose.theme.FoundationType
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What a person can do on the deck list ([DeckListScreen]) */
@@ -582,10 +582,8 @@ private const val NAME_LINES = 2
 /** From this text scale up, the counts move under the name */
 private const val COUNTS_UNDER_NAME_SCALE = 1.75f
 
-/** The segmented list: the space between its rows, and its outer and inner corners */
+/** The space between the rows of the segmented list */
 private val SEGMENT_GAP = 2.dp
-private val SEGMENT_OUTER_CORNER = 20.dp
-private val SEGMENT_INNER_CORNER = 4.dp
 
 /** Room between the last count and the container's edge */
 private val ROW_END_PADDING = 16.dp
@@ -606,13 +604,3 @@ private val DisplayDeckNode.hasCardsLeft: Boolean
 /** The items of the list before the first Deck: the Today strip, when it shows, and the headings */
 internal val DeckListScreenState.itemsBeforeDecks: Int
     get() = if (showsToday) 2 else 1
-
-/** The corners of a row in a segmented list: the list's own at its ends, small ones between rows */
-internal fun segmentShape(
-    isFirst: Boolean,
-    isLast: Boolean,
-): RoundedCornerShape {
-    val top = if (isFirst) SEGMENT_OUTER_CORNER else SEGMENT_INNER_CORNER
-    val bottom = if (isLast) SEGMENT_OUTER_CORNER else SEGMENT_INNER_CORNER
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}

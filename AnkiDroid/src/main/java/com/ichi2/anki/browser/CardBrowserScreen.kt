@@ -99,6 +99,7 @@ import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.formatCardCount
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.dialogs.ActionSheet
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -448,10 +449,10 @@ internal fun CardBrowserScreen(
 
     if (selectionMode && selectedCount > 0 && showSelectionActions) {
         val countResource = if (mode == CardsOrNotes.CARDS) R.plurals.browse_selection_cards else R.plurals.browse_selection_notes
-        BrowserSelectionActionsSheet(
+        ActionSheet(
             title = pluralStringResource(countResource, selectedCount, selectedCount),
-            entries = host.selectionActions(selectedCount),
-            onDismiss = { showSelectionActions = false },
+            groups = host.selectionActions(selectedCount),
+            onDismissRequest = { showSelectionActions = false },
         )
     }
 

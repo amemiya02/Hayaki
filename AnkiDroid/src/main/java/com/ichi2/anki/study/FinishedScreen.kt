@@ -53,10 +53,10 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
-import com.ichi2.anki.deckpicker.segmentShape
 import com.ichi2.anki.ui.formatCount
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What the person can do once a Deck is finished */

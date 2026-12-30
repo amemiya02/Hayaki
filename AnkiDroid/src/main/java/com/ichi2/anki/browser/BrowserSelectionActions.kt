@@ -7,24 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -78,77 +67,3 @@ internal data class BrowserSelectionShortcut(
     val icon: Int,
     val action: () -> Unit,
 )
-
-internal data class BrowserSelectionAction(
-    val label: String,
-    val icon: Int,
-    val detail: String? = null,
-    val enabled: Boolean = true,
-    val destructive: Boolean = false,
-    val startsGroup: Boolean = false,
-    val action: () -> Unit,
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun BrowserSelectionActionsSheet(
-    title: String,
-    entries: List<BrowserSelectionAction>,
-    onDismiss: () -> Unit,
-) {
-    val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = foundation.shapes.button.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
-        containerColor = colors.background,
-        contentColor = colors.onBackground,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.onBackgroundMuted) },
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin)) {
-            Text(
-                title,
-                Modifier.padding(bottom = 12.dp).semantics { heading() },
-                style = foundation.type.pageTitle,
-                color = colors.onBackground,
-            )
-            HorizontalDivider(thickness = foundation.shapes.hairline, color = colors.outline)
-            LazyColumn {
-                items(entries) { item ->
-                    if (item.startsGroup) HorizontalDivider(thickness = foundation.shapes.hairline, color = colors.outline)
-                    val color =
-                        when {
-                            item.destructive -> MaterialTheme.colorScheme.error
-                            !item.enabled -> colors.onBackgroundMuted
-                            else -> colors.onBackground
-                        }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = foundation.spacing.touchTarget)
-                            .clickable(enabled = item.enabled, role = Role.Button) {
-                                onDismiss()
-                                item.action()
-                            }.padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            painterResource(item.icon),
-                            null,
-                            Modifier.size(20.dp),
-                            tint = if (item.destructive) MaterialTheme.colorScheme.error else colors.onBackgroundMuted,
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Text(item.label, style = foundation.type.rowTitle, color = color)
-                            item.detail?.let { Text(it, style = foundation.type.caption, color = colors.onBackgroundMuted) }
-                        }
-                    }
-                }
-                item { Spacer(Modifier.height(12.dp)) }
-            }
-        }
-    }
-}

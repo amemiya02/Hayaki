@@ -106,6 +106,7 @@ import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.utils.showSearchError
 import com.ichi2.anki.withProgress
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.ui.dialogs.SheetAction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -340,7 +341,7 @@ class CardBrowserFragment :
             ),
         )
 
-    internal fun selectionActions(count: Int): List<BrowserSelectionAction> {
+    internal fun selectionActions(count: Int): List<List<SheetAction>> {
         val mode = activityViewModel.cardsOrNotes
         val editDetail =
             when {
@@ -349,62 +350,68 @@ class CardBrowserFragment :
                 else -> getString(R.string.browse_edit_single_note_selection)
             }
         return listOf(
-            BrowserSelectionAction(
-                getString(CommonString.cardeditor_title_edit_card),
-                R.drawable.symbol_edit_note,
-                detail = editDetail,
-                enabled = count == 1,
-                action = ::openNoteEditorForCurrentlySelectedRow,
-            ),
-            BrowserSelectionAction(getString(CommonString.card_editor_preview_card), R.drawable.symbol_visibility, action = ::onPreview),
-            BrowserSelectionAction(TR.sentenceCase.cardInfo, R.drawable.symbol_info) { displayCardInfo() },
-            BrowserSelectionAction(
-                getString(R.string.browse_action_mark),
-                R.drawable.symbol_star,
-                detail = getString(R.string.browse_mark_selection_note),
-            ) { toggleMark() },
-            BrowserSelectionAction(
-                TR.sentenceCase.changeNoteType,
-                R.drawable.symbol_swap_horiz,
-            ) { activityViewModel.requestChangeNoteType() },
-            BrowserSelectionAction(TR.sentenceCase.findAndReplace, R.drawable.symbol_find_replace, action = ::showFindAndReplaceDialog),
-            BrowserSelectionAction(
-                resources.getQuantityString(
-                    if (mode == CARDS) CommonPlurals.card_browser_export_cards else CommonPlurals.card_browser_export_notes,
-                    count,
+            listOf(
+                SheetAction(
+                    getString(CommonString.cardeditor_title_edit_card),
+                    R.drawable.symbol_edit_note,
+                    detail = editDetail,
+                    enabled = count == 1,
+                    onClick = ::openNoteEditorForCurrentlySelectedRow,
                 ),
-                R.drawable.symbol_file_export,
-                action = ::exportSelected,
+                SheetAction(getString(CommonString.card_editor_preview_card), R.drawable.symbol_visibility, onClick = ::onPreview),
+                SheetAction(TR.sentenceCase.cardInfo, R.drawable.symbol_info) { displayCardInfo() },
+                SheetAction(
+                    getString(R.string.browse_action_mark),
+                    R.drawable.symbol_star,
+                    detail = getString(R.string.browse_mark_selection_note),
+                ) { toggleMark() },
+                SheetAction(
+                    TR.sentenceCase.changeNoteType,
+                    R.drawable.symbol_swap_horiz,
+                ) { activityViewModel.requestChangeNoteType() },
+                SheetAction(TR.sentenceCase.findAndReplace, R.drawable.symbol_find_replace, onClick = ::showFindAndReplaceDialog),
+                SheetAction(
+                    resources.getQuantityString(
+                        if (mode == CARDS) CommonPlurals.card_browser_export_cards else CommonPlurals.card_browser_export_notes,
+                        count,
+                    ),
+                    R.drawable.symbol_file_export,
+                    onClick = ::exportSelected,
+                ),
             ),
-            BrowserSelectionAction(
-                TR.sentenceCase.setDueDate,
-                R.drawable.symbol_calendar_today,
-                startsGroup = true,
-                action = ::rescheduleSelectedCards,
+            listOf(
+                SheetAction(
+                    TR.sentenceCase.setDueDate,
+                    R.drawable.symbol_calendar_today,
+                    onClick = ::rescheduleSelectedCards,
+                ),
+                SheetAction(
+                    getString(CommonString.card_editor_reposition_card),
+                    R.drawable.symbol_low_priority,
+                    detail = getString(R.string.browse_reposition_new_cards),
+                ) { repositionSelectedCards() },
+                SheetAction(TR.sentenceCase.gradeNow, R.drawable.symbol_grading) { openGradeNow() },
+                SheetAction(
+                    getString(CommonString.card_editor_reset_card),
+                    R.drawable.symbol_restart_alt,
+                    onClick = ::onResetProgress,
+                ),
+                SheetAction(getString(R.string.browse_action_bury), R.drawable.symbol_visibility_off) { toggleBury() },
             ),
-            BrowserSelectionAction(
-                getString(CommonString.card_editor_reposition_card),
-                R.drawable.symbol_low_priority,
-                detail = getString(R.string.browse_reposition_new_cards),
-            ) { repositionSelectedCards() },
-            BrowserSelectionAction(TR.sentenceCase.gradeNow, R.drawable.symbol_grading) { openGradeNow() },
-            BrowserSelectionAction(
-                getString(CommonString.card_editor_reset_card),
-                R.drawable.symbol_restart_alt,
-                action = ::onResetProgress,
+            listOf(
+                SheetAction(
+                    resources.getQuantityString(CommonPlurals.card_browser_delete_notes, count),
+                    CommonR.drawable.symbol_delete,
+                    destructive = true,
+                ) { deleteSelectedNotes() },
             ),
-            BrowserSelectionAction(getString(R.string.browse_action_bury), R.drawable.symbol_visibility_off) { toggleBury() },
-            BrowserSelectionAction(
-                resources.getQuantityString(CommonPlurals.card_browser_delete_notes, count),
-                CommonR.drawable.symbol_delete,
-                destructive = true,
-                startsGroup = true,
-            ) { deleteSelectedNotes() },
-        ).map { item ->
-            item.copy(action = {
-                prepareForUndoableOperation()
-                item.action()
-            })
+        ).map { group ->
+            group.map { item ->
+                item.copy(onClick = {
+                    prepareForUndoableOperation()
+                    item.onClick()
+                })
+            }
         }
     }
 

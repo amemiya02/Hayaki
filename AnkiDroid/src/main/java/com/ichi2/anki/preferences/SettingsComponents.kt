@@ -51,8 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.ichi2.anki.deckpicker.segmentShape
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
 
