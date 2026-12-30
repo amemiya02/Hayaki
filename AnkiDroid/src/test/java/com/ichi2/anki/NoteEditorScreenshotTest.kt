@@ -465,20 +465,23 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
     @Test
     fun fullNote() {
         val deckId = addDeck("Languages::日本語::Core 2000::Step 10 · 上級の語彙と文法")
-        val note = addNoteUsingNoteTypeName(basicNoteType.name, "熟悉", "familiar with")
-        note.tags = mutableListOf("vocabulary", "日本語::文法", "JLPT::N1", "textbook::chapter-12::section-3", "leech", "marked")
-        col.updateNote(note)
+        val tags = arrayOf("vocabulary", "日本語::文法", "JLPT::N1", "textbook::chapter-12::section-3", "leech", "marked")
         val intent =
             addNoteIntent(basicNoteType.id)
                 .putExtra(NoteEditorFragment.EXTRA_DID, deckId)
                 .putExtra(NoteEditorFragment.EXTRA_CONTENTS, "熟知している\u001f<img src=\"familiar.jpg\">")
-                .putExtra(NoteEditorFragment.EXTRA_TAGS, note.tags.toTypedArray())
+                .putExtra(NoteEditorFragment.EXTRA_TAGS, tags)
         withNoteEditor(intent) { activity ->
             activity.simulateNavigationBar()
             val front = basicNoteType.fields.first().name
             composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.note_editor_toggle_sticky, front)).performClick()
             composeRule.waitForIdle()
             captureScreen("full_note")
+            val back = basicNoteType.fields.last().name
+            composeRule.onNode(hasText(back) and hasClickAction()).performClick()
+            advanceRobolectricLooper()
+            composeRule.waitForIdle()
+            captureScreen("collapsed_field")
         }
     }
 
