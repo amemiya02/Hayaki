@@ -191,11 +191,10 @@ internal fun SettingsScrollPage(
 @Composable
 internal fun SettingsSection(
     title: String? = null,
-    modifier: Modifier = Modifier,
     caption: AnnotatedString? = null,
     rows: SegmentedGroupScope.() -> Unit,
 ) {
-    Column(modifier) {
+    Column {
         if (title != null) SegmentedGroupTitle(title)
         SegmentedGroup(content = rows)
         if (caption != null) SegmentedGroupCaption(caption)
@@ -399,8 +398,10 @@ internal fun SegmentedRow(
     destructive: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
 ) = SegmentedRowContent(
-    press = if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    modifier = modifier.segment(isFirst, isLast, highlighted, selected),
+    modifier =
+        modifier
+            .segment(isFirst, isLast, highlighted, selected)
+            .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)),
     title = title,
     summary = summary,
     value = value,
@@ -424,8 +425,10 @@ internal fun SegmentedSwitchRow(
     highlighted: Boolean = false,
     @DrawableRes icon: Int? = null,
 ) = SegmentedRowContent(
-    press = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-    modifier = modifier.segment(isFirst, isLast, highlighted),
+    modifier =
+        modifier
+            .segment(isFirst, isLast, highlighted)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
     title = AnnotatedString(title),
     summary = summary?.let(::AnnotatedString),
     icon = icon,
@@ -435,7 +438,6 @@ internal fun SegmentedSwitchRow(
 
 @Composable
 private fun SegmentedRowContent(
-    press: Modifier,
     title: AnnotatedString,
     summary: AnnotatedString?,
     enabled: Boolean,
@@ -459,7 +461,6 @@ private fun SegmentedRowContent(
     Row(
         modifier =
             modifier
-                .then(press)
                 .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
                 .heightIn(min = if (summary == null) foundation.spacing.listRow else 72.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
