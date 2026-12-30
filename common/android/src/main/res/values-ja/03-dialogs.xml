@@ -227,7 +227,7 @@
     <string name="special_field_type_help" comment="%s: either blank or \' %s\'">ノートタイプの名前%s</string>
     <!-- Change Note Type Dialog -->
     <!-- Add and rename profile dialogs -->
-    <string name="rename_profile" comment="Title of the dialog where the user renames a profile">Rename profile</string>
+    <string name="rename_profile" comment="Title of the dialog where the user renames a profile">プロファイル名を変更</string>
     <string name="profile_name" comment="Label of the text field where the user types the name of a new profile">プロファイル名</string>
     <string name="profile_name_empty_error" comment="Error shown when the user leaves the profile name empty">プロファイル名を空にすることはできません</string>
     <string name="profile_name_too_long_error" comment="Error shown when a profile name exceeds the maximum length. %1$d is the maximum number of characters">プロファイル名は最大 %1$d 文字までです。</string>

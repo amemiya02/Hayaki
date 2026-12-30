@@ -17,7 +17,7 @@
     <string name="settings_advanced_summary">存储文件夹、兼容选项、插件、安全</string>
     <string name="settings_about_summary">版本、许可证、源代码</string>
     <string name="settings_developer_summary">调试和实验功能</string>
-    <string name="settings_switch_profile_summary">选择集合配置</string>
+    <string name="settings_switch_profile_summary">选择集合的配置文件</string>
     <string name="settings_theme_note">跟随系统时，系统使用浅色外观时显示亮色，系统使用深色外观时则采用下方的夜间主题。</string>
     <string name="settings_appearance_mode">外观模式</string>
     <string name="settings_brand_theme_sakura">樱</string>
