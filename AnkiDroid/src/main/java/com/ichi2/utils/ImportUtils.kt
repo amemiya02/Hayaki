@@ -7,7 +7,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -22,9 +25,11 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.android.appContext
+import com.ichi2.anki.common.android.getCurrentLocaleTag
 import com.ichi2.anki.common.coroutines.applicationScope
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import com.ichi2.anki.common.exception.ManuallyReportedException
+import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.compat.CompatHelper
 import com.ichi2.anki.dialogs.DialogHandlerMessage
@@ -75,7 +80,7 @@ object ImportUtils {
     fun prepareImport(
         context: Context,
         intent: Intent,
-    ): ImportResult = FileImporter().prepareImport(context, intent)
+    ): ImportResult = FileImporter().prepareImport(context.inAppLanguage(), intent)
 
     /**
      * Makes a cached copy of the file selected on [intent] and returns its path
@@ -389,7 +394,8 @@ object ImportUtils {
                 }
 
             Timber.d("showImportUnsuccessfulDialog() message %s", failure.humanReadableMessage)
-            val title = failure.title ?: activity.getString(CommonString.import_title_error)
+            val localized = activity.inAppLanguage()
+            val title = failure.title ?: localized.getString(CommonString.import_title_error)
             val debugInfo = failure.toDebugInfo()
             createPaperDialog(activity) { dialog ->
                 PaperDialog(
@@ -399,10 +405,10 @@ object ImportUtils {
                     actions =
                         buildList {
                             if (debugInfo != null) {
-                                add(DialogAction(with(activity) { TR.sentenceCase.copyDebugInfo }, { copyDebugInfo(debugInfo) }))
+                                add(DialogAction(with(localized) { TR.sentenceCase.copyDebugInfo }, { copyDebugInfo(debugInfo) }))
                             }
                             add(
-                                DialogAction(activity.getString(CommonString.dialog_ok), {
+                                DialogAction(localized.getString(CommonString.dialog_ok), {
                                     dialog.dismiss()
                                     if (exitActivity) activity.finish()
                                 }, DialogActionStyle.Filled),
@@ -667,6 +673,25 @@ sealed class ImportResult {
         val title: String? = null,
     ) : ImportResult() {
         fun toDebugInfo(): String? = exception?.stackTraceToString()
+    }
+}
+
+/**
+ * This context with its resources in the language of the app.
+ *
+ * Below Android 13 only AppCompat activities have that language. A file from another app is opened by
+ * [IntentHandler][com.ichi2.anki.IntentHandler], which is not one. It may also be the first activity of the process,
+ * and AppCompat loads the language with its own first activity, so the preference is read as well.
+ */
+private fun Context.inAppLanguage(): Context {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return this
+    val tag = getCurrentLocaleTag().ifEmpty { sharedPrefs().getString(getString(R.string.pref_language_key), null) }
+    if (tag.isNullOrEmpty()) return this
+    val configuration = Configuration(resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+    val localized = createConfigurationContext(configuration).resources
+    // Not the new context itself: its folders are those of the default profile
+    return object : ContextWrapper(this) {
+        override fun getResources(): Resources = localized
     }
 }
 

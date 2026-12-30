@@ -8,18 +8,30 @@ import android.content.ContentProvider
 import android.content.Intent
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.OpenableColumns
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import com.ichi2.anki.common.crashreporting.CrashReporter
+import com.ichi2.anki.multiprofile.ProfileContextWrapper
+import com.ichi2.anki.multiprofile.ProfileId
 import com.ichi2.anki.pages.CsvImporter
 import com.ichi2.utils.ImportResult
 import com.ichi2.utils.ImportUtils
+import com.ichi2.utils.LanguageUtil
 import com.ichi2.utils.TextEncoding
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -33,6 +45,7 @@ import org.mockito.kotlin.whenever
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 import java.io.File
 import java.io.FileNotFoundException
@@ -50,6 +63,9 @@ import kotlin.test.assertNull
 /** Preparation reports copy failures; UI dispatch uses the prepared path. */
 @RunWith(AndroidJUnit4::class)
 class ImportPreparationTest : RobolectricTest() {
+    @get:Rule
+    val composeRule = createEmptyComposeRule()
+
     private lateinit var originalCrashReporter: CrashReporter
     private val crashReporter = mock<CrashReporter>()
 
@@ -195,6 +211,97 @@ class ImportPreparationTest : RobolectricTest() {
         verifyNoInteractions(crashReporter)
     }
 
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.S_V2])
+    fun `a file from another app is read in the app language before any screen has loaded it`() {
+        editPreferences { putString(getResourceString(R.string.pref_language_key), "ja") }
+        assertEquals("", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+
+        assertOpenedAsJapanese()
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.S_V2])
+    fun `a file from another app is read in the app language while the app is running`() =
+        withLoadedAppLanguage("ja") { assertOpenedAsJapanese() }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.S_V2])
+    fun `a file read in the app language stays in the folders of its profile`() =
+        withLoadedAppLanguage("ja") {
+            val profile = ProfileContextWrapper.create(targetContext, ProfileId("p_import"), File(targetContext.dataDir, "p_import"))
+            val uri = textSource("notes.csv") { "単語,意味\n".toByteArray(charset("windows-31j")).inputStream() }
+
+            val result = assertIs<ImportResult.Success>(ImportUtils.prepareImport(profile, Intent(Intent.ACTION_VIEW, uri)))
+
+            assertEquals(TextEncoding.SHIFT_JIS, result.convertedFrom)
+            assertEquals(File(profile.cacheDir, "notes.csv").absolutePath, result.path)
+        }
+
+    @Test
+    fun `the app language of the system wins over an older choice in the app`() {
+        // From Android 13 the system keeps the language of the app and gives it to every context
+        editPreferences { putString(getResourceString(R.string.pref_language_key), "ja") }
+
+        val result = assertIs<ImportResult.Success>(prepareText("単語,意味\n".toByteArray(charset("windows-31j"))))
+
+        assertEquals(TextEncoding.GB18030, result.convertedFrom)
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.S_V2])
+    fun `an error about a file from another app is in the app language`() {
+        editPreferences { putString(getResourceString(R.string.pref_language_key), "ja") }
+
+        val handler = openFromAnotherApp("caf\u00e9,co\u00f9\n".toByteArray(Charsets.ISO_8859_1))
+
+        val messages = composeRule.onAllNodesWithText("選択したファイルは UTF-8 形式ではありません。", substring = true)
+        composeRule.waitUntil(10_000) {
+            advanceRobolectricLooper()
+            messages.fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("エラー").assertIsDisplayed()
+        assertNull(shadowOf(handler).nextStartedActivity)
+    }
+
+    /** Asserts that a Japanese file which is also valid Chinese is read as Japanese on a phone in English */
+    private fun assertOpenedAsJapanese() {
+        val contents = "単語,意味\n林檎,りんご\n"
+
+        val handler = openFromAnotherApp(contents.toByteArray(charset("windows-31j")))
+
+        assertEquals("en", LanguageUtil.getLocaleCompat(handler.resources)?.language, "IntentHandler follows the system")
+        var opened: Intent? = null
+        advanceRobolectricLooperUntil {
+            opened = shadowOf(handler).nextStartedActivity
+            opened != null
+        }
+        val arguments = csvImportArguments(assertNotNull(opened))
+        assertEquals(TextEncoding.SHIFT_JIS.name, arguments.getString("convertedFrom"))
+        assertEquals(contents, File(assertNotNull(arguments.getString("filePath"))).readText())
+    }
+
+    private fun openFromAnotherApp(bytes: ByteArray): IntentHandler {
+        ensureCollectionLoadIsSynchronous()
+        setIntroductionSlidesShown(true)
+        val intent = Intent(Intent.ACTION_VIEW, textSource("notes.csv") { bytes.inputStream() })
+        val controller = Robolectric.buildActivity(IntentHandler::class.java, intent)
+        saveControllerForCleanup(controller)
+        return controller.create().get()
+    }
+
+    private fun withLoadedAppLanguage(
+        tag: String,
+        block: () -> Unit,
+    ) {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+        try {
+            block()
+        } finally {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        }
+    }
+
     /** Asserts that [bytes] are cached as UTF-8 [contents], which the Engine reads, and that [encoding] is named */
     private fun assertConverted(
         contents: String,
@@ -254,9 +361,11 @@ class ImportPreparationTest : RobolectricTest() {
     }
 }
 
-internal fun csvImportPath(entry: Intent): String {
+internal fun csvImportPath(entry: Intent): String = assertNotNull(csvImportArguments(entry).getString("filePath"))
+
+private fun csvImportArguments(entry: Intent): Bundle {
     assertEquals(DeckPicker::class.java.name, entry.component?.className)
     val screen = assertNotNull(IntentCompat.getParcelableExtra(entry, DeckPicker.EXTRA_ENTRY_SCREEN, Intent::class.java))
     assertEquals(CsvImporter::class.java.name, screen.getStringExtra(SingleFragmentActivity.EXTRA_FRAGMENT_NAME))
-    return assertNotNull(screen.getBundleExtra(SingleFragmentActivity.EXTRA_FRAGMENT_ARGS)?.getString("filePath"))
+    return assertNotNull(screen.getBundleExtra(SingleFragmentActivity.EXTRA_FRAGMENT_ARGS))
 }
