@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.ichi2.anki.ui.windows.reviewer
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -11,8 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
@@ -202,6 +205,7 @@ class AnswerAreaTest : RobolectricTest() {
     @Test
     @Config(qualifiers = "xhdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.O)
     fun `Show answer and the Ratings have corners of 16dp`() {
         var isAnswerShown by mutableStateOf(false)
         var primary = Color.Unspecified
@@ -227,21 +231,22 @@ class AnswerAreaTest : RobolectricTest() {
         assertCornersOf16dp(again, againTint)
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun assertCornersOf16dp(
         text: String,
         color: Color,
     ) {
-        val button = composeRule.onNodeWithText(text).captureToImage().asAndroidBitmap()
+        val button = composeRule.onNodeWithText(text).captureToImage().toPixelMap()
 
         /** Whether each of the four corners is filled at [inset] pixels from both of its edges */
         fun cornersFilledAt(inset: Int) =
             listOf(inset, button.width - 1 - inset).flatMap { x ->
-                listOf(inset, button.height - 1 - inset).map { y -> button.getPixel(x, y) == color.toArgb() }
+                listOf(inset, button.height - 1 - inset).map { y -> button[x, y].toArgb() == color.toArgb() }
             }
 
         // on the diagonal, a corner of 16dp cuts off 4.7dp; one of 12dp cuts off 3.5dp, and one of 20dp 5.9dp
         val (outside, inside) = with(composeRule.density) { 4.dp.roundToPx() to 5.dp.roundToPx() }
-        assertEquals(color.toArgb(), button.getPixel(button.width / 2, inside), "$text is not in the picture")
+        assertEquals(color.toArgb(), button[button.width / 2, inside].toArgb(), "$text is not in the picture")
         assertEquals(List(4) { false }, cornersFilledAt(outside), "$text has corners smaller than 16dp")
         assertEquals(List(4) { true }, cornersFilledAt(inside), "$text has corners larger than 16dp")
     }
