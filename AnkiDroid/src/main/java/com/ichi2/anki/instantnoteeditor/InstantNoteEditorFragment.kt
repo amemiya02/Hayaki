@@ -15,6 +15,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -131,6 +132,12 @@ class InstantNoteEditorFragment : Fragment() {
                 val clozeMode by viewModel.currentClozeMode.collectAsStateWithLifecycle()
                 val clozeNumber by viewModel.currentClozeNumber.collectAsStateWithLifecycle()
                 val progress by viewModel.progressManager.progress.collectAsStateWithLifecycle()
+                val words =
+                    remember(clozeText) {
+                        viewModel.getWordsFromFieldText().map { word ->
+                            InstantEditorWord(viewModel.getCleanClozeWords(word), viewModel.getWordClozeNumber(word))
+                        }
+                    }
                 InstantEditorScreen(
                     state =
                         InstantEditorScreenState(
@@ -142,10 +149,7 @@ class InstantNoteEditorFragment : Fragment() {
                             nextClozeNumber = clozeNumber,
                             incrementsCloze = clozeMode == ClozeMode.INCREMENT,
                             editMode = mode,
-                            words =
-                                viewModel.getWordsFromFieldText().map { word ->
-                                    InstantEditorWord(viewModel.getCleanClozeWords(word), viewModel.getWordClozeNumber(word))
-                                },
+                            words = words,
                             warning = warning,
                             saving = progress is ViewModelProgress.Active,
                         ),
@@ -196,10 +200,8 @@ class InstantNoteEditorFragment : Fragment() {
         index: Int,
         edit: (String) -> String,
     ) {
-        val words = viewModel.getWordsFromFieldText().toMutableList()
-        val word = words.getOrNull(index) ?: return
-        words[index] = edit(word)
-        setClozeText(words.joinToString(" "))
+        viewModel.editWord(index, edit)
+        warning = null
     }
 
     private fun showChangeClozeNumberDialog(index: Int) {

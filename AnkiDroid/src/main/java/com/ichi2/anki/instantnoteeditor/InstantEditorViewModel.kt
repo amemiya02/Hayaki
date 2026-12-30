@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.text.BreakIterator
 import kotlin.math.max
 
 /**
@@ -246,24 +247,39 @@ class InstantEditorViewModel :
 
         Timber.d("Text doesn't have cloze, selecting and adding cloze")
 
-        val matcher = clozeBuilderPattern.findAll(text).firstOrNull()
-
-        val clozeText: String?
-
         val clozeNumber = currentClozeNumber.value
         if (currentClozeMode.value == InstantNoteEditorActivity.ClozeMode.INCREMENT) {
             incrementClozeNumber()
         }
         intClozeList.add(clozeNumber)
 
-        // Extract the first, second, and third regex groups from the matcher
-        val punctuationAtStart: String? = matcher?.groups?.get(1)?.value
-        val capturedWord: String? = matcher?.groups?.get(2)?.value
-        val punctuationAtEnd: String? = matcher?.groups?.get(4)?.value
+        val range = clozeRange(text)
+        return text.replaceRange(range, "{{c$clozeNumber::${text.substring(range)}}}")
+    }
 
-        clozeText = "$punctuationAtStart{{c$clozeNumber::$capturedWord}}$punctuationAtEnd"
+    /**
+     * The part of [word] a cloze hides: all but the punctuation around it, or all if there is nothing else.
+     *
+     * `(Note(s)),` => `Note(s)`
+     */
+    private fun clozeRange(word: String): IntRange {
+        val start = word.indexOfFirst { !it.isPunctuation() }
+        if (start == -1) return word.indices
 
-        return clozeText
+        // "::" would start a hint and "}}" would end the cloze
+        val limit = word.indexOfAny(listOf("::", "}}"), start).takeIf { it != -1 } ?: word.length
+        var end = word.substring(0, limit).indexOfLast { !it.isPunctuation() }
+        // brackets opened in the word are closed in it
+        var open = 0
+        for (i in start..end) {
+            if (word[i].category == CharCategory.START_PUNCTUATION) open++
+            if (word[i].category == CharCategory.END_PUNCTUATION) open--
+        }
+        while (open > 0 && end + 1 < limit && word[end + 1].category == CharCategory.END_PUNCTUATION) {
+            open--
+            end++
+        }
+        return start..end
     }
 
     /**
@@ -288,44 +304,55 @@ class InstantEditorViewModel :
 
     fun getWordsFromFieldText(): List<String> {
         val sentence = actualClozeFieldText.value ?: ""
-
-        val words = mutableListOf<String>()
-        var lastIndex = 0
-
-        clozePattern.findAll(sentence).forEach { matchResult ->
-            val cloze = matchResult.value
-            // Add any words between the last match and this match
-            val inBetween = sentence.substring(lastIndex, matchResult.range.first)
-            words.addAll(inBetween.trim().split(spaceRegex).filter { it.isNotEmpty() })
-            words.add(cloze)
-            lastIndex = matchResult.range.last + 1
-        }
-
-        // Add any remaining words after the last cloze
-        if (lastIndex < sentence.length) {
-            val remaining = sentence.substring(lastIndex).trim()
-            words.addAll(remaining.split(spaceRegex).filter { it.isNotEmpty() })
-        }
-
-        return combineWordsWithPunctuation(words)
+        return findWords(sentence).map { sentence.substring(it) }
     }
 
-    private fun combineWordsWithPunctuation(words: List<String>): List<String> {
-        val combinedWords = mutableListOf<String>()
+    /** Replaces the word at [index] of [getWordsFromFieldText], and leaves the text around it as it is */
+    fun editWord(
+        index: Int,
+        edit: (String) -> String,
+    ) {
+        val sentence = actualClozeFieldText.value ?: return
+        val range = findWords(sentence).getOrNull(index) ?: return
+        setClozeFieldText(sentence.replaceRange(range, edit(sentence.substring(range))))
+    }
 
-        var clozeEncountered = false
+    /** Where the words of [sentence] are: each cloze with the punctuation next to it, and what is between spaces */
+    private fun findWords(sentence: String): List<IntRange> {
+        val words = mutableListOf<IntRange>()
+        var start = 0
 
-        words.forEachIndexed { _, word ->
-            if (punctuationPattern.matches(word) && clozeEncountered) {
-                // Combine punctuation with the previous cloze
-                combinedWords[combinedWords.size - 1] += word
-            } else {
-                clozeEncountered = clozePattern.matches(word)
-                combinedWords.add(word)
+        fun addWordsUntil(end: Int) {
+            while (start < end) {
+                var next = start
+                while (next < end && !sentence[next].isWhitespace()) next++
+                if (next > start) words += splitWithoutSpaces(sentence, start until next)
+                start = next + 1
             }
         }
 
-        return combinedWords
+        for (cloze in clozePattern.findAll(sentence)) {
+            addWordsUntil(cloze.range.first)
+            words += cloze.range
+            start = cloze.range.last + 1
+        }
+        addWordsUntil(sentence.length)
+        return words
+    }
+
+    /** Chinese and Japanese have no spaces: the words in [range] are found in a dictionary, and keep the punctuation next to them */
+    private fun splitWithoutSpaces(
+        sentence: String,
+        range: IntRange,
+    ): List<IntRange> {
+        val text = sentence.substring(range)
+        if (text.none { Character.UnicodeScript.of(it.code) in scriptsWithoutSpaces }) return listOf(range)
+
+        val boundaries = BreakIterator.getWordInstance().apply { setText(text) }
+        return generateSequence(boundaries.first()) { boundaries.next().takeIf { it != BreakIterator.DONE } }
+            .filter { it == 0 || it == text.length || (!text[it - 1].opens() && !text[it].isClosing()) }
+            .zipWithNext { first, next -> range.first + first until range.first + next }
+            .toList()
     }
 
     fun updateClozeNumber(
@@ -379,11 +406,7 @@ class InstantEditorViewModel :
             ?.toInt()
             ?.let { shouldResetClozeNumber(it) }
 
-        val punctuationAtStart: String = matchResult.groups[1]?.value ?: ""
-        val capturedWord: String = matchResult.groups[3]?.value ?: ""
-        val punctuationAtEnd: String = matchResult.groups[4]?.value ?: ""
-
-        return punctuationAtStart + capturedWord + punctuationAtEnd
+        return getCleanClozeWords(text)
     }
 
     fun setEditorMode(mode: InstantNoteEditorActivity.EditMode) {
@@ -456,13 +479,17 @@ sealed class SaveNoteResult {
  * This pattern is designed to identify text formatted as cloze deletions, which are commonly
  * used in educational materials. The pattern follows the format:
  * {{c`number`::`content`}} (optional punctuation)
+ *
+ * `\p{P}` is the same punctuation as [isPunctuation]. `\p{Punct}` and `\w` mean Unicode on Android, but only ASCII in unit tests.
  */
-val clozePattern = Regex("""(\p{Punct}+)?\{\{c(\d+)::([^}]+?)\}\}(\p{Punct}+)?""")
+val clozePattern = Regex("""(\p{P}+)?\{\{c(\d+)::([^}]+(?:\}[^}]+)*)\}\}(\p{P}+)?""")
 
-private val punctuationPattern = Regex("""\p{Punct}+$""")
+private val scriptsWithoutSpaces =
+    setOf(Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA)
 
-/** Used when splitting words **/
-private val spaceRegex = Regex("\\s+")
+private fun Char.isPunctuation() = category.code.startsWith('P')
 
-/** Used to build cloze text here word is not null **/
-private val clozeBuilderPattern = "(\\p{Punct}*)((?:\\w|\\p{Pd}|\\p{Pc}|'|(\\(\\w+\\)))+)(\\p{Punct}*)".toRegex()
+private fun Char.opens() = category == CharCategory.START_PUNCTUATION || category == CharCategory.INITIAL_QUOTE_PUNCTUATION
+
+/** Punctuation which stays with the word before it */
+private fun Char.isClosing() = isPunctuation() && !opens()

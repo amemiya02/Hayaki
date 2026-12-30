@@ -199,6 +199,28 @@ class InstantEditorViewModelTest : JvmTest() {
         }
 
     @Test
+    fun `Chinese and Japanese sentences are split into words, and none of the text is lost`() =
+        runViewModelTest {
+            for (text in listOf("今天很冷，我想回家", "東京タワーに行きました。「また」行きたい。")) {
+                setClozeFieldText(text)
+                val words = getWordsFromFieldText()
+
+                assertEquals(text, words.joinToString(""))
+                assertTrue("one word: $words", words.size > 1)
+                assertTrue("punctuation belongs to a word: $words", words.none { word -> word.all { it in "，。「」" } })
+            }
+        }
+
+    @Test
+    fun `punctuation after a space is a word, before and after its neighbour is a cloze`() =
+        runViewModelTest {
+            setClozeFieldText("a - b")
+            assertEquals(listOf("a", "-", "b"), getWordsFromFieldText())
+            setClozeFieldText("{{c1::a}} - b")
+            assertEquals(listOf("{{c1::a}}", "-", "b"), getWordsFromFieldText())
+        }
+
+    @Test
     fun testSwitchingBetweenEditModes() =
         runViewModelTest {
             val word = "Word!"

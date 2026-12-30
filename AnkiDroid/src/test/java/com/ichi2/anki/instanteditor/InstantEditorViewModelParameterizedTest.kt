@@ -48,6 +48,20 @@ class InstantEditorViewModelParameterizedTest : JvmTest() {
                 arrayOf("{hello}", "{{{c1::hello}}}"),
                 arrayOf("test,", "{{c1::test}},"),
                 arrayOf("{{c1::test}},", "test,"),
+                arrayOf("3.14", "{{c1::3.14}}"),
+                arrayOf("and/or", "{{c1::and/or}}"),
+                arrayOf("10:30", "{{c1::10:30}}"),
+                arrayOf("U.S.", "{{c1::U.S}}."),
+                arrayOf("f(g(x)),", "{{c1::f(g(x))}},"),
+                arrayOf("https://example.com/a?b=1", "{{c1::https://example.com/a?b=1}}"),
+                arrayOf("\uD83D\uDE00", "{{c1::\uD83D\uDE00}}"),
+                arrayOf("...", "{{c1::...}}"),
+                arrayOf("「東京」", "「{{c1::東京}}」"),
+                arrayOf("今天很冷，我想回家。", "{{c1::今天很冷，我想回家}}。"),
+                // a second "::" would make the rest a hint, and "}}" would end the cloze
+                arrayOf("std::vector", "{{c1::std}}::vector"),
+                arrayOf("{{a}}{{b}}", "{{{{c1::a}}}}{{b}}"),
+                arrayOf("""\frac{a}{b}""", """\{{c1::frac{a}{b}}}"""),
             )
     }
 }

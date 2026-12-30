@@ -170,6 +170,21 @@ class InstantNoteEditorActivityTest : RobolectricTest() {
         compose.onNodeWithText("Shared").assertIsDisplayed().assertIsSelected()
     }
 
+    @Test
+    fun `tapping a word leaves the text around it as it was shared`() {
+        val shared = "Pi is  3.14,\nor so\r\n\r\nthey say"
+        val activity = startInstantNoteEditor(shared)
+        val viewModel = ViewModelProvider(checkNotNull(activity.currentScreenFragment))[InstantEditorViewModel::class.java]
+
+        compose.onNodeWithText("3.14,").performClick()
+        compose.onNodeWithText("so").performClick()
+        assertEquals("Pi is  {{c1::3.14}},\nor {{c2::so}}\r\n\r\nthey say", viewModel.actualClozeFieldText.value)
+
+        compose.onNodeWithText("3.14,").performClick()
+        compose.onNodeWithText("so").performClick()
+        assertEquals(shared, viewModel.actualClozeFieldText.value)
+    }
+
     private fun startInstantNoteEditor(text: String): DeckPicker {
         val intent =
             Intent(Intent.ACTION_SEND).apply {
