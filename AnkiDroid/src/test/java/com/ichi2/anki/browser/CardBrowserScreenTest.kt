@@ -2,7 +2,10 @@
 
 package com.ichi2.anki.browser
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -44,8 +47,10 @@ import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.browser.search.QuickFilter
+import com.ichi2.anki.browser.search.SavedSearch
 import com.ichi2.anki.common.time.MockTime
 import com.ichi2.anki.common.time.TimeManager
+import com.ichi2.anki.common.utils.ext.savedFilters
 import com.ichi2.anki.getBrowserWithNotes
 import com.ichi2.anki.libanki.CardType
 import com.ichi2.anki.libanki.QueueType
@@ -232,6 +237,15 @@ class CardBrowserScreenTest : RobolectricTest() {
         }
         val bounds = composeRule.onNode(deckChip).getUnclippedBoundsInRoot()
         assertTrue(bounds.right - bounds.left <= 220.dp, "The deck chip ($bounds) pushes the chips after it away")
+    }
+
+    @Test
+    fun `saved searches are buttons, as none of them is a current choice`() {
+        col.config.savedFilters = listOf(SavedSearch("Conifers", "Pine"))
+        val browser = getBrowserWithNotes(noteCount = 0)
+        browser.cardBrowserFragment.showSavedSearches()
+        waitForText("Conifers")
+        composeRule.onNodeWithText("Conifers").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 
     @Test

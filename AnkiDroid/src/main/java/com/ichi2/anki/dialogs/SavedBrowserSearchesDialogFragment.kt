@@ -57,7 +57,7 @@ class SavedBrowserSearchesDialogFragment : AnalyticsDialogFragment() {
                 data.forEach { (name, query) ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                            DialogChoiceRow(DialogChoice(name, query), false, {
+                            DialogChoiceRow(DialogChoice(name, query), null, {
                                 setSearchResult(TYPE_SEARCH_SELECTED, name)
                                 dismiss()
                             }, multiple = false)
