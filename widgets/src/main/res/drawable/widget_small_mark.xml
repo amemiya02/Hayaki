@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   SPDX-License-Identifier: GPL-3.0-or-later
-  The small widget: Hayaki's mark (two paper cards, sealed in cinnabar) on a paper tile.
+  The small widget: Hayaki's mark (two paper cards, sealed in the accent) on a paper tile.
   Coloured by the Foundation's roles: the widget's layout sets Theme.Widget, Light or Dark.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

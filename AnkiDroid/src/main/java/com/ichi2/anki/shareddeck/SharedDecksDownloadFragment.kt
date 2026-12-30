@@ -385,7 +385,6 @@ class SharedDecksDownloadFragment : Fragment() {
          */
         fun getImportableDeck(): Uri? {
             if (fileName == null) {
-                // Send ACRA report
                 CrashReportService.sendExceptionReport(
                     "File name is null",
                     "SharedDecksDownloadFragment::getImportableDeck",

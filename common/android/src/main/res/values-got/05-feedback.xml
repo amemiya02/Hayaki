@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">𐌰𐌹𐍂𐌶𐌴𐌹𐌽𐍃 𐌼𐌴𐍂𐌹𐌸𐍉𐍃 𐌼𐍉𐌳𐌿𐍃</string>
     <string name="feedback_no_suitable_app_found">𐌽𐌹 𐌱𐌹𐌲𐌰𐍄 𐌲𐌰𐍄𐌹𐌻 𐌰𐍀𐍀</string>
 </resources>

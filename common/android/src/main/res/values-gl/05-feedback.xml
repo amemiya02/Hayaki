@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">Modo de informe de erros</string>
     <string name="feedback_no_suitable_app_found">Non se encontrou unha aplicación axeitada</string>
 </resources>

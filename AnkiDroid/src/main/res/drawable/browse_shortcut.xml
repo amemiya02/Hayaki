@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   SPDX-License-Identifier: GPL-3.0-or-later
-  The launcher shortcut "Browse": the Material Symbol search in cinnabar on paper, the launcher
-  icon's two colours. The launcher draws it without the app's theme, so its colours are fixed
-  Foundation colours (Light).
+  The launcher shortcut "Browse": the Material Symbol search in the accent on white.
+  The launcher draws it without the app's theme, so its colours are fixed Foundation colours (Light).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"

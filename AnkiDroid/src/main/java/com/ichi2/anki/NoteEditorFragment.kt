@@ -2090,7 +2090,7 @@ class NoteEditorFragment :
             }
             newEditText.setCapitalize(prefs.getBoolean(PREF_NOTE_EDITOR_CAPITALIZE, true))
             if (isClozeType) {
-                // Preserve contrast for the cinnabar cloze mark when the text is selected.
+                // Preserve contrast for the accent-coloured cloze mark when the text is selected.
                 val background = getColorFromAttr(requireContext(), CommonR.attr.foundationBackground)
                 newEditText.highlightColor = ColorUtils.blendARGB(background, newEditText.highlightColor, 0.6f)
             }

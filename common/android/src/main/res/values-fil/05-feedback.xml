@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">Mode ng pag-uulat ng error</string>
     <string name="feedback_no_suitable_app_found">Walang mahanap na angkop na app</string>
 </resources>

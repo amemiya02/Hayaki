@@ -209,7 +209,7 @@ internal fun WidgetText(
     Text(
         text,
         modifier,
-        // Glance exposes system font families to the host. Use the Foundation's serif fallback.
+        // Glance can only name the host's own font families. Unlike the Foundation, widgets still name the serif one.
         style = TextStyle(color = ColorProvider(color), fontSize = size, fontWeight = weight, fontFamily = FontFamily.Serif),
         maxLines = maxLines,
     )

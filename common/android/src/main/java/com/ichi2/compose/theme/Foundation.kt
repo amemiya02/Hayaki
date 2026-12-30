@@ -111,7 +111,7 @@ data class FoundationColors(
     /** The one primary action, as a fill */
     val primary: Color,
     val onPrimary: Color,
-    /** Cinnabar on the background, as a mark or as text */
+    /** The accent on the background, as a mark or as text */
     val emphasis: Color,
     val countNew: Color,
     val countLearning: Color,
@@ -172,7 +172,7 @@ data class FoundationSpacing(
 
 /**
  * Surfaces are tonal: a group is set apart by its container colour. Nothing casts a shadow except
- * the add button, whose shadow is [addButtonShadow], a neutral colour.
+ * the Study button ([addButton]), whose shadow is [addButtonShadow], a neutral colour.
  */
 @Immutable
 data class FoundationElevation(

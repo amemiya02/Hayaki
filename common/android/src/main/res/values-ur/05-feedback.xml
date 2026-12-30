@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">خرابی کی اطلاع دینے کا موڈ</string>
     <string name="feedback_no_suitable_app_found">کوئی مناسب ایپ نہیں ملی</string>
 </resources>

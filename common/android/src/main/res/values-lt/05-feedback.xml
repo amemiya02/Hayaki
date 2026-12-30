@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">Klaidų pranešimo režimas</string>
     <string name="feedback_no_suitable_app_found">Tinkamų programų nerasta</string>
 </resources>

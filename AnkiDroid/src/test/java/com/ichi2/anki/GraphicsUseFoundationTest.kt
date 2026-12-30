@@ -43,7 +43,40 @@ class GraphicsUseFoundationTest {
     @Test
     fun `no code draws with a colour outside the Foundation`() {
         val offending = codeProblems()
-        assertEquals(emptyList(), offending, "${offending.size} hard-coded colours in code")
+        assertEquals(
+            emptyList(),
+            offending,
+            "${offending.size} hard-coded colours in code: read a role of MaterialTheme.foundation.colors or a foundation* attribute",
+        )
+    }
+
+    @Test
+    fun `a colour is told from a bit mask`() {
+        val source =
+            SourceFile(
+                "Sample.kt",
+                """
+                import android.graphics.Color as AndroidColor
+                Color(
+                    red = 33,
+                    green = 150,
+                )
+                Color(alpha = 0.5f, red = 1f)
+                paint.color = AndroidColor.RED
+                view.setBackgroundColor(0xFFFFFFFF.toInt())
+                val accent = 0xFF2196F3.toInt()
+
+                value.toLong() and 0xFFFFFFFF
+                val mask = 0xFFFF0000
+                (pixel and 0xFF00FF00.toInt()) or red
+                Color(red = red, green = green, blue = blue)
+                Color.hsv(hue, 1f, 1f)
+                """.trimIndent(),
+            )
+        assertEquals(
+            listOf("Color(red=33", "Color(alpha=0.5f,red=1f", "Color.RED", "Color(0xFFFFFFFF", "0xFF2196F3"),
+            source.find(KOTLIN_COLOUR).map { it.token },
+        )
     }
 
     @Test
@@ -97,16 +130,11 @@ class GraphicsUseFoundationTest {
     private fun codeProblems(): List<String> =
         codeFiles()
             .flatMap { file ->
-                val path = file.relativeTo(ROOT).path
-                file.readLines().flatMapIndexed { index, line ->
-                    KOTLIN_COLOUR
-                        .findAll(line)
-                        .map { it.value }
-                        .filter { !followsTheFoundation(it) }
-                        .filter { !isExempt(path, it) }
-                        .map { "$path:${index + 1}: $it" }
-                        .toList()
-                }
+                val source = SourceFile(file, ROOT)
+                source
+                    .find(KOTLIN_COLOUR)
+                    .filter { !followsTheFoundation(it.token) && !isExempt(source.path, it.token) }
+                    .map { "${it.where}: ${it.token}" }
             }
 
     /** Whether the colour [token] may stand in the file at [path] */
@@ -272,12 +300,19 @@ class GraphicsUseFoundationTest {
         private val COLOUR_RESOURCE = Regex("@(android:)?color/([A-Za-z0-9_.]+)")
         private val THEME_ATTRIBUTE = Regex("\\?(android:)?(attr/)?[A-Za-z0-9_]+")
 
-        /** A colour fixed in code: a named platform or Compose colour, a colour built from numbers, or a colour resource */
+        /**
+         * A colour fixed in code: a named platform or Compose colour, a colour built from numbers, or a colour
+         * resource. A number alone counts if it is opaque and no bit mask: not beside `and`, `or` or `xor`, and
+         * not ones followed by zeros. White, black, red and yellow are such numbers: they count where a colour is set.
+         */
         private val KOTLIN_COLOUR =
             Regex(
                 "\\bColor\\.(BLACK|WHITE|RED|GREEN|BLUE|GRAY|GREY|LTGRAY|DKGRAY|YELLOW|CYAN|MAGENTA|" +
                     "Black|White|Red|Green|Blue|Gray|LightGray|DarkGray|Yellow|Cyan|Magenta)\\b|" +
-                    "\\bColor\\.(rgb|argb|parseColor)\\(|\\bColor\\(0x[0-9a-fA-F]+|" +
+                    "\\bColor\\.(rgb|argb|parseColor)\\(|\\btoColorInt\\(|\\bColor\\.hs[lv]\\(\\s*(\\w+\\s*=\\s*)?\\d|" +
+                    "(?i:colou?r)\\s*[(=]\\s*0x[0-9a-fA-F]+|" +
+                    "\\bColor\\(\\s*(alpha\\s*=[^,()]+,\\s*)?((?!alpha)\\w+\\s*=\\s*)?\\d[\\w.]*|" +
+                    "\\b0x(?<!\\b(and|or|xor)\\s{1,99}0x)(?![fF]+0*\\b)[fF]{2}[0-9a-fA-F]{6}\\b(?!(\\.to\\w+\\(\\))? (and|or|xor)\\b)|" +
                     "\\b(CommonR|MaterialR|android\\.R|R)\\.color\\.\\w+",
             )
 

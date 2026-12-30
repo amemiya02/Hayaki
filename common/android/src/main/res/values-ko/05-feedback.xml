@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">오류 보고 모드</string>
     <string name="feedback_no_suitable_app_found">적합한 앱을 찾을 수 없습니다.</string>
 </resources>

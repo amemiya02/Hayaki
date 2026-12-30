@@ -3,6 +3,6 @@
 
 <resources>
     <item type="id" name="card_browser_compose" />
-    <string name="pref_browser_search_history">browser_search_history</string>
-    <string name="pref_browser_no_sorting">cardBrowserNoSorting</string>
+    <string name="pref_browser_search_history" translatable="false">browser_search_history</string>
+    <string name="pref_browser_no_sorting" translatable="false">cardBrowserNoSorting</string>
 </resources>

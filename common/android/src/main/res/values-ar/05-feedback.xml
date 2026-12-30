@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">وضعية الإبلاغ عن الأخطاء</string>
     <string name="feedback_no_suitable_app_found">لا توجد تطبيقات مناسبة</string>
 </resources>

@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">റിപ്പോർട്ടിംഗ് മോഡ് പിശക്</string>
     <string name="feedback_no_suitable_app_found">അനുയോജ്യമായ അപ്ലിക്കേഷനുകളൊന്നും കണ്ടെത്തിയില്ല</string>
 </resources>

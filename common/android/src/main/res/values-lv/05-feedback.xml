@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">Ziņošanas par kļūdām veids</string>
     <string name="feedback_no_suitable_app_found">Netika atrasta piemērota lietotne</string>
 </resources>

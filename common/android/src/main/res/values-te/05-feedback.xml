@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">లోపం రిపోర్ట్ మోడ్</string>
     <string name="feedback_no_suitable_app_found">తగిన యాప్ ఏదీ కనుగొనబడలేదు</string>
 </resources>

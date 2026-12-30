@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">त्रुटि सूचक मोड</string>
     <string name="feedback_no_suitable_app_found">कोई उपयुक्त ऐप नहीं पाया गया</string>
 </resources>

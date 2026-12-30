@@ -25,6 +25,5 @@
 <resources>
     <!-- Feedback.java -->
     <string name="empty_string"></string>
-    <string name="error_reporting_choice" maxLength="41">ତ୍ରୁଟି ରିପୋର୍ଟକରିବା ମୋଡ୍</string>
     <string name="feedback_no_suitable_app_found">କୌଣସି ଉପଯୁକ୍ତ ଆପ୍ ମିଳିଲା ନାହିଁ</string>
 </resources>

@@ -61,7 +61,7 @@ object RwkvScheduling {
     /**
      * Downloads [weights], the file of the chosen model, here rather than in the Engine,
      * so the download never holds the collection queue. Streams directly to disk while
-     * hashing so the 24 MB Big model never spikes JVM heap.
+     * hashing so the 11 MB Big model never spikes JVM heap.
      */
     private suspend fun ensureWeights(
         context: Context,
