@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
+import androidx.lifecycle.ViewModelProvider
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
@@ -25,6 +26,7 @@ import com.ichi2.anki.common.utils.dp
 import com.ichi2.testutils.insetsOf
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
+import java.io.File
 
 /**
  * Screenshot tests for [ManageSpaceActivity]
@@ -41,6 +43,20 @@ class ManageSpaceScreenshotTest : ScreenshotTest() {
         withManageSpace { activity ->
             activity.simulateNavigationBar()
             captureScreen("portrait")
+        }
+
+    /** Every row can delete something: the last two are in the error colour */
+    @Test
+    fun manageSpaceWithFiles() =
+        withManageSpace { activity ->
+            ViewModelProvider(activity.fragment!!)[ManageSpaceViewModel::class].apply {
+                flowOfDeleteUnusedMediaSize.value = Size.FilesAndBytes(List(12) { File("$it.jpg") }, 3_400_000)
+                flowOfDeleteBackupsSize.value = Size.FilesAndBytes(List(40) { File("$it.colpkg") }, 182_000_000)
+                flowOfDeleteCollectionSize.value = Size.Bytes(1_240_000_000)
+                flowOfDeleteEverythingSize.value = Size.Bytes(1_260_000_000)
+            }
+            activity.simulateNavigationBar()
+            captureScreen("with_files")
         }
 
     /** Gesture navigation: a short inset, but larger rounded corners to clear */

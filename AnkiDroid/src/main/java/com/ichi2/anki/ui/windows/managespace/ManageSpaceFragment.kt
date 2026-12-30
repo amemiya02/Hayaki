@@ -39,8 +39,9 @@ import com.ichi2.anki.common.analytics.Analytics
 import com.ichi2.anki.common.analytics.AnalyticsEvent
 import com.ichi2.anki.ioDispatcher
 import com.ichi2.anki.launchCatchingTask
-import com.ichi2.anki.preferences.SettingsRow
+import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsScrollPage
+import com.ichi2.anki.preferences.SettingsSection
 import com.ichi2.anki.preferences.settingsBackAction
 import com.ichi2.anki.preferences.settingsComposeView
 import com.ichi2.anki.progress.HasProgress
@@ -255,46 +256,69 @@ class ManageSpaceFragment : Fragment() {
     ): View =
         settingsComposeView(R.id.settings_manage_space) {
             SettingsScrollPage(stringResource(CommonString.pref__manage_space__screen_title), settingsBackAction) {
-                DeletionRow(
-                    R.string.pref_delete_media_key,
-                    CommonString.pref__delete_unused_media_files__title,
-                    CommonString.pref__delete_unused_media_files__summary,
-                    viewModel.flowOfDeleteUnusedMediaSize,
-                    ::onDeleteUnusedMediaClick,
-                )
-                DeletionRow(
-                    R.string.pref_delete_backups_key,
-                    CommonString.pref__delete_backups__title,
-                    null,
-                    viewModel.flowOfDeleteBackupsSize,
-                    ::onDeleteBackupsClick,
-                )
-                DeletionRow(
-                    R.string.pref_delete_collection_key,
-                    CommonString.pref__delete_collection__title,
-                    CommonString.pref__delete_collection__summary,
-                    viewModel.flowOfDeleteCollectionSize,
-                    ::onDeleteCollectionClick,
-                )
-                val deleteTitle: Int
-                val deleteSummary: Int
-                if (collectionRemovedWithApp) {
-                    deleteTitle = CommonString.pref__delete_everything__title
-                    deleteSummary = CommonString.pref__delete_everything__summary
-                } else {
-                    deleteTitle = CommonString.pref__delete_app_data__title
-                    deleteSummary = CommonString.pref__delete_app_data__summary
+                SettingsSection {
+                    row { isFirst, isLast ->
+                        DeletionRow(
+                            R.string.pref_delete_media_key,
+                            CommonString.pref__delete_unused_media_files__title,
+                            CommonString.pref__delete_unused_media_files__summary,
+                            viewModel.flowOfDeleteUnusedMediaSize,
+                            ::onDeleteUnusedMediaClick,
+                            isFirst,
+                            isLast,
+                        )
+                    }
+                    row { isFirst, isLast ->
+                        DeletionRow(
+                            R.string.pref_delete_backups_key,
+                            CommonString.pref__delete_backups__title,
+                            null,
+                            viewModel.flowOfDeleteBackupsSize,
+                            ::onDeleteBackupsClick,
+                            isFirst,
+                            isLast,
+                        )
+                    }
                 }
-                DeletionRow(
-                    R.string.pref_delete_everything_key,
-                    deleteTitle,
-                    deleteSummary,
-                    viewModel.flowOfDeleteEverythingSize,
-                    ::onDeleteEverythingClick,
-                )
+                SettingsSection {
+                    row { isFirst, isLast ->
+                        DeletionRow(
+                            R.string.pref_delete_collection_key,
+                            CommonString.pref__delete_collection__title,
+                            CommonString.pref__delete_collection__summary,
+                            viewModel.flowOfDeleteCollectionSize,
+                            ::onDeleteCollectionClick,
+                            isFirst,
+                            isLast,
+                            destructive = true,
+                        )
+                    }
+                    row { isFirst, isLast ->
+                        val deleteTitle: Int
+                        val deleteSummary: Int
+                        if (collectionRemovedWithApp) {
+                            deleteTitle = CommonString.pref__delete_everything__title
+                            deleteSummary = CommonString.pref__delete_everything__summary
+                        } else {
+                            deleteTitle = CommonString.pref__delete_app_data__title
+                            deleteSummary = CommonString.pref__delete_app_data__summary
+                        }
+                        DeletionRow(
+                            R.string.pref_delete_everything_key,
+                            deleteTitle,
+                            deleteSummary,
+                            viewModel.flowOfDeleteEverythingSize,
+                            ::onDeleteEverythingClick,
+                            isFirst,
+                            isLast,
+                            destructive = true,
+                        )
+                    }
+                }
             }
         }
 
+    /** @param destructive the row deletes all of the user's work, not files that are to spare */
     @Composable
     private fun DeletionRow(
         @StringRes key: Int,
@@ -302,6 +326,9 @@ class ManageSpaceFragment : Fragment() {
         @StringRes summary: Int?,
         sizes: StateFlow<Size>,
         action: suspend () -> Unit,
+        isFirst: Boolean,
+        isLast: Boolean,
+        destructive: Boolean = false,
     ) {
         val size by sizes.collectAsStateWithLifecycle()
         val current = size
@@ -311,11 +338,15 @@ class ManageSpaceFragment : Fragment() {
                 is Size.FilesAndBytes -> current.files.isEmpty()
                 else -> false
             }
-        SettingsRow(
+        SegmentedRow(
             title = stringResource(title),
             summary = summary?.let { stringResource(it) },
             value = current.displayText(),
+            icon = if (destructive) R.drawable.symbol_warning else null,
             enabled = !empty,
+            destructive = destructive,
+            isFirst = isFirst,
+            isLast = isLast,
             onClick = {
                 Analytics.send(AnalyticsEvent.SettingTapped(getString(key)))
                 launchCatchingTask { action() }
