@@ -326,6 +326,8 @@ android {
     packagingOptions {
         resources {
             excludes += listOf("META-INF/DEPENDENCIES")
+            // protobuf-lite ships its schemas twice and reads neither copy
+            excludes += listOf("google/protobuf/*.proto", "src/google/protobuf/*.proto")
         }
     }
 
@@ -779,7 +781,6 @@ dependencies {
         testImplementation(libs.ankiBackend.testing)
     }
 
-    implementation(libs.commons.compress)
     implementation(libs.commons.io) // FileUtils.contentEquals
     implementation(libs.okhttp)
     implementation(libs.slf4j.api)
@@ -788,7 +789,6 @@ dependencies {
     implementation(libs.java.semver) // For AnkiDroid JS API Versioning
     implementation(libs.drakeet.drawer)
     implementation(libs.kotlin.reflect)
-    implementation(libs.kotlin.test)
 
     // AnkiDroidApp calls it through LeakCanaryConfiguration, which does nothing in src/release
     debugImplementation(libs.leakcanary.android)

@@ -81,8 +81,6 @@ autoService = "1.1.1"
 autoServiceAnnotations = "1.1.1"
 # https://commons.apache.org/proper/commons-collections/changes.html
 commonsCollections4 = "4.6.0"
-# https://commons.apache.org/proper/commons-compress/changes-report.html
-commonsCompress = "1.28.0"
 # https://commons.apache.org/proper/commons-io/changes.html
 commonsIo = "2.22.0"
 coroutines = '1.11.0'
@@ -181,7 +179,6 @@ auto-service-annotations = { module = "com.google.auto.service:auto-service-anno
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrainsAnnotations" }
 commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
 commons-collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "commonsCollections4" }
-commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 desugar-jdk-libs-nio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "desugar-jdk-libs-nio" }
 drakeet-drawer = { module = "com.drakeet.drawer:drawer", version.ref = "drawer" }
 ankiBackend-backend = { module = "io.github.amemiya02:anki-backend-android", version.ref = "ankiBackend" }
