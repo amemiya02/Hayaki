@@ -83,8 +83,6 @@ import com.ichi2.widget.AnkiDroidWidgetSmall
 import com.ichi2.widget.DayRolloverAlarm
 import com.ichi2.widget.WidgetAppearance
 import com.ichi2.widget.WidgetStatus
-import com.ichi2.widget.cardanalysis.CardAnalysisWidget
-import com.ichi2.widget.deckpicker.DeckPickerWidget
 import com.ichi2.widget.restoreRecurringAlarms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -629,7 +627,7 @@ open class AnkiDroidApp :
 
     /**
      * Callback method invoked when operations that affect the app state are executed.
-     * If relevant changes related to the study queues are detected, the Deck Picker Widgets
+     * If relevant changes related to the study queues are detected, the Deck widgets
      * are updated accordingly.
      *
      * @param changes The set of changes that occurred.
@@ -641,8 +639,7 @@ open class AnkiDroidApp :
     ) {
         Timber.d("ChangeSubscriber - opExecuted called with changes: %s", changes)
         if (changes.studyQueues) {
-            DeckPickerWidget.updateDeckPickerWidgets(this)
-            CardAnalysisWidget.updateCardAnalysisWidgets(this)
+            appLifecycleObserver?.onStudyQueuesChanged()
         } else {
             Timber.d("No relevant changes to update the widget")
         }
