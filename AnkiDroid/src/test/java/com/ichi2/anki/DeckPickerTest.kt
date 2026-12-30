@@ -676,6 +676,21 @@ class DeckPickerTest : RobolectricTest() {
         }
 
     @Test
+    fun `ContextMenu opens the study options of its deck, in the pane of a large screen`() =
+        deckPicker {
+            val didA = addDeck("Deck 1")
+            addNoteToDeck(didA)
+            updateDeckList()
+            advanceRobolectricLooper()
+
+            selectContextMenuOption(ContextMenuOption.STUDY_OPTIONS, didA)
+            composeRule.waitUntil(10_000) { getColUnsafe.decks.selected() == didA }
+            composeRule.waitUntil(10_000) { fragmented || currentScreenFragment is StudyOptionsFlowFragment }
+
+            assertEquals(!fragmented, currentScreenFragment is StudyOptionsFlowFragment)
+        }
+
+    @Test
     fun `ContextMenu deletes deck when selecting DELETE_DECK`() =
         deckPicker {
             val didA = addDeck("Deck 1")

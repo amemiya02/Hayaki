@@ -4,9 +4,16 @@ package com.ichi2.anki.dialogs
 
 import android.os.Bundle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
 import androidx.fragment.app.testing.FragmentScenario
 import androidx.fragment.app.testing.FragmentScenario.Companion.launch
@@ -18,6 +25,7 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.IntroductionActivity
 import com.ichi2.anki.common.preferences.sharedPrefs
+import com.ichi2.anki.dialogs.DeckPickerContextMenu.DeckPickerContextMenuOption
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.testutils.BackupManagerTestUtilities.setupSpaceForBackup
@@ -30,15 +38,23 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import timber.log.Timber
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import com.ichi2.anki.common.android.R as CommonR
 
+/** The screen is tall enough for the whole menu, which composes only the commands in view */
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w411dp-h1400dp")
 class DeckPickerContextMenuTest {
     @get:Rule
     val compose = createEmptyComposeRule()
+
+    private val targetContext: AnkiDroidApp
+        get() = ApplicationProvider.getApplicationContext()
 
     private val scenariosForCleanup = ArrayList<FragmentScenario<*>>()
 
@@ -174,6 +190,75 @@ class DeckPickerContextMenuTest {
         }
     }
 
+    @Test
+    fun `a Deck's commands come in groups, studying first and Delete deck alone at the end`() {
+        launch(withArguments())
+        assertEquals(
+            listOf(
+                listOf("Study options", "Custom study"),
+                listOf("Add", "Browse cards", "Create subdeck"),
+                listOf("Deck options", "Schedule reminders", "Edit description", "Rename deck"),
+                listOf("Export deck", "Create shortcut"),
+                listOf("Delete deck"),
+            ),
+            foundGroups(),
+        )
+    }
+
+    @Test
+    fun `a Filtered Deck offers what the Engine can do with it`() {
+        launch(withArguments(isDynamic = true, hasBuriedCards = true))
+        assertEquals(
+            listOf(
+                listOf("Study options", "Rebuild", "Empty", "Unbury"),
+                listOf("Add", "Browse cards"),
+                listOf("Deck options", "Schedule reminders", "Rename deck"),
+                listOf("Export deck", "Create shortcut"),
+                listOf("Delete deck"),
+            ),
+            foundGroups(),
+        )
+    }
+
+    @Test
+    fun `the menu names the whole path of its Deck, in a heading`() {
+        launch(withArguments(deckName = "日本語::N3 語彙"))
+
+        compose.onNodeWithText("日本語 › N3 語彙").assertIsDisplayed().assert(isHeading())
+        compose.onNodeWithText(targetContext.getString(CommonString.dialog_cancel)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a choice made after a rotation reaches the deck list, once the menu is closed`() {
+        val scenario = launch(withArguments(deckId = 7L))
+        scenario.recreate()
+        val results = mutableListOf<DeckPickerContextMenuResult>()
+        scenario.onFragment { fragment ->
+            fragment.requireActivity().setDeckPickerContextMenuResultListener {
+                assertFalse(fragment.requireDialog().isShowing, "the menu is still open")
+                results += it
+            }
+        }
+
+        compose.onNodeWithText("Study options").performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf(DeckPickerContextMenuResult(7L, DeckPickerContextMenuOption.STUDY_OPTIONS)), results)
+    }
+
+    /** The options as they are set apart on the screen: a gap wider than the one between two rows starts a group */
+    private fun foundGroups(): List<List<String>> {
+        val density = targetContext.resources.displayMetrics.density
+        val groups = mutableListOf<MutableList<String>>()
+        var end = Float.NEGATIVE_INFINITY
+        for (option in optionNodes()) {
+            if (option.boundsInRoot.top - end > 4 * density) groups += mutableListOf<String>()
+            groups.last() += option.config[SemanticsProperties.Text].single().text
+            end = option.boundsInRoot.bottom
+        }
+        return groups
+    }
+
     private fun launch(arguments: Bundle) =
         launch(DeckPickerContextMenu::class.java, arguments, CommonR.style.Theme_Light).also {
             scenariosForCleanup.add(it)
@@ -181,11 +266,13 @@ class DeckPickerContextMenuTest {
 
     private fun foundOptions(): List<String> {
         val cancel = ApplicationProvider.getApplicationContext<AnkiDroidApp>().getString(CommonString.dialog_cancel)
-        return compose
-            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .fetchSemanticsNodes()
-            .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } } - cancel
+        return optionNodes().flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } } - cancel
     }
+
+    private fun optionNodes(): List<SemanticsNode> =
+        compose
+            .onAllNodes(expectValue(SemanticsProperties.Role, Role.Button) and keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes()
 
     private fun withArguments(
         deckId: DeckId = 1000L,

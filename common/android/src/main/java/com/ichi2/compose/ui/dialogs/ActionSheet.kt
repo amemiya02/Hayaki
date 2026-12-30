@@ -2,10 +2,16 @@
 
 package com.ichi2.compose.ui.dialogs
 
+import android.content.Context
+import android.view.WindowManager
+import androidx.activity.ComponentDialog
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +20,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -27,12 +32,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import com.ichi2.anki.common.android.R
+import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 
 /** A command of an [ActionSheet]. [destructive] commands are in the error colour. */
 data class SheetAction(
@@ -45,92 +57,121 @@ data class SheetAction(
 )
 
 /**
- * The commands for the thing [title] names, related ones together in one of the [groups]. Choosing one closes the
- * sheet first.
+ * The commands for the thing [title] names, related ones together in one of the [groups], which are null while they are
+ * being read. Choosing one closes the sheet first, unless [closesOnChoice] is false because the caller closes it.
  *
- * The sheet brings its own window, scrim and Back, so it is shown from a screen and never inside [createPaperDialog].
+ * The sheet is a window of its own, so it is never shown inside [createPaperDialog]: a dialog fragment shows it with
+ * [createSheetDialog].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionSheet(
     title: String,
-    groups: List<List<SheetAction>>,
+    groups: List<List<SheetAction>>?,
+    closesOnChoice: Boolean = true,
     onDismissRequest: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = foundation.shapes.button.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
-        containerColor = colors.background,
-        contentColor = colors.onBackground,
+        shape = foundation.shapes.dialog.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.onBackgroundMuted) },
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin)) {
-            Text(
-                title,
-                Modifier.padding(bottom = 12.dp).semantics { heading() },
-                style = foundation.type.pageTitle,
-                color = colors.onBackground,
-            )
-            GroupDivider()
-            LazyColumn {
-                groups.forEachIndexed { index, group ->
-                    if (index > 0) item { GroupDivider() }
-                    items(group) { action ->
-                        SheetActionRow(action) {
-                            onDismissRequest()
-                            action.onClick()
-                        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(start = foundation.spacing.screenMargin, end = foundation.spacing.screenMargin, bottom = 16.dp),
+        ) {
+            // scrolls with the commands, so that a long name at a large text size leaves them room
+            item {
+                Text(
+                    title,
+                    Modifier.padding(bottom = 16.dp).semantics { heading() },
+                    style = foundation.type.summary.copy(lineBreak = LineBreak.Heading),
+                    color = foundation.colors.onBackground,
+                )
+            }
+            if (groups == null) {
+                item {
+                    Box(Modifier.fillMaxWidth().height(LOADING_HEIGHT), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                }
+            }
+            groups.orEmpty().forEachIndexed { index, group ->
+                if (index > 0) item { Spacer(Modifier.height(GROUP_GAP)) }
+                itemsIndexed(group) { row, action ->
+                    if (row > 0) Spacer(Modifier.height(SEGMENT_GAP))
+                    SheetActionRow(action, segmentShape(isFirst = row == 0, isLast = row == group.lastIndex)) {
+                        if (closesOnChoice) onDismissRequest()
+                        action.onClick()
                     }
                 }
-                item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
 }
 
-@Composable
-private fun GroupDivider() {
-    val foundation = MaterialTheme.foundation
-    HorizontalDivider(thickness = foundation.shapes.hairline, color = foundation.colors.outline)
-}
+/**
+ * Hosts an [ActionSheet] for a dialog fragment, as [createPaperDialog] hosts a dialog: the fragment still owns
+ * cancellation, restoration and dismissal. This window shows nothing itself, as the sheet brings its own with the scrim.
+ */
+fun createSheetDialog(
+    context: Context,
+    content: @Composable (ComponentDialog) -> Unit,
+): ComponentDialog =
+    ComponentDialog(context, R.style.ThemeOverlay_App_BottomSheetDialog).apply {
+        val dialog = this
+        window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        setContentView(ComposeView(context).apply { setContent { AnkiDroidTheme { content(dialog) } } })
+    }
 
 @Composable
 private fun SheetActionRow(
     action: SheetAction,
+    shape: Shape,
     onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
-    val error = MaterialTheme.colorScheme.error
-    val destructive = action.destructive && action.enabled
+    // of the icon, the label and the detail: one colour when the command is disabled
+    val disabled = colors.onBackground.copy(alpha = DISABLED_ALPHA).takeIf { !action.enabled }
+    val command = disabled ?: MaterialTheme.colorScheme.error.takeIf { action.destructive }
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = foundation.spacing.touchTarget)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(enabled = action.enabled, role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = foundation.spacing.settingsRow)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(action.icon),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-            tint = if (destructive) error else colors.onBackgroundMuted,
-        )
+        Icon(painterResource(action.icon), contentDescription = null, Modifier.size(24.dp), tint = command ?: colors.onBackgroundMuted)
         Column(Modifier.weight(1f)) {
-            val ink =
-                when {
-                    destructive -> error
-                    action.enabled -> colors.onBackground
-                    else -> colors.onBackgroundMuted
-                }
-            Text(action.label, style = foundation.type.rowTitle, color = ink)
-            if (action.detail != null) DialogDetail(action.detail)
+            Text(
+                action.label,
+                // in large text the last character is never alone on its line
+                style = foundation.type.rowTitle.copy(lineBreak = LineBreak.Heading),
+                color = command ?: colors.onBackground,
+            )
+            if (action.detail != null) {
+                Text(
+                    action.detail,
+                    style = foundation.type.caption,
+                    color = disabled ?: colors.onBackgroundMuted,
+                )
+            }
         }
     }
 }
+
+/** The space between the rows of a group, and between two groups */
+private val SEGMENT_GAP = 2.dp
+private val GROUP_GAP = 8.dp
+
+/** The room of the progress indicator while the commands are being read */
+private val LOADING_HEIGHT = 96.dp
+
+/** Material 3's opacity for the content of a disabled control */
+private const val DISABLED_ALPHA = 0.38f

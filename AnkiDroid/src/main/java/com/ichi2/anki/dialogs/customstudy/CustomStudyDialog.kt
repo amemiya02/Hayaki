@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.widget.AdapterView
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.R
 import com.ichi2.anki.analytics.AnalyticsDialogFragment
 import com.ichi2.anki.asyncIO
 import com.ichi2.anki.browser.search.CardState
@@ -76,15 +78,17 @@ import com.ichi2.anki.utils.ext.dismissAllDialogFragments
 import com.ichi2.anki.utils.ext.getIntOrNull
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.withProgress
+import com.ichi2.compose.ui.dialogs.ActionSheet
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
 import com.ichi2.compose.ui.dialogs.DialogDetail
 import com.ichi2.compose.ui.dialogs.PaperDialog
-import com.ichi2.compose.ui.dialogs.ProgressDialog
+import com.ichi2.compose.ui.dialogs.SheetAction
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.dialogs.createSheetDialog
 import com.ichi2.utils.coMeasureTime
 import kotlinx.coroutines.Deferred
 import kotlinx.parcelize.Parcelize
@@ -264,43 +268,43 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
     }
 
     private fun buildContextMenu(initialization: Deferred<CustomStudyInitialization>): Dialog =
-        createPaperDialog(requireContext()) { dialog ->
+        createSheetDialog(requireContext()) { dialog ->
             var state by remember { mutableStateOf<CustomStudyInitialization>(CustomStudyInitialization.Loading) }
             LaunchedEffect(initialization) { state = initialization.await() }
-            when (val current = state) {
-                CustomStudyInitialization.Loading ->
-                    ProgressDialog(title = TR.sentenceCase.customStudy, onCancel = dialog::cancel)
-                CustomStudyInitialization.Empty ->
-                    LaunchedEffect(Unit) {
-                        lifecycle.withResumed {
-                            val host = activity ?: return@withResumed
-                            if (!dialog.isShowing || host.isFinishing || parentFragmentManager.isStateSaved) return@withResumed
-                            dismiss()
-                            host.showSnackbar(CommonString.empty_deck)
-                        }
+            if (state == CustomStudyInitialization.Empty) {
+                LaunchedEffect(Unit) {
+                    lifecycle.withResumed {
+                        val host = activity ?: return@withResumed
+                        if (!dialog.isShowing || host.isFinishing || parentFragmentManager.isStateSaved) return@withResumed
+                        dismiss()
+                        host.showSnackbar(CommonString.empty_deck)
                     }
-                is CustomStudyInitialization.Ready ->
-                    SingleChoiceDialog(
-                        title = TR.sentenceCase.customStudy,
-                        choices =
-                            ContextMenuOption.entries.map { option ->
-                                DialogChoice(
-                                    option.getTitle(resources),
-                                    enabled =
-                                        option.checkAvailability?.invoke(current.defaults) != false,
-                                )
-                            },
-                        selectedIndex = null,
-                        onSelect = { index ->
-                            launchCatchingTask {
-                                onMenuItemSelected(dialog, ContextMenuOption.entries[index], current.defaults) {
-                                    state = CustomStudyInitialization.Empty
+                }
+                return@createSheetDialog
+            }
+            val ready = state as? CustomStudyInitialization.Ready
+            ActionSheet(
+                title = TR.sentenceCase.customStudy,
+                groups =
+                    ready?.let {
+                        ContextMenuOption.groups.map { group ->
+                            group.map { option ->
+                                SheetAction(
+                                    label = option.getTitle(resources),
+                                    icon = option.icon,
+                                    enabled = option.checkAvailability?.invoke(ready.defaults) != false,
+                                ) {
+                                    launchCatchingTask {
+                                        onMenuItemSelected(dialog, option, ready.defaults) { state = CustomStudyInitialization.Empty }
+                                    }
                                 }
                             }
-                        },
-                        onDismissRequest = ::dismiss,
-                    )
-            }
+                        }
+                    },
+                // the choice is checked first, and the input dialog comes back to this menu
+                closesOnChoice = false,
+                onDismissRequest = dialog::cancel,
+            )
         }.also { dialog ->
             // Native dismissal stops the window before FragmentManager delivers onDismiss.
             dialog.lifecycle.addObserver(
@@ -681,12 +685,14 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
     enum class ContextMenuOption(
         val getTitle: Resources.() -> String,
         val validRange: IntRange,
+        @DrawableRes val icon: Int,
         val checkAvailability: ((CustomStudyDefaults) -> Boolean)? = null,
     ) {
         /** Increase today's new card limit */
         EXTEND_NEW(
             { TR.customStudyIncreaseTodaysNewCardLimit() },
             validRange = -Consts.DYN_MAX_SIZE..Consts.DYN_MAX_SIZE,
+            icon = R.drawable.symbol_post_add,
             checkAvailability = { it.extendNew.isUsable },
         ),
 
@@ -694,20 +700,27 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
         EXTEND_REV(
             { TR.customStudyIncreaseTodaysReviewCardLimit() },
             validRange = -Consts.DYN_MAX_SIZE..Consts.DYN_MAX_SIZE,
+            icon = R.drawable.symbol_replay,
             checkAvailability = { it.extendReview.isUsable },
         ),
 
         /** Review forgotten cards */
-        STUDY_FORGOT({ TR.customStudyReviewForgottenCards() }, validRange = 1..FORGOT_MAX_DAYS),
+        STUDY_FORGOT({ TR.customStudyReviewForgottenCards() }, validRange = 1..FORGOT_MAX_DAYS, icon = R.drawable.symbol_history),
 
         /** Review ahead */
-        STUDY_AHEAD({ TR.customStudyReviewAhead() }, validRange = 1..Consts.DYN_MAX_SIZE),
+        STUDY_AHEAD({ TR.customStudyReviewAhead() }, validRange = 1..Consts.DYN_MAX_SIZE, icon = R.drawable.symbol_fast_forward),
 
         /** Preview new cards */
-        STUDY_PREVIEW({ TR.customStudyPreviewNewCards() }, validRange = 1..Consts.DYN_MAX_SIZE),
+        STUDY_PREVIEW({ TR.customStudyPreviewNewCards() }, validRange = 1..Consts.DYN_MAX_SIZE, icon = R.drawable.symbol_visibility),
 
         /** Limit to particular tags */
-        STUDY_TAGS({ TR.customStudyStudyByCardStateOrTag() }, validRange = 1..Consts.DYN_MAX_SIZE),
+        STUDY_TAGS({ TR.customStudyStudyByCardStateOrTag() }, validRange = 1..Consts.DYN_MAX_SIZE, icon = R.drawable.symbol_label),
+        ;
+
+        companion object {
+            /** The menu: more of today's Cards first, then the ways that build a Filtered Deck */
+            val groups = listOf(listOf(EXTEND_NEW, EXTEND_REV), listOf(STUDY_FORGOT, STUDY_AHEAD, STUDY_PREVIEW, STUDY_TAGS))
+        }
     }
 
     @Parcelize

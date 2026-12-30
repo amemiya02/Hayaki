@@ -55,9 +55,11 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -105,8 +107,8 @@ interface DeckListActions : WelcomeActions {
     /** Study the Deck, or open the finished screen when nothing is left in it */
     fun onDeckClick(deckId: DeckId)
 
-    /** The counts of a Deck were tapped: its study options */
-    fun onDeckCountsClick(deckId: DeckId)
+    /** The study options of a Deck: a screen reader's action on its row, as in its menu */
+    fun onStudyOptions(deckId: DeckId)
 
     /** The Deck's menu: rename, options, export, delete... */
     fun onDeckLongClick(deckId: DeckId)
@@ -317,7 +319,11 @@ private fun DeckRow(
 ) {
     val foundation = MaterialTheme.foundation
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val onCountsClick = { actions.onDeckCountsClick(deck.did) }
+    val studyOptions =
+        CustomAccessibilityAction(stringResource(CommonR.string.menu__study_options)) {
+            actions.onStudyOptions(deck.did)
+            true
+        }
     Column(
         modifier =
             modifier
@@ -345,8 +351,10 @@ private fun DeckRow(
                     onLongClickLabel = stringResource(CommonR.string.deck_list_deck_actions),
                     onLongClick = { actions.onDeckLongClick(deck.did) },
                     onClick = { actions.onDeckClick(deck.did) },
-                ).semantics { if (deck.isSelected) selected = true }
-                .padding(end = ROW_END_PADDING),
+                ).semantics {
+                    if (deck.isSelected) selected = true
+                    customActions = listOf(studyOptions)
+                }.padding(end = ROW_END_PADDING),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.End,
     ) {
@@ -360,9 +368,9 @@ private fun DeckRow(
                 maxLines = if (countsInline) NAME_LINES else Int.MAX_VALUE,
                 modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = NAME_END_PADDING),
             )
-            if (countsInline) DeckCounts(deck, columnWidths, onCountsClick)
+            if (countsInline) DeckCounts(deck, columnWidths)
         }
-        if (!countsInline) DeckCounts(deck, columnWidths, onCountsClick)
+        if (!countsInline) DeckCounts(deck, columnWidths)
     }
 }
 
@@ -480,21 +488,12 @@ private fun DeckMarker(
 private fun DeckCounts(
     deck: DisplayDeckNode,
     columnWidths: List<Dp>,
-    onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val clickable =
-        Modifier
-            .heightIn(min = foundation.spacing.touchTarget)
-            .clip(foundation.shapes.small)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(CommonR.string.menu__study_options),
-                onClick = onClick,
-            )
+    val modifier = Modifier.heightIn(min = foundation.spacing.touchTarget)
     if (!deck.hasCardsLeft) {
         Row(
-            modifier = clickable.width(columnWidths.reduce(Dp::plus)).semantics(mergeDescendants = true) { },
+            modifier = modifier.width(columnWidths.reduce(Dp::plus)),
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -513,7 +512,7 @@ private fun DeckCounts(
         }
         return
     }
-    Row(modifier = clickable, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Queue.entries.forEachIndexed { index, queue ->
             val count = deck.count(queue)
             val description = stringResource(CommonR.string.deck_list_count_description, queue.label(), count)

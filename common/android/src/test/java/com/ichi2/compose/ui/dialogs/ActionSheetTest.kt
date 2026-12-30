@@ -32,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.espresso.Espresso.pressBack
 import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.foundation
@@ -56,7 +57,6 @@ class ActionSheetTest {
 
     private var error = Color.Unspecified
     private var ink = Color.Unspecified
-    private var muted = Color.Unspecified
 
     private fun action(
         label: String,
@@ -71,7 +71,6 @@ class ActionSheetTest {
             AnkiDroidPreview {
                 error = MaterialTheme.colorScheme.error
                 ink = MaterialTheme.foundation.colors.onBackground
-                muted = MaterialTheme.foundation.colors.onBackgroundMuted
                 Box(Modifier.fillMaxSize())
                 if (open) {
                     ActionSheet("日本語::N3 語彙", groups.toList()) {
@@ -110,12 +109,13 @@ class ActionSheetTest {
     }
 
     @Test
-    fun `a line sets the groups apart, not the rows of one group`() {
+    fun `a wider gap sets the groups apart than the rows of one group`() {
         show(listOf(action("Add"), action("Browse")), listOf(action("Delete")))
 
         val (add, browse, delete) = listOf("Add", "Browse", "Delete").map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
-        assertEquals(0.dp, browse.top - add.bottom)
-        assertEquals(1.dp, delete.top - browse.bottom)
+        assertEquals(56.dp, add.height)
+        assertEquals(2.dp, browse.top - add.bottom)
+        assertEquals(8.dp, delete.top - browse.bottom)
     }
 
     @Test
@@ -137,9 +137,9 @@ class ActionSheetTest {
         compose.onNodeWithText("Delete").assertIsNotEnabled().performClick()
 
         assertEquals(emptyList(), events)
-        assertEquals(muted, label("Edit").textColor)
+        assertEquals(ink.copy(alpha = 0.38f), label("Edit").textColor)
         assertEquals(ink, label("Rename").textColor)
-        assertEquals(muted, label("Delete").textColor)
+        assertEquals(ink.copy(alpha = 0.38f), label("Delete").textColor)
     }
 
     @Test

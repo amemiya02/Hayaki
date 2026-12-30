@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -82,7 +83,7 @@ class DeckListScreenTest : RobolectricTest() {
                 events += "study ${name(deckId)}"
             }
 
-            override fun onDeckCountsClick(deckId: DeckId) {
+            override fun onStudyOptions(deckId: DeckId) {
                 events += "options ${name(deckId)}"
             }
 
@@ -156,17 +157,16 @@ class DeckListScreenTest : RobolectricTest() {
     ) = DeckListScreenState(decks = decks(), isEmptyCollection = false, queuesToday = Counts(new = dueToday), studiedToday = studiedToday)
 
     @Test
-    fun `a Deck shows every count, zeros included, and names the counts action for a screen reader`() {
+    fun `a Deck shows every count, zeros included`() {
         val spanish = addDeck("Spanish")
         repeat(3) { addBasicNote("front $it").firstCard().let { card -> col.setDeck(listOf(card.id), spanish) } }
         show(stateWithDecks())
 
         composeRule.onNodeWithText("Spanish").assertIsDisplayed()
-        val counts = composeRule.onNodeWithContentDescription("New: 3").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("New: 3", useUnmergedTree = true).assertIsDisplayed()
         // a blank column read as missing data, so a zero is shown in muted ink (audit A11)
         composeRule.onNodeWithContentDescription("Learning: 0", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Due: 0", useUnmergedTree = true).assertIsDisplayed()
-        assertEquals("Study options", counts.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
     }
 
     @Test
@@ -401,7 +401,7 @@ class DeckListScreenTest : RobolectricTest() {
     }
 
     @Test
-    fun `tapping a Deck studies it, its counts open study options, and a long press opens its menu`() {
+    fun `tapping a Deck anywhere studies it, its counts too, and a long press opens its menu`() {
         addDeck("Spanish")
         show(stateWithDecks())
 
@@ -409,7 +409,7 @@ class DeckListScreenTest : RobolectricTest() {
         composeRule.onNodeWithText("Done", useUnmergedTree = true).performClick()
         composeRule.onNodeWithText("Spanish").performTouchInput { longClick() }
 
-        assertEquals(listOf("study Spanish", "options Spanish", "menu Spanish"), events)
+        assertEquals(listOf("study Spanish", "study Spanish", "menu Spanish"), events)
     }
 
     @Test
@@ -422,6 +422,18 @@ class DeckListScreenTest : RobolectricTest() {
         longClick.action?.invoke()
 
         assertEquals(listOf("menu Spanish"), events)
+    }
+
+    @Test
+    fun `a screen reader opens a Deck's study options from its row`() {
+        addDeck("Spanish")
+        show(stateWithDecks())
+
+        val row = composeRule.onNodeWithText("Spanish").fetchSemanticsNode().config
+        val action = row.getOrNull(SemanticsActions.CustomActions).orEmpty().single { it.label == "Study options" }
+        assertTrue(action.action())
+
+        assertEquals(listOf("options Spanish"), events)
     }
 
     @Test

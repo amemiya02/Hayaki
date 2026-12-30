@@ -8,6 +8,7 @@ import android.view.MenuItem
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.dialogs.DeckPickerContextMenu
+import com.ichi2.anki.dialogs.DeckPickerContextMenu.DeckPickerContextMenuOption
 import com.ichi2.anki.dialogs.DeckPickerContextMenuResult
 import com.ichi2.anki.dialogs.setDeckPickerContextMenuResult
 import com.ichi2.anki.libanki.DeckId
@@ -41,11 +42,8 @@ class DeckPickerMenuContentProvider(
     override fun onPrepareMenu(menu: Menu) {
     }
 
-    /**
-     * Creates the list of context menu options based on deck properties.
-     * This is based on [DeckPickerContextMenu.createOptionsList]
-     */
-    private fun createOptionsList(): List<DeckPickerContextMenu.DeckPickerContextMenuOption> = createOptionsList(isDynamic, hasBuriedInDeck)
+    /** The commands of [DeckPickerContextMenu], in the same order */
+    private fun createOptionsList(): List<DeckPickerContextMenuOption> = createOptionGroups(isDynamic, hasBuriedInDeck).flatten()
 
     companion object {
         /**
@@ -74,35 +72,32 @@ class DeckPickerMenuContentProvider(
                 .showContextMenu(view = target, x = x, y = y)
         }
 
-        fun createOptionsList(
+        /** What can be done with a Deck: studying it first, then its Cards, its settings, and deleting it last and alone. */
+        fun createOptionGroups(
             isDynamic: Boolean,
             hasBuriedInDeck: Boolean,
-        ): List<DeckPickerContextMenu.DeckPickerContextMenuOption> =
-            mutableListOf<DeckPickerContextMenu.DeckPickerContextMenuOption>().apply {
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.ADD_CARD)
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.BROWSE_CARDS)
-                if (isDynamic) {
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.CUSTOM_STUDY_REBUILD)
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.CUSTOM_STUDY_EMPTY)
-                }
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.RENAME_DECK)
-                if (!isDynamic) {
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.CREATE_SUBDECK)
-                }
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.DECK_OPTIONS)
-                if (!isDynamic) {
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.CUSTOM_STUDY)
-                }
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.EXPORT_DECK)
-                if (hasBuriedInDeck) {
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.UNBURY)
-                }
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.CREATE_SHORTCUT)
-                if (!isDynamic) {
-                    add(DeckPickerContextMenu.DeckPickerContextMenuOption.EDIT_DESCRIPTION)
-                }
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.SCHEDULE_REMINDERS)
-                add(DeckPickerContextMenu.DeckPickerContextMenuOption.DELETE_DECK)
-            }
+        ): List<List<DeckPickerContextMenuOption>> =
+            listOf(
+                listOfNotNull(
+                    DeckPickerContextMenuOption.STUDY_OPTIONS,
+                    DeckPickerContextMenuOption.CUSTOM_STUDY.takeIf { !isDynamic },
+                    DeckPickerContextMenuOption.CUSTOM_STUDY_REBUILD.takeIf { isDynamic },
+                    DeckPickerContextMenuOption.CUSTOM_STUDY_EMPTY.takeIf { isDynamic },
+                    DeckPickerContextMenuOption.UNBURY.takeIf { hasBuriedInDeck },
+                ),
+                listOfNotNull(
+                    DeckPickerContextMenuOption.ADD_CARD,
+                    DeckPickerContextMenuOption.BROWSE_CARDS,
+                    DeckPickerContextMenuOption.CREATE_SUBDECK.takeIf { !isDynamic },
+                ),
+                listOfNotNull(
+                    DeckPickerContextMenuOption.DECK_OPTIONS,
+                    DeckPickerContextMenuOption.SCHEDULE_REMINDERS,
+                    DeckPickerContextMenuOption.EDIT_DESCRIPTION.takeIf { !isDynamic },
+                    DeckPickerContextMenuOption.RENAME_DECK,
+                ),
+                listOf(DeckPickerContextMenuOption.EXPORT_DECK, DeckPickerContextMenuOption.CREATE_SHORTCUT),
+                listOf(DeckPickerContextMenuOption.DELETE_DECK),
+            )
     }
 }

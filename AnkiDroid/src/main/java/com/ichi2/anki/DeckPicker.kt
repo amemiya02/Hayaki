@@ -379,7 +379,7 @@ open class DeckPicker :
 
             override fun onDeckClick(deckId: DeckId) = onDeckClick(deckId, DeckSelectionType.DEFAULT)
 
-            override fun onDeckCountsClick(deckId: DeckId) = onDeckClick(deckId, DeckSelectionType.SHOW_STUDY_OPTIONS)
+            override fun onStudyOptions(deckId: DeckId) = onDeckClick(deckId, DeckSelectionType.SHOW_STUDY_OPTIONS)
 
             override fun onDeckLongClick(deckId: DeckId) {
                 viewModel.requestContextMenu(deckId)
@@ -1228,6 +1228,11 @@ open class DeckPicker :
         deckId: DeckId,
     ) {
         when (selectedOption) {
+            DeckPickerContextMenuOption.STUDY_OPTIONS -> {
+                Timber.i("ContextMenu: Study options selected")
+                onDeckClick(deckId, DeckSelectionType.SHOW_STUDY_OPTIONS)
+                dismissAllDialogFragments()
+            }
             DeckPickerContextMenuOption.DELETE_DECK -> {
                 Timber.i("ContextMenu: Delete deck selected")
 
@@ -2764,7 +2769,7 @@ open class DeckPicker :
         /** Show study options if fragmented, otherwise, review  */
         DEFAULT,
 
-        /** Always show study options (if the deck counts are clicked)  */
+        /** Always show study options (from the menu of a deck, or a screen reader's action on its row)  */
         SHOW_STUDY_OPTIONS,
 
         /** Always open reviewer (keyboard shortcut)  */

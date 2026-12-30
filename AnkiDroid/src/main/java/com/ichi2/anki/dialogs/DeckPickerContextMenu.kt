@@ -6,12 +6,14 @@ package com.ichi2.anki.dialogs
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.R
 import com.ichi2.anki.analytics.AnalyticsDialogFragment
 import com.ichi2.anki.compat.requireSerializableCompat
 import com.ichi2.anki.contextmenu.DeckPickerMenuContentProvider
@@ -20,58 +22,61 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.ext.requireLong
 import com.ichi2.anki.utils.ext.setFragmentResultListener
-import com.ichi2.compose.ui.dialogs.DialogChoice
-import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
-import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.dialogs.ActionSheet
+import com.ichi2.compose.ui.dialogs.SheetAction
+import com.ichi2.compose.ui.dialogs.createSheetDialog
+import com.ichi2.anki.common.android.R as CommonR
 
+/** What can be done with a Deck, as an [ActionSheet] under the Deck's whole path */
 class DeckPickerContextMenu : AnalyticsDialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         require(requireArguments().containsKey(ARG_DECK_ID)) { "Missing argument deck id" }
         require(requireArguments().containsKey(ARG_DECK_NAME)) { "Missing argument deck name" }
         require(requireArguments().containsKey(ARG_DECK_IS_DYN)) { "Missing argument deck is dynamic" }
         require(requireArguments().containsKey(ARG_DECK_HAS_BURIED_IN_DECK)) { "Missing argument deck has buried" }
-        val options = createOptionsList()
-        return createPaperDialog(requireContext()) {
-            SingleChoiceDialog(
-                title = requireArguments().getString(ARG_DECK_NAME).orEmpty(),
-                choices = options.map { DialogChoice(it.label(requireContext())) },
-                selectedIndex = null,
-                onSelect = { index ->
-                    val manager = parentFragmentManager
-                    dismiss()
-                    manager.setDeckPickerContextMenuResult(
-                        DeckPickerContextMenuResult(
-                            deckId = requireArguments().getLong(ARG_DECK_ID),
-                            option = options[index],
-                        ),
+        val deckId = requireArguments().getLong(ARG_DECK_ID)
+        val deckPath = requireArguments().getString(ARG_DECK_NAME).orEmpty().replace("::", " › ")
+        val manager = parentFragmentManager
+        val commands =
+            createOptionGroups().map { group ->
+                group.map { option ->
+                    SheetAction(
+                        label = option.label(requireContext()),
+                        icon = option.icon,
+                        destructive = option == DeckPickerContextMenuOption.DELETE_DECK,
+                        onClick = { manager.setDeckPickerContextMenuResult(DeckPickerContextMenuResult(deckId, option)) },
                     )
-                },
-                onDismissRequest = ::dismiss,
-            )
+                }
+            }
+        return createSheetDialog(requireContext()) {
+            ActionSheet(title = deckPath, groups = commands, onDismissRequest = ::dismiss)
         }
     }
 
-    private fun createOptionsList(): List<DeckPickerContextMenuOption> =
-        DeckPickerMenuContentProvider.createOptionsList(
+    private fun createOptionGroups(): List<List<DeckPickerContextMenuOption>> =
+        DeckPickerMenuContentProvider.createOptionGroups(
             requireArguments().getBoolean(ARG_DECK_IS_DYN),
             requireArguments().getBoolean(ARG_DECK_HAS_BURIED_IN_DECK),
         )
 
-    enum class DeckPickerContextMenuOption {
-        RENAME_DECK,
-        DECK_OPTIONS,
-        CUSTOM_STUDY,
-        DELETE_DECK,
-        EXPORT_DECK,
-        UNBURY,
-        CUSTOM_STUDY_REBUILD,
-        CUSTOM_STUDY_EMPTY,
-        CREATE_SUBDECK,
-        CREATE_SHORTCUT,
-        BROWSE_CARDS,
-        EDIT_DESCRIPTION,
-        ADD_CARD,
-        SCHEDULE_REMINDERS,
+    enum class DeckPickerContextMenuOption(
+        @DrawableRes val icon: Int,
+    ) {
+        RENAME_DECK(R.drawable.symbol_edit),
+        DECK_OPTIONS(R.drawable.symbol_tune),
+        CUSTOM_STUDY(R.drawable.symbol_auto_stories),
+        DELETE_DECK(CommonR.drawable.symbol_delete),
+        EXPORT_DECK(R.drawable.symbol_file_export),
+        UNBURY(R.drawable.symbol_visibility),
+        CUSTOM_STUDY_REBUILD(R.drawable.symbol_refresh),
+        CUSTOM_STUDY_EMPTY(R.drawable.symbol_clear_all),
+        CREATE_SUBDECK(R.drawable.symbol_create_new_folder),
+        CREATE_SHORTCUT(R.drawable.symbol_keep),
+        BROWSE_CARDS(CommonR.drawable.symbol_search),
+        EDIT_DESCRIPTION(R.drawable.symbol_description),
+        ADD_CARD(CommonR.drawable.symbol_add),
+        SCHEDULE_REMINDERS(R.drawable.symbol_notifications),
+        STUDY_OPTIONS(R.drawable.symbol_school),
         ;
 
         fun label(context: Context): String =
@@ -91,6 +96,7 @@ class DeckPickerContextMenu : AnalyticsDialogFragment() {
                     EDIT_DESCRIPTION -> getString(CommonString.edit_deck_description)
                     ADD_CARD -> TR.actionsAdd()
                     SCHEDULE_REMINDERS -> getString(CommonString.schedule_reminders_title)
+                    STUDY_OPTIONS -> getString(CommonString.menu__study_options)
                 }
             }
     }
