@@ -2,15 +2,18 @@
 
 package com.ichi2.anki.update
 
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import kotlin.coroutines.coroutineContext
 
 /** The downloaded APK does not match the hash the release published. */
 class ChecksumMismatchException(
@@ -54,29 +57,42 @@ class ApkDownloader(
         file: File,
         url: String,
         onProgress: (Long, Long) -> Unit,
-    ): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            val total = response.body.contentLength()
-            val buffer = ByteArray(BUFFER_SIZE)
-            var bytes = 0L
-            response.body.byteStream().use { input ->
-                file.outputStream().use { output ->
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        digest.update(buffer, 0, n)
-                        bytes += n
-                        onProgress(bytes, total)
+    ): String =
+        coroutineScope {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val call = client.newCall(Request.Builder().url(url).build())
+            // a read waits for as long as the network does: only closing the connection ends it
+            val closeOnCancel =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        call.cancel()
+                    }
+                }
+            call.execute().use { response ->
+                if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+                val total = response.body.contentLength()
+                val buffer = ByteArray(BUFFER_SIZE)
+                var bytes = 0L
+                response.body.byteStream().use { input ->
+                    file.outputStream().use { output ->
+                        while (true) {
+                            val n = input.read(buffer)
+                            // after the read, which may have waited: nothing is reported once cancelled
+                            ensureActive()
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            bytes += n
+                            onProgress(bytes, total)
+                        }
                     }
                 }
             }
+            closeOnCancel.cancel()
+            digest.digest().joinToString("") { "%02x".format(it) }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
 
     private companion object {
         const val BUFFER_SIZE = 64 * 1024

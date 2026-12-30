@@ -2,7 +2,13 @@
 
 package com.ichi2.anki.update
 
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -16,7 +22,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import java.net.InetSocketAddress
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration.Companion.seconds
 
 class ApkDownloaderTest {
     @get:Rule val temp = TemporaryFolder()
@@ -79,4 +88,47 @@ class ApkDownloaderTest {
             }
             assertThat(temp.root.resolve("updates").exists(), equalTo(false))
         }
+
+    @Test
+    fun `cancelling ends a download whose connection has stalled`() {
+        val cancelled = CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            if (exchange.requestURI.path == "/sums") {
+                val sums = "$apkHash  $apkName\n".toByteArray()
+                exchange.sendResponseHeaders(200, sums.size.toLong())
+                exchange.responseBody.use { it.write(sums) }
+            } else {
+                exchange.sendResponseHeaders(200, apkBytes.size.toLong())
+                exchange.responseBody.write(apkBytes, 0, 1000)
+                exchange.responseBody.flush()
+                cancelled.await()
+                exchange.close()
+            }
+        }
+        server.start()
+        try {
+            val host = "http://127.0.0.1:${server.address.port}"
+            val client = OkHttpClient()
+            val downloader = ApkDownloader(client, UpdateChecker(client, "0.2.3"), temp.root.resolve("updates"))
+            runBlocking {
+                val started = CompletableDeferred<Unit>()
+                val download =
+                    CoroutineScope(Dispatchers.IO).async {
+                        downloader.download(update.copy(apkUrl = "$host/apk", sumsUrl = "$host/sums")) { _, _ -> started.complete(Unit) }
+                    }
+                started.await()
+
+                download.cancel()
+                val ended = withTimeoutOrNull(5.seconds) { download.join() }
+                cancelled.countDown()
+
+                assertThat("the download ends without the server", ended, equalTo(Unit))
+                assertThat(temp.root.resolve("updates/$apkName").exists(), equalTo(false))
+            }
+        } finally {
+            cancelled.countDown()
+            server.stop(0)
+        }
+    }
 }

@@ -14,9 +14,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -114,7 +116,8 @@ class UpdateViewModel(
                             val now = System.nanoTime()
                             if (now - lastEmitNanos >= 64_000_000L || (total > 0 && bytes >= total)) {
                                 lastEmitNanos = now
-                                _state.value = UpdateUiState.Downloading(update, bytes, total)
+                                // not if it was cancelled in the meantime
+                                _state.update { if (it is UpdateUiState.Downloading) it.copy(bytes = bytes, total = total) else it }
                             }
                         }
                     downloadedApk = apk
@@ -122,6 +125,8 @@ class UpdateViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: IOException) {
+                    // cancelling closes the connection, which is no failure
+                    ensureActive()
                     Timber.w(e, "Update download failed")
                     _messages.send(
                         if (e is ChecksumMismatchException) CommonString.update_verify_failed else CommonString.update_download_failed,
