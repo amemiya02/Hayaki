@@ -462,6 +462,22 @@ class FinishedFragmentTest : RobolectricTest() {
         }
 
     @Test
+    fun `custom study from the finished screen opens study options once`() {
+        updateDeckConfig(Consts.DEFAULT_DECK_ID) { new.perDay = 0 }
+        addBasicNote()
+        withDeckPicker(deckCount = 0) { deckPicker ->
+            deckPicker.openFinishedScreen().onCustomStudy()
+            clickText(TR.customStudyPreviewNewCards())
+            advanceRobolectricLooper()
+            clickText(getResourceString(CommonString.dialog_positive_create))
+            waitUntil { deckPicker.currentScreenFragment is StudyOptionsFlowFragment }
+
+            deckPicker.leaveScreen()
+            assertNull(deckPicker.currentScreenFragment, "Decks is under study options")
+        }
+    }
+
+    @Test
     fun `custom study from Decks opens study options after a visit to the finished screen`() =
         withDeckPicker(deckCount = 1) { deckPicker ->
             deckPicker.openFinishedScreen()

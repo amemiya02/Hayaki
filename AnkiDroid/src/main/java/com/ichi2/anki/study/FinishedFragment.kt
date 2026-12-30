@@ -59,6 +59,7 @@ class FinishedFragment :
     Fragment(),
     ChangeManager.Subscriber {
     private val viewModel by viewModels<CongratsViewModel>()
+    private var openedStudyOptions = false
     private val sessionSummary: ReviewSessionSummary?
         get() =
             arguments?.let {
@@ -219,7 +220,13 @@ class FinishedFragment :
         host.startActivity(with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck.toIntent() })
     }
 
+    /**
+     * Custom study asks for this twice: with its result, and because the study queues changed.
+     * Study options must open once.
+     */
     private fun openStudyOptionsAndFinish() {
+        if (openedStudyOptions) return
+        openedStudyOptions = true
         Timber.i("opening study options")
         val host = requireActivity()
         finishScreen()
