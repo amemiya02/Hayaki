@@ -253,15 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[        Hayaki maakt periodiek een back-up van uw verzameling.
-        Nadat back-ups meer dan twee dagen oud zijn,
-        zal Hayaki beginnen met het verwijderen van een aantal van hen om schijfruimte vrij te maken.
-        <br><br>
-        Houd er rekening mee dat er geen back-up van mediabestanden wordt gemaakt.
-        Synchroniseer voor de zekerheid regelmatig uw collectie of maak een back-up van de export ervan.
-        <br><br>
-        U kunt uw verzameling herstellen vanaf een back-up en exporteren in het menu met de setlijst.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minuten tussen automatische backups</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Dagelijkse back-ups om te bewaren</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Wekelijkse back-ups om te bewaren</string>

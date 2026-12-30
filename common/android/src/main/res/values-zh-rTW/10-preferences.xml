@@ -250,16 +250,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[
-        Hayaki 週期性備份你的集合。
-        在備份久於兩日後，
-        Hayaki 會將其中部分移除以節省磁碟空間。
-        <br><br>
-        請注意媒體檔案將不會備份。
-        為保證安全性，請週期性同步你的集合，或者備份其匯出檔案。
-        <br><br>
-        你可以在牌組清單選單中匯出你的集合。
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">自動備份間隔 (分鐘)</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">要保留的每日備份</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">要保留的每週備份</string>

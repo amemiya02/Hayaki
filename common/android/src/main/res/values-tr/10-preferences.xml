@@ -253,15 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[        Hayaki düzenli aralıklarla koleksiyonunuzu yedekler.
-        Yedekler iki günden fazla eskidiğinde,
-        Hayaki disk alanı boşaltmak için bazılarını kaldırmaya başlar.
-        <br><br>
-        Unutmayın ki medya dosyaları yedeklenmez.
-        Emin olmak için, lütfen düzenli aralıklarla koleksiyonunuzu senkronize edin, ya da çıktılarını yedekleyin.
-        <br><br>
-        Deste listesi menüsünde yedekten geri yükleyebilir ve koleksiyonunuzu dışarı aktarabilirsiniz.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Otomatik yedeklemeler arası süre (dakika)</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Günde saklanacak yedek</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Haftada saklanacak yedek</string>

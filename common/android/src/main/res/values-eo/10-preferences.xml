@@ -253,11 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[Hayaki periode sekurkopias vian kolekton. Sekurkopioj pli malnovaj ol du tagoj estas forigataj por konservi spacon.
-<br><br>
-Rimarko: aŭdvidaĵoj ne estas sekurkopiataj. Por esti sekura, regule samtempigu vian kolekton aŭ sekurkopiu elportaĵojn de la kolekto.
-<br><br>
-Vi povas restarigi el sekurkopio aŭ elporti vian kolekton per la menuo de listo de kartaroj.]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutoj inter aŭtomataj sekurkopioj</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Limigo de ĉiutagaj sekurkopioj</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Limigo de ĉiusemajnaj sekurkopioj</string>

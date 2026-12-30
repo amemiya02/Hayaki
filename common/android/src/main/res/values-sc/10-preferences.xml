@@ -253,16 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[
-        Hayaki creat còpias de seguresa periòdicas de sa colletzione tua.
-        Cando sas còpias tenent duas dies,
-        Hayaki at a incumintzare a nde bogare calicuna pro liberare ispàtziu in su discu.
-        <br><br>
-        Tene in contu chi sos documentos multimediales non benint sarvados in custas còpias.
-        Pro abarrare seguru, sincroniza sa colletzione tua in manera periòdica o archìvia·ti·nde esportatziones.
-        <br><br>
-        Podes ripristinare dae una còpia de seguresa e esportare sa colletzione tua in su menù de elencu de sos matzos.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutos intre sas còpias de seguresa automàticas</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Còpias de seguresa diàrias de mantènnere</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Còpias de seguresa chidajolas de mantènnere</string>

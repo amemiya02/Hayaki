@@ -253,16 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[
-        Hayaki säkerhetskopierar regelbundet din samling.
-        När säkerhetskopior är mer än två dagar gamla,
-        kommer Hayaki att börja ta bort några av dem för att frigöra lagringsutrymme.
-        <br><br>
-        Observera att mediefiler inte säkerhetskopieras.
-        För att vara säker, vänligen synkronisera din samling regelbundet eller säkerhetskopiera en export av den.
-        <br><br>
-        Du kan återställa från en säkerhetskopia och exportera din samling i kortlekslista-menyn.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minuter mellan automatiska säkerhetskopieringar</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Säkerhetskopior att behålla dagligen</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Säkerhetskopior att behålla veckovis</string>

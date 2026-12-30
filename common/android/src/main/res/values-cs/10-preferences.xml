@@ -259,14 +259,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[        Hayaki pravidelně zálohuje Vaši kolekci.
-        Jestliže jsou zálohy více než dva dny staré,
-        Hayaki začne odstraňovat některé z nich, aby uvolnil místo na disku.
-        <br><br>
-        Všimněte si, že multimediální soubory nejsou zálohovány.
-        Pro jistotu pravidelně synchronizujte vaši kolekci nebo zálohujte její exporty.
-        <br><br>
-        Můžete obnovit ze zálohy a exportovat vaši kolekci v nabídce seznamu balíčků.]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Počet minut mezi automatickými zálohami</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Počet denních záloh, které se mají zachovat</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Počet týdenních záloh, které se mají zachovat</string>

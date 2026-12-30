@@ -4,11 +4,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/button_backup"
     android:key="@string/pref_backups_screen_key">
-    <!-- Includes modified text from `TR.preferencesBackupExplanation()`
-         and `TR.preferencesNoteMediaIsNotBackedUp()`. -->
-    <com.ichi2.preferences.HtmlHelpPreference
-        android:key="@string/pref_backups_help_key"
-        android:summary="@string/pref__backups_help__summary"/>
 
     <com.ichi2.preferences.IncrementerNumberRangePreferenceCompat
         android:key="@string/pref_minutes_between_automatic_backups_key"
@@ -41,4 +36,10 @@
         app:min="0"
         app:max="99999"
         />
+
+    <!-- Includes modified text from `TR.preferencesBackupExplanation()`
+         and `TR.preferencesNoteMediaIsNotBackedUp()`. -->
+    <com.ichi2.preferences.HtmlHelpPreference
+        android:key="@string/pref_backups_help_key"
+        android:summary="@string/backups_note"/>
 </PreferenceScreen>

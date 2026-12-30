@@ -253,14 +253,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[Hayaki crea copias de seguridad de tu colección periódicamente.
-Si las copias tienen más de dos días de edad,
-Hayaki empezará a eliminar algunas de ellas para liberar espacio de almacenamiento.
-<br><br>
-Ten en cuenta que los archivos multimedia no son respaldados.
-Para estar seguro, por favor sincroniza tu colección periódicamente o crea copias de seguridad de su exportación.
-<br><br>
-Puedes restaurar una colección desde una copia de seguridad en el menú de la lista de mazos.]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutos entre respaldos automáticos</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Copias de seguridad diarias a guardar</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Copias de seguridad semanales a guardar</string>

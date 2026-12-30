@@ -250,15 +250,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[Hayaki는 주기적으로 컬렉션을 백업합니다.
-2일 이상 지난 백업은
-디스크 공간 확보를 위해 삭제되기 시작합니다.
-<br><br>
-주의: 미디어 파일은 백업되지 않습니다.
-안전하게 데이터를 보관하려면, 정기적으로 동기화 하거나 컬렉션을 내보내서 따로 백업해 주세요.
-<br><br>
-백업에서 복원하거나 컬렉션을 내보내고 싶다면, 덱 목록 화면의 메뉴를 이용하세요.
-]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">자동 백업 간격(분)</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">일간 백업 유지 기간</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">주간 백업 유지 기간</string>

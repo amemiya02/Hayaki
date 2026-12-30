@@ -250,15 +250,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[        Hayaki sao lưu định kỳ bộ sưu tập của bạn.
-        Sau khi bản sao lưu cũ hơn hai ngày,
-        Hayaki sẽ bắt đầu xóa một số bản sao lưu để giải phóng dung lượng đĩa.
-        <br><br>
-        Lưu ý rằng các đa phương tiện không được sao lưu
-        Để an toàn, vui lòng đồng bộ bộ sưu tập của bạn định kỳ hoặc sao lưu bản xuất của nó.
-        <br><br>
-        Bạn có thể khôi phục từ bản sao lưu và xuất bộ sưu tập của mình trong bảng chọn danh sách bộ thẻ.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Phút giữa các lần sao lưu tự động</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Sao lưu hàng ngày để giữ</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Sao lưu hàng tuần để giữ</string>

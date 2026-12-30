@@ -259,16 +259,6 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
-    <string name="pref__backups_help__summary"><![CDATA[
-        Hayaki okresowo wykonuje kopię zapasową twojej kolekcji.
-        Po utworzeniu kopii zapasowych starszych niż dwa dni
-        Hayaki rozpocznie usuwanie niektórych z nich, aby zwolnić miejsce na dysku.
-        <br><br>
-        Zauważ, że pliki multimedialne nie wchodzą w skład są kopii zapasowej.
-        Dla bezpieczeństwa synchronizuj swoją kolekcję lub wykonaj kopię zapasową – eksport.
-        <br><br>
-        Możesz przywrócić z kopię zapasową i eksportować swoją kolekcję w menu listy talii.
-    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minuty między automatycznymi kopiami zapasowymi</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Codzienne kopie zapasowe do utrzymania</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Tygodniowe kopie zapasowe do utrzymania</string>
