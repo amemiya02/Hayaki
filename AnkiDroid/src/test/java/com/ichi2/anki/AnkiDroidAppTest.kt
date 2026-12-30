@@ -26,7 +26,6 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
-import leakcanary.AppWatcher
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,11 +96,6 @@ class AnkiDroidAppTest {
             app.baseContext.javaClass.name,
             "ActivityThread.handleReceiver casts the application's base context to ContextImpl",
         )
-    }
-
-    @Test
-    fun `LeakCanary stays off in unit tests`() {
-        assertFalse(AppWatcher.isInstalled)
     }
 
     @Test

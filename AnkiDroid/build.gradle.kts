@@ -204,6 +204,9 @@ android {
         }
     }
 
+    // `initWith` copies the settings of a build type, not its sources
+    sourceSets.named("benchmark") { kotlin.directories += "src/release/java" }
+
     /*
      * Product Flavors are used for Google Play Store restrictions.
      */
@@ -787,10 +790,8 @@ dependencies {
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.test)
 
-    // Cannot use debugImplementation since classes need to be imported in AnkiDroidApp
-    // and there's no no-op version for release build. Usage has been disabled for release
-    // build via AnkiDroidApp.
-    implementation(libs.leakcanary.android)
+    // AnkiDroidApp calls it through LeakCanaryConfiguration, which does nothing in src/release
+    debugImplementation(libs.leakcanary.android)
 
     testImplementation(testFixtures(project(":libanki")))
     testImplementation(testFixtures(project(":common")))
