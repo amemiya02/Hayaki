@@ -696,6 +696,19 @@ html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .row:has(> s
     padding: 0;
 }
 
+/* A switch has the width that it and the way back before it need, and its name has the rest of the row */
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .row > svelte-css-wrapper > .col:has(> .config-input > .form-switch) {
+    flex: none;
+    align-items: center;
+    width: 96px;
+    min-height: 48px;
+    margin-inline-start: auto;
+}
+
+html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .row:has(> svelte-css-wrapper > .col .form-switch) > svelte-css-wrapper:first-child > .col {
+    flex: 1 1 0;
+}
+
 /* Anki insets part of a card by 4px */
 html[data-hayaki-route="deck-options"] .container:is(.light, .dark) > * > :is(.ms-1, .m-1) {
     margin-inline: 0 !important;
@@ -874,6 +887,7 @@ html[data-hayaki-route="deck-options"] .form-switch .form-check-input::after {
 }
 
 html[data-hayaki-route="deck-options"] .config-input > .form-switch.rtl > .form-check-input {
+    margin: 0;
     background-position: right 6px center;
 }
 
