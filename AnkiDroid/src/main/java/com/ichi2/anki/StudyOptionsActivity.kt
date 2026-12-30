@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
@@ -42,11 +39,13 @@ import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction.Companion.REQUEST_KEY
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.undoAvailable
 import com.ichi2.anki.libanki.undoLabel
-import com.ichi2.anki.multimedia.AttachmentAppBar
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.observability.ChangeManager
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.reviewreminders.ReviewReminderScope
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
 import androidx.appcompat.R as AppCompatR
@@ -104,18 +103,23 @@ class StudyOptionsFlowFragment :
         startActivity(ScheduleRemindersFragment.getIntent(requireContext(), ReviewReminderScope.DeckSpecific(deck)))
     }
 
+    /** The app bar, named after the Deck. Its actions depend on [state], so it is drawn again when that changes. */
     @Composable
-    internal fun Toolbar(pane: StudyOptionsFragment) {
+    internal fun Toolbar(
+        pane: StudyOptionsFragment,
+        state: StudyOptionsState,
+    ) {
         var expanded by remember { mutableStateOf(false) }
         val menu = MenuBuilder(requireContext())
         pane.onCreateMenu(menu, requireActivity().menuInflater)
         pane.onPrepareMenu(menu)
         Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            AttachmentAppBar("", onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() }) {
+            ScreenTitleBar(
+                title = state.deckNameOrNull()?.let(Decks::basename).orEmpty(),
+                onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+            ) {
                 undo?.let { label ->
-                    IconButton(onClick = { launchCatchingViewTask { undoAndShowSnackbar() } }) {
-                        Icon(painterResource(R.drawable.symbol_undo), label)
-                    }
+                    ScreenTitleAction(R.drawable.symbol_undo, label) { launchCatchingViewTask { undoAndShowSnackbar() } }
                 }
                 val direct =
                     mapOf(
@@ -124,21 +128,15 @@ class StudyOptionsFlowFragment :
                     )
                 for ((id, icon) in direct) {
                     val item = menu.findItem(id)
-                    if (item?.isVisible == true) {
-                        IconButton(onClick = { pane.onMenuItemSelected(item) }) {
-                            Icon(painterResource(icon), item.title.toString())
-                        }
-                    }
+                    if (item?.isVisible == true) ScreenTitleAction(icon, item.title.toString()) { pane.onMenuItemSelected(item) }
                 }
                 val more = menu.children.filter { it.isVisible && it.itemId !in direct }.toList()
                 if (more.isNotEmpty()) {
                     Box {
-                        IconButton(onClick = { expanded = true }) {
-                            Icon(
-                                painterResource(CommonR.drawable.symbol_more_vert),
-                                stringResource(AppCompatR.string.abc_action_menu_overflow_description),
-                            )
-                        }
+                        ScreenTitleAction(
+                            CommonR.drawable.symbol_more_vert,
+                            stringResource(AppCompatR.string.abc_action_menu_overflow_description),
+                        ) { expanded = true }
                         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                             for (item in more) {
                                 DropdownMenuItem(text = { Text(item.title.toString()) }, onClick = {

@@ -34,6 +34,19 @@ class StudyOptionsScreenshotTest : ScreenshotTest() {
             captureScreen("with_counts")
         }
 
+    /** A Deck within others, with buried Cards and a description */
+    @Test
+    fun studyOptionsOfASubDeck() {
+        val deckId = addDeck("Languages::日本語::N3 Grammar", setAsSelected = true)
+        addNoteToDeck(deckId, count = 5)
+        col.sched.buryCards(col.findCards("").take(2))
+        val deck = col.decks.current()
+        deck.description = "Sentences from the course book, one chapter for each week."
+        col.decks.save(deck)
+        openStudyOptions().simulateNavigationBar()
+        captureScreen("sub_deck")
+    }
+
     @Test
     fun studyOptionsKeyboardOpen() =
         withStudyOptions { activity ->
@@ -57,13 +70,17 @@ class StudyOptionsScreenshotTest : ScreenshotTest() {
     private fun withStudyOptions(block: (StudyOptionsActivity) -> Unit) {
         val deckId = addDeck("Deck 1", setAsSelected = true)
         addNoteToDeck(deckId, count = 5)
+        block(openStudyOptions())
+    }
+
+    private fun openStudyOptions(): StudyOptionsActivity {
         val activity =
             startActivityNormallyOpenCollectionWithIntent(
                 StudyOptionsActivity::class.java,
                 Intent(),
             )
         advanceRobolectricLooper()
-        block(activity)
+        return activity
     }
 
     /**

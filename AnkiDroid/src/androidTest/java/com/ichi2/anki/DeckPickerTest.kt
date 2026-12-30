@@ -68,9 +68,9 @@ class DeckPickerTest : InstrumentedTest() {
                     onNode(hasAnyAncestor(row) and hasContentDescription(newCount), useUnmergedTree = true)
                 }.performTouchInput { click() }
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("study_deck_title").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("studyoptions_start").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("study_deck_title").assertIsDisplayed()
+            composeRule.onNodeWithTag("studyoptions_start").assertIsDisplayed()
             scenario.onActivity { deckPicker ->
                 check(deckPicker.currentScreenFragment is StudyOptionsFlowFragment)
                 deckPicker.onBackPressedDispatcher.onBackPressed()

@@ -106,7 +106,7 @@ class StudyOptionsFragment :
             setContent {
                 AnkiDroidTheme {
                     Column {
-                        flow?.Toolbar(this@StudyOptionsFragment)
+                        flow?.Toolbar(this@StudyOptionsFragment, shownState)
                         StudyOptionsScreen(
                             state = shownState,
                             scrollState = scrollState,
@@ -181,6 +181,8 @@ class StudyOptionsFragment :
         menu.findItem(R.id.action_rebuild)?.title = TR.actionsRebuild()
         menu.findItem(R.id.action_custom_study)?.title = TR.sentenceCase.customStudy
         menu.findItem(R.id.action_unbury)?.title = TR.studyingUnbury()
+        // onPrepareMenu names a Filtered Deck's, once the Deck is loaded
+        menu.findItem(R.id.action_deck_or_study_options)?.title = TR.sentenceCase.deckOptions
     }
 
     override fun onResume() {

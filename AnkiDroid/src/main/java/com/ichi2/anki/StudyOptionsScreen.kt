@@ -20,12 +20,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,11 +41,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.common.android.themes.interfaceTypeface
 import com.ichi2.anki.libanki.Decks
+import com.ichi2.anki.preferences.SegmentedGroup
+import com.ichi2.anki.preferences.SegmentedGroupCaption
+import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.ui.CollectionMediaImageGetter
@@ -92,71 +96,44 @@ internal fun StudyOptionsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val name = Decks.path(state.deckNameOrNull().orEmpty())
-                    val abbreviated =
-                        when {
-                            name.size > 3 -> listOf(name.first(), name[1] + "…", name.last())
-                            else -> name.toList()
-                        }
-                    Text(
-                        abbreviated.joinToString("\n"),
-                        Modifier.semantics { heading() }.testTag("study_deck_title"),
-                        color = paper.colors.onBackground,
-                        style = paper.type.pageTitle,
-                    )
-                    val counts = state.dataOrNull()
-                    if (counts != null && (state !is StudyOptionsState.Congrats || state.isDynamic)) {
-                        Column(Modifier.fillMaxWidth().testTag("study_counts")) {
-                            HorizontalDivider(color = paper.colors.outline)
-                            if (counts.hasBuriedCards) {
-                                Text(
-                                    TR.studyingCountsDiffer(),
-                                    style = paper.type.caption,
-                                    color = paper.colors.onBackgroundMuted,
-                                )
-                            }
-                            CountRow(TR.actionsNew(), counts.newCardsToday, counts.buriedNew, paper.colors.countNew, "study_new")
-                            CountRow(
-                                TR.schedulingLearning(),
-                                counts.lrnCardsToday,
-                                counts.buriedLearning,
-                                paper.colors.countLearning,
-                                "study_learning",
-                            )
-                            CountRow(
-                                TR.studyingToReview(),
-                                counts.revCardsToday,
-                                counts.buriedReview,
-                                paper.colors.countDue,
-                                "study_review",
-                            )
-                            HorizontalDivider(color = paper.colors.outline)
-                            CountRow(
-                                stringResource(CommonString.studyoptions_total_new_label),
-                                counts.totalNewCards,
-                                0,
-                                paper.colors.onBackground,
-                            )
-                            CountRow(
-                                stringResource(CommonString.studyoptions_total_label),
-                                counts.numberOfCardsInDeck,
-                                0,
-                                paper.colors.onBackground,
-                            )
-                        }
+                    if (name.size > 1) {
+                        Text(
+                            name.dropLast(1).joinToString(" › "),
+                            Modifier.padding(horizontal = 16.dp),
+                            color = paper.colors.onBackgroundMuted,
+                            style = paper.type.body,
+                        )
                     }
+                    // on a phone the app bar names the Deck
+                    if (inPane) {
+                        Text(
+                            name.last(),
+                            Modifier.padding(horizontal = 16.dp).semantics { heading() }.testTag("study_deck_title"),
+                            color = paper.colors.onBackground,
+                            style = paper.type.summary,
+                        )
+                    }
+                    val counts = state.dataOrNull()
+                    if (counts != null && (state !is StudyOptionsState.Congrats || state.isDynamic)) Counts(counts)
                     val description =
                         if (state.isFiltered()) {
                             stringResource(CommonString.dyn_deck_desc)
                         } else {
                             (state as? StudyOptionsState.StudyOptions)?.deckDescription.orEmpty()
                         }
-                    if (description.isNotEmpty()) DeckDescription(description, mediaDir)
+                    if (description.isNotEmpty()) {
+                        DeckDescription(
+                            description,
+                            mediaDir,
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
                 }
                 if (state is StudyOptionsState.StudyOptions || (state is StudyOptionsState.Congrats && !state.isDynamic)) {
                     Button(
                         onClick = if (state is StudyOptionsState.StudyOptions) onStart else onCustomStudy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = paper.spacing.primaryButton).testTag("studyoptions_start"),
-                        shape = paper.shapes.button,
+                        shape = paper.shapes.large,
                     ) {
                         Text(
                             if (state is StudyOptionsState.StudyOptions) {
@@ -172,29 +149,64 @@ internal fun StudyOptionsScreen(
     }
 }
 
+/** The Cards of today, then those of the whole Deck */
+@Composable
+private fun Counts(counts: DeckStudyData) {
+    val colors = MaterialTheme.foundation.colors
+    Column {
+        SegmentedGroup(Modifier.testTag("study_counts")) {
+            row { isFirst, isLast ->
+                Column(Modifier.segment(isFirst, isLast).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    CountRow(TR.actionsNew(), counts.newCardsToday, counts.buriedNew, colors.countNew, "study_new")
+                    CountRow(
+                        TR.schedulingLearning(),
+                        counts.lrnCardsToday,
+                        counts.buriedLearning,
+                        colors.countLearning,
+                        "study_learning",
+                    )
+                    CountRow(TR.decksReviewHeader(), counts.revCardsToday, counts.buriedReview, colors.countDue, "study_review")
+                }
+            }
+            row { isFirst, isLast ->
+                Column(Modifier.segment(isFirst, isLast).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    CountRow(stringResource(CommonString.studyoptions_total_new_label), counts.totalNewCards)
+                    CountRow(stringResource(CommonString.studyoptions_total_label), counts.numberOfCardsInDeck)
+                }
+            }
+        }
+        if (counts.hasBuriedCards) SegmentedGroupCaption(AnnotatedString(TR.studyingCountsDiffer()))
+    }
+}
+
 @Composable
 private fun CountRow(
     label: String,
     value: Int,
-    buried: Int,
-    color: Color,
+    buried: Int = 0,
+    color: Color = MaterialTheme.foundation.colors.onBackground,
     tag: String? = null,
 ) {
     val paper = MaterialTheme.foundation
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, Modifier.weight(1f), style = paper.type.body, color = paper.colors.onBackground)
-        Text(value.toString(), if (tag != null) Modifier.testTag(tag) else Modifier, color = color, style = paper.type.rowTitle)
+        Text(label, Modifier.weight(1f), style = paper.type.rowTitle, color = paper.colors.onBackground)
         if (buried > 0) {
             Text(
                 pluralStringResource(CommonPlurals.studyoptions_buried_count, buried, buried),
-                style = paper.type.caption,
+                style = paper.type.body,
                 color = paper.colors.onBackgroundMuted,
             )
         }
+        Text(
+            value.toString(),
+            if (tag != null) Modifier.testTag(tag) else Modifier,
+            color = if (value == 0) paper.colors.onBackgroundMuted else color,
+            style = paper.type.studyTitle.copy(fontFeatureSettings = "tnum"),
+        )
     }
 }
 
@@ -203,12 +215,13 @@ private fun CountRow(
 private fun DeckDescription(
     html: String,
     mediaDir: File?,
+    modifier: Modifier = Modifier,
 ) {
     val paper = MaterialTheme.foundation
     val scope = rememberCoroutineScope()
     key(html, mediaDir) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             factory = { context ->
                 TextView(context).apply {
                     id = R.id.studyoptions_deck_description
