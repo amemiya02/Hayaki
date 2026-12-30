@@ -22,16 +22,19 @@ import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.StudyOptionsActivity
+import com.ichi2.anki.StudyOptionsFlowFragment
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
 import com.ichi2.anki.ioDispatcher
 import com.ichi2.anki.libanki.Consts
+import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.pages.DeckOptions
 import com.ichi2.anki.previewer.CardViewerActivity
@@ -455,6 +458,45 @@ class FinishedFragmentTest : RobolectricTest() {
         }
 
     @Test
+    fun `custom study from Decks opens study options after a visit to the finished screen`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            deckPicker.openFinishedScreen()
+            deckPicker.leaveScreen()
+
+            deckPicker.supportFragmentManager.setFragmentResult(
+                CustomStudyAction.REQUEST_KEY,
+                Bundle().apply { putInt(CustomStudyAction.RESULT_CUSTOM_STUDY_ACTION, CustomStudyAction.CUSTOM_STUDY_SESSION.ordinal) },
+            )
+            waitUntil { deckPicker.currentScreenFragment is StudyOptionsFlowFragment }
+
+            val finishedAgain = deckPicker.openFinishedScreen()
+            advanceRobolectricLooper()
+            assertEquals(finishedAgain, deckPicker.currentScreenFragment)
+        }
+
+    private fun DeckPicker.openFinishedScreen(): FinishedFragment {
+        startActivity(FinishedFragment.getIntent(this))
+        waitUntil { (currentScreenFragment as? FinishedFragment)?.view != null }
+        return currentScreenFragment as FinishedFragment
+    }
+
+    /** Closes the current screen and shows the one it covered: the same again if it was opened twice */
+    private fun DeckPicker.leaveScreen() {
+        val left = assertNotNull(currentScreenFragment)
+        left.finishScreen()
+        waitUntil { currentScreenFragment !== left }
+        composeRule.waitForIdle()
+        advanceRobolectricLooper()
+    }
+
+    /** Runs the main thread too: what the collection returns arrives there */
+    private fun waitUntil(condition: () -> Boolean) =
+        composeRule.waitUntil(10_000) {
+            advanceRobolectricLooper()
+            condition()
+        }
+
+    @Test
     fun `custom study tag selection survives process death`() =
         runTest {
             updateDeckConfig(Consts.DEFAULT_DECK_ID) { new.perDay = 0 }
@@ -500,7 +542,7 @@ class FinishedFragmentTest : RobolectricTest() {
     private fun AnkiFragmentScenario<FinishedFragment>.postCustomStudyResult(action: CustomStudyAction) {
         onFragment { screen ->
             screen.requireActivity().supportFragmentManager.setFragmentResult(
-                CustomStudyAction.REQUEST_KEY,
+                FinishedFragment.CUSTOM_STUDY_REQUEST_KEY,
                 Bundle().apply { putInt(CustomStudyAction.RESULT_CUSTOM_STUDY_ACTION, action.ordinal) },
             )
         }

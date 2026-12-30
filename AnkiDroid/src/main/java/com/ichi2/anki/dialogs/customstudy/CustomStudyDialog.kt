@@ -135,6 +135,10 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
     private val userInputValue: Int?
         get() = viewModel.userInputText?.toIntOrNull()
 
+    /** The key which the caller listens to for the resulting [CustomStudyAction] */
+    private val requestKey: String
+        get() = requireArguments().getString(ARG_REQUEST_KEY, CustomStudyAction.REQUEST_KEY)
+
     /** Whether a menu availability check or transition is already in progress. */
     private var menuSelectionInProgress = false
 
@@ -169,6 +173,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
         val activity = requireActivity(simpleName = true)
         val fragmentManager = parentFragmentManager
         val deckId = viewModel.deckId
+        val requestKey = requestKey
         val preferences = activity.sharedPrefs()
         activity.launchCatchingTask(
             // net.ankiweb.rsdroid.BackendException: No cards matched the criteria you provided.
@@ -179,7 +184,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                 try {
                     val action = customStudy(deckId, option, cardsAmount, kind, tagsToInclude, tagsToExclude)
                     fragmentManager.setFragmentResult(
-                        CustomStudyAction.REQUEST_KEY,
+                        requestKey,
                         Bundle().apply { putInt(CustomStudyAction.RESULT_CUSTOM_STUDY_ACTION, action.ordinal) },
                     )
 
@@ -251,7 +256,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                 return
             }
 
-            val dialog: CustomStudyDialog = createSubDialog(viewModel.deckId, item)
+            val dialog: CustomStudyDialog = createSubDialog(viewModel.deckId, item, requestKey)
             requireActivity().showDialogFragment(dialog)
         } finally {
             menuSelectionInProgress = false
@@ -847,12 +852,19 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
 
         /**
          * Creates an instance of the Custom Study Dialog: a user can select a custom study type
+         *
+         * @param requestKey the key of the [CustomStudyAction] result. A FragmentManager keeps one listener
+         * for each key, so a screen opened over another one which listens needs a key of its own.
          */
-        fun createInstance(deckId: DeckId): CustomStudyDialog =
+        fun createInstance(
+            deckId: DeckId,
+            requestKey: String = CustomStudyAction.REQUEST_KEY,
+        ): CustomStudyDialog =
             CustomStudyDialog().apply {
                 arguments =
                     Bundle().apply {
                         putLong(CustomStudyViewModel.ARG_DECK_ID, deckId)
+                        putString(ARG_REQUEST_KEY, requestKey)
                     }
             }
 
@@ -865,11 +877,13 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
         fun createSubDialog(
             deckId: DeckId,
             contextMenuAttribute: ContextMenuOption,
+            requestKey: String = CustomStudyAction.REQUEST_KEY,
         ): CustomStudyDialog =
             CustomStudyDialog().apply {
                 arguments =
                     Bundle().apply {
                         putLong(CustomStudyViewModel.ARG_DECK_ID, deckId)
+                        putString(ARG_REQUEST_KEY, requestKey)
                         putInt(ARG_SUB_DIALOG_ID, contextMenuAttribute.ordinal)
                     }
             }
@@ -881,5 +895,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
          * @see CustomStudyDialog.selectedSubDialog
          */
         private const val ARG_SUB_DIALOG_ID = "subDialogId"
+
+        private const val ARG_REQUEST_KEY = "requestKey"
     }
 }
