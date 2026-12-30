@@ -194,7 +194,7 @@ Themes become quieter: Matcha is a deep moss and a pale sage rather than a brigh
 
 | Role | iOS | Android | Use |
 | --- | --- | --- | --- |
-| Screen title | `.largeTitle` bold (system large title) | `titleLarge` (22 sp) in a `TopAppBar` | Decks, Browse, Stats, More |
+| Screen title | `.largeTitle` bold (system large title) | `titleLarge` (22 sp) in a `TopAppBar` | Decks, Browse, Stats, More; on Android the title of every screen with an app bar |
 | Section | `.headline` | `titleMedium` | Group headers, Finished headline |
 | Body | `.body` | `bodyLarge` | Deck names, rows, settings |
 | Secondary | `.subheadline` | `bodyMedium` | Today strip, captions |
@@ -206,7 +206,7 @@ SF Rounded is dropped: in 0.4.2 it was the only place the app looked unlike its 
 ### 4.7 Space, shape, motion
 
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32, 40. Screen margins 16 (compact) and 20 (iOS inset grouped). Related items 8 apart, groups 24.
-- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), buttons fully rounded, Rating buttons 16 dp.
+- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), buttons 20 dp, Show answer, Rating buttons and the Study button 16 dp, dialogs and the top of bottom sheets 28 dp.
 - Motion: answering ≤ 120 ms (unchanged); Undo chip expand 180 ms, hold 1600 ms, collapse 220 ms; Deck expand 200 ms; Today bar fill 300 ms. With Reduce Motion (iOS) or Remove Animations (Android) every transition becomes a 150 ms crossfade or none.
 - Haptics: unchanged (Rating, Undo, end of session).
 
@@ -224,7 +224,7 @@ Replaces the Today card (ring, totals, queue bar, two buttons).
 
 - Line 1, `body` semibold: "36 cards left · about 14 min". Minutes come from `Scheduler.eta` on Android (already used by the study bar) and the same revlog query on iOS; if no estimate is available the line shows the count alone.
 - Line 2: a 6 pt / 6 dp bar in four segments: studied (`ink-3` at 40%), New, Learning, Due. Rounded ends, 2 pt gaps.
-- Line 3, `secondary`: "● 12 new  ● 4 learning  ● 20 due  · 9 studied". Dots in signal colours, words in `ink-2`; the words carry the meaning, so colour is never the only cue. "Due", not "review": the glossary keeps Review for the act of answering.
+- Line 3, `secondary`: "● 9 studied  ● 12 new  ● 4 learning  ● 20 due", in the order of the bar. Each dot has the colour of its segment, figures are in `ink`, words in `ink-2`; the words carry the meaning, so colour is never the only cue. A zero is quiet: figure and word in `ink-2` at normal weight, the dot at 40%. Nothing studied yet: that entry is left out. "Due", not "review": the glossary keeps Review for the act of answering.
 - Nothing due: "All caught up" with "Next cards tomorrow at 04:00" or "Next card in 8 min" (from the learn-ahead queue); the bar is full in the studied tone.
 - No Cards ever studied today and nothing due: the strip hides; the list starts at the top.
 - Accessibility: one element, label "36 cards left, about 14 minutes. 12 new, 4 learning, 20 due. 9 studied."
@@ -249,11 +249,12 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 ### 5.3 Deck row
 
 - Leading slot: rotating disclosure chevron for Decks with children, a 24 pt glyph in a 44 pt wide hit area; empty otherwise. Children indent 16 pt per level.
-- Name: `body`, up to two lines, never truncated to one line. Filtered Decks add a funnel glyph after the name.
+- Name: `body`, up to two lines (Android: three, then an ellipsis; the Deck's menu shows the whole path), never truncated to one line. Filtered Decks add a funnel glyph after the name.
 - Current Deck: accent bookmark glyph in the leading slot of leaf Decks or after the name of parent Decks, plus semibold weight. Label adds "current Deck".
-- Counts: three tabular columns, New / Learning / Due, 44 pt (iOS) or 48 dp (Android) wide so the localized headings fit, in signal colours, no pills. Zero shows "0" in `ink-3` (4.84:1, so it still passes AA) so columns stay readable. Column headers ("New Learn Due", the headings of Anki's desktop Deck list, localized) stick to the top of the list.
+- Counts: three tabular columns, New / Learning / Due, 44 pt wide on iOS. On Android each is as wide as its heading or its largest figure in the list, at least 36 dp, measured once so the columns line up. In signal colours, no pills. Zero shows "0" in `ink-3` (4.84:1, so it still passes AA) so columns stay readable. Column headers ("New Learn Due", the headings of Anki's desktop Deck list, localized) stick to the top of the list.
 - Done for today: the three columns are replaced by a neutral check and "Done" in `ink-2`.
-- Row height ≥ 52 pt; at large text sizes the counts move under the name.
+- Row height ≥ 52 pt; at large text sizes the counts move under the name. On Android that is from 175%, in three equal columns, and also where a narrow screen or a deep tree leaves the name less than three ems. A long name alone never moves them.
+- Android: a tap anywhere on the row but the chevron studies the Deck. Study options is the first entry of the row's menu.
 - iOS: `List` inset grouped. Android: segmented list (2 dp gaps, 20 dp outer corners).
 - Swipe and long press keep every action of today's menus. On both: Deck Options, Rename, Delete, Export, Custom Study, Create Subdeck, Reminders, and Rebuild and Empty for Filtered Decks. Android also: Unbury, Create Shortcut, Browse Cards, Edit Description, Add. iOS also: Move.
 
@@ -261,6 +262,7 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 
 - Close (←/✕) at leading. Trailing: Undo, then More (⋯). iOS has Undo there today; Android gains it. Undo is enabled whenever there is something to undo, so it stays after the chip has gone.
 - Centre, line 1: Deck name (`secondary`, semibold) and the remaining time in `ink-3` ("N3 語彙 · 9 min"). Line 2: the counts with their words, "8 new · 1 learning · 12 due": numbers in signal colours, words in `ink-3`, the current queue underlined. The words come from the Engine's existing translations of New, Learning and Due. When the bar is too narrow (large text, a long Deck name) the words drop and the numbers stay. VoiceOver/TalkBack always read "8 new, 1 learning, 12 due, current: due, about 9 minutes."
+- Android: the Card's Flag and mark come first on line 1, so they are not drawn over the Card. They stay at the Card's corner only while the bar is hidden. A count of zero is in `ink-2` at normal weight. From 175% font the remaining time drops, then the Deck name ends in an ellipsis. The height of the bar never changes.
 - Undo chip: after a Rating the counts line briefly gives way to "↶ Good · 3d": arrow and interval in `ink-2`, Rating name in its signal colour, on the opaque Rating tint (§4.3). 180 ms in, 1.6 s hold, 220 ms out. Tapping it undoes. Label "Undo Good, next review in 3 days". It replaces both the iOS toast and the Android `AnswerFeedbackView` centre icon.
 - Messages that used to cover the Card (leech warning, template `showToast`, "Card buried") use the same slot for 2.5 s, longer for leech (until the next answer).
 - Progress line, 2 pt, under the bar: studied ÷ (studied + remaining) for this session.
@@ -268,7 +270,7 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 
 ### 5.5 Answer area
 
-- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
+- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. On Android it has the 16 dp corners and the label size of the Ratings, so the main button keeps its shape when the answer shows. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
 - Answer side: four Rating buttons in one row, 64 pt tall: interval above (`caption`, tabular, `ink-2`), Rating name below (`body` semibold, signal colour), on the opaque Rating tint (§4.3), not `.glass`. Good, the most used, carries a 1.5 pt border in its signal colour.
 - At AX3 and above (iOS) or 175% font (Android) the row becomes a 2 × 2 grid.
 - Fixed answer-area height (kept from 0.4.2), so the Card never jumps.
@@ -281,6 +283,10 @@ See [§6.3](#63-finished).
 ### 5.7 Lists and settings rows
 
 Monochrome icon, title, optional value at trailing in `ink-2`, chevron. Toggles at trailing. One line wherever possible; explanations go in the group footer, not under every row.
+
+### 5.8 Action sheets (Android)
+
+The commands for one thing (a Deck, the selected Cards, Custom Study) open in a bottom sheet: the thing's full name, wrapped and never cut, then the commands in segmented groups, each with an icon. A command that cannot run stays, disabled. The one that deletes is last, alone and in the error colour. No radio buttons, because a command is not a choice, and no Cancel row: swipe, scrim or Back closes it. A dialog keeps short questions; its rows have radio buttons only when one of them is the current value.
 
 ## 6. Screens
 
@@ -321,9 +327,11 @@ The gear in the bar is removed; Deck Options is in the list.
 
 1. Bar actions as today: iOS keeps `+` (Add Note) and `⋯` (Columns, Filters, Saved Searches, Select).
 2. Search field (system search bar on iOS, `SearchBar` on Android), with recent searches when empty.
-3. Chip row, scrollable: Cards | Notes (segmented), Due today, New, Learning, Flagged, Suspended, Added today, Deck ▾, Sort ▾. Each chip writes Anki search syntax the user can see in the field.
+3. Chip row, scrollable: Cards | Notes (segmented), Deck ▾, then Due today, New, Learning, Flagged, Suspended, Added today. Each chip writes Anki search syntax. On Android the field shows its placeholder while the chips say all of it, speaks the active query, and shows the syntax as soon as the user has typed some of it or opens the search page. The Deck chip shows the Deck's path.
+   The line above the results ("200 cards, by due date ↓") is the sort control; there is no Sort chip.
 4. Rows of 64 pt / 2 lines: Flag stripe at leading (4 pt, Flag colour), sort field (`body`), and a second line "answer preview · Deck" in `ink-2`; trailing: relative due label ("in 3d", "Today", "New", "Suspended") coloured by queue.
 5. Selection mode, Card Info, the column chooser and all row actions are unchanged.
+6. No results: say why, and offer only what helps. "Search all Decks" removes the Deck, "Clear search" removes the rest; an empty collection has no button. Android's `+` is in the top bar, because the floating button is Study's.
 
 "Card Type: Card 1" in rows becomes the Card Template name only where Cards of several templates are shown. Dates use relative or locale formats, never ISO.
 

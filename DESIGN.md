@@ -219,7 +219,6 @@ spacing:
   touch-target: "48dp"
   deck-row: "56dp"
   deck-row-nested: "52dp"
-  count-column: "48dp"
   list-row: "56dp"
   primary-button: "56dp"
   secondary-button: "48dp"
@@ -259,6 +258,12 @@ components:
     typography: "{typography.button}"
     rounded: "{rounded.study-button}"
     height: "56dp"
+  show-answer:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.answer}"
+    rounded: "{rounded.rating}"
+    height: "56dp"
   rating-again:
     backgroundColor: "{colors.signal-learning-tint}"
     textColor: "{colors.answer-again}"
@@ -293,23 +298,18 @@ components:
   count-new:
     textColor: "{colors.count-new}"
     typography: "{typography.count}"
-    width: "48dp"
   count-learning:
     textColor: "{colors.count-learning}"
     typography: "{typography.count}"
-    width: "48dp"
   count-due:
     textColor: "{colors.count-due}"
     typography: "{typography.count}"
-    width: "48dp"
   count-zero:
     textColor: "{colors.on-surface-variant}"
     typography: "{typography.count}"
-    width: "48dp"
   count-heading:
     textColor: "{colors.on-surface-variant}"
     typography: "{typography.label}"
-    width: "48dp"
   deck-row:
     backgroundColor: "{colors.surface-container-low}"
     textColor: "{colors.on-surface}"
@@ -350,6 +350,12 @@ components:
   nav-label-active:
     textColor: "{colors.on-surface}"
     typography: "{typography.label-current}"
+  action-sheet:
+    backgroundColor: "{colors.surface-container-high}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.row-title}"
+    rounded: "{rounded.dialog}"
+    padding: "0dp 16dp"
   dialog:
     backgroundColor: "{colors.surface-container-high}"
     textColor: "{colors.on-surface}"
@@ -404,7 +410,7 @@ Read every colour by role: `MaterialTheme.colorScheme` or `MaterialTheme.foundat
 - **Due Green** (#1B6E3A; Dark and Black #8BD8A0): the Due count and Good.
 - **Hard Amber** (#7A5900; Dark and Black #F0C36D): Hard.
 - **Tints:** each signal at 10% (Light) or 14% (Dark, Black) over Raised, stored as an opaque colour. Rating buttons and the Undo chip sit on them.
-- **Flags** (red, orange, green, blue, pink, turquoise and purple): Anki's seven Card flags, only as the Flag stripe and in Browse's Flag filter.
+- **Flags** (red, orange, green, blue, pink, turquoise and purple): Anki's seven Card flags, only as the Flag stripe, in the study bar and in Browse's Flag filter.
 
 Error Red (#B3261E; Dark and Black #F2B8B5) shares Learning Red's value but is its own role: destructive actions and field errors only.
 
@@ -440,8 +446,8 @@ Error Red (#B3261E; Dark and Black #F2B8B5) shares Learning Red's value but is i
 **Card Content:** whatever its Card Template sets. The interface never restyles it.
 
 ### Hierarchy
-- **Top bar title** (400, 22sp, 28sp line): Decks, Browse, Stats and More, in a small top app bar (title large).
-- **Page title** (400, 28sp, 36sp line): the heading of Welcome, an empty screen and the finished screen (headline medium).
+- **Top bar title** (400, 22sp, 28sp line): the title of every screen, in a small top app bar, 64dp high, on up to two lines (title large). An action sheet's heading has the same size.
+- **Page title** (400, 28sp, 36sp line): the heading of Welcome, sync setup, an empty screen and the finished screen (headline medium).
 - **Dialog title** (400, 24sp, 32sp line): headline small.
 - **Deck name, Study title, Rating** (500, 16sp, 24sp line): title medium. The current Deck is heavier.
 - **Row title, Lead, nested Deck name, Editor field** (400, 16sp, 24sp line): body large.
@@ -462,7 +468,7 @@ Read a role as `MaterialTheme.foundation.type.<role>` in Compose or `TextAppeara
 Phones are single-column with 16dp side margins, on a 4dp rhythm (4, 8, 12, 16, 20, 24 and 32dp). Every touch target is at least 48dp.
 
 - **Decks.** A small top bar holds Sync (only with an account), Add and the overflow. The Today strip follows, then the column headings, which stick to the top while Decks scroll, then the Deck list. Study floats at the bottom end, above the navigation bar.
-- **Deck rows.** At least 52dp. Sub-Decks indent 16dp per level. Counts sit in three 48dp columns. A name wraps to two lines, and the counts never move. At 175% font size and above, the counts go under the name.
+- **Deck rows.** At least 56dp, or 52dp for a sub-Deck. Sub-Decks indent 16dp per level. Counts sit in three columns, measured once for the whole list: each is as wide as its heading or its largest figure, and at least 36dp. A name takes up to three lines beside them. At 175% font size and above the counts go under the name, in three equal columns.
 - **Study screen.** The study bar, a 2dp progress line, the Card, then the answer area. The answer area keeps one height on both sides, so the Card never moves when the answer shows.
 - **Finished screen.** A neutral check, the headline, when Cards come back, the session summary, the primary action, then the secondary actions as a list.
 - **Right to left.** Layouts mirror, including chevrons and the Undo arrow.
@@ -472,7 +478,7 @@ Phones are single-column with 16dp side margins, on a 4dp rhythm (4, 8, 12, 16, 
 ### Named Rules
 **The Group-Not-Hairline Rule.** Related rows share one container. Space and container colour separate groups; hairlines are for the Card frame and dense tables.
 
-**The Still Counts Rule.** Counts hold their columns whatever the Deck name, language or font size.
+**The Still Counts Rule.** Counts hold their columns whatever the Deck name or language: a long name ends after three lines, and never pushes them down. They go under the name, which then shows in full, only at 175% font size and above, or where a narrow screen or a deep tree leaves the name less than three ems.
 
 **The Clear Card Rule.** Nothing is drawn over the Card. Feedback and notices use the study bar.
 
@@ -487,28 +493,28 @@ Tonal and flat. Depth is container colour: Mist, then Surface for rows and group
 ## Shapes
 
 - **Fully round:** icon buttons, the navigation indicator and the count dots.
-- **28dp:** dialogs.
+- **28dp:** dialogs, and the top of an action sheet.
 - **20dp:** buttons, and the outer corners of a segmented list. Inner corners of a segmented list are 4dp, with 2dp gaps.
-- **16dp:** Rating buttons and the Study button.
+- **16dp:** Show answer, Rating buttons and the Study button.
 - **12dp:** the Card frame and filled cards on XML screens.
 - **4dp:** outlined text fields.
 
 ## Components
 
 ### Today Strip
-Three lines and no card. First, what is left and the time it takes: "36 cards left · about 14 min". Then a 6dp bar in four segments: studied, New, Learning and Due. Then the counts in words, each with a dot in its signal colour. When nothing is due it says "All caught up" and when Cards come back. It hides when nothing was studied today and nothing is due. TalkBack reads it as one element.
+Three lines and no card. First, what is left and the time it takes: "36 cards left · about 14 min". Then a 6dp bar in four segments: studied, New, Learning and Due. Then the legend in the bar's order, studied, new, learning and due, each with a dot in the colour of its segment. A zero is Muted Ink at normal weight, with its dot at 40%, and "0 studied" is left out. When nothing is due it says "All caught up" and when Cards come back. It hides when nothing was studied today and nothing is due. TalkBack reads it as one element.
 
 ### Study Button
-An extended floating action button, "Study 36", in the accent. It collapses to its icon as the list scrolls and hides when nothing is due. TalkBack gets "Study {Deck}" and "Custom Study" as custom actions. It has no long press, because touch users would never find one.
+An extended floating action button, "Study 36", in the accent. It collapses to its icon as the list scrolls and hides when nothing is due. TalkBack gets "Study {Deck}" and "Custom Study" as custom actions. It has no long press, because touch users would never find one. It is the only floating button: every "+" is in the top bar.
 
 ### Deck Rows
 One segmented list in Surface. The leading slot holds a 24dp chevron that turns 90° over 200ms, or the accent bookmark on the current Deck. A funnel follows a Filtered Deck's name. Counts are plain figures in their signal colours, with no pills; zero is "0" in Muted Ink. A Deck with nothing left shows a neutral check and "Done" in place of its counts.
 
 ### Study Bar
-Back, then two centred lines, then Undo and the overflow. Line one is the Deck name and the remaining time. Line two is "8 new · 1 learning · 12 due", with the current queue underlined; the words drop before the numbers do. After a Rating, line two briefly becomes the Undo chip, "↶ Good · 3d", on that Rating's tint: 180ms in, a 1.6s hold, 220ms out. Notices such as a leech warning use the same slot.
+Back, then two centred lines, then Undo and the overflow. Line one is the Card's Flag and mark, the Deck name and the remaining time; from 175% font size the time goes, then the name ends in an ellipsis. Line two is "8 new · 1 learning · 12 due", with the current queue underlined and zeros in Muted Ink at normal weight; the words drop before the numbers do. After a Rating, line two briefly becomes the Undo chip, "↶ Good · 3d", on that Rating's tint: 180ms in, a 1.6s hold, 220ms out. Notices such as a leech warning use the same slot.
 
 ### Answer Area
-- **Show answer:** full width, 56dp, in the accent.
+- **Show answer:** full width, 56dp, in the accent, with the corners and the label size of the Ratings that take its place.
 - **Ratings:** four buttons 64dp tall and 8dp apart, with 16dp corners, each on its opaque signal tint. The interval sits above in Muted Ink and the name below in its signal colour. Good carries a 1.5dp border in Due Green.
 - At 175% font size and above they form a 2 by 2 grid. When Hard and Easy are hidden, Again and Good share the width.
 
@@ -516,14 +522,14 @@ Back, then two centred lines, then Undo and the overflow. Line one is the Deck n
 The session summary shows Cards studied, time, the share answered Good or Easy, and a thin bar of the four Ratings. The primary action is "Continue with {Deck}" when another Deck has Cards due, and "Back to Decks" otherwise. Custom Study, Deck Options, Unbury, Rebuild and Empty follow as a list.
 
 ### Buttons
-Stock Material 3 buttons, flat, with 20dp corners and the Button role.
+Stock Material 3 buttons, flat, with 20dp corners and the Button role. Show answer and the Study button have 16dp corners.
 - **Filled:** the accent; 56dp for a screen's main action and 48dp elsewhere. One per screen.
 - **Tonal:** Soft Slate, 48dp.
 - **Text:** the accent in the button weight, at least 64 by 48dp.
 - **Destructive:** Error Red with a leading warning icon. The dialog's safe action takes the initial focus.
 
 ### Lists and Settings Rows
-Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value in Muted Ink, a chevron. Explanations go in the group's footer, not under every row.
+Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value in Muted Ink, a chevron. A long value goes under the title. Explanations go in the group's footer, not under every row. Rows that delete something are a last group of their own, in Error Red with a warning icon.
 
 ### Inputs
 Material 3 outlined fields with 4dp corners. Focus turns the outline to the accent. An error turns the outline and its message Error Red and disables the confirm action.
@@ -533,6 +539,11 @@ The navigation bar is 80dp with four destinations: Decks, Browse, Stats and More
 
 ### Dialogs
 Raised, 28dp corners, no outline or shadow, 24dp padding. Actions sit at the end and stack when they do not fit in one row.
+
+A list in a dialog has radio buttons only when one of its choices is the current one. Otherwise its rows are plain buttons.
+
+### Action Sheets
+The commands for one thing, such as a Deck or the selected Cards, open in a bottom sheet on Raised, within thumb reach. The heading names the thing in full, wrapped and never cut. The rows are Surface groups with a 24dp icon each. A command that cannot run now stays, disabled; one that deletes something is last, alone and in Error Red. There is no Cancel row: a swipe, a tap beside the sheet or Back closes it. A sheet is its own window and never opens inside a dialog.
 
 ### Icons
 Material Symbols Outlined at weight 300, unfilled, 24dp, one colour throughout: Muted Ink unless the icon sits on a filled button. Only the launcher icon is in colour.
