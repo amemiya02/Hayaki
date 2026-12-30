@@ -240,12 +240,73 @@ class CardBrowserScreenTest : RobolectricTest() {
     }
 
     @Test
+    fun `the bar and the rows stay in place when selection starts`() {
+        val browser = getBrowserWithNotes(noteCount = 40)
+        waitForText("40 cards shown")
+        // Browse searches again when it has started, which takes the list back to its top
+        settleBrowse()
+        browser.waitForSearchResults()
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        val list = composeRule.onNode(hasScrollToIndexAction())
+
+        for (index in listOf(1, 20)) {
+            list.performScrollToIndex(index)
+            waitForText("$index")
+            val row = composeRule.onNodeWithText("$index")
+            val rowTop = row.getUnclippedBoundsInRoot().top
+            val title = composeRule.onNode(heading and hasText("Browse")).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val menu = composeRule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot()
+
+            row.performTouchInput { longClick() }
+            waitForText("1 selected")
+            val selected = composeRule.onNode(heading and hasText("1 selected")).getUnclippedBoundsInRoot()
+            assertEquals(title.top to title.bottom, selected.top to selected.bottom)
+            assertEquals(menu, composeRule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot())
+            assertEquals(rowTop, row.getUnclippedBoundsInRoot().top)
+
+            composeRule.onNodeWithContentDescription("Cancel").performClick()
+            waitForGone("1 selected")
+        }
+        assertFalse(browser.viewModel.isInMultiSelectMode)
+    }
+
+    @Test
     fun `saved searches are buttons, as none of them is a current choice`() {
         col.config.savedFilters = listOf(SavedSearch("Conifers", "Pine"))
         val browser = getBrowserWithNotes(noteCount = 0)
         browser.cardBrowserFragment.showSavedSearches()
         waitForText("Conifers")
         composeRule.onNodeWithText("Conifers").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    @Test
+    fun `adding a Note is in the bar and nothing covers the last row`() {
+        val browser = getBrowserWithNotes(noteCount = 40)
+        waitForText("40 cards shown")
+        // Browse searches again when it has started, which takes the list back to its top
+        settleBrowse()
+        browser.waitForSearchResults()
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            // rows are measured again once they have loaded, which moves the last one
+            list.performScrollToIndex(40)
+            composeRule.onAllNodesWithText("39").fetchSemanticsNodes().isNotEmpty()
+        }
+        val lastRow = composeRule.onNodeWithText("39").getUnclippedBoundsInRoot()
+        assertTrue(lastRow.bottom <= list.getUnclippedBoundsInRoot().bottom, "The last row ($lastRow) is cut off")
+
+        val add = composeRule.onNodeWithContentDescription("Add note").assertIsDisplayed()
+        val button = add.getUnclippedBoundsInRoot()
+        assertTrue(button.bottom <= list.getUnclippedBoundsInRoot().top, "$button is over the list")
+        assertTrue(button.right <= composeRule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot().left)
+
+        add.performClick()
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            shadowOf(browser).peekNextStartedActivity() != null
+        }
+        assertTrue(assertNotNull(shadowOf(browser).nextStartedActivity.component).className.contains("NoteEditor"))
     }
 
     @Test
@@ -395,7 +456,7 @@ class CardBrowserScreenTest : RobolectricTest() {
         val browser = getBrowserWithNotes(noteCount = 60)
         val fragment = browser.cardBrowserFragment
         waitForText("60 cards shown")
-        // item 0 is the toolbar
+        // item 0 is the search field, the chips and the count
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(51)
         waitForText("50")
 

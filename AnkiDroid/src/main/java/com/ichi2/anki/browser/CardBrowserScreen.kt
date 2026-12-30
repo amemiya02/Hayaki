@@ -38,7 +38,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -98,6 +97,7 @@ import com.ichi2.anki.browser.search.quickFilters
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.formatCardCount
 import com.ichi2.anki.model.CardsOrNotes
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.ActionSheet
 import kotlinx.coroutines.delay
@@ -272,67 +272,46 @@ internal fun CardBrowserScreen(
                         ?.offset ?: 0,
                 )
             }
-            val toolbar: @Composable () -> Unit = {
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(
-                            start = foundation.spacing.screenMargin,
-                            end = foundation.spacing.screenMargin,
-                            top = 8.dp,
-                            bottom = 12.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (selectionMode) {
-                        BrowserIcon(CommonR.drawable.symbol_close, stringResource(CommonString.dialog_cancel), ::endSelection)
-                    } else if (!embedded && host.showsStandaloneBack()) {
-                        BrowserIcon(
-                            CommonR.drawable.symbol_arrow_back,
-                            stringResource(CommonString.dialog_cancel),
-                            host::browserBack,
+            val more: @Composable () -> Unit = {
+                Box {
+                    BrowserIcon(CommonR.drawable.symbol_more_vert, stringResource(R.string.browse_more_actions)) { menu = true }
+                    if (menu) {
+                        BrowserMenu(
+                            expanded = true,
+                            onDismiss = { menu = false },
+                            entries = host.browserMenu(selectionMode, state, request),
                         )
-                    }
-                    Text(
-                        if (selectionMode) {
-                            stringResource(R.string.browse_selected_count, selectedCount)
-                        } else {
-                            TR.qtMiscBrowse()
-                        },
-                        modifier =
-                            Modifier.weight(1f).semantics {
-                                heading()
-                                if (selectionMode) liveRegion = LiveRegionMode.Polite
-                            },
-                        style = if (selectionMode) foundation.type.pageTitle else foundation.type.screenTitle,
-                        color = colors.onBackground,
-                    )
-                    if (selectionMode) {
-                        BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
-                            vm.selectAll()
-                        }
-                    }
-                    Box {
-                        BrowserIcon(CommonR.drawable.symbol_more_vert, stringResource(R.string.browse_more_actions)) { menu = true }
-                        if (menu) {
-                            BrowserMenu(
-                                expanded = true,
-                                onDismiss = { menu = false },
-                                entries = host.browserMenu(selectionMode, state, request),
-                            )
-                        }
                     }
                 }
             }
+            // the bar stays above the list, so that selecting a row moves nothing
             Column(Modifier.fillMaxSize()) {
-                if (selectionMode) toolbar()
+                if (selectionMode) {
+                    BrowserSelectionTitle(selectedCount, onClose = ::endSelection) {
+                        BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
+                            vm.selectAll()
+                        }
+                        more()
+                    }
+                } else {
+                    ScreenTitleBar(
+                        title = TR.qtMiscBrowse(),
+                        onBack = if (!embedded && host.showsStandaloneBack()) host::browserBack else null,
+                    ) {
+                        Row {
+                            BrowserIcon(CommonR.drawable.symbol_add, stringResource(CommonString.menu_add_note), host::addNote)
+                            more()
+                        }
+                    }
+                }
                 Box(Modifier.weight(1f)) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
-                        contentPadding = PaddingValues(bottom = if (selectionMode) 0.dp else 88.dp),
+                        contentPadding = PaddingValues(bottom = foundation.spacing.screenMargin),
                     ) {
+                        // one item: positions in the list are those of the rows, plus one
                         item {
-                            if (!selectionMode) toolbar()
                             BrowserSearchLauncher(
                                 text = submittedText,
                                 mode = mode,
@@ -433,17 +412,6 @@ internal fun CardBrowserScreen(
                     )
                 }
             }
-            if (!selectionMode) {
-                FloatingActionButton(
-                    onClick = host::addNote,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(foundation.spacing.addButton),
-                    shape = foundation.shapes.addButton,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(painterResource(CommonR.drawable.symbol_add), stringResource(CommonString.menu_add_note))
-                }
-            }
         }
     }
 
@@ -483,6 +451,35 @@ internal fun CardBrowserScreen(
                 host.renameFlags()
             },
         )
+    }
+}
+
+/** The bar while rows are selected: as tall as [ScreenTitleBar], with its buttons in the same places */
+@Composable
+private fun BrowserSelectionTitle(
+    count: Int,
+    onClose: () -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    val foundation = MaterialTheme.foundation
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BrowserIcon(CommonR.drawable.symbol_close, stringResource(CommonString.dialog_cancel), onClose)
+        Text(
+            stringResource(R.string.browse_selected_count, count),
+            modifier =
+                Modifier.weight(1f).padding(horizontal = 4.dp).semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                },
+            style = foundation.type.summary,
+            color = foundation.colors.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        actions()
     }
 }
 
