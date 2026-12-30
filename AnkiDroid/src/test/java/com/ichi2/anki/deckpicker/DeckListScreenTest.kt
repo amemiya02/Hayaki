@@ -45,6 +45,7 @@ import com.ichi2.compose.theme.AnkiDroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDateTime
@@ -130,12 +131,14 @@ class DeckListScreenTest : RobolectricTest() {
 
     private fun name(deckId: DeckId) = col.decks.name(deckId)
 
+    /** @param fontScale `null` for the system's, which makes large text grow less than small text */
     private fun show(
         state: DeckListScreenState,
-        fontScale: Float = 1f,
+        fontScale: Float? = 1f,
     ) {
         composeRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            val density = if (fontScale == null) LocalDensity.current else Density(LocalDensity.current.density, fontScale)
+            CompositionLocalProvider(LocalDensity provides density) {
                 AnkiDroidTheme {
                     val listState = rememberLazyListState()
                     Box {
@@ -223,6 +226,107 @@ class DeckListScreenTest : RobolectricTest() {
         assertCountsBeside("1-高频", "123")
         assertTextFits("1-高频")
     }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a name of three lines keeps its counts on its first line`() {
+        val name = "Pharmacology · Antibiotics and their mechanisms of action in hospital patients"
+        show(deckChain(name to Triple(3, 12, 200)))
+
+        assertTextFits(name)
+        assertEquals(3, textLayout(name).lineCount)
+        for (count in listOf("3", "12", "200")) {
+            assertEquals(firstBaseline(composeRule.onNodeWithText(name, useUnmergedTree = true)), firstBaseline(deckCount(count)), 1f)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the count columns line up across the Decks and their headings`() {
+        showDecksOfSeveralLengths(fontScale = 1f)
+
+        assertColumnsLineUp()
+        val new = right(deckCount("7"))
+        assertTrue(right(deckCount("200")) - new < 48 * 2, "the columns are wider than their text needs")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `from 175 percent text the counts take three equal columns under the name`() {
+        showDecksOfSeveralLengths(fontScale = 1.75f)
+
+        assertColumnsLineUp()
+        val (new, learn, due) = listOf("7", "12", "200").map { right(deckCount(it)) }
+        assertEquals(learn - new, due - learn, 1.5f)
+        assertTrue(due - learn > 100, "the columns do not share the width of the row: $new, $learn, $due")
+        val name = composeRule.onNodeWithText("Anatomy", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(deckCount("200").getUnclippedBoundsInRoot().top >= name.bottom, "the counts are beside the name")
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w320dp-h1400dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `on a narrow screen a name neither splits a word nor leaves its last character alone`() = assertNamesBreakWell()
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w360dp-h1400dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `in large text a name neither splits a word nor leaves its last character alone`() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        assertNamesBreakWell()
+    }
+
+    private fun assertNamesBreakWell() {
+        val names =
+            listOf(
+                "English · CET-6 词汇",
+                "中文 · HSK 5 汉字",
+                "日本語",
+                "Pharmacology · Antibiotics and their mechanisms of action",
+                "文法 · 新完全マスター",
+            )
+        show(deckChain(*names.map { it to Triple(12, 3, 108) }.toTypedArray()), fontScale = null)
+
+        for (name in names) {
+            val layout = textLayout(name)
+            val lines = List(layout.lineCount) { name.substring(layout.getLineStart(it), layout.getLineEnd(it, visibleEnd = true)) }
+            assertTrue(lines.size == 1 || lines.last().length > 1, "The last character is alone: $lines")
+            for (start in List(layout.lineCount, layout::getLineStart).drop(1)) {
+                assertFalse(name[start - 1].isLatinLetter && name[start].isLatinLetter, "A word is split: $lines")
+            }
+        }
+    }
+
+    private val Char.isLatinLetter: Boolean
+        get() = this in 'a'..'z' || this in 'A'..'Z'
+
+    private fun showDecksOfSeveralLengths(fontScale: Float) =
+        show(
+            deckChain(
+                "Anatomy" to Triple(7, 12, 200),
+                "Pharmacology · Antibiotics and their mechanisms of action" to Triple(5, 34, 186),
+                "文法 · 新完全マスター" to Triple(6, 9, 11),
+            ),
+            fontScale,
+        )
+
+    /** The end edges of [showDecksOfSeveralLengths]'s counts, column by column, with their headings */
+    private fun assertColumnsLineUp() {
+        val columns =
+            mapOf("New" to listOf("7", "5", "6"), "Learn" to listOf("12", "34", "9"), "Due" to listOf("200", "186", "11"))
+        columns.forEach { (heading, counts) ->
+            val headingRight = right(composeRule.onNodeWithText(heading, useUnmergedTree = true))
+            for (count in counts) assertEquals(headingRight, right(deckCount(count)), 1f, "$heading: $count")
+        }
+    }
+
+    private fun right(node: SemanticsNodeInteraction): Float = node.getUnclippedBoundsInRoot().right.value
+
+    private fun firstBaseline(node: SemanticsNodeInteraction): Float =
+        node.getUnclippedBoundsInRoot().top.value + textLayout(node).firstBaseline
 
     /** A Deck row's [count], not the same number among today's totals in the summary */
     private fun deckCount(count: String) =

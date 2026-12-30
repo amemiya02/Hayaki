@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.content.edit
 import anki.decks.SetDeckCollapsedRequest
+import com.google.testing.junit.testparameterinjector.TestParameter
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
@@ -16,15 +17,21 @@ import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.time.SECONDS_PER_DAY
 import com.ichi2.anki.common.time.TimeManager
+import com.ichi2.anki.dialogs.DeckPickerContextMenu
+import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.settings.PrefsRepository
+import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.testutils.BackupManagerTestUtilities
+import com.ichi2.testutils.ext.reopenWithLanguage
 import com.ichi2.themes.HayakiTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 
 /**
  * The deck list against the Core Loop Mockups (`docs/redesign/core-loop/decks-*.png`), with the
@@ -95,6 +102,58 @@ class DeckPickerScrolledScreenshotTest : DeckListScreenshotTest() {
         seedMockupDecks()
         repeat(12) { deck("Deck ${it + 1}", new = it, learning = 0, due = 2 * it) }
         showDeckList("scrolled") { scrollDeckListToEnd() }
+    }
+}
+
+/**
+ * The deck list, a Deck's menu and Custom Study at the widths and text sizes between those of [DeckPickerScreenshotTest],
+ * with names of one line to three.
+ */
+@IncludeLanguages(SIMPLIFIED_CHINESE, JAPANESE, ARABIC)
+class DeckListSizesScreenshotTest : DeckListScreenshotTest() {
+    @TestParameter("320", "360", "411")
+    lateinit var width: String
+
+    @TestParameter("100", "130", "175", "200")
+    lateinit var textPercent: String
+
+    @Before
+    override fun setUp() {
+        super.setUp()
+        RuntimeEnvironment.setQualifiers("+w${width}dp")
+        RuntimeEnvironment.setFontScale(textPercent.toFloat() / 100)
+    }
+
+    @Test
+    fun sizes() {
+        runBlocking { col.reopenWithLanguage(language.option) }
+        // the new collection has its Note Types in that language too, and [deck] adds Basic Notes
+        col.notetypes.current().let {
+            it.name = "Basic"
+            col.notetypes.save(it)
+        }
+        studiedToday(9, deck = addDeck("English · CET-6 词汇"))
+        val pharmacology = deck("Pharmacology · Antibiotics and their mechanisms of action", new = 12, learning = 3, due = 108)
+        deck("中文 · HSK 5 汉字", new = 8, learning = 0, due = 6)
+        deck("日本語::JLPT N2 単語", new = 6, learning = 13, due = 7)
+        deck("日本語::文法 · 新完全マスター", new = 6, learning = 0, due = 24)
+        expand("日本語")
+        col.decks.select(pharmacology)
+        val size = "${width}dp_$textPercent"
+        showDeckList("decks_$size") {
+            showDialogFragment(runBlocking { DeckPickerContextMenu.newInstance(pharmacology) })
+            composeRule.waitForIdle()
+            advanceRobolectricLooper()
+            captureScreen("menu_$size")
+            supportFragmentManager.popBackStackImmediate()
+            showDialogFragment(CustomStudyDialog.createInstance(pharmacology))
+            composeRule.waitForIdle()
+            advanceRobolectricLooper()
+            composeRule.waitForIdle()
+            captureScreen("custom_study_$size")
+            supportFragmentManager.popBackStackImmediate()
+            composeRule.waitForIdle()
+        }
     }
 }
 

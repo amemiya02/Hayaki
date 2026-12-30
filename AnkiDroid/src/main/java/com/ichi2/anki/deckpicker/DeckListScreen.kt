@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -64,9 +67,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -182,21 +187,21 @@ private fun Decks(
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val deepestLevel = remember(state.decks) { state.decks.maxOfOrNull { it.depth }?.coerceAtLeast(1) ?: 1 }
-    val nameStyle = foundation.type.rowTitle
-    val preferredNameWidth = with(density) { (nameStyle.fontSize * PREFERRED_NAME_EMS).toDp() }
-    val minimumNameWidth = with(density) { (nameStyle.fontSize * MINIMUM_NAME_EMS).toDp() }
+    // converted before it is multiplied: Android enlarges a large size less than a small one
+    val nameEm =
+        with(density) {
+            foundation.type.rowName.fontSize
+                .toDp()
+        }
+    val preferredNameWidth = nameEm * PREFERRED_NAME_EMS
     ScheduleNextCardsRefresh(state.nextCards, state.dueToday, actions::onNextCardReady)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val horizontalPadding = contentPadding.calculateLeftPadding(layoutDirection) + contentPadding.calculateRightPadding(layoutDirection)
         val contentWidth = (maxWidth - horizontalPadding - foundation.spacing.screenMargin * 2 - ROW_END_PADDING).coerceAtLeast(0.dp)
-        val nameWidth = contentWidth - foundation.spacing.touchTarget - NAME_END_PADDING
-        val columnWidths =
-            countColumnWidths(
-                decks = state.decks,
-                availableWidth = contentWidth,
-                roomBesideNames = nameWidth - MIN_NESTED_INDENT * deepestLevel - preferredNameWidth,
-            )
-        val countsWidth = columnWidths.reduce(Dp::plus)
+        val nameWidth = contentWidth - LEADING_SLOT - NAME_END_PADDING
+        val countsUnderNames = density.fontScale >= COUNTS_UNDER_NAME_SCALE
+        val columnWidths = countColumnWidths(state.decks, contentWidth, acrossRow = countsUnderNames)
+        val countsWidth = if (countsUnderNames) 0.dp else columnWidths.reduce(Dp::plus)
         // A deep tree indents less, so its deepest names keep a readable width beside their counts
         val indentPerLevel = ((nameWidth - countsWidth - preferredNameWidth) / deepestLevel).coerceIn(MIN_NESTED_INDENT, NESTED_INDENT)
         LazyColumn(
@@ -224,17 +229,29 @@ private fun Decks(
             }
             itemsIndexed(state.decks, key = { _, deck -> deck.did }) { index, deck ->
                 val indent = indentPerLevel * deck.depth
-                val inlineNameWidth = nameWidth - indent - countsWidth
-                // The counts stay beside a name of up to two lines. At large text sizes, or when a
-                // longer name or a deep tree leaves it no room, they move under it.
+                val inlineNameWidth = nameWidth - indent - countsWidth - deck.marksWidth
+                val nameStyle = foundation.type.nameOf(deck)
+                // The counts stay beside the name, however long it is. At large text sizes they are under it, and
+                // also where a narrow screen or a deep tree leaves so little room that the name would be cut or a word split.
                 val countsInline =
-                    density.fontScale < COUNTS_UNDER_NAME_SCALE &&
-                        inlineNameWidth > 0.dp &&
-                        remember(deck.lastDeckNameComponent, inlineNameWidth, density, nameStyle) {
-                            val width = with(density) { inlineNameWidth.roundToPx() }
-                            val name = measurer.measure(deck.lastDeckNameComponent, nameStyle, constraints = Constraints(maxWidth = width))
-                            name.lineCount <= if (inlineNameWidth >= minimumNameWidth) NAME_LINES else 1
-                        }
+                    when {
+                        countsUnderNames -> false
+                        inlineNameWidth >= nameEm * LONG_WORD_EMS -> true
+                        else ->
+                            remember(deck.lastDeckNameComponent, inlineNameWidth, density, nameStyle) {
+                                measurer.fits(
+                                    name = deck.lastDeckNameComponent,
+                                    style = nameStyle,
+                                    width = with(density) { inlineNameWidth.roundToPx() },
+                                    maxLines =
+                                        when {
+                                            inlineNameWidth >= preferredNameWidth -> Int.MAX_VALUE
+                                            inlineNameWidth >= nameEm * MINIMUM_NAME_EMS -> NAME_LINES
+                                            else -> 1
+                                        },
+                                )
+                            }
+                    }
                 DeckRow(
                     deck = deck,
                     columnWidths = columnWidths,
@@ -358,19 +375,21 @@ private fun DeckRow(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.End,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = indent),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // the marker and the counts keep to the first line of the name
+        Row(Modifier.fillMaxWidth().padding(start = indent)) {
             DeckMarker(deck = deck, animate = animate, onToggle = { actions.onToggleExpand(deck.did) })
             DeckName(
                 deck = deck,
                 maxLines = if (countsInline) NAME_LINES else Int.MAX_VALUE,
-                modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = NAME_END_PADDING),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .alignByBaseline()
+                        .padding(top = NAME_PADDING, bottom = if (countsInline) NAME_PADDING else 4.dp, end = NAME_END_PADDING),
             )
-            if (countsInline) DeckCounts(deck, columnWidths)
+            if (countsInline) DeckCounts(deck, columnWidths, Modifier.alignByBaseline())
         }
-        if (!countsInline) DeckCounts(deck, columnWidths)
+        if (!countsInline) DeckCounts(deck, columnWidths, Modifier.padding(bottom = NAME_PADDING))
     }
 }
 
@@ -386,31 +405,30 @@ private fun DeckName(
     modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    val style = foundation.type.rowTitle
-    val bookmarked = deck.isSelected && deck.canCollapse
+    val style = foundation.type.nameOf(deck)
+    val firstLine = Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }).wrapContentHeight()
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MARK_GAP),
     ) {
         Text(
             text = deck.lastDeckNameComponent,
-            style = if (deck.isSelected) style.copy(fontWeight = FontWeight.SemiBold) else style,
+            style = style,
             color = foundation.colors.onBackground,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             // the name takes the row's width unless a glyph follows it, which then sits right after it
-            modifier = Modifier.weight(1f, fill = !deck.filtered && !bookmarked),
+            modifier = Modifier.weight(1f, fill = deck.marksWidth == 0.dp),
         )
         if (deck.filtered) {
             Icon(
                 painter = painterResource(R.drawable.symbol_filter_alt),
                 contentDescription = stringResource(CommonR.string.deck_list_filtered_deck),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                modifier = firstLine.size(FUNNEL_SIZE),
             )
         }
-        if (bookmarked) CurrentDeckMark()
+        if (deck.isBookmarkedAfterName) CurrentDeckMark(firstLine)
     }
 }
 
@@ -422,7 +440,7 @@ private fun DeckName(
 private fun CurrentDeckMark(modifier: Modifier = Modifier) {
     val accent = MaterialTheme.foundation.colors.emphasis
     val label = TR.browsingCurrentDeck()
-    Canvas(modifier.size(width = 12.dp, height = 16.dp).semantics { contentDescription = label }) {
+    Canvas(modifier.size(width = BOOKMARK_WIDTH, height = 16.dp).semantics { contentDescription = label }) {
         val notch = size.height * 0.7f
         val ribbon =
             Path().apply {
@@ -437,7 +455,10 @@ private fun CurrentDeckMark(modifier: Modifier = Modifier) {
     }
 }
 
-/** The chevron of a Deck with sub-Decks, turning as it opens; a bookmark marks the current Deck */
+/**
+ * The chevron of a Deck with sub-Decks, turning as it opens; a bookmark marks the current Deck. The glyph is level with
+ * the first line of the name, and the chevron's touch target reaches into the space before the name.
+ */
 @Composable
 private fun DeckMarker(
     deck: DisplayDeckNode,
@@ -466,8 +487,19 @@ private fun DeckMarker(
         } else {
             target
         }
+    val lineHeight =
+        with(LocalDensity.current) {
+            foundation.type.rowName.lineHeight
+                .toDp()
+        }
     Box(
-        modifier = Modifier.size(foundation.spacing.touchTarget).then(toggle),
+        modifier =
+            Modifier
+                .size(LEADING_SLOT, lineHeight + NAME_PADDING * 2)
+                .wrapContentWidth(Alignment.Start, unbounded = true)
+                .width(foundation.spacing.touchTarget)
+                .then(toggle)
+                .padding(end = foundation.spacing.touchTarget - LEADING_SLOT),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -488,9 +520,9 @@ private fun DeckMarker(
 private fun DeckCounts(
     deck: DisplayDeckNode,
     columnWidths: List<Dp>,
+    modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    val modifier = Modifier.heightIn(min = foundation.spacing.touchTarget)
     if (!deck.hasCardsLeft) {
         Row(
             modifier = modifier.width(columnWidths.reduce(Dp::plus)),
@@ -512,7 +544,7 @@ private fun DeckCounts(
         }
         return
     }
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier) {
         Queue.entries.forEachIndexed { index, queue ->
             val count = deck.count(queue)
             val description = stringResource(CommonR.string.deck_list_count_description, queue.label(), count)
@@ -521,47 +553,82 @@ private fun DeckCounts(
                 style = foundation.type.countColumn,
                 // a zero is shown, in muted ink, so an empty column reads as none left (audit A11)
                 color = if (count == 0) foundation.colors.onBackgroundMuted else queue.color(LocalHayakiSignals.current),
-                textAlign = TextAlign.End,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.width(columnWidths[index]).semantics { contentDescription = description },
+                modifier =
+                    Modifier
+                        .width(columnWidths[index])
+                        .wrapContentWidth(Alignment.End)
+                        .width(IntrinsicSize.Max)
+                        .semantics { contentDescription = description },
             )
         }
     }
 }
+
+/** A Deck's name: its lines are of like length, so its last character is never alone, and Japanese words stay whole */
+private val FoundationType.rowName: TextStyle
+    get() =
+        rowTitle.copy(
+            lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase),
+        )
+
+/** The name of [deck], semibold when it is the current one */
+private fun FoundationType.nameOf(deck: DisplayDeckNode): TextStyle =
+    if (deck.isSelected) rowName.copy(fontWeight = FontWeight.SemiBold) else rowName
+
+/** Whether [name] is whole within [maxLines] lines of [width] pixels, with none of its words split */
+private fun TextMeasurer.fits(
+    name: String,
+    style: TextStyle,
+    width: Int,
+    maxLines: Int,
+): Boolean {
+    if (width <= 0) return false
+    val layout = measure(name, style, constraints = Constraints(maxWidth = width))
+    return layout.lineCount <= maxLines && layout.multiParagraph.intrinsics.minIntrinsicWidth <= width
+}
+
+/** The current Deck's bookmark follows its name when a chevron holds the leading slot */
+private val DisplayDeckNode.isBookmarkedAfterName: Boolean
+    get() = isSelected && canCollapse
+
+/** The room of the glyphs after the Deck's name */
+private val DisplayDeckNode.marksWidth: Dp
+    get() = (if (filtered) MARK_GAP + FUNNEL_SIZE else 0.dp) + (if (isBookmarkedAfterName) MARK_GAP + BOOKMARK_WIDTH else 0.dp)
 
 /** The numbers in the count columns: the size of the Deck names, with figures of one width */
 private val FoundationType.countColumn: TextStyle
     get() = rowTitle.copy(fontFeatureSettings = "tnum")
 
 /**
- * The width of each count column, shared by the headings and every Deck: 48dp, or more when a
- * count or its heading needs it at a large text size. When that leaves the deepest names less than
- * [roomBesideNames], on a narrow screen, the columns are only as wide as their text.
+ * The width of each count column, shared by the headings and every Deck: its heading or the largest
+ * figure in the list, and a gap before it. Under the names the columns share the whole row
+ * ([acrossRow]), unless one of them needs more than a third of it.
  */
 @Composable
 private fun countColumnWidths(
     decks: List<DisplayDeckNode>,
     availableWidth: Dp,
-    roomBesideNames: Dp,
+    acrossRow: Boolean,
 ): List<Dp> {
     val foundation = MaterialTheme.foundation
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(decks, availableWidth, roomBesideNames, foundation.type, density, measurer) {
-        val textWidths =
+    return remember(decks, availableWidth, acrossRow, foundation.type, density, measurer) {
+        val widths =
             Queue.entries.map { queue ->
                 val count = decks.maxOfOrNull { it.count(queue) } ?: 0
                 with(density) {
                     val countWidth = measurer.measure(count.toString(), foundation.type.countColumn).size.width
                     val headingWidth = measurer.measure(queue.heading(), foundation.type.label).size.width
-                    maxOf(countWidth, headingWidth).toDp() + COUNT_GAP
+                    (maxOf(countWidth, headingWidth).toDp() + COUNT_GAP).coerceAtLeast(COUNT_COLUMN_MIN)
                 }
             }
-        val widths = textWidths.map { it.coerceAtLeast(COUNT_COLUMN_MIN) }
-        val chosen = if (widths.reduce(Dp::plus) <= roomBesideNames) widths else textWidths
-        val scale = (availableWidth / chosen.reduce(Dp::plus)).coerceAtMost(1f)
-        chosen.map { it * scale }
+        val third = availableWidth / Queue.entries.size
+        if (acrossRow && widths.all { it <= third }) return@remember widths.map { third }
+        val scale = (availableWidth / widths.reduce(Dp::plus)).coerceAtMost(1f)
+        widths.map { it * scale }
     }
 }
 
@@ -569,16 +636,22 @@ private fun countColumnWidths(
 private val NESTED_INDENT = 16.dp
 private val MIN_NESTED_INDENT = 8.dp
 
+/** The leading slot, with the chevron or the current Deck's bookmark */
+private val LEADING_SLOT = 40.dp
+
+/** In this width, in ems of the Deck name, a long word such as "Pharmacology" is whole */
+private const val LONG_WORD_EMS = 7
+
 /** The width, in ems of the Deck name, the deepest Deck's name keeps beside its counts */
 private const val PREFERRED_NAME_EMS = 5
 
 /** Narrower than this, in ems, a name that does not fit on one line takes the row above its counts */
 private const val MINIMUM_NAME_EMS = 3
 
-/** A Deck name beside its counts takes up to this many lines */
-private const val NAME_LINES = 2
+/** A Deck name beside its counts takes up to this many lines, then ends in an ellipsis: the Deck's menu has it in full */
+private const val NAME_LINES = 3
 
-/** From this text scale up, the counts move under the name */
+/** From this text scale up, the counts are under the name, in three equal columns */
 private const val COUNTS_UNDER_NAME_SCALE = 1.75f
 
 /** The space between the rows of the segmented list */
@@ -587,14 +660,22 @@ private val SEGMENT_GAP = 2.dp
 /** Room between the last count and the container's edge */
 private val ROW_END_PADDING = 16.dp
 
+/** The glyphs after a Deck name, and the space before each */
+private val FUNNEL_SIZE = 18.dp
+private val BOOKMARK_WIDTH = 12.dp
+private val MARK_GAP = 6.dp
+
 /** Room after a Deck name */
 private val NAME_END_PADDING = 8.dp
 
-/** A count column is at least this wide where the names leave it room */
-private val COUNT_COLUMN_MIN = 48.dp
+/** Room above and below a Deck name */
+private val NAME_PADDING = 12.dp
+
+/** A count column is at least this wide */
+private val COUNT_COLUMN_MIN = 36.dp
 
 /** The least space between a count or a heading and the column before it */
-private val COUNT_GAP = 6.dp
+private val COUNT_GAP = 12.dp
 
 /** Opening or closing a Deck: the chevron turns and the sub-Decks settle in this time */
 private const val EXPAND_MILLIS = 200
