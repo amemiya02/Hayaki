@@ -702,7 +702,10 @@ html[data-hayaki-route="deck-options"] .container:is(.light, .dark) > * > :is(.m
 }
 
 html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .setting-title {
-    padding: 4px 8px 4px 0;
+    padding-block: 4px;
+    padding-inline: 0 8px;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 html[data-hayaki-route="deck-options"] :is(.spin-box, .select-container, .config-input > input, input[type="date"], textarea) {
@@ -712,7 +715,8 @@ html[data-hayaki-route="deck-options"] :is(.spin-box, .select-container, .config
     background: transparent;
     box-shadow: none;
     color: var(--hayaki-ink);
-    font: 400 14px/20px var(--hayaki-face);
+    font-size: 14px;
+    line-height: 20px;
 }
 
 html[data-hayaki-route="deck-options"] :is(.spin-box:focus-within, .select-container:focus-visible, .config-input > input:focus, input[type="date"]:focus, textarea:focus) {
@@ -729,6 +733,18 @@ html[data-hayaki-route="deck-options"] textarea {
     padding-block: 12px;
 }
 
+/* The parameters are locked until they are tapped three times */
+html[data-hayaki-route="deck-options"] textarea:disabled {
+    border-color: var(--hayaki-rule);
+    background: var(--hayaki-paper);
+    color: var(--hayaki-muted);
+}
+
+/* Anki measures their height while a scrollbar takes width from them, which left empty lines */
+html[data-hayaki-route="deck-options"] textarea:not(details *)::-webkit-scrollbar:vertical {
+    width: 0;
+}
+
 html[data-hayaki-route="deck-options"] ::placeholder {
     color: var(--hayaki-muted);
 }
@@ -739,8 +755,13 @@ html[data-hayaki-route="deck-options"] .spin-box input {
 }
 
 html[data-hayaki-route="deck-options"] .spin-box .suffix {
-    inset: 0 auto 0 12px;
-    align-content: center;
+    inset: 50% auto auto 12px;
+    transform: translateY(-50%);
+}
+
+/* Turkish has the % before the number, and Anki writes the room for it into the element itself */
+html[data-hayaki-route="deck-options"] .spin-box input[style*="padding-left"] {
+    padding-left: calc(12px + 1.5ch) !important;
 }
 
 html[data-hayaki-route="deck-options"] .select-container {
@@ -754,11 +775,13 @@ html[data-hayaki-route="deck-options"] .select-container .inner {
 
 html[data-hayaki-route="deck-options"] .select-container .label {
     position: static !important;
-    padding: 4px 0 4px 12px;
+    padding-block: 4px;
+    padding-inline: 12px 0;
 }
 
 html[data-hayaki-route="deck-options"] .container:is(.light, .dark) .select-container .label {
     white-space: normal;
+    text-overflow: clip;
 }
 
 html[data-hayaki-route="deck-options"] .select-container .chevron {
@@ -795,8 +818,29 @@ html[data-hayaki-route="deck-options"] .revert .badge {
     height: 48px;
 }
 
-html[data-hayaki-route="deck-options"] .config-input:has(> .revert > :not(.hide, .floating)) :is(input:not([type="checkbox"]), .label) {
+html[data-hayaki-route="deck-options"] .config-input:has(> .revert > :not(.hide, .floating)) :is(input:not([type="checkbox"]), textarea:not(details *), summary, .label) {
     padding-inline-end: 40px;
+}
+
+/* Anki has the % at the left in every language */
+html[data-hayaki-route="deck-options"][dir="rtl"] .config-input:has(> .revert > :not(.hide, .floating)) .suffix {
+    left: 40px;
+}
+
+/* In a field of several lines the way back is level with the first one. Custom scheduling is a name
+   which opens a box of code, so there it is beside the name, clear of the code and its scrollbar. */
+html[data-hayaki-route="deck-options"] .config-input:has(textarea) > .revert {
+    inset-block: 0 auto;
+}
+
+html[data-hayaki-route="deck-options"] .m-2:has(> .config-input > details) {
+    margin: 0 !important;
+}
+
+html[data-hayaki-route="deck-options"] .config-input > details > summary {
+    padding-block: 11px 10px;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 /* Switches as in the app's own settings */
@@ -829,24 +873,37 @@ html[data-hayaki-route="deck-options"] .form-switch .form-check-input::after {
     content: "";
 }
 
-html[data-hayaki-route="deck-options"] .form-switch.rtl .form-check-input {
-    transform: scaleX(-1);
+html[data-hayaki-route="deck-options"] .config-input > .form-switch.rtl > .form-check-input {
+    background-position: right 6px center;
+}
+
+html[data-hayaki-route="deck-options"] .config-input > .form-switch.rtl > .form-check-input:checked {
+    background-position: left 2px center;
 }
 
 /* What a number applies to: tabs, the chosen one in ink with a line below it */
-html[data-hayaki-route="deck-options"] .deck-options-page .container ul {
+html[data-hayaki-route="deck-options"] .deck-options-page .row > ul {
     flex-wrap: wrap;
 }
 
-html[data-hayaki-route="deck-options"] .deck-options-page .container .col:has(ul) {
-    min-width: min(100%, 240px);
+/* Where the tabs do not fit beside the name they go below it. The field takes the width there is. */
+html[data-hayaki-route="deck-options"] .deck-options-page .container .col:has(> .row > ul) {
+    flex-basis: auto;
+    width: max-content;
+    min-width: calc(100% * 6 / 13);
+    max-width: 100%;
 }
 
-html[data-hayaki-route="deck-options"] .deck-options-page li > button {
+html[data-hayaki-route="deck-options"] .deck-options-page .row > ul + .config-input {
+    width: 0;
+    min-width: 100%;
+}
+
+html[data-hayaki-route="deck-options"] .deck-options-page .row > ul > li > button {
     min-width: 48px;
     min-height: 48px;
     margin: 0;
-    padding: 0 8px;
+    padding: 0 6px;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: 0;
@@ -854,9 +911,14 @@ html[data-hayaki-route="deck-options"] .deck-options-page li > button {
     font: 500 14px/20px var(--hayaki-face);
 }
 
-html[data-hayaki-route="deck-options"] .deck-options-page li.active > button {
+html[data-hayaki-route="deck-options"] .deck-options-page .row > ul > li.active > button {
     border-bottom-color: var(--hayaki-primary);
     color: var(--hayaki-ink);
+}
+
+/* The topics of a help dialog, where Anki marks the open one with a bar */
+html[data-hayaki-route="deck-options"] #nav li > button {
+    min-height: 48px;
 }
 
 html[data-hayaki-route="deck-options"] .btn {
@@ -904,9 +966,10 @@ html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .row:not(:has(>
 
 html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .select-container .label {
     white-space: normal;
+    text-overflow: clip;
 }
 
-html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .deck-options-page .container ul {
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .deck-options-page .row > ul {
     justify-content: flex-start;
 }
 
