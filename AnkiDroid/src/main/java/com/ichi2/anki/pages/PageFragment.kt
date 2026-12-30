@@ -13,11 +13,14 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.annotation.CallSuper
+import androidx.compose.foundation.background
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -31,12 +34,14 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.color.MaterialColors
-import com.ichi2.anki.multimedia.AttachmentAppBar
+import com.ichi2.anki.multimedia.SaveButton
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.workarounds.NestedScrollingSafeWebViewLayout
 import com.ichi2.anki.workarounds.OnWebViewRecreatedListener
 import com.ichi2.anki.workarounds.SafeWebViewLayout
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.foundation
 import com.ichi2.themes.Themes
 import com.ichi2.utils.showDialogIfWebViewOutdated
 import timber.log.Timber
@@ -64,11 +69,13 @@ abstract class PageFragment :
     /** The page's app bar */
     @Composable
     protected open fun PageHeader() {
-        AttachmentAppBar(
+        val background = Modifier.background(MaterialTheme.foundation.colors.background)
+        ScreenTitleBar(
             title = pageTitle,
             onBack = backAction,
-            onSave = save,
+            modifier = background,
             onTitleClick = selectDeck,
+            actions = save?.let { onSave -> { SaveButton(onSave) } },
         )
     }
 
