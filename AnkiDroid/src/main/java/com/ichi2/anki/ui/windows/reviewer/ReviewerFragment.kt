@@ -20,8 +20,8 @@ import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.widget.ActionMenuView
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -606,11 +606,17 @@ class ReviewerFragment :
     }
 
     private fun setupStudyBar() {
+        val repository = StudyScreenRepository()
         binding.studyBarTitles.setContent {
             AnkiDroidTheme {
                 val state by viewModel.studyBarFlow.collectAsStateWithLifecycle()
                 val notice by viewModel.studyBarNotices.current.collectAsStateWithLifecycle()
-                StudyBarTitles(state, notice = notice, onUndo = viewModel::onUndoChipClicked)
+                val cardFlag by viewModel.flagFlow.collectAsStateWithLifecycle()
+                val isMarked by viewModel.isMarkedFlow.collectAsStateWithLifecycle()
+                val flagNames by produceState(emptyMap<Flag, String>()) { value = Flag.queryDisplayNames(requireContext()) }
+                val flag = cardFlag.takeUnless { it == Flag.NONE || repository.isFlagShownInToolbar }
+                val marks = CardMarks(flag, flagNames[flag], isMarked = isMarked && !repository.isMarkShownInToolbar)
+                StudyBarTitles(state, marks = marks, notice = notice, onUndo = viewModel::onUndoChipClicked)
             }
         }
         binding.studyProgress.setContent {
@@ -673,6 +679,8 @@ class ReviewerFragment :
             if (mode == null) Prefs.toolbarPosition != ToolbarPosition.NONE else mode == FullScreenMode.BUTTONS_AND_MENU
         val showAnswers = if (mode == null) Prefs.showAnswerButtons else mode != FullScreenMode.FULLSCREEN_ALL_GONE
         binding.studyBar.isVisible = showToolbar
+        // the study bar shows the Flag and the mark: they are drawn over the Card only without it
+        binding.cardIndicators.isVisible = !showToolbar
         binding.answerArea.isVisible = showAnswers
         if (isBigScreen && Prefs.toolbarPosition == ToolbarPosition.BOTTOM) {
             placeTabletAnswerButtons(inToolbar = showToolbar && showAnswers)
@@ -974,23 +982,12 @@ class ReviewerFragment :
             webViewLayout.pageDown()
         }
 
-        val repository = StudyScreenRepository()
-
         viewModel.isMarkedFlow.collectInViewLifecycle { isMarked ->
-            if (!repository.isMarkShownInToolbar) {
-                binding.markIcon.isVisible = isMarked
-            }
+            binding.markIcon.isVisible = isMarked
         }
-        val flagView = binding.flagIcon
         viewModel.flagFlow.collectInViewLifecycle { flag ->
-            if (!repository.isFlagShownInToolbar) {
-                if (flag == Flag.NONE) {
-                    flagView.isVisible = false
-                } else {
-                    flagView.setImageDrawable(ContextCompat.getDrawable(requireContext(), flag.drawableRes))
-                    flagView.isVisible = true
-                }
-            }
+            binding.flagIcon.setImageResource(flag.drawableRes)
+            binding.flagIcon.isVisible = flag != Flag.NONE
         }
     }
 

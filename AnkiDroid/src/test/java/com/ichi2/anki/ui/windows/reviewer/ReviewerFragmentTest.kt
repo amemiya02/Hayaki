@@ -3,6 +3,7 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Looper
 import android.text.InputType
@@ -13,9 +14,11 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import androidx.appcompat.widget.ThemeUtils
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
@@ -28,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.scheduler.CardAnswer.Rating
 import app.cash.turbine.test
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.Flag
 import com.ichi2.anki.MetaDB
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
@@ -44,6 +48,7 @@ import com.ichi2.anki.preferences.reviewer.WhiteboardAction
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.reviewer.Binding
 import com.ichi2.anki.reviewer.CardSide
+import com.ichi2.anki.reviewer.FullScreenMode
 import com.ichi2.anki.reviewer.MappableBinding.Companion.toPreferenceString
 import com.ichi2.anki.reviewer.ReviewerBinding
 import com.ichi2.anki.scheduling.ForgetCardsDialog
@@ -80,6 +85,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadow.api.Shadow
 import kotlin.reflect.jvm.jvmName
 import kotlin.test.assertContains
@@ -102,9 +108,10 @@ class ReviewerFragmentTest : RobolectricTest() {
     override fun getCollectionStorageMode() = CollectionStorageMode.IN_MEMORY_WITH_MEDIA
 
     @After
-    fun resetSoftwareRendering() {
+    fun resetPreferences() {
         Prefs.sharedPrefs.edit {
             remove(Prefs.key(R.string.disable_hardware_render_key))
+            remove(Prefs.key(R.string.reviewer_toolbar_position_key))
         }
     }
 
@@ -249,6 +256,92 @@ class ReviewerFragmentTest : RobolectricTest() {
                 assertNull(menu.findItem(ViewerAction.UNDO.menuId), "undo switched off")
             }
         }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a Flag and the mark show in the study bar, and the Card stays where it is`() =
+        runTest {
+            addBasicNote()
+            Flag.RED.rename("Hard word")
+            for (position in listOf(ToolbarPosition.TOP, ToolbarPosition.BOTTOM)) {
+                Prefs.toolbarPosition = position
+                withReviewer {
+                    advanceRobolectricLooper()
+                    compose.onNodeWithContentDescription("Default").assertIsDisplayed()
+                    val card = binding.webViewContainer.bounds
+
+                    flagAndMark(this)
+
+                    compose.onNodeWithContentDescription("Hard word, marked, Default").assertIsDisplayed()
+                    assertFalse(binding.flagIcon.isShown || binding.markIcon.isShown, "nothing is drawn over the Card")
+                    assertEquals(card, binding.webViewContainer.bounds)
+
+                    viewModel.executeAction(ViewerAction.UNSET_FLAG)
+                    viewModel.executeAction(ViewerAction.MARK)
+                    advanceUntilIdle()
+                    advanceRobolectricLooper()
+
+                    compose.onNodeWithContentDescription("Default").assertIsDisplayed()
+                    assertEquals(card, binding.webViewContainer.bounds)
+                }
+            }
+        }
+
+    @Test
+    fun `a Flag and a mark which the toolbar shows are not in the study bar twice`() =
+        runTest {
+            addBasicNote()
+            showFlagAndMarkInToolbar()
+            withReviewer {
+                flagAndMark(this)
+
+                compose.onNodeWithContentDescription("Default").assertIsDisplayed()
+                assertFalse(binding.flagIcon.isShown || binding.markIcon.isShown)
+            }
+        }
+
+    @Test
+    fun `without a study bar the Flag and the mark are at the Card's corner`() =
+        runTest {
+            addBasicNote()
+            Prefs.toolbarPosition = ToolbarPosition.NONE
+            withReviewer {
+                flagAndMark(this)
+                assertTrue(binding.flagIcon.isShown && binding.markIcon.isShown)
+            }
+        }
+
+    @Test
+    fun `a Card Template that hides the study bar does not hide the Flag and the mark with it`() =
+        runTest {
+            addBasicNote()
+            showFlagAndMarkInToolbar()
+            withReviewer {
+                flagAndMark(this)
+                viewModel.cardTemplateFullscreenMode = FullScreenMode.BUTTONS_ONLY
+                coverAndReturn(this)
+                advanceRobolectricLooper()
+
+                assertFalse(binding.studyBar.isVisible)
+                assertTrue(binding.flagIcon.isShown && binding.markIcon.isShown)
+            }
+        }
+
+    private fun showFlagAndMarkInToolbar() =
+        ReviewerMenuRepository(targetContext.sharedPrefs()).setDisplayTypeActions(
+            alwaysShowActions = listOf(ViewerAction.FLAG_MENU, ViewerAction.MARK),
+            menuOnlyActions = emptyList(),
+            disabledActions = emptyList(),
+        )
+
+    private fun TestScope.flagAndMark(reviewer: ReviewerFragment) {
+        reviewer.viewModel.executeAction(ViewerAction.FLAG_RED)
+        reviewer.viewModel.executeAction(ViewerAction.MARK)
+        advanceUntilIdle()
+        advanceRobolectricLooper()
+    }
+
+    private val View.bounds get() = Rect(left, top, right, bottom)
 
     @Test
     fun `the screen stays on while auto-advance is on`() =

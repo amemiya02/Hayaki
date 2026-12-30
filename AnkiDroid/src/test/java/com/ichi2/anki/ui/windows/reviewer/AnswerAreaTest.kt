@@ -9,11 +9,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,7 +24,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,6 +38,7 @@ import com.ichi2.compose.theme.AnkiDroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import com.ichi2.anki.common.android.R as CommonR
@@ -160,6 +165,44 @@ class AnswerAreaTest : RobolectricTest() {
 
         composeRule.onNodeWithText(showAnswer).assertIsDisplayed()
         listOf(again, hard, good, easy).forEach { composeRule.onNodeWithText(it).assertIsNotDisplayed() }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Show answer has the corners and the label size of the Ratings, and ends where they end`() {
+        var isAnswerShown by mutableStateOf(false)
+        composeRule.setContent {
+            AnkiDroidTheme {
+                AnswerArea(
+                    isAnswerShown = isAnswerShown,
+                    nextTimes = null,
+                    onRatingClicked = {},
+                    onShowAnswerClicked = {},
+                )
+            }
+        }
+        val button = composeRule.onNodeWithText(showAnswer)
+        val showAnswerBounds = button.getUnclippedBoundsInRoot()
+        val pixels = button.captureToImage().toPixelMap()
+        val label = labelSize(showAnswer)
+
+        isAnswerShown = true
+
+        val rating = composeRule.onNodeWithText(good)
+        assertEquals(56.dp, showAnswerBounds.bottom - showAnswerBounds.top)
+        assertEquals(rating.getUnclippedBoundsInRoot().bottom, showAnswerBounds.bottom)
+        assertEquals(labelSize(good), label)
+        // a point inside a corner of 16dp, and outside one of 28dp, half the button's height
+        val inCorner = with(composeRule.density) { 7.dp.roundToPx() }
+        assertEquals(pixels[pixels.width / 2, inCorner], pixels[inCorner, inCorner], "the corner is cut off")
+    }
+
+    private fun labelSize(text: String): TextUnit {
+        val results = mutableListOf<TextLayoutResult>()
+        val label = composeRule.onNodeWithText(text, useUnmergedTree = true)
+        label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.single()
+        return layout.layoutInput.style.fontSize
     }
 
     @Test

@@ -3,6 +3,7 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getAlignmentLinePosition
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -30,10 +34,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.scheduler.CardAnswer.Rating
+import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.android.Animations
@@ -97,6 +105,59 @@ class StudyBarTest : RobolectricTest() {
         composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
     }
 
+    private val flagAndMark = CardMarks(Flag.RED, "Red", isMarked = true)
+
+    @Test
+    fun `a screen reader hears the Flag and the mark before the Deck`() {
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(studying, marks = flagAndMark) }
+        }
+
+        composeRule.onNodeWithContentDescription("Red, marked, 中文 › HSK 4").assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the study bar is as tall with a Flag and a mark as without, whatever the Deck's name and the text size`() {
+        var state by mutableStateOf(studying)
+        var marks by mutableStateOf(CardMarks())
+        var fontScale by mutableFloatStateOf(1f)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                AnkiDroidTheme { StudyBarTitles(state, Modifier.testTag("study_bar_titles"), marks) }
+            }
+        }
+
+        fun heightOf(
+            newState: StudyBarState,
+            newMarks: CardMarks,
+        ): Dp {
+            composeRule.runOnUiThread {
+                state = newState
+                marks = newMarks
+                Snapshot.sendApplyNotifications()
+            }
+            composeRule.waitForIdle()
+            return composeRule.onNodeWithTag("study_bar_titles").getUnclippedBoundsInRoot().let { it.bottom - it.top }
+        }
+
+        for (scale in listOf(0.85f, 1f, 1.75f, 2f)) {
+            fontScale = scale
+            val withTitle =
+                listOf("Biology", "词汇", "English · CET-6 词汇").flatMap { name ->
+                    listOf(6, null).flatMap { minutes ->
+                        val titled = studying.copy(deckPath = listOf(name), minutesLeft = minutes)
+                        listOf(heightOf(titled, CardMarks()), heightOf(titled, flagAndMark))
+                    }
+                }
+            assertEquals(1, withTitle.distinct().size, "with a title, at $scale: $withTitle")
+
+            val untitled = StudyBarState(counts = studying.counts)
+            assertEquals(heightOf(untitled, CardMarks()), heightOf(untitled, flagAndMark), "without a title, at $scale")
+            composeRule.onNodeWithContentDescription("Red").assertIsDisplayed()
+        }
+    }
+
     @Test
     fun `the counts say which queue the current Card is from`() {
         val counts = StudyCounts(newCount = 8, learnCount = 1, reviewCount = 12, activeQueue = Counts.Queue.REV)
@@ -120,6 +181,43 @@ class StudyBarTest : RobolectricTest() {
     }
 
     @Test
+    fun `a count of zero is not bold, with its word and without`() {
+        val counts = StudyCounts(newCount = 0, learnCount = 2, reviewCount = 0, activeQueue = Counts.Queue.LRN)
+
+        for (words in listOf(true, false)) {
+            val text = targetContext.resources.studyCountsText(counts, LightSignals, Color.Gray, words)
+            val bold = text.spanStyles.filter { it.item.fontWeight == FontWeight.SemiBold }
+            assertEquals(listOf("2"), bold.map { text.text.substring(it.start, it.end) }, text.text)
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the Deck's name and the time left share a baseline when only the name is Chinese`() {
+        show(studying.copy(deckPath = listOf("English · CET-6 词汇")))
+
+        assertEquals(baselineOf("English · CET-6 词汇"), baselineOf(" · 6 min"))
+    }
+
+    private fun baselineOf(text: String) =
+        with(composeRule.onNodeWithText(text, useUnmergedTree = true)) {
+            getUnclippedBoundsInRoot().top + getAlignmentLinePosition(FirstBaseline)
+        }
+
+    @Test
+    fun `with large text the time gives its room to the Deck's name, and is still spoken`() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.75f)) {
+                AnkiDroidTheme { StudyBarTitles(studying) }
+            }
+        }
+
+        composeRule.onNodeWithText("HSK 4", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
+    }
+
+    @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `in a narrow study bar the words give way and the numbers stay`() {
         show(studying.copy(deckPath = listOf("日语", "eggrolls-JLPT10000")), Modifier.width(120.dp))
@@ -127,6 +225,17 @@ class StudyBarTest : RobolectricTest() {
         composeRule.onNodeWithText("8 · 2 · 6", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
         composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `where the Flag and the mark leave too little room for the Deck's name, the time goes`() {
+        composeRule.setContent {
+            AnkiDroidTheme { StudyBarTitles(studying.copy(deckPath = listOf("Biology")), Modifier.width(120.dp), flagAndMark) }
+        }
+
+        composeRule.onNodeWithText("Biology", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

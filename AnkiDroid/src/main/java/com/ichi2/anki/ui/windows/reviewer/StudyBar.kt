@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -62,9 +63,11 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.R
+import com.ichi2.anki.browser.flag
 import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.Counts.Queue
@@ -85,9 +88,15 @@ import com.ichi2.anki.common.android.R as CommonR
 private const val DECK_PATH_SEPARATOR = " › "
 private const val DECK_PATH_LINES = 3
 
+/** From this text size on, the remaining time leaves its room to the Deck's name */
+private const val NO_TIME_FONT_SCALE = 1.75f
+
+/** The time also goes where it would leave the Deck's name less than this many ems */
+private const val DECK_NAME_MIN_EMS = 3
+
 /**
- * The text of the study bar (docs/redesign/ink-and-signal.md §5.4): the Deck's name and the remaining time, above the
- * remaining counts with their words. The back button, undo and the menu sit either side of it.
+ * The text of the study bar (docs/redesign/ink-and-signal.md §5.4): the Card's [marks], the Deck's name and the remaining
+ * time, above the remaining counts with their words. The back button, undo and the menu sit either side of it.
  *
  * A [notice] takes the place of the counts for a moment, so nothing is drawn over the Card:
  * after a Rating the [UndoFeedbackChip], or a message. While the chip shows, the whole centre of
@@ -97,6 +106,7 @@ private const val DECK_PATH_LINES = 3
 fun StudyBarTitles(
     state: StudyBarState,
     modifier: Modifier = Modifier,
+    marks: CardMarks = CardMarks(),
     notice: StudyBarNotice? = null,
     onUndo: () -> Unit = {},
 ) {
@@ -108,16 +118,21 @@ fun StudyBarTitles(
                 .padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        StudyBarTitle(state)
+        // without a title the marks go before the counts: they never add a line, which would move the Card
+        val hasTitle = state.deckPath.isNotEmpty() || state.minutesLeft != null
+        if (hasTitle) StudyBarTitle(state, marks)
         NoticeSlot(notice) { shown ->
             when (shown) {
                 is StudyBarNotice.Rated -> UndoFeedbackChip(shown)
                 is StudyBarNotice.Message -> StudyBarMessage(shown)
                 null ->
-                    if (state.counts != null) {
-                        StudyBarCounts(state.counts, state.minutesLeft)
-                    } else {
-                        StudyBarCountsPlaceholder()
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!hasTitle) CardMarkIcons(marks)
+                        if (state.counts != null) {
+                            StudyBarCounts(state.counts, state.minutesLeft)
+                        } else {
+                            StudyBarCountsPlaceholder()
+                        }
                     }
             }
         }
@@ -127,53 +142,112 @@ fun StudyBarTitles(
 /** Reserves the counts/chip line height when remaining counts are hidden so the Card does not jump. */
 @Composable
 private fun StudyBarCountsPlaceholder() {
-    val style = MaterialTheme.foundation.type.studyCount
+    Spacer(Modifier.height(maxOf(lineHeight(MaterialTheme.foundation.type.studyCount), 16.dp) + 4.dp))
+}
+
+/** How tall one line of text in [style] is, at the current text size */
+@Composable
+private fun lineHeight(style: TextStyle): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val textHeight =
-        remember(measurer, style, density) {
-            with(density) {
-                measurer
-                    .measure(" ", style, maxLines = 1)
-                    .size.height
-                    .toDp()
-            }
+    return remember(measurer, style, density) {
+        with(density) {
+            measurer
+                .measure(" ", style, maxLines = 1)
+                .size.height
+                .toDp()
         }
-    Spacer(Modifier.height(maxOf(textHeight, 16.dp) + 4.dp))
+    }
+}
+
+/** The Flag in its own colour and the mark in muted ink, for the row they are in */
+@Composable
+private fun CardMarkIcons(marks: CardMarks) {
+    val colors = MaterialTheme.foundation.colors
+    if (marks.flag != null) {
+        Icon(
+            painter = painterResource(R.drawable.symbol_flag),
+            contentDescription = marks.flagName,
+            tint = colors.flag(marks.flag),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+    if (marks.isMarked) {
+        Icon(
+            painter = painterResource(R.drawable.symbol_star),
+            contentDescription = stringResource(R.string.browse_state_marked),
+            tint = colors.onBackgroundMuted,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 /**
- * "N3 語彙 · 9 min". A screen reader hears the Deck's whole path, and the time with the counts
- * ([studyCountsDescription]) unless the counts are hidden.
+ * "N3 語彙 · 9 min", after the Card's [marks]. A screen reader hears the marks and the Deck's whole path, and the
+ * time with the counts ([studyCountsDescription]) unless the counts are hidden.
  */
 @Composable
-private fun StudyBarTitle(state: StudyBarState) {
-    if (state.deckPath.isEmpty() && state.minutesLeft == null) return
+private fun StudyBarTitle(
+    state: StudyBarState,
+    marks: CardMarks,
+) {
     val foundation = MaterialTheme.foundation
     val resources = LocalResources.current
+    val density = LocalDensity.current
     val minutes = state.minutesLeft
     val description =
         listOfNotNull(
+            marks.flagName,
+            stringResource(R.string.browse_state_marked).lowercase(resources.configuration.locales[0]).takeIf { marks.isMarked },
             state.deckPath.joinToString(DECK_PATH_SEPARATOR).takeIf { it.isNotEmpty() },
             minutes?.takeIf { state.counts == null }?.let(resources::spokenMinutesLeft),
         ).joinToString(resources.getString(CommonR.string.spoken_separator))
-    Row(modifier = Modifier.clearAndSetSemantics { contentDescription = description }) {
-        Text(
-            text = state.deckPath.lastOrNull().orEmpty(),
-            style = foundation.type.studyTitle,
-            color = foundation.colors.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (minutes != null) {
-            Text(
-                text = " · " + resources.minutesText(minutes.coerceAtLeast(1)),
-                style = foundation.type.lead.copy(fontFeatureSettings = "tnum"),
-                color = foundation.colors.onBackgroundMuted,
-                maxLines = 1,
-                softWrap = false,
-            )
+    val name = state.deckPath.lastOrNull().orEmpty()
+    val nameStyle = foundation.type.studyTitle
+    val time =
+        minutes
+            ?.takeIf { density.fontScale < NO_TIME_FONT_SCALE }
+            ?.let { " · " + resources.minutesText(it.coerceAtLeast(1)) }
+    val timeStyle = foundation.type.lead.copy(fontFeatureSettings = "tnum")
+    val measurer = rememberTextMeasurer()
+    Row(
+        modifier =
+            Modifier
+                // two scripts on one baseline take more than one line's height, and the bar never changes its own
+                .height(lineHeight(nameStyle))
+                .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CardMarkIcons(marks)
+        BoxWithConstraints {
+            fun widthOf(
+                text: String,
+                style: TextStyle,
+            ) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+
+            val nameNeeds = minOf(widthOf(name, nameStyle), with(density) { (nameStyle.fontSize * DECK_NAME_MIN_EMS).roundToPx() })
+            val timeFits = time != null && constraints.maxWidth - widthOf(time, timeStyle) >= nameNeeds
+            Row {
+                Text(
+                    text = name,
+                    style = nameStyle,
+                    color = foundation.colors.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                )
+                if (time != null && timeFits) {
+                    Text(
+                        text = time,
+                        style = timeStyle,
+                        color = foundation.colors.onBackgroundMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
+            }
         }
     }
 }
@@ -378,7 +452,7 @@ fun DeckPath(
 }
 
 /**
- * "8 new · 1 learning · 12 due": the numbers in their signal colours, the words in muted ink, the
+ * "8 new · 1 learning · 12 due": the numbers in their signal colours, zeros and the words in muted ink, the
  * queue of the current Card underlined. Where that does not fit on one line, the words give way and
  * the numbers stay.
  */
@@ -420,11 +494,12 @@ internal fun Resources.studyCountsText(
             if (index > 0) append(" · ")
             val count = counts.of(queue)
             val color = if (count == 0) muted else queue.color(signals)
+            val weight = if (count == 0) FontWeight.Normal else FontWeight.SemiBold
             val text =
                 if (words) {
-                    queueCountText(queue, count, color)
+                    queueCountText(queue, count, color, weight)
                 } else {
-                    AnnotatedString(formatCount(count), SpanStyle(color = color, fontWeight = FontWeight.SemiBold))
+                    AnnotatedString(formatCount(count), SpanStyle(color = color, fontWeight = weight))
                 }
             val current = if (counts.activeQueue == queue) TextDecoration.Underline else TextDecoration.None
             withStyle(SpanStyle(textDecoration = current)) { append(text) }

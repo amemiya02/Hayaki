@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -251,7 +250,7 @@ fun AnswerArea(
                                     }
                                 }
                             },
-                    shape = CircleShape,
+                    shape = ANSWER_BUTTON_SHAPE,
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = foundation.colors.primary,
@@ -260,7 +259,7 @@ fun AnswerArea(
                     elevation = null,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 ) {
-                    Text(stringResource(CommonR.string.show_answer), style = foundation.type.button, textAlign = TextAlign.Center)
+                    Text(stringResource(CommonR.string.show_answer), style = foundation.type.answer, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -293,7 +292,7 @@ private fun RowScope.RatingButton(
     onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val shape = RATING_SHAPE
+    val shape = ANSWER_BUTTON_SHAPE
     val name = stringResource(easeName)
     val interactionSource = remember { MutableInteractionSource() }
     val pressEffect =
@@ -357,8 +356,8 @@ private fun RowScope.RatingButton(
     }
 }
 
-/** Rating buttons are rounded rectangles, set apart from the fully round Show answer (docs/redesign/ink-and-signal.md 4.7) */
-private val RATING_SHAPE = RoundedCornerShape(16.dp)
+/** Show answer and the Ratings that take its place have the same corners (docs/redesign/ink-and-signal.md §5.5) */
+private val ANSWER_BUTTON_SHAPE = RoundedCornerShape(16.dp)
 
 /** From this text size on, the Ratings take two rows of two */
 private const val TWO_ROWS_FONT_SCALE = 1.75f

@@ -7,12 +7,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import anki.scheduler.CardAnswer.Rating
+import com.google.testing.junit.testparameterinjector.TestParameter
 import com.ichi2.anki.CheckAccessibility
+import com.ichi2.anki.Flag
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
 import com.ichi2.anki.IncludeLanguages
@@ -20,9 +21,11 @@ import com.ichi2.anki.LanguageConfig.ARABIC
 import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.ScreenshotTest
+import com.ichi2.anki.preferences.reviewer.ViewerAction
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.PrefsRepository
+import com.ichi2.anki.settings.enums.ToolbarPosition
 import com.ichi2.testutils.ext.clear
 import com.ichi2.themes.HayakiTheme
 import org.junit.After
@@ -108,6 +111,25 @@ class StudyScreenCardFrameScreenshotTest : ScreenshotTest() {
             captureScreen("rated")
         }
 
+    /** The Flag and the mark are in the study bar, or at the Card's corner where there is no bar */
+    @Test
+    fun flagged(
+        @TestParameter toolbarPosition: ToolbarPosition,
+    ) {
+        Prefs.toolbarPosition = toolbarPosition
+        studying { viewModel ->
+            viewModel.executeAction(ViewerAction.FLAG_GREEN)
+            viewModel.executeAction(ViewerAction.MARK)
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                ShadowLooper.idleMainLooper()
+                viewModel.flagFlow.value == Flag.GREEN && viewModel.isMarkedFlow.value
+            }
+            composeRule.waitForIdle()
+            ShadowLooper.idleMainLooper()
+            captureScreen("flagged_bar=$toolbarPosition")
+        }
+    }
+
     private val showAnswer get() = targetContext.getString(CommonR.string.show_answer)
     private val again get() = targetContext.getString(CommonR.string.ease_button_again)
     private val good get() = targetContext.getString(CommonR.string.ease_button_good)
@@ -129,8 +151,10 @@ class StudyScreenCardFrameScreenshotTest : ScreenshotTest() {
             }
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 ShadowLooper.idleMainLooper()
-                composeRule.onAllNodesWithContentDescription("HSK 4", substring = true).fetchSemanticsNodes().isNotEmpty()
+                viewModel.studyBarFlow.value.deckPath
+                    .isNotEmpty()
             }
+            composeRule.waitForIdle()
             block(viewModel)
         }
     }

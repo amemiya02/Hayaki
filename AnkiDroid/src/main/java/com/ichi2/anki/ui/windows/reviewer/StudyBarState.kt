@@ -3,6 +3,7 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import anki.scheduler.CardAnswer.Rating
+import com.ichi2.anki.Flag
 import com.ichi2.anki.libanki.UndoStepCounter
 
 /**
@@ -18,6 +19,18 @@ data class StudyBarState(
     val counts: StudyCounts? = null,
     val minutesLeft: Int? = null,
     val progress: Float? = null,
+)
+
+/**
+ * What the user put on the current Card to find it again.
+ *
+ * @param flag the Card's Flag, or `null` without one
+ * @param flagName the Flag's name, which the user may have changed, for screen readers
+ */
+data class CardMarks(
+    val flag: Flag? = null,
+    val flagName: String? = null,
+    val isMarked: Boolean = false,
 )
 
 /**
