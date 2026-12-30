@@ -2,12 +2,16 @@
 
 package com.ichi2.anki.pages
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ichi2.compose.theme.LightSignals
+import com.ichi2.utils.toRGBHex
 import org.jsoup.Jsoup
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -117,6 +121,18 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
             }
         }
     }
+
+    @Test
+    fun `the stylesheet has the signal of each Rating`() =
+        withStatistics { view, client ->
+            val url = assertNotNull(view.url).toUri().buildUpon().path("/hayaki/anki-pages.css")
+            val response = assertNotNull(client.shouldInterceptRequest(view, request(url.toString())))
+            val css = response.data.bufferedReader().use { it.readText() }
+            val signals = with(LightSignals) { mapOf("learning" to learning, "hard" to hard, "review" to due, "new" to new) }
+            for ((name, color) in signals) {
+                assertContains(css, "--hayaki-$name: ${color.toArgb().toRGBHex()};")
+            }
+        }
 
     @Test
     fun `page styles are limited to an exact path on the page origin, and no font is served`() =

@@ -80,6 +80,7 @@ internal object AnkiPageStyle {
             color("emphasis", R.attr.foundationEmphasis, rgb = true)
             color("new", R.attr.foundationCountNew)
             color("learning", R.attr.foundationCountLearning)
+            color("hard", R.attr.foundationAnswerHard)
             color("review", R.attr.foundationCountDue)
             appendLine("}")
         }

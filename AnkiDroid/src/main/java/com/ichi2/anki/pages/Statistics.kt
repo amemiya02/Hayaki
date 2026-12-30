@@ -7,6 +7,7 @@ import android.print.PrintAttributes
 import android.print.PrintJob
 import android.print.PrintManager
 import android.view.View
+import android.webkit.WebView
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -111,7 +112,36 @@ class Statistics : PageFragment() {
     }
 
     override fun onCreateWebViewClient(savedInstanceState: Bundle?) =
-        super.onCreateWebViewClient(savedInstanceState).apply { onPageFinishedCallbacks.add { applyScope(redraw = false) } }
+        super.onCreateWebViewClient(savedInstanceState).apply {
+            onPageFinishedCallbacks.add { webView ->
+                markAnswerButtons(webView)
+                applyScope(redraw = false)
+            }
+        }
+
+    /**
+     * Marks the graph of the Rating buttons for the stylesheet, which draws it in the colours of the
+     * Ratings. Only its title tells it from the page's other graphs, and the page adds the graphs some
+     * time after it has loaded. Without the mark it keeps Anki's colours.
+     */
+    private fun markAnswerButtons(webView: WebView) =
+        webView.evaluateJavascript(
+            """
+            (function (title) {
+                const observer = new MutationObserver(mark);
+                function mark() {
+                    const headings = [...document.querySelectorAll(".graphs-container h1")];
+                    const heading = headings.find((h1) => h1.textContent.trim() === title);
+                    if (!heading) return;
+                    heading.closest(".container").dataset.hayakiGraph = "answer-buttons";
+                    observer.disconnect();
+                }
+                observer.observe(document.body, { childList: true, subtree: true });
+                mark();
+            })(${JSONObject.quote(TR.statisticsAnswerButtonsTitle())});
+            """.trimIndent(),
+            null,
+        )
 
     /**
      * The page opens on the current Deck, and names it again when only the time range is changed.

@@ -516,3 +516,89 @@ html[data-hayaki-route="graphs"] .table-container th {
     font-weight: 500;
     word-break: keep-all;
 }
+
+/* Anki's signals mean here what they mean in the Deck list and on the Rating buttons. Card Counts
+   lists its kinds in a fixed order, and its circle draws them in the same one. */
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(1) {
+    --hayaki-kind: var(--hayaki-new);
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(2) {
+    --hayaki-kind: var(--hayaki-learning);
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(3) {
+    --hayaki-kind: color-mix(in srgb, var(--hayaki-learning) 67%, var(--hayaki-container));
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(4) {
+    --hayaki-kind: color-mix(in srgb, var(--hayaki-review) 67%, var(--hayaki-container));
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(5) {
+    --hayaki-kind: var(--hayaki-review);
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(6) {
+    --hayaki-kind: var(--hayaki-muted);
+}
+
+html[data-hayaki-route="graphs"] :is(.counts path, .counts-table tr):nth-child(7) {
+    --hayaki-kind: color-mix(in srgb, var(--hayaki-muted) 67%, var(--hayaki-container));
+}
+
+html[data-hayaki-route="graphs"] .counts path {
+    fill: var(--hayaki-kind);
+    stroke: var(--hayaki-container);
+    stroke-width: 2px;
+}
+
+/* Anki writes this colour into the element itself */
+html[data-hayaki-route="graphs"] .counts-table td > span:first-child {
+    color: var(--hayaki-kind) !important;
+    print-color-adjust: exact;
+}
+
+/* Three groups of the four Ratings. Statistics.kt marks the graph by its title. */
+html[data-hayaki-route="graphs"] [data-hayaki-graph="answer-buttons"] .bars rect {
+    opacity: 1;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="answer-buttons"] .bars rect:nth-child(4n + 1) {
+    fill: var(--hayaki-learning);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="answer-buttons"] .bars rect:nth-child(4n + 2) {
+    fill: var(--hayaki-hard);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="answer-buttons"] .bars rect:nth-child(4n + 3) {
+    fill: var(--hayaki-review);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="answer-buttons"] .bars rect:nth-child(4n + 4) {
+    fill: var(--hayaki-new);
+}
+
+/* Retention's figures are text, so they are in ink, and a mark by the name ties a column to Card Counts */
+html[data-hayaki-route="graphs"] .table-container :is(th, td) {
+    color: var(--hayaki-ink);
+}
+
+html[data-hayaki-route="graphs"] .table-container td.total {
+    font-weight: 500;
+}
+
+html[data-hayaki-route="graphs"] .table-container th:is(.young, .mature)::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 4px;
+    background: var(--hayaki-review);
+    print-color-adjust: exact;
+}
+
+html[data-hayaki-route="graphs"] .table-container th.young::before {
+    background: color-mix(in srgb, var(--hayaki-review) 67%, var(--hayaki-container));
+}

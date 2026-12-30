@@ -32,6 +32,7 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.testutils.dispatchInsets
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import org.json.JSONObject
 import org.json.JSONTokener
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +151,22 @@ class StatisticsTest : RobolectricTest() {
 
                 chooseDeck("Spanish")
                 assertContains(scenario.lastScript(), """Event("change")""", message = "Only 'change' makes the page draw another Deck")
+            }
+        }
+
+    @Test
+    fun `opening the page marks the graph of the Rating buttons by its title`() =
+        runTest {
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                scenario.onActivity { activity ->
+                    // a second WebView, as the search box is then filled in by a later script in the page's own
+                    val loaded = WebView(activity)
+                    shadowOf(activity.statisticsWebView).webViewClient.onPageFinished(loaded, activity.statisticsWebView.url)
+                    val script = shadowOf(loaded).lastEvaluatedJavascript.orEmpty()
+                    assertContains(script, JSONObject.quote(TR.statisticsAnswerButtonsTitle()))
+                    assertContains(script, "answer-buttons")
+                }
             }
         }
 
