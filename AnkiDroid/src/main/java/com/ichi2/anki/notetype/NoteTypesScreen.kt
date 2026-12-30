@@ -2,7 +2,6 @@
 
 package com.ichi2.anki.notetype
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,28 +14,26 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -58,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -83,6 +79,10 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
+import com.ichi2.anki.preferences.SettingsChevron
+import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import java.text.NumberFormat
@@ -101,98 +101,66 @@ internal fun NoteTypesScreen(
     onSelect: (NoteTypeItemState) -> Unit,
     onDeleteSelected: () -> Unit,
 ) {
-    val title = stringResource(R.string.note_types_title)
     val paper = MaterialTheme.foundation
     NoteTypePage {
-        NoteTypeBar(onBack) {
-            when {
-                state.isInMultiSelectMode -> {
-                    val count = state.noteTypes.count { it.isSelected }
-                    Text(pluralStringResource(CommonPlurals.note_types_selected, count, count), Modifier.weight(1f))
-                    NoteTypeIconButton(
+        when {
+            state.isInMultiSelectMode -> {
+                val count = state.noteTypes.count { it.isSelected }
+                ScreenTitleBar(pluralStringResource(CommonPlurals.note_types_selected, count, count), onBack) {
+                    ScreenTitleAction(
                         CommonR.drawable.symbol_delete,
                         stringResource(CommonString.dialog_positive_delete),
                         onDeleteSelected,
                     )
                 }
-                searching -> {
-                    val focus = remember { FocusRequester() }
-                    val keyboard = LocalSoftwareKeyboardController.current
-                    OutlinedTextField(
-                        value = state.searchQuery,
-                        onValueChange = onQuery,
-                        modifier = Modifier.weight(1f).focusRequester(focus),
-                        label = { Text(stringResource(AppCompatR.string.abc_search_hint)) },
-                        singleLine = true,
-                    )
-                    LaunchedEffect(Unit) {
-                        focus.requestFocus()
-                        keyboard?.show()
-                    }
-                    NoteTypeIconButton(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { onQuery("") }
-                }
-                else -> {
-                    Spacer(Modifier.weight(1f))
-                    NoteTypeIconButton(CommonR.drawable.symbol_search, stringResource(AppCompatR.string.abc_search_hint), onSearch)
-                }
             }
+            searching -> SearchBar(state.searchQuery, onQuery, onBack)
+            else ->
+                ScreenTitleBar(stringResource(R.string.note_types_title), onBack) {
+                    ScreenTitleAction(CommonR.drawable.symbol_search, stringResource(AppCompatR.string.abc_search_hint), onSearch)
+                    ScreenTitleAction(CommonR.drawable.symbol_add, stringResource(R.string.note_type_add_title), onAdd)
+                }
         }
-        Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding =
-                    PaddingValues(
-                        start = paper.spacing.screenMargin,
-                        end = paper.spacing.screenMargin,
-                        bottom = if (state.isInMultiSelectMode) 16.dp else 84.dp,
-                    ),
-            ) {
-                if (!searching && !state.isInMultiSelectMode) {
-                    item {
-                        PageTitle(title)
-                        Text(
-                            stringResource(R.string.note_types_lead),
-                            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-                            style = paper.type.lead,
-                            color = paper.colors.onBackgroundMuted,
-                        )
-                        NoteTypeDivider()
-                    }
-                }
-                items(state.noteTypes.filter { it.shouldBeDisplayed }, key = { it.id }) { item ->
-                    NoteTypeRow(
-                        title = item.name,
-                        subtitle = { NoteTypeCaption(noteTypeCounts(item.useCount, item.templateCount)) },
-                        modifier =
-                            Modifier
-                                .combinedClickable(
-                                    role = Role.Button,
-                                    onClick = { onNoteType(item) },
-                                    onLongClick = { onSelect(item) },
-                                ).semantics { if (state.isInMultiSelectMode) selected = item.isSelected },
-                    ) {
-                        if (state.isInMultiSelectMode) {
-                            Checkbox(checked = item.isSelected, onCheckedChange = null)
-                        } else {
-                            Icon(
-                                painterResource(CommonR.drawable.symbol_chevron_right),
-                                contentDescription = null,
-                                tint = paper.colors.onBackgroundMuted,
-                            )
-                        }
-                    }
-                    NoteTypeDivider()
+        val noteTypes = state.noteTypes.filter { it.shouldBeDisplayed }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    start = paper.spacing.screenMargin,
+                    top = 4.dp,
+                    end = paper.spacing.screenMargin,
+                    bottom = 16.dp,
+                ),
+        ) {
+            if (!searching && !state.isInMultiSelectMode) {
+                item {
+                    Text(
+                        stringResource(R.string.note_types_lead),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        style = paper.type.body,
+                        color = paper.colors.onBackgroundMuted,
+                    )
                 }
             }
-            if (!state.isInMultiSelectMode && !searching) {
-                FloatingActionButton(
-                    onClick = onAdd,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = paper.spacing.screenMargin, bottom = 16.dp),
-                    shape = paper.shapes.addButton,
-                    containerColor = paper.colors.primary,
-                    contentColor = paper.colors.onPrimary,
+            itemsIndexed(noteTypes, key = { _, item -> item.id }) { index, item ->
+                NoteTypeRow(
+                    title = item.name,
+                    subtitle = { NoteTypeCaption(noteTypeCounts(item.useCount, item.templateCount)) },
+                    modifier =
+                        Modifier
+                            .segment(isFirst = index == 0, isLast = index == noteTypes.lastIndex)
+                            .combinedClickable(
+                                role = Role.Button,
+                                onClick = { onNoteType(item) },
+                                onLongClick = { onSelect(item) },
+                            ).semantics { if (state.isInMultiSelectMode) selected = item.isSelected }
+                            .padding(horizontal = 16.dp),
                 ) {
-                    Icon(painterResource(CommonR.drawable.symbol_add), stringResource(R.string.note_type_add_title))
+                    if (state.isInMultiSelectMode) {
+                        Checkbox(checked = item.isSelected, onCheckedChange = null)
+                    } else {
+                        SettingsChevron()
+                    }
                 }
             }
         }
@@ -219,10 +187,9 @@ internal fun NoteTypeDetailPage(
     val drag = remember(item.id) { FieldDrag() }
     val target by remember(fields, drag, scroll) { derivedStateOf { drag.destination(fields, scroll.value) } }
     NoteTypePage {
-        NoteTypeBar(onBack) {
-            Spacer(Modifier.weight(1f))
+        ScreenTitleBar(item.name, onBack) {
             Box {
-                NoteTypeIconButton(
+                ScreenTitleAction(
                     CommonR.drawable.symbol_more_vert,
                     stringResource(AppCompatR.string.abc_action_menu_overflow_description),
                 ) { menu = true }
@@ -253,9 +220,10 @@ internal fun NoteTypeDetailPage(
                 .padding(horizontal = paper.spacing.screenMargin)
                 .padding(bottom = 16.dp),
         ) {
-            NoteTypeCaption(stringResource(R.string.note_type_label))
-            PageTitle(item.name)
-            NoteTypeCaption(noteTypeCounts(item.useCount, detail?.templates?.size ?: item.templateCount))
+            val counts = noteTypeCounts(item.useCount, detail?.templates?.size ?: item.templateCount)
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                NoteTypeCaption(stringResource(R.string.note_type_label) + " · " + counts)
+            }
             if (detail != null) {
                 SectionHeading(stringResource(R.string.note_type_fields)) {
                     TextButton(onClick = onAddField, contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -263,27 +231,35 @@ internal fun NoteTypeDetailPage(
                         Text(addField, Modifier.padding(start = 4.dp), style = paper.type.button)
                     }
                 }
-                NoteTypeDivider()
                 fields.forEachIndexed { index, field ->
                     key(field.field) {
                         NoteTypeFieldRow(field, index, fields, target, drag, scroll, onField, onMove)
                     }
                 }
                 SectionHeading(stringResource(R.string.note_type_templates))
-                NoteTypeDivider()
-                detail.templates.forEach { template ->
+                detail.templates.forEachIndexed { index, template ->
                     NoteTypeRow(
                         title = template.name,
-                        leading = { Icon(painterResource(R.drawable.symbol_stacks), contentDescription = null) },
+                        leading = {
+                            Icon(
+                                painterResource(R.drawable.symbol_stacks),
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 8.dp),
+                                tint = paper.colors.onBackgroundMuted,
+                            )
+                        },
                         subtitle = {
                             if (template.frontFields.isNotEmpty() && template.backFields.isNotEmpty()) {
                                 val separator = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ‹ " else " › "
                                 NoteTypeCaption(template.frontFields.joinToString() + separator + template.backFields.joinToString())
                             }
                         },
-                        modifier = Modifier.clickable(role = Role.Button, onClick = { onTemplate(template) }),
-                    ) {}
-                    NoteTypeDivider()
+                        modifier =
+                            Modifier
+                                .segment(isFirst = index == 0, isLast = index == detail.templates.lastIndex)
+                                .clickable(role = Role.Button, onClick = { onTemplate(template) })
+                                .padding(horizontal = 16.dp),
+                    ) { SettingsChevron() }
                 }
             }
         }
@@ -315,8 +291,7 @@ private fun NoteTypeFieldRow(
             .fillMaxWidth()
             .onSizeChanged { drag.rowHeights[row.field] = it.height }
             .zIndex(if (dragging) 1f else 0f)
-            .graphicsLayer { translationY = if (dragging) drag.translation(scroll.value) else 0f }
-            .background(paper.colors.background),
+            .graphicsLayer { translationY = if (dragging) drag.translation(scroll.value) else 0f },
     ) {
         NoteTypeRow(
             title = row.field.name,
@@ -351,15 +326,20 @@ private fun NoteTypeFieldRow(
                     Icon(
                         painterResource(R.drawable.symbol_drag_indicator),
                         contentDescription = null,
+                        // where the icons of other rows stand
+                        modifier = Modifier.offset(x = 4.dp),
                         tint = if (dragging || target) paper.colors.emphasis else paper.colors.onBackgroundMuted,
                     )
                 }
             },
-            modifier = Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = { onField(row.field) }),
+            modifier =
+                Modifier
+                    .segment(isFirst = index == 0, isLast = index == fields.lastIndex, highlighted = target)
+                    .clickable(role = Role.Button, onClickLabel = label, onClick = { onField(row.field) })
+                    .padding(end = 16.dp),
         ) {
             Icon(painterResource(CommonR.drawable.symbol_more_vert), contentDescription = null, tint = paper.colors.onBackgroundMuted)
         }
-        NoteTypeDivider(if (target) paper.colors.emphasis else paper.colors.outline)
     }
 }
 
@@ -454,8 +434,8 @@ internal fun NoteTypeRow(
 }
 
 @Composable
-internal fun NoteTypeDivider(color: Color = MaterialTheme.foundation.colors.outline) {
-    HorizontalDivider(thickness = MaterialTheme.foundation.shapes.hairline, color = color)
+internal fun NoteTypeDivider() {
+    HorizontalDivider(thickness = MaterialTheme.foundation.shapes.hairline, color = MaterialTheme.foundation.colors.outline)
 }
 
 @Composable
@@ -471,7 +451,7 @@ private fun SectionHeading(
 ) {
     val paper = MaterialTheme.foundation
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = paper.spacing.touchTarget),
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp).heightIn(min = paper.spacing.touchTarget),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -483,12 +463,6 @@ private fun SectionHeading(
         )
         action()
     }
-}
-
-@Composable
-private fun PageTitle(title: String) {
-    val paper = MaterialTheme.foundation
-    Text(title, modifier = Modifier.semantics { heading() }, style = paper.type.pageTitle, color = paper.colors.onBackground)
 }
 
 @Composable
@@ -505,28 +479,33 @@ private fun NoteTypePage(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** Takes the place of the [ScreenTitleBar] */
 @Composable
-private fun NoteTypeBar(
+private fun SearchBar(
+    query: String,
+    onQuery: (String) -> Unit,
     onBack: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
 ) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        NoteTypeIconButton(CommonR.drawable.symbol_arrow_back, stringResource(AppCompatR.string.abc_action_bar_up_description), onBack)
-        content()
+        ScreenTitleAction(CommonR.drawable.symbol_arrow_back, stringResource(AppCompatR.string.abc_action_bar_up_description), onBack)
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            modifier = Modifier.weight(1f).focusRequester(focus),
+            label = { Text(stringResource(AppCompatR.string.abc_search_hint)) },
+            singleLine = true,
+        )
+        ScreenTitleAction(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { onQuery("") }
     }
-}
-
-@Composable
-private fun NoteTypeIconButton(
-    @DrawableRes icon: Int,
-    label: String,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick) {
-        Icon(painterResource(icon), label, tint = MaterialTheme.foundation.colors.onBackground)
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        keyboard?.show()
     }
 }
 

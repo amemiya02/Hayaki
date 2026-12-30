@@ -42,20 +42,20 @@ class ReviewRemindersInsetsTest : RobolectricTest() {
     val compose = createEmptyComposeRule()
 
     @Test
-    fun `the reminder heading and add button clear the cutout and system bars`() =
+    fun `the reminder heading and add button clear the cutout and a side navigation bar`() =
         withStandaloneScheduleReminders { activity ->
             val title = compose.onNodeWithText(activity.getString(CommonString.review_reminders_title))
             val add = compose.onNodeWithContentDescription(activity.getString(CommonString.add_reminder))
             val initialTitle = title.getUnclippedBoundsInRoot()
             val initialAdd = add.getUnclippedBoundsInRoot()
 
-            activity.dispatchInsets(navBarBottom = 48.dp, cutoutLeft = 32.dp)
+            activity.dispatchInsets(navBarRight = 48.dp, cutoutLeft = 32.dp)
             advanceRobolectricLooper()
 
             val titleWithInsets = title.getUnclippedBoundsInRoot()
             val addWithInsets = add.getUnclippedBoundsInRoot()
             assertTrue(titleWithInsets.left >= initialTitle.left + 32.composeDp)
-            assertTrue(addWithInsets.bottom <= initialAdd.bottom - 48.composeDp)
+            assertTrue(addWithInsets.right <= initialAdd.right - 48.composeDp)
         }
 
     @Test

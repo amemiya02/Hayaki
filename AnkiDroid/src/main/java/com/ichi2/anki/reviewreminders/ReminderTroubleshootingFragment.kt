@@ -19,15 +19,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
@@ -53,10 +52,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.NotificationChannel
 import com.ichi2.anki.R
-import com.ichi2.anki.preferences.SettingsDivider
+import com.ichi2.anki.preferences.SettingsScrollPage
+import com.ichi2.anki.preferences.SettingsSection
+import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.utils.ext.onWindowFocusChanged
-import com.ichi2.anki.utils.ext.requireParcelable
-import com.ichi2.anki.utils.ext.setSupportActionBarText
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.utils.Permissions
@@ -78,9 +77,6 @@ class ReminderTroubleshootingFragment : Fragment() {
         reminderTroubleshootingViewModelFactory(requireContext())
     }
 
-    private val host by lazy { requireArguments().requireParcelable<ScheduleRemindersFragment.FragmentHost>(ARG_HOST) }
-    private val hasExternalToolbar get() = host.toolbarType == ScheduleRemindersFragment.ToolbarType.EXTERNAL
-
     internal val notificationPermissionLauncher: ActivityResultLauncher<String> =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.refreshChecks() }
 
@@ -94,27 +90,22 @@ class ReminderTroubleshootingFragment : Fragment() {
             setContent {
                 AnkiDroidTheme {
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    ReminderPage(
-                        onNavigateUp = if (hasExternalToolbar) null else ({ requireActivity().onBackPressedDispatcher.onBackPressed() }),
+                    SettingsScrollPage(
+                        stringResource(R.string.review_reminder_check_title),
+                        onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                     ) {
-                        val paper = MaterialTheme.foundation
-                        Column(
-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
-                        ) {
-                            if (!hasExternalToolbar) ReminderPageTitle(stringResource(R.string.review_reminder_check_title))
-                            CheckSummary(state.summaryStatus)
-                            SettingsDivider()
-                            state.checks.filter { it.result != CheckResult.Unavailable }.forEach { check ->
-                                val action = if (check.result.hasIssue) check.resolveAction() else null
-                                TroubleshootingCheckRow(check, action)
+                        CheckSummary(state.summaryStatus)
+                        Column {
+                            SettingsSection(caption = AnnotatedString(stringResource(R.string.review_reminder_check_footer))) {
+                                state.checks.filter { it.result != CheckResult.Unavailable }.forEach { check ->
+                                    row { isFirst, isLast ->
+                                        val action = if (check.result.hasIssue) check.resolveAction() else null
+                                        TroubleshootingCheckRow(check, action, isFirst, isLast)
+                                    }
+                                }
                             }
-                            Text(
-                                stringResource(R.string.review_reminder_check_footer),
-                                Modifier.padding(top = 16.dp, bottom = 4.dp),
-                                style = paper.type.caption,
-                                color = paper.colors.onBackgroundMuted,
-                            )
-                            TextButton(onClick = ::copyDetails) {
+                            val paper = MaterialTheme.foundation
+                            TextButton(onClick = ::copyDetails, Modifier.padding(start = 4.dp, top = 4.dp)) {
                                 Icon(painterResource(R.drawable.symbol_content_copy), contentDescription = null, Modifier.size(18.dp))
                                 Text(
                                     stringResource(R.string.review_reminder_check_copy),
@@ -134,10 +125,6 @@ class ReminderTroubleshootingFragment : Fragment() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        if (hasExternalToolbar) {
-            setSupportActionBarText(title = getString(R.string.review_reminder_check_title))
-            requireActivity().invalidateMenu()
-        }
         // A change from the system shade need not pause this fragment.
         onWindowFocusChanged { hasFocus -> if (hasFocus) viewModel.refreshChecks() }
     }
@@ -155,15 +142,6 @@ class ReminderTroubleshootingFragment : Fragment() {
                 failureMessageId = CommonString.about_ankidroid_error_copy_debug_info,
             )
         }
-    }
-
-    companion object {
-        private const val ARG_HOST = "arg_host"
-
-        fun newInstance(host: ScheduleRemindersFragment.FragmentHost): ReminderTroubleshootingFragment =
-            ReminderTroubleshootingFragment().apply {
-                arguments = Bundle().apply { putParcelable(ARG_HOST, host) }
-            }
     }
 }
 
@@ -183,7 +161,7 @@ private fun CheckSummary(status: SummaryStatus) {
             SummaryStatus.Error -> R.drawable.symbol_cancel to CommonString.reminder_troubleshooting_summary_error
         }
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -207,6 +185,8 @@ private fun CheckSummary(status: SummaryStatus) {
 private fun TroubleshootingCheckRow(
     check: TroubleshootingCheck,
     action: ResolveCheckAction?,
+    isFirst: Boolean,
+    isLast: Boolean,
 ) {
     val paper = MaterialTheme.foundation
     val context = LocalContext.current
@@ -216,7 +196,10 @@ private fun TroubleshootingCheckRow(
     // the icon's shape carries the result; an issue is set in ink, everything else muted
     val iconColor = if (check.result.hasIssue) paper.colors.onBackground else paper.colors.onBackgroundMuted
     Row(
-        Modifier.fillMaxWidth().heightIn(min = paper.spacing.settingsRow).padding(vertical = 12.dp),
+        Modifier
+            .segment(isFirst, isLast)
+            .heightIn(min = paper.spacing.listRow)
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (action == null) 16.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -227,10 +210,12 @@ private fun TroubleshootingCheckRow(
                 Text(it, Modifier.padding(top = 4.dp), style = paper.type.caption, color = paper.colors.onBackgroundMuted)
             }
             if (action != null) {
-                TextButton(onClick = {
+                val launch = {
                     Timber.i("Launching fix for '%s': %s", title, action.logDescription)
                     action.action()
-                }) {
+                }
+                // the label stands under the title
+                TextButton(onClick = launch, Modifier.offset(x = (-12).dp)) {
                     Text(action.label, style = paper.type.button, color = paper.colors.emphasis)
                 }
             }
@@ -245,7 +230,6 @@ private fun TroubleshootingCheckRow(
             )
         }
     }
-    SettingsDivider()
 }
 
 context(context: Context)

@@ -107,6 +107,10 @@ class ReviewReminderWorkflowTest : RobolectricTest() {
                 ).performClick()
             advanceRobolectricLooperUntil { storedReminder() == null }
             compose.onNodeWithText(reminders.getString(CommonString.you_have_no_review_reminders)).assertIsDisplayed()
+            // the empty page has its own button for the first reminder
+            compose.onNodeWithText(reminders.getString(CommonString.add_reminder)).performClick()
+            advanceRobolectricLooper()
+            compose.onNodeWithText(reminders.getString(R.string.review_reminder_deck)).assertIsDisplayed()
         }
     }
 

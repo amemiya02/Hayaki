@@ -17,7 +17,6 @@ import com.ichi2.anki.RobolectricTest.Companion.advanceRobolectricLooper
 import com.ichi2.anki.reviewreminders.CheckResult.Failed
 import com.ichi2.anki.reviewreminders.CheckResult.Passed
 import com.ichi2.anki.reviewreminders.CheckResult.Warning
-import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment.FragmentHost
 import org.robolectric.Shadows.shadowOf
 import android.app.NotificationChannel as AndroidNotificationChannel
 
@@ -25,7 +24,7 @@ import android.app.NotificationChannel as AndroidNotificationChannel
 context(test: RobolectricTest)
 fun withTroubleshootingFragment(block: ReminderTroubleshootingFragment.() -> Unit) =
     withStandaloneScheduleReminders { activity ->
-        val fragment = ReminderTroubleshootingFragment.newInstance(FragmentHost.STANDALONE_ACTIVITY)
+        val fragment = ReminderTroubleshootingFragment()
         activity.supportFragmentManager.commit { replace(R.id.fragment_container, fragment) }
         advanceRobolectricLooper()
         fragment.block()

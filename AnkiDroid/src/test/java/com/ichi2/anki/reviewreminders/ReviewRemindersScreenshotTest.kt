@@ -28,9 +28,6 @@ import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.OptionalPermissionSet
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
-import com.ichi2.anki.StudyOptionsActivity
-import com.ichi2.anki.common.destinations.StudyOptionsDestination
-import com.ichi2.anki.common.destinations.launchActivity
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.preferences.PreferencesActivity
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment.FragmentHost
@@ -86,6 +83,14 @@ class ReviewRemindersScreenshotTest : ScreenshotTest() {
     }
 
     @Test
+    fun no_reminders() =
+        withStandaloneScheduleReminders { activity ->
+            activity.simulateSystemBars()
+            compose.onNodeWithText(activity.getString(CommonString.you_have_no_review_reminders)).assertIsDisplayed()
+            captureScreen("no_reminders")
+        }
+
+    @Test
     fun standalone_cutout_and_scroll() {
         RuntimeEnvironment.setQualifiers("+land")
         repeat(12) { insertReminder(ReviewReminderTime(8 + it, 0)) }
@@ -95,24 +100,6 @@ class ReviewRemindersScreenshotTest : ScreenshotTest() {
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(settings))
             compose.onNodeWithText(settings).assertIsDisplayed()
             captureScreen("standalone_landscape_end")
-        }
-    }
-
-    @Test
-    fun study_options_activity() {
-        val deckId = addDeck("Test Deck")
-        val scope = ReviewReminderScope.DeckSpecific(deckId)
-        insertReminder(ReviewReminderTime(8, 0), scope)
-        launchActivity<StudyOptionsActivity>(StudyOptionsDestination).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.fragment!!.childFragmentManager.commit {
-                    replace(R.id.studyoptions_frame, ScheduleRemindersFragment.newInstance(scope, FragmentHost.STUDY_OPTIONS_FRAME))
-                }
-                advanceRobolectricLooper()
-                activity.simulateSystemBars()
-                compose.onNodeWithText("Test Deck", useUnmergedTree = true).assertIsDisplayed()
-                captureScreen("study_options_activity")
-            }
         }
     }
 

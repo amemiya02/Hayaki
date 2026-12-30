@@ -158,7 +158,6 @@
         <item name="materialButtonStyle">@style/Widget.Foundation.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.Foundation.Button.Outlined</item>
         <item name="materialCardViewStyle">@style/Widget.Foundation.Card</item>
-        <item name="floatingActionButtonStyle">@style/Widget.Foundation.AddButton</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <item name="preferenceCategoryTitleTextColor">?attr/foundationOnBackgroundMuted</item>

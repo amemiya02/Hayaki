@@ -2,63 +2,51 @@
 
 package com.ichi2.anki.reviewreminders
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.SegmentedGroup
+import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
-import com.ichi2.anki.preferences.SettingsDivider
-import com.ichi2.anki.preferences.SettingsRow
+import com.ichi2.anki.preferences.SettingsPage
+import com.ichi2.anki.preferences.SettingsSwitch
+import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
-import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
 internal data class ReminderRow(
@@ -68,50 +56,12 @@ internal data class ReminderRow(
     val deletedDeck get() = reminder.scope is ReviewReminderScope.DeckSpecific && deckName == null
 }
 
-@Composable
-internal fun ReminderPage(
-    onNavigateUp: (() -> Unit)?,
-    content: @Composable () -> Unit,
-) {
-    val paper = MaterialTheme.foundation
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(paper.colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = paper.spacing.screenMargin),
-    ) {
-        if (onNavigateUp != null) {
-            // Keep the back target above the expanded hit bounds of partially scrolled rows.
-            IconButton(onClick = onNavigateUp, modifier = Modifier.zIndex(1f)) {
-                Icon(
-                    painterResource(CommonR.drawable.symbol_arrow_back),
-                    contentDescription = stringResource(AppCompatR.string.abc_action_bar_up_description),
-                    modifier = Modifier.scale(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f),
-                    tint = paper.colors.onBackground,
-                )
-            }
-        }
-        content()
-    }
-}
-
-@Composable
-internal fun ReminderPageTitle(text: String) {
-    val paper = MaterialTheme.foundation
-    Text(
-        text,
-        Modifier.padding(top = 4.dp, bottom = 12.dp).semantics { heading() },
-        style = paper.type.screenTitle,
-        color = paper.colors.onBackground,
-    )
-}
-
+/** @param rows null while they load */
 @Composable
 internal fun ReviewRemindersScreen(
-    rows: List<ReminderRow>,
+    rows: List<ReminderRow>?,
     deckName: String?,
-    onNavigateUp: (() -> Unit)?,
+    onNavigateUp: () -> Unit,
     showWarning: Boolean,
     snackbar: SnackbarHostState,
     onAdd: () -> Unit,
@@ -121,78 +71,90 @@ internal fun ReviewRemindersScreen(
     onSettings: () -> Unit,
 ) {
     val paper = MaterialTheme.foundation
-    // At large text sizes the action needs its own space below multiline settings rows.
-    val reserveAddButton = LocalDensity.current.fontScale > 1f
-    ReminderPage(onNavigateUp) {
+    val add = stringResource(CommonString.add_reminder)
+    SettingsPage(
+        stringResource(CommonString.review_reminders_title),
+        onNavigateUp,
+        actions = { ScreenTitleAction(CommonR.drawable.symbol_add, add, onAdd) },
+    ) {
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(bottom = if (reserveAddButton) 76.dp else 0.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = if (reserveAddButton) 4.dp else 96.dp),
-            ) {
+            // the last row can scroll clear of the snackbar
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 72.dp)) {
                 item {
-                    if (onNavigateUp != null) ReminderPageTitle(stringResource(CommonString.review_reminders_title))
-                    deckName?.let { Text(it, style = paper.type.rowTitle, color = paper.colors.onBackground) }
+                    deckName?.let {
+                        Text(it, Modifier.padding(horizontal = 16.dp), style = paper.type.rowTitle, color = paper.colors.onBackground)
+                    }
                     Text(
                         stringResource(R.string.review_reminders_intro, stringResource(R.string.app_name)),
-                        Modifier.padding(top = 4.dp, bottom = 20.dp),
+                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         style = paper.type.body,
                         color = paper.colors.onBackgroundMuted,
                     )
-                    SettingsDivider()
                 }
-                if (rows.isEmpty()) {
+                if (rows?.isEmpty() == true) {
                     item {
-                        Text(
-                            stringResource(CommonString.you_have_no_review_reminders),
-                            Modifier.padding(vertical = 16.dp),
-                            style = paper.type.body,
-                            color = paper.colors.onBackgroundMuted,
-                        )
-                        SettingsDivider()
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(
+                                stringResource(CommonString.you_have_no_review_reminders),
+                                style = paper.type.body,
+                                color = paper.colors.onBackgroundMuted,
+                                textAlign = TextAlign.Center,
+                            )
+                            FilledTonalButton(onAdd, Modifier.heightIn(min = paper.spacing.secondaryButton)) {
+                                Text(add, style = paper.type.button)
+                            }
+                        }
                     }
                 }
-                items(rows, key = { it.reminder.id.value }) { row ->
-                    ReviewReminderRow(row, { onEdit(row.reminder) }) { onToggle(row.reminder, it) }
+                itemsIndexed(rows.orEmpty(), key = { _, row -> row.reminder.id.value }) { index, row ->
+                    ReviewReminderRow(row, index == 0, index == rows?.lastIndex, { onEdit(row.reminder) }) { onToggle(row.reminder, it) }
                 }
                 item {
-                    Spacer(Modifier.height(6.dp))
-                    SettingsDivider()
-                    SettingsRow(
-                        title = stringResource(R.string.review_reminders_check_action),
-                        summary =
-                            stringResource(
-                                if (showWarning) CommonString.schedule_reminders_unavailable else R.string.review_reminders_check_summary,
-                            ),
-                        icon = R.drawable.symbol_health_and_safety,
-                        onClick = onCheck,
-                        trailing = { SettingsChevron() },
-                    )
-                    SettingsRow(
-                        title = stringResource(CommonString.schedule_reminders_notification_settings_menu),
-                        summary = stringResource(R.string.review_reminders_system_settings_summary),
-                        icon = R.drawable.symbol_notifications,
-                        onClick = onSettings,
-                        trailing = {
-                            Icon(
-                                painterResource(R.drawable.symbol_open_in_new),
-                                contentDescription = null,
-                                tint = paper.colors.onBackgroundMuted,
-                                modifier = Modifier.size(20.dp),
+                    SegmentedGroup(Modifier.padding(top = 24.dp)) {
+                        row { isFirst, isLast ->
+                            SegmentedRow(
+                                title = stringResource(R.string.review_reminders_check_action),
+                                summary =
+                                    stringResource(
+                                        if (showWarning) {
+                                            CommonString.schedule_reminders_unavailable
+                                        } else {
+                                            R.string.review_reminders_check_summary
+                                        },
+                                    ),
+                                icon = R.drawable.symbol_health_and_safety,
+                                onClick = onCheck,
+                                isFirst = isFirst,
+                                isLast = isLast,
+                                trailing = { SettingsChevron() },
                             )
-                        },
-                    )
+                        }
+                        row { isFirst, isLast ->
+                            SegmentedRow(
+                                title = stringResource(CommonString.schedule_reminders_notification_settings_menu),
+                                summary = stringResource(R.string.review_reminders_system_settings_summary),
+                                icon = R.drawable.symbol_notifications,
+                                onClick = onSettings,
+                                isFirst = isFirst,
+                                isLast = isLast,
+                                trailing = {
+                                    Icon(
+                                        painterResource(R.drawable.symbol_open_in_new),
+                                        contentDescription = null,
+                                        tint = paper.colors.onBackgroundMuted,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
             }
-            FloatingActionButton(
-                onClick = onAdd,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 16.dp),
-                shape = paper.shapes.addButton,
-                containerColor = paper.colors.primary,
-                contentColor = paper.colors.onPrimary,
-            ) {
-                Icon(painterResource(CommonR.drawable.symbol_add), contentDescription = stringResource(CommonString.add_reminder))
-            }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
@@ -200,6 +162,8 @@ internal fun ReviewRemindersScreen(
 @Composable
 private fun ReviewReminderRow(
     row: ReminderRow,
+    isFirst: Boolean,
+    isLast: Boolean,
     onEdit: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
@@ -221,16 +185,12 @@ private fun ReviewReminderRow(
                 if (reminder.onlyNotifyIfNoReviews) add(stringResource(R.string.review_reminders_condition_unstudied))
             }
         }.joinToString(" · ")
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = paper.spacing.listRow),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Row(Modifier.segment(isFirst, isLast), verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier
                 .weight(1f)
                 .clickable(role = Role.Button, onClick = onEdit)
-                .padding(vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(
                 time,
@@ -245,20 +205,11 @@ private fun ReviewReminderRow(
             )
         }
         val label = stringResource(R.string.review_reminder_switch, time)
-        Switch(
+        SettingsSwitch(
             checked = active,
-            onCheckedChange = onToggle,
             enabled = !row.deletedDeck,
-            modifier = Modifier.semantics { contentDescription = label },
-            colors =
-                SwitchDefaults.colors(
-                    checkedThumbColor = paper.colors.onPrimary,
-                    checkedTrackColor = paper.colors.primary,
-                    uncheckedThumbColor = paper.colors.onBackgroundMuted,
-                    uncheckedTrackColor = Color.Transparent,
-                    uncheckedBorderColor = paper.colors.onBackgroundMuted,
-                ),
+            modifier = Modifier.padding(end = 16.dp).semantics { contentDescription = label },
+            onChange = onToggle,
         )
     }
-    SettingsDivider()
 }

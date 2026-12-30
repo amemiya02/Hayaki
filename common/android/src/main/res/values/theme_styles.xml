@@ -68,11 +68,6 @@
         <item name="cornerSize">@dimen/foundation_shape_button</item>
     </style>
 
-    <style name="ShapeAppearance.Foundation.AddButton" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/foundation_shape_add_button</item>
-    </style>
-
     <style name="Widget.Foundation.Button" parent="Widget.Material3.Button">
         <item name="shapeAppearance">@style/ShapeAppearance.Foundation.Button</item>
         <item name="elevation">@dimen/foundation_elevation_flat</item>
@@ -90,14 +85,6 @@
         <item name="strokeWidth">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
         <item name="cardElevation">@dimen/foundation_elevation_flat</item>
-    </style>
-
-    <!-- The add button: Material 3's primary-container FAB, the only surface with a shadow -->
-    <style name="Widget.Foundation.AddButton" parent="Widget.Material3.FloatingActionButton.Primary">
-        <item name="shapeAppearance">@style/ShapeAppearance.Foundation.AddButton</item>
-        <item name="backgroundTint">?attr/colorPrimaryContainer</item>
-        <item name="tint">?attr/colorOnPrimaryContainer</item>
-        <item name="elevation">@dimen/foundation_elevation_add_button</item>
     </style>
 
     <!-- The overflow menu's icon, drawn from Material Symbols like every interface icon -->

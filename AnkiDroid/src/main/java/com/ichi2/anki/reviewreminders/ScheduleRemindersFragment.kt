@@ -19,7 +19,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.R
 import com.ichi2.anki.SingleFragmentActivity
@@ -30,7 +29,6 @@ import com.ichi2.anki.preferences.PreferencesFragment
 import com.ichi2.anki.reviewreminders.AddEditReminderDialog.Companion.registerAddEditReminderHandler
 import com.ichi2.anki.utils.ConfigAwareSingleFragmentActivity
 import com.ichi2.anki.utils.ext.getParcelableCompat
-import com.ichi2.anki.utils.ext.setSupportActionBarText
 import com.ichi2.anki.utils.showDialogFragment
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.utils.Permissions.openAppNotificationsSettingsScreen
@@ -39,33 +37,21 @@ import kotlinx.parcelize.Parcelize
 
 class ScheduleRemindersFragment : Fragment() {
     @Parcelize
-    enum class ToolbarType : Parcelable {
-        EXTERNAL,
-        INTERNAL_COLLAPSIBLE,
-        INTERNAL_NON_COLLAPSIBLE,
-    }
-
-    @Parcelize
     enum class FragmentHost(
         @IdRes val containerId: Int,
-        val toolbarType: ToolbarType,
     ) : Parcelable {
-        SETTINGS(R.id.settings_container, ToolbarType.INTERNAL_COLLAPSIBLE),
-        STUDY_OPTIONS_FRAGMENT(R.id.studyoptions_fragment, ToolbarType.INTERNAL_NON_COLLAPSIBLE),
-        STUDY_OPTIONS_FRAME(R.id.studyoptions_frame, ToolbarType.EXTERNAL),
-        STANDALONE_ACTIVITY(R.id.fragment_container, ToolbarType.INTERNAL_NON_COLLAPSIBLE),
+        SETTINGS(R.id.settings_container),
+        STUDY_OPTIONS_FRAGMENT(R.id.studyoptions_fragment),
+        STANDALONE_ACTIVITY(R.id.fragment_container),
     }
 
     private val scope by lazy { arguments?.getParcelableCompat<ReviewReminderScope>(ARG_SCOPE) ?: ReviewReminderScope.Global }
     private val host by lazy { arguments?.getParcelableCompat<FragmentHost>(ARG_HOST) ?: FragmentHost.SETTINGS }
-    private val hasExternalToolbar get() =
-        host.toolbarType == ToolbarType.EXTERNAL &&
-            parentFragment !is com.ichi2.anki.StudyOptionsFlowFragment
 
     private val troubleshootingViewModel: ReminderTroubleshootingViewModel by activityViewModels {
         reminderTroubleshootingViewModelFactory(requireContext())
     }
-    private val reminders = MutableStateFlow<List<ReminderRow>>(emptyList())
+    private val reminders = MutableStateFlow<List<ReminderRow>?>(null)
     private val subtitle = MutableStateFlow<String?>(null)
     private val snackbar = SnackbarHostState()
 
@@ -83,9 +69,9 @@ class ScheduleRemindersFragment : Fragment() {
                     val checks by troubleshootingViewModel.state.collectAsStateWithLifecycle()
                     ReviewRemindersScreen(
                         rows = rows,
-                        deckName = deckName.takeUnless { hasExternalToolbar },
-                        onNavigateUp = if (hasExternalToolbar) null else ::navigateUp,
-                        showWarning = checks.summaryStatus == SummaryStatus.Error && rows.any { it.reminder.enabled },
+                        deckName = deckName,
+                        onNavigateUp = ::navigateUp,
+                        showWarning = checks.summaryStatus == SummaryStatus.Error && rows.orEmpty().any { it.reminder.enabled },
                         snackbar = snackbar,
                         onAdd = { openEditor(AddEditReminderDialog.DialogMode.Add(scope)) },
                         onEdit = { openEditor(AddEditReminderDialog.DialogMode.Edit(it)) },
@@ -105,10 +91,6 @@ class ScheduleRemindersFragment : Fragment() {
         launchCatchingViewTask {
             migrateLegacyNotifications(requireContext())
             subtitle.value = (scope as? ReviewReminderScope.DeckSpecific)?.getDeckName()
-            if (hasExternalToolbar) {
-                setSupportActionBarText(title = getString(CommonString.review_reminders_title), subtitle = subtitle.value)
-                requireActivity().invalidateMenu()
-            }
             refreshReminders()
         }
         registerAddEditReminderHandler(::saveEditorResult)
@@ -193,13 +175,12 @@ class ScheduleRemindersFragment : Fragment() {
     private fun openTroubleshootingScreen() {
         val settings = parentFragment as? PreferencesFragment
         if (settings != null) {
-            settings.openSubpage(ReminderTroubleshootingFragment.newInstance(FragmentHost.SETTINGS))
+            settings.openSubpage(ReminderTroubleshootingFragment())
         } else if (activity is DeckPicker) {
-            val page = ReminderTroubleshootingFragment.newInstance(FragmentHost.STANDALONE_ACTIVITY)
-            startActivity(SingleFragmentActivity.getIntent(requireContext(), ReminderTroubleshootingFragment::class, page.arguments))
+            startActivity(SingleFragmentActivity.getIntent(requireContext(), ReminderTroubleshootingFragment::class))
         } else {
             parentFragmentManager.commit {
-                replace(host.containerId, ReminderTroubleshootingFragment.newInstance(host))
+                replace(host.containerId, ReminderTroubleshootingFragment())
                 addToBackStack(null)
             }
         }
