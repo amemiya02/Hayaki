@@ -280,11 +280,6 @@ class CardBrowserViewModel(
     val activeColumns
         get() = flowOfActiveColumns.value.columns
 
-    private val searchQueryInputFlow = MutableStateFlow<String?>(null)
-
-    /** The query which is currently in the search box, potentially null. Only set when search box was open  */
-    val tempSearchQuery get() = searchQueryInputFlow.value
-
     val flowOfIsTruncated: StateFlow<Boolean> = browserOptionsRepository.isTruncated
     val isTruncated: Boolean get() = flowOfIsTruncated.value
 
@@ -337,13 +332,6 @@ class CardBrowserViewModel(
     val flowOfCardStateChanged = MutableSharedFlow<Unit>()
 
     val flowOfChangeNoteType = MutableSharedFlow<ChangeNoteTypeResponse>()
-
-    /**
-     * Opens a prompt for the user to input a saved search name
-     *
-     * The parameter is the 'searchTerms' to be used in the saved search
-     */
-    val flowOfSaveSearchNamePrompt = MutableSharedFlow<String>()
 
     /**
      * The row whose note is loaded in the trailing pane ([isFragmented] mode only).
@@ -1263,14 +1251,6 @@ class CardBrowserViewModel(
 
     suspend fun savedSearches(): List<SavedSearch> = SavedSearches.loadFromConfig()
 
-    suspend fun removeSavedSearch(searchName: String) = SavedSearches.removeByName(searchName)
-
-    @CheckResult
-    suspend fun saveSearch(search: SavedSearch): SaveSearchResult {
-        val (searchAdded, _) = SavedSearches.add(search)
-        return if (searchAdded) SaveSearchResult.SUCCESS else SaveSearchResult.ALREADY_EXISTS
-    }
-
     private fun replaceSearchRequest(request: SearchRequest) {
         searchRequestFlow.value = request
         savedStateHandle[STATE_SUBMITTED_SEARCH] = Json.encodeToString(request.toHistoryEntry())
@@ -1389,15 +1369,6 @@ class CardBrowserViewModel(
     private fun indexOfFirstCheckedCard(): Int? {
         val idToFind = selectedRows.firstOrNull() ?: return null
         return cards.indexOf(idToFind)
-    }
-
-    fun updateQueryText(newText: String) {
-        searchQueryInputFlow.update { newText }
-    }
-
-    fun removeUnsubmittedInput() {
-        Timber.i("clearing unsubmitted input")
-        searchQueryInputFlow.update { null }
     }
 
     fun moveSelectedCardsToDeck(deckId: DeckId): Deferred<OpChangesWithCount> =
@@ -1606,17 +1577,6 @@ class CardBrowserViewModel(
             }
         }
 
-    /** Opens the UI to save the current [tempSearchQuery] as a saved search */
-    fun saveCurrentSearch() =
-        viewModelScope.launch {
-            val query = tempSearchQuery
-            if (query.isNullOrEmpty()) {
-                Timber.d("not prompting to saving search: no query")
-                return@launch
-            }
-            flowOfSaveSearchNamePrompt.emit(query)
-        }
-
     /**
      * Builds a [SearchState.Completed] event reflecting the current ViewModel state.
      *
@@ -1776,11 +1736,6 @@ class CardBrowserViewModel(
             val error: String,
         ) : SearchState
     }
-}
-
-enum class SaveSearchResult {
-    ALREADY_EXISTS,
-    SUCCESS,
 }
 
 /** The operation [CardBrowserViewModel] is running, shown as a progress message by the UI. */

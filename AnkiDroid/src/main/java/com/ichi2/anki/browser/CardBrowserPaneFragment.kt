@@ -135,11 +135,6 @@ class CardBrowserPaneFragment :
         browserViewModel.refreshColumnsFromPrefs()
     }
 
-    override fun onPause() {
-        browserViewModel.removeUnsubmittedInput()
-        super.onPause()
-    }
-
     override fun onDestroyView() {
         editorPane = null
         super.onDestroyView()

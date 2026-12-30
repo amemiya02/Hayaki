@@ -32,7 +32,6 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commit
 import androidx.lifecycle.ViewModelProvider
 import anki.collection.OpChanges
-import com.google.android.material.snackbar.Snackbar
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.browser.BrowserRowCollection
@@ -45,7 +44,6 @@ import com.ichi2.anki.browser.CardBrowserViewModel.NoteEditorCommand
 import com.ichi2.anki.browser.CardBrowserViewModel.SearchState
 import com.ichi2.anki.browser.CardOrNoteId
 import com.ichi2.anki.browser.IdsFile
-import com.ichi2.anki.browser.SaveSearchResult
 import com.ichi2.anki.browser.SharedPreferencesLastDeckIdRepository
 import com.ichi2.anki.browser.registerFindReplaceHandler
 import com.ichi2.anki.browser.search.SearchString
@@ -58,10 +56,7 @@ import com.ichi2.anki.common.utils.annotation.KotlinCleanup
 import com.ichi2.anki.common.utils.ext.getLongExtra
 import com.ichi2.anki.common.utils.ext.onPermanentDismissal
 import com.ichi2.anki.dialogs.DiscardChangesDialog
-import com.ichi2.anki.dialogs.SavedBrowserSearchesDialogFragment
 import com.ichi2.anki.dialogs.registerDeckSelectedHandler
-import com.ichi2.anki.dialogs.registerSaveSearchHandler
-import com.ichi2.anki.dialogs.registerSavedSearchActionHandler
 import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.libanki.SortOrder
 import com.ichi2.anki.model.CardsOrNotes
@@ -107,27 +102,6 @@ open class CardBrowser :
 
     init {
         ChangeManager.subscribe(this)
-    }
-
-    /**
-     * Updates the browser's ui after a user search was saved based on the result of the operation.
-     * @param saveSearchResult the result of the save search operation
-     * @see [CardBrowser.registerSaveSearchHandler]
-     */
-    fun updateAfterUserSearchIsSaved(saveSearchResult: SaveSearchResult) {
-        when (saveSearchResult) {
-            SaveSearchResult.ALREADY_EXISTS ->
-                showSnackbar(
-                    CommonString.card_browser_list_my_searches_new_search_error_dup,
-                    Snackbar.LENGTH_SHORT,
-                )
-            SaveSearchResult.SUCCESS -> {
-                showSnackbar(
-                    CommonString.card_browser_list_my_searches_successful_save,
-                    Snackbar.LENGTH_SHORT,
-                )
-            }
-        }
     }
 
     private val multiSelectOnBackPressedCallback =
@@ -210,32 +184,11 @@ open class CardBrowser :
 
         setupFlows()
         registerOnForgetHandler { viewModel.queryAllSelectedCardIds() }
-        registerSaveSearchHandler()
         registerDeckSelectedHandler(action = ::onDeckSelected)
         registerFindReplaceHandler { result ->
             launchCatchingTask {
                 val count = viewModel.findAndReplace(result).await()
                 showSnackbar(TR.browsingNotesUpdated(count))
-            }
-        }
-        registerSavedSearchActionHandler { type, searchName ->
-            if (searchName == null) return@registerSavedSearchActionHandler
-            when (type) {
-                SavedBrowserSearchesDialogFragment.TYPE_SEARCH_SELECTED -> {
-                    Timber.d("Selecting saved search selection named: %s", searchName)
-                    launchCatchingTask {
-                        val search = viewModel.savedSearches().find { it.name == searchName } ?: return@launchCatchingTask
-                        Timber.d("OnSelection using search terms: %s", search.query)
-                        cardBrowserFragment.searchViewModel.submitBrowserSearch(search.query)
-                    }
-                }
-                SavedBrowserSearchesDialogFragment.TYPE_SEARCH_REMOVED -> {
-                    Timber.d("Removing saved search named: %s", searchName)
-                    launchCatchingTask {
-                        viewModel.removeSavedSearch(searchName)
-                    }
-                }
-                else -> error("Unexpected saved search action: $type")
             }
         }
         setupMenuProvider()
@@ -391,13 +344,6 @@ open class CardBrowser :
     ): Boolean =
         (::cardBrowserFragment.isInitialized && cardBrowserFragment.onKeyUp(keyCode, event)) ||
             super.onKeyUp(keyCode, event)
-
-    override fun onPause() {
-        super.onPause()
-        // If the user entered something into the search, but didn't press "search", clear this.
-        // It's confusing if the bar is shown with a query that does not relate to the data on the screen
-        viewModel.removeUnsubmittedInput()
-    }
 
     override fun onResume() {
         super.onResume()

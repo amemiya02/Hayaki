@@ -133,22 +133,6 @@ class SavedBrowserSearchesDialogFragment : AnalyticsDialogFragment() {
  * Registers a fragment result listener to notify [CardBrowser] about user actions on a saved search.
  * @param action a lambda with the type of action and the name of the target saved search
  */
-fun CardBrowser.registerSavedSearchActionHandler(action: (Int, String?) -> Unit) {
-    supportFragmentManager.setFragmentResultListener(
-        SavedBrowserSearchesDialogFragment.REQUEST_SAVED_SEARCH_ACTION,
-        this,
-    ) { _, bundle ->
-        val type = bundle.getInt(SavedBrowserSearchesDialogFragment.RESULT_SAVED_SEARCH_ACTION)
-        val searchName = bundle.getString(RESULT_SAVED_SEARCH)
-        Timber.d("On user saved search selection named: %s", searchName)
-        action(type, searchName)
-    }
-}
-
-/**
- * Registers a fragment result listener to notify [CardBrowser] about user actions on a saved search.
- * @param action a lambda with the type of action and the name of the target saved search
- */
 fun Fragment.registerSavedSearchActionHandler(action: (ManageSavedSearchAction) -> Unit) {
     childFragmentManager.setFragmentResultListener(
         SavedBrowserSearchesDialogFragment.REQUEST_SAVED_SEARCH_ACTION,

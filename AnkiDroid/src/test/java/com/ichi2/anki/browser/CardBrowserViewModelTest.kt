@@ -47,7 +47,6 @@ import com.ichi2.anki.browser.CardBrowserViewModel.ToggleSelectionState.SELECT_N
 import com.ichi2.anki.browser.CardBrowserViewModelTestBase.InitMode
 import com.ichi2.anki.browser.RepositionCardsRequest.NoRepositionableCardsError
 import com.ichi2.anki.browser.RepositionCardsRequest.RepositionData
-import com.ichi2.anki.browser.search.SavedSearch
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.utils.ext.ifNotZero
 import com.ichi2.anki.common.utils.ext.ignoreAccentsInSearch
@@ -119,41 +118,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
-    @Test
-    fun `delete search history - Issue 14989`() =
-        runViewModelTest {
-            saveSearch("hello", "aa").also { result ->
-                assertThat(result, equalTo(SaveSearchResult.SUCCESS))
-            }
-            savedSearches().also { searches ->
-                assertThat("filters after saving", searches.size, equalTo(1))
-                val search = searches.single()
-                assertThat(
-                    "filters after saving",
-                    search,
-                    equalTo(
-                        SavedSearch(
-                            "hello",
-                            "aa",
-                        ),
-                    ),
-                )
-            }
-            removeSavedSearch("hello")
-            assertThat("filters should be empty after removing", savedSearches().size, equalTo(0))
-        }
-
-    @Test
-    fun `saving search with same name fails`() =
-        runViewModelTest {
-            saveSearch("hello", "aa").also { result ->
-                assertThat("saving a new search succeeds", result, equalTo(SaveSearchResult.SUCCESS))
-            }
-            saveSearch("hello", "bb").also { result ->
-                assertThat("saving with same name fails", result, equalTo(SaveSearchResult.ALREADY_EXISTS))
-            }
-        }
-
     @Test
     fun `change deck in notes mode 15444`() =
         runViewModelTest {
@@ -1824,31 +1788,6 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
         }
 
     @Test
-    fun `saving a blank query does nothing`() =
-        runViewModelTest {
-            flowOfSaveSearchNamePrompt.test {
-                updateQueryText("AAA")
-                updateQueryText("")
-
-                saveCurrentSearch()
-
-                expectNoEvents()
-            }
-        }
-
-    @Test
-    fun `saving a search opens the 'name' dialog`() =
-        runViewModelTest {
-            flowOfSaveSearchNamePrompt.test {
-                updateQueryText("AAA")
-
-                saveCurrentSearch()
-
-                assertThat("save search is opened", expectMostRecentItem(), equalTo("AAA"))
-            }
-        }
-
-    @Test
     fun `notes mode - a note maps to all its cards`() =
         runViewModelNotesTest(notes = 1) {
             // One Basic+Reversed note = 2 cards
@@ -1880,8 +1819,7 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
             assertThat(searchTerms, equalTo("(tag:être)"))
             assertThat("all tagged cards are returned", rowCount, equalTo(3))
 
-            updateQueryText("tag:être hêllo")
-            launchSearchForCards(tempSearchQuery!!)
+            launchSearchForCards("tag:être hêllo")
             assertThat("input is unchanged", searchTerms, equalTo("tag:être hêllo"))
         }
     }
@@ -1917,14 +1855,12 @@ class CardBrowserViewModelTest : JvmCardBrowserViewModelTestBase() {
         col.config.ignoreAccentsInSearch = true
 
         runViewModelTest {
-            updateQueryText("hêllo")
-            launchSearchForCards(tempSearchQuery!!)
+            launchSearchForCards("hêllo")
 
             assertThat("hello and hêllo are matched", rowCount, equalTo(2))
             assertThat("input is unchanged", searchTerms, equalTo("hêllo"))
 
-            updateQueryText("hello")
-            launchSearchForCards(tempSearchQuery!!)
+            launchSearchForCards("hello")
 
             assertThat("hello and hêllo are matched", rowCount, equalTo(2))
             assertThat("input is unchanged", searchTerms, equalTo("hello"))
@@ -2562,11 +2498,6 @@ private fun CardBrowserViewModelTest.moveToReviewQueue(card: Card) {
         due = 50
     }
 }
-
-suspend fun CardBrowserViewModel.saveSearch(
-    title: String,
-    query: String,
-) = saveSearch(SavedSearch(title, query))
 
 suspend fun CardBrowserViewModel.setSelectedDeck(targetDid: DeckId) {
     val deck = SelectableDeck.fromCollection(includeFiltered = false).single { it.deckId == targetDid }

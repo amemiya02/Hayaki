@@ -14,6 +14,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.browser.search.SavedSearch
+import com.ichi2.anki.common.utils.ext.savedFilters
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.testutils.ext.snackbarAction
 import com.ichi2.testutils.ext.snackbarText
@@ -34,10 +35,10 @@ class BrowserHeaderVisibilityRegressionTest : RobolectricTest() {
     fun `saved search opened by shortcut reports its count during multi-select`() {
         addBasicNote("cat", "meows")
         addBasicNote("dog", "barks")
+        col.config.savedFilters = listOf(SavedSearch("Cats", "cat"))
         withCardBrowserFragment {
             activityViewModel.setSelectedDeck(SelectableDeck.AllDecks)
             awaitSearch()
-            assertEquals(SaveSearchResult.SUCCESS, activityViewModel.saveSearch(SavedSearch("Cats", "cat")))
             composeRule.onNodeWithText("cat").performTouchInput { longClick() }
             composeRule.waitForIdle()
             assertTrue(activityViewModel.isInMultiSelectMode)

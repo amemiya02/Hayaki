@@ -542,9 +542,6 @@ class CardBrowserFragment :
                 }
             }
         }
-        activityViewModel.flowOfSaveSearchNamePrompt.collectInLifecycle { query ->
-            SaveBrowserSearchDialogFragment.newInstance(query).show(childFragmentManager, null)
-        }
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
