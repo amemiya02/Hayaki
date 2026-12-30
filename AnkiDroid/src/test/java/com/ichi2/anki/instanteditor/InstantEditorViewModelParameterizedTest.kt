@@ -56,6 +56,9 @@ class InstantEditorViewModelParameterizedTest : JvmTest() {
                 arrayOf("https://example.com/a?b=1", "{{c1::https://example.com/a?b=1}}"),
                 arrayOf("\uD83D\uDE00", "{{c1::\uD83D\uDE00}}"),
                 arrayOf("...", "{{c1::...}}"),
+                arrayOf("};", "{{c1::};}}"),
+                arrayOf("}", "{{c1::}}}"),
+                arrayOf("-}}.", "{{c1::-}}}}."),
                 arrayOf("「東京」", "「{{c1::東京}}」"),
                 arrayOf("今天很冷，我想回家。", "{{c1::今天很冷，我想回家}}。"),
                 // a second "::" would make the rest a hint, and "}}" would end the cloze

@@ -189,6 +189,24 @@ class InstantNoteEditorActivityTest : RobolectricTest() {
     }
 
     @Test
+    fun `neighbouring words of a sentence without spaces can each be hidden`() {
+        val shared = "今天很冷，我想回家。"
+        val activity = startInstantNoteEditor(shared)
+        val viewModel = ViewModelProvider(checkNotNull(activity.currentScreenFragment))[InstantEditorViewModel::class.java]
+
+        compose.onNodeWithText("今天很冷，").performClick()
+        compose.onNodeWithText("我想回家。").performClick()
+        compose.onNodeWithText("今天很冷，").assertIsSelected()
+        compose.onNodeWithText("我想回家。").assertIsSelected()
+        assertEquals("{{c1::今天很冷}}，{{c2::我想回家}}。", viewModel.actualClozeFieldText.value)
+        assertEquals(3, viewModel.currentClozeNumber.value)
+
+        compose.onNodeWithText("我想回家。").performClick()
+        compose.onNodeWithText("今天很冷，").performClick()
+        assertEquals(shared, viewModel.actualClozeFieldText.value)
+    }
+
+    @Test
     fun `the full editor goes on with the other fields and the Deck`() {
         val deck = addDeck("Shared notes")
         val activity = startInstantNoteEditor("{{c1::Hello}} world")

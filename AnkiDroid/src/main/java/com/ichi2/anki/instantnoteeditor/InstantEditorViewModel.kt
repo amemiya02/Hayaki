@@ -189,7 +189,7 @@ class InstantEditorViewModel :
     private fun getClozeOrdinals(text: String): List<Int> =
         clozePattern
             .findAll(text)
-            .mapNotNull { it.groups[2]?.value?.toIntOrNull() }
+            .mapNotNull { it.groupValues[1].toIntOrNull() }
             .toList()
 
     /**
@@ -264,9 +264,8 @@ class InstantEditorViewModel :
      */
     private fun clozeRange(word: String): IntRange {
         val start = word.indexOfFirst { !it.isPunctuation() }
-        if (start == -1) return word.indices
-
         // "::" would start a hint and "}}" would end the cloze
+        if (start == -1) return 0 until (word.indexOf("}}").takeIf { it != -1 } ?: word.length)
         val limit = word.indexOfAny(listOf("::", "}}"), start).takeIf { it != -1 } ?: word.length
         var end = word.substring(0, limit).indexOfLast { !it.isPunctuation() }
         // brackets opened in the word are closed in it
@@ -297,7 +296,7 @@ class InstantEditorViewModel :
         val matcher = clozePattern.find(word)
         return matcher
             ?.groups
-            ?.get(2)
+            ?.get(1)
             ?.value
             ?.toIntOrNull()
     }
@@ -317,54 +316,49 @@ class InstantEditorViewModel :
         setClozeFieldText(sentence.replaceRange(range, edit(sentence.substring(range))))
     }
 
-    /** Where the words of [sentence] are: each cloze with the punctuation next to it, and what is between spaces */
+    /** Where the words of [sentence] are: what is between spaces, with each cloze and each Chinese or Japanese word on its own */
     private fun findWords(sentence: String): List<IntRange> {
-        val words = mutableListOf<IntRange>()
-        var start = 0
+        val clozes = clozePattern.findAll(sentence).map { it.range }
+        val clozeEdges = clozes.flatMap { listOf(it.first, it.last + 1) }.toSet()
+        // A cloze is one word: with letters in its place, the spaces, punctuation and braces in it are not seen
+        val text = clozePattern.replace(sentence) { "a".repeat(it.value.length) }
 
-        fun addWordsUntil(end: Int) {
-            while (start < end) {
-                var next = start
-                while (next < end && !sentence[next].isWhitespace()) next++
-                if (next > start) words += splitWithoutSpaces(sentence, start until next)
-                start = next + 1
+        return betweenSpaces.findAll(text).toList().flatMap { match ->
+            val start = match.range.first
+            val boundaries = match.range.filter { it in clozeEdges }.mapTo(mutableListOf()) { it - start }
+            if (sentence.substring(match.range).any { Character.UnicodeScript.of(it.code) in scriptsWithoutSpaces }) {
+                boundaries += dictionaryBoundaries(match.value)
             }
+            val cuts = boundaries.mapNotNull { cutNear(it, match.value) }
+            (cuts + 0 + match.value.length).toSortedSet().zipWithNext { from, to -> start + from until start + to }
         }
-
-        for (cloze in clozePattern.findAll(sentence)) {
-            addWordsUntil(cloze.range.first)
-            words += cloze.range
-            start = cloze.range.last + 1
-        }
-        addWordsUntil(sentence.length)
-        return words
     }
 
-    /** Chinese and Japanese have no spaces: the words in [range] are found in a dictionary, and keep the punctuation next to them */
-    private fun splitWithoutSpaces(
-        sentence: String,
-        range: IntRange,
-    ): List<IntRange> {
-        val text = sentence.substring(range)
-        if (text.none { Character.UnicodeScript.of(it.code) in scriptsWithoutSpaces }) return listOf(range)
-
+    private fun dictionaryBoundaries(text: String): List<Int> {
         val boundaries = BreakIterator.getWordInstance().apply { setText(text) }
-        return generateSequence(boundaries.first()) { boundaries.next().takeIf { it != BreakIterator.DONE } }
-            .filter { it == 0 || it == text.length || (!text[it - 1].opens() && !text[it].isClosing()) }
-            .zipWithNext { first, next -> range.first + first until range.first + next }
-            .toList()
+        return generateSequence(boundaries.first()) { boundaries.next().takeIf { it != BreakIterator.DONE } }.toList()
+    }
+
+    /**
+     * Where to cut [text] at a [boundary] of two words: the punctuation between them stays with the first one,
+     * and from an opening bracket or quote on with the second. Punctuation alone is not a word.
+     */
+    private fun cutNear(
+        boundary: Int,
+        text: String,
+    ): Int? {
+        var start = boundary
+        while (start > 0 && text[start - 1].isPunctuation()) start--
+        var end = boundary
+        while (end < text.length && text[end].isPunctuation()) end++
+        if (start == 0 || end == text.length) return null
+        return (start until end).firstOrNull { text[it].opens() } ?: end
     }
 
     fun updateClozeNumber(
         word: String,
         newClozeNumber: Int,
-    ): String =
-        clozePattern.replace(word) { matchResult ->
-            val punctutationAtStart = matchResult.groupValues[1]
-            val content = matchResult.groupValues[3]
-            val punctutationAtEnd = matchResult.groupValues[4]
-            "$punctutationAtStart{{c$newClozeNumber::$content}}$punctutationAtEnd"
-        }
+    ): String = clozePattern.replace(word) { matchResult -> "{{c$newClozeNumber::${matchResult.groupValues[2]}}}" }
 
     /**
      * Removes the cloze deletion marker and surrounding delimiters from a word.
@@ -373,12 +367,7 @@ class InstantEditorViewModel :
      * @return The cleaned word with the cloze deletion marker and delimiters removed,
      * or the original word if no match is found.
      */
-    fun getCleanClozeWords(word: String): String {
-        val regex = clozePattern
-        return regex.replace(word) { matchResult ->
-            (matchResult.groups[1]?.value ?: "") + (matchResult.groups[3]?.value ?: "") + (matchResult.groups[4]?.value ?: "")
-        }
-    }
+    fun getCleanClozeWords(word: String): String = clozePattern.replace(word) { matchResult -> matchResult.groupValues[2] }
 
     /**
      * Processes a cloze-deleted word and removes cloze if any, if a user tap the words twice then
@@ -391,7 +380,7 @@ class InstantEditorViewModel :
      */
     private fun processClozeUndo(text: String): String? {
         val matchResult = clozePattern.find(text)
-        val capturedClozeNumber = matchResult?.groups?.get(2)?.value
+        val capturedClozeNumber = matchResult?.groups?.get(1)?.value
         if (capturedClozeNumber != null && currentClozeNumber.value - capturedClozeNumber.toInt() == 1) {
             decrementClozeNumber()
         }
@@ -401,7 +390,7 @@ class InstantEditorViewModel :
             return null
         }
 
-        matchResult.groups[2]
+        matchResult.groups[1]
             ?.value
             ?.toInt()
             ?.let { shouldResetClozeNumber(it) }
@@ -478,11 +467,15 @@ sealed class SaveNoteResult {
  *
  * This pattern is designed to identify text formatted as cloze deletions, which are commonly
  * used in educational materials. The pattern follows the format:
- * {{c`number`::`content`}} (optional punctuation)
+ * {{c`number`::`content`}}
  *
- * `\p{P}` is the same punctuation as [isPunctuation]. `\p{Punct}` and `\w` mean Unicode on Android, but only ASCII in unit tests.
+ * The first "}}" ends the cloze, as in the Engine. The punctuation around it is not part of the match, as it may be the
+ * braces of the next cloze.
  */
-val clozePattern = Regex("""(\p{P}+)?\{\{c(\d+)::([^}]+(?:\}[^}]+)*)\}\}(\p{P}+)?""")
+val clozePattern = Regex("""\{\{c(\d+)::(.*?)\}\}""", RegexOption.DOT_MATCHES_ALL)
+
+/** `\s` alone means only ASCII in unit tests, but Unicode on Android */
+private val betweenSpaces = Regex("""[^\s\p{Z}]+""")
 
 private val scriptsWithoutSpaces =
     setOf(Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA)
@@ -490,6 +483,3 @@ private val scriptsWithoutSpaces =
 private fun Char.isPunctuation() = category.code.startsWith('P')
 
 private fun Char.opens() = category == CharCategory.START_PUNCTUATION || category == CharCategory.INITIAL_QUOTE_PUNCTUATION
-
-/** Punctuation which stays with the word before it */
-private fun Char.isClosing() = isPunctuation() && !opens()

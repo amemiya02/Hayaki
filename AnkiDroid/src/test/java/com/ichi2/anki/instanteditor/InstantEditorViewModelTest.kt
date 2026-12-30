@@ -221,6 +221,58 @@ class InstantEditorViewModelTest : JvmTest() {
         }
 
     @Test
+    fun `neighbouring words can each be hidden, and shown again`() =
+        runViewModelTest {
+            for (text in listOf("今天很冷，我想回家。", "東京タワーに行きました。「また」行きたい。", "他说\"今天\"（很冷）", "a (b) \"c\", {d}.")) {
+                setClozeFieldText(text)
+                val words = getWordsFromFieldText()
+                assertTrue("one word: $words", words.size > 1)
+
+                for (index in words.indices) {
+                    editWord(index) { buildClozeText(it) }
+
+                    assertEquals("the words stay the same", words, getWordsFromFieldText().map { getCleanClozeWords(it) })
+                    assertEquals((1..index + 1).toList(), getWordsFromFieldText().mapNotNull { getWordClozeNumber(it) })
+                    assertEquals(index + 2, currentClozeNumber.value)
+                }
+                for (index in words.indices) {
+                    editWord(index) { buildClozeText(it) }
+
+                    assertEquals("the words stay the same", words, getWordsFromFieldText().map { getCleanClozeWords(it) })
+                }
+                assertEquals(text, actualClozeFieldText.value)
+                assertEquals(1, currentClozeNumber.value)
+            }
+        }
+
+    @Test
+    fun `the rest of a word can be hidden after its first part`() =
+        runViewModelTest {
+            setClozeFieldText("std::vector<int>")
+            editWord(0) { buildClozeText(it) }
+            editWord(1) { buildClozeText(it) }
+
+            assertEquals(listOf("{{c1::std}}::", "{{c2::vector<int>}}"), getWordsFromFieldText())
+            assertEquals(3, currentClozeNumber.value)
+
+            editWord(1) { buildClozeText(it) }
+            editWord(0) { buildClozeText(it) }
+            assertEquals("std::vector<int>", actualClozeFieldText.value)
+        }
+
+    @Test
+    fun `clozes with no space between them are words of their own`() =
+        runViewModelTest {
+            setClozeFieldText("{{c1::a}}{{c2::b c}}-{{c3::d}}, \"{{c4::e}}\"「{{c5::f}}」g")
+
+            assertEquals(
+                listOf("{{c1::a}}", "{{c2::b c}}-", "{{c3::d}},", "\"{{c4::e}}\"", "「{{c5::f}}」", "g"),
+                getWordsFromFieldText(),
+            )
+            assertEquals(6, currentClozeNumber.value)
+        }
+
+    @Test
     fun testSwitchingBetweenEditModes() =
         runViewModelTest {
             val word = "Word!"
