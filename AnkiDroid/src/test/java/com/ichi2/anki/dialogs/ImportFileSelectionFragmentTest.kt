@@ -82,9 +82,9 @@ class ImportFileSelectionFragmentTest : RobolectricTest() {
         launchFragment<ImportFileSelectionFragment>(
             fragmentArgs = ImportFileSelectionFragment.newInstance(options).arguments,
         ).use {
-            val choices = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)).fetchSemanticsNodes()
-            val labels = choices.map { node -> node.config[SemanticsProperties.Text].single().text }
-            assertThat(labels, equalTo(expected.map(targetContext::getString)))
+            val buttons = compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNodes()
+            val labels = buttons.map { node -> node.config[SemanticsProperties.Text].single().text }
+            assertThat(labels, equalTo((expected.toList() + CommonString.dialog_cancel).map(targetContext::getString)))
         }
     }
 }

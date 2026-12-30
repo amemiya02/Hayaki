@@ -112,6 +112,23 @@ class DialogPatternsScreenshotTest : ComposeScreenshotTest() {
     }
 
     @Test
+    fun choices_without_a_selection_are_commands() =
+        capture("commands", node = isDialog()) {
+            SingleChoiceDialog(
+                title = "日本語 · N3 語彙",
+                choices =
+                    listOf(
+                        DialogChoice(stringResource(CommonString.browse_cards)),
+                        DialogChoice(stringResource(CommonString.create_subdeck), enabled = false),
+                        DialogChoice(stringResource(CommonString.export_deck), stringResource(CommonString.backup_collection_message)),
+                    ),
+                selectedIndex = null,
+                onSelect = {},
+                onDismissRequest = {},
+            )
+        }
+
+    @Test
     fun multiple_choice_waits_for_confirmation() {
         var selection: Set<Int>? = null
         capture(

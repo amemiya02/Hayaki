@@ -86,6 +86,7 @@ data class DialogChoice(
     @DrawableRes val icon: Int? = null,
 )
 
+/** One of [choices], applied on tap. Without a [selectedIndex] there is no current choice to show: they are plain buttons. */
 @Composable
 fun SingleChoiceDialog(
     title: String,
@@ -100,9 +101,9 @@ fun SingleChoiceDialog(
         onDismissRequest = onDismissRequest,
         actions = listOf(DialogAction(stringResource(R.string.dialog_cancel), onDismissRequest)),
     ) {
-        Column(Modifier.selectableGroup()) {
+        Column(if (selectedIndex == null) Modifier else Modifier.selectableGroup()) {
             choices.forEachIndexed { index, choice ->
-                DialogChoiceRow(choice, index == selectedIndex, { onSelect(index) }, multiple = false)
+                DialogChoiceRow(choice, selectedIndex?.let { it == index }, { onSelect(index) }, multiple = false)
             }
         }
         if (hint != null) DialogDetail(hint)
@@ -137,20 +138,21 @@ fun MultipleChoiceDialog(
     }
 }
 
+/** A choice with its checkbox if [multiple], or else its radio button. If [checked] is null it has neither and is a button. */
 @Composable
 fun DialogChoiceRow(
     choice: DialogChoice,
-    checked: Boolean,
+    checked: Boolean?,
     onClick: () -> Unit,
     multiple: Boolean,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
     val select =
-        if (multiple) {
-            Modifier.toggleable(checked, enabled = choice.enabled, role = Role.Checkbox, onValueChange = { onClick() })
-        } else {
-            Modifier.selectable(checked, enabled = choice.enabled, role = Role.RadioButton, onClick = onClick)
+        when {
+            checked == null -> Modifier.clickable(enabled = choice.enabled, role = Role.Button, onClick = onClick)
+            multiple -> Modifier.toggleable(checked, enabled = choice.enabled, role = Role.Checkbox, onValueChange = { onClick() })
+            else -> Modifier.selectable(checked, enabled = choice.enabled, role = Role.RadioButton, onClick = onClick)
         }
     Row(
         modifier =
@@ -162,25 +164,27 @@ fun DialogChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (multiple) {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = choice.enabled,
-                colors =
-                    CheckboxDefaults.colors(
-                        checkedColor = colors.primary,
-                        uncheckedColor = colors.onBackgroundMuted,
-                        checkmarkColor = colors.onPrimary,
-                    ),
-            )
-        } else {
-            RadioButton(
-                selected = checked,
-                onClick = null,
-                enabled = choice.enabled,
-                colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.onBackgroundMuted),
-            )
+        when {
+            checked == null -> Unit
+            multiple ->
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = null,
+                    enabled = choice.enabled,
+                    colors =
+                        CheckboxDefaults.colors(
+                            checkedColor = colors.primary,
+                            uncheckedColor = colors.onBackgroundMuted,
+                            checkmarkColor = colors.onPrimary,
+                        ),
+                )
+            else ->
+                RadioButton(
+                    selected = checked,
+                    onClick = null,
+                    enabled = choice.enabled,
+                    colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.onBackgroundMuted),
+                )
         }
         if (choice.icon != null) {
             Icon(painterResource(choice.icon), contentDescription = null, modifier = Modifier.size(24.dp))

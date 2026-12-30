@@ -179,11 +179,13 @@ class DeckPickerContextMenuTest {
             scenariosForCleanup.add(it)
         }
 
-    private fun foundOptions(): List<String> =
-        compose
-            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+    private fun foundOptions(): List<String> {
+        val cancel = ApplicationProvider.getApplicationContext<AnkiDroidApp>().getString(CommonString.dialog_cancel)
+        return compose
+            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .fetchSemanticsNodes()
-            .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
+            .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } } - cancel
+    }
 
     private fun withArguments(
         deckId: DeckId = 1000L,
