@@ -4,7 +4,6 @@ package com.ichi2.anki.ui.windows.reviewer
 
 import android.graphics.Path
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import com.ichi2.anki.CheckAccessibility
@@ -116,9 +115,10 @@ class StudyScreenToolsScreenshotTest : ScreenshotTest() {
             }
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 ShadowLooper.idleMainLooper()
-                composeRule.onAllNodesWithText("HSK 4", substring = true).fetchSemanticsNodes().isNotEmpty()
+                reviewer.viewModel.studyBarFlow.value.deckPath
+                    .isNotEmpty()
             }
-            ShadowLooper.idleMainLooper()
+            composeRule.waitForIdle()
             scenario.onActivity { block(reviewer) }
         }
     }
