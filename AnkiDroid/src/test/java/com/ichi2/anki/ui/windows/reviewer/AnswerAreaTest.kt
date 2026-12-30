@@ -3,13 +3,16 @@ package com.ichi2.anki.ui.windows.reviewer
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -35,9 +38,13 @@ import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.LocalHayakiSignals
+import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -169,7 +176,7 @@ class AnswerAreaTest : RobolectricTest() {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `Show answer has the corners and the label size of the Ratings, and ends where they end`() {
+    fun `Show answer has the label size of the Ratings, and ends where they end`() {
         var isAnswerShown by mutableStateOf(false)
         composeRule.setContent {
             AnkiDroidTheme {
@@ -181,9 +188,7 @@ class AnswerAreaTest : RobolectricTest() {
                 )
             }
         }
-        val button = composeRule.onNodeWithText(showAnswer)
-        val showAnswerBounds = button.getUnclippedBoundsInRoot()
-        val pixels = button.captureToImage().toPixelMap()
+        val showAnswerBounds = composeRule.onNodeWithText(showAnswer).getUnclippedBoundsInRoot()
         val label = labelSize(showAnswer)
 
         isAnswerShown = true
@@ -192,9 +197,53 @@ class AnswerAreaTest : RobolectricTest() {
         assertEquals(56.dp, showAnswerBounds.bottom - showAnswerBounds.top)
         assertEquals(rating.getUnclippedBoundsInRoot().bottom, showAnswerBounds.bottom)
         assertEquals(labelSize(good), label)
-        // a point inside a corner of 16dp, and outside one of 28dp, half the button's height
-        val inCorner = with(composeRule.density) { 7.dp.roundToPx() }
-        assertEquals(pixels[pixels.width / 2, inCorner], pixels[inCorner, inCorner], "the corner is cut off")
+    }
+
+    @Test
+    @Config(qualifiers = "xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `Show answer and the Ratings have corners of 16dp`() {
+        var isAnswerShown by mutableStateOf(false)
+        var primary = Color.Unspecified
+        var againTint = Color.Unspecified
+        composeRule.setContent {
+            // the test's activity has no Hayaki Theme, and without one the buttons are transparent
+            AnkiDroidPreview {
+                primary = MaterialTheme.foundation.colors.primary
+                againTint = LocalHayakiSignals.current.learningTint
+                AnswerArea(
+                    isAnswerShown = isAnswerShown,
+                    nextTimes = null,
+                    onRatingClicked = {},
+                    onShowAnswerClicked = {},
+                )
+            }
+        }
+        assertCornersOf16dp(showAnswer, primary)
+
+        isAnswerShown = true
+
+        // not Good, which has a border in another colour
+        assertCornersOf16dp(again, againTint)
+    }
+
+    private fun assertCornersOf16dp(
+        text: String,
+        color: Color,
+    ) {
+        val button = composeRule.onNodeWithText(text).captureToImage().asAndroidBitmap()
+
+        /** Whether each of the four corners is filled at [inset] pixels from both of its edges */
+        fun cornersFilledAt(inset: Int) =
+            listOf(inset, button.width - 1 - inset).flatMap { x ->
+                listOf(inset, button.height - 1 - inset).map { y -> button.getPixel(x, y) == color.toArgb() }
+            }
+
+        // on the diagonal, a corner of 16dp cuts off 4.7dp; one of 12dp cuts off 3.5dp, and one of 20dp 5.9dp
+        val (outside, inside) = with(composeRule.density) { 4.dp.roundToPx() to 5.dp.roundToPx() }
+        assertEquals(color.toArgb(), button.getPixel(button.width / 2, inside), "$text is not in the picture")
+        assertEquals(List(4) { false }, cornersFilledAt(outside), "$text has corners smaller than 16dp")
+        assertEquals(List(4) { true }, cornersFilledAt(inside), "$text has corners larger than 16dp")
     }
 
     private fun labelSize(text: String): TextUnit {
