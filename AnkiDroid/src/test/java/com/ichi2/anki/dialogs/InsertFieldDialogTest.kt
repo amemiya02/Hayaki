@@ -2,10 +2,18 @@
 
 package com.ichi2.anki.dialogs
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.fragment.app.commitNow
 import androidx.fragment.app.testing.launchFragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ichi2.anki.CommonString
 import com.ichi2.anki.EmptyApplicationCategory
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.cardviewer.SingleCardSide
@@ -19,6 +27,7 @@ import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.emptyString
+import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -33,6 +42,9 @@ import com.ichi2.anki.common.android.R as CommonR
 @Config(application = EmptyApplication::class)
 @Category(EmptyApplicationCategory::class)
 class InsertFieldDialogTest : RobolectricTest() {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
     val metadata =
         InsertFieldMetadata(
             side = SingleCardSide.FRONT,
@@ -75,6 +87,18 @@ class InsertFieldDialogTest : RobolectricTest() {
 
             assertEquals(listOf("{{Tags}}"), results)
             assertFalse(dialog.isAdded, "Selecting a field dismisses the dialog")
+        }
+
+    @Test
+    fun `a field is a button, which is pressed once, and no choice to keep`() =
+        withDialog { dialog, results ->
+            val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+            compose.onNodeWithText("Front").assert(isButton)
+
+            compose.onNodeWithText(dialog.getString(CommonString.special_fields_tab_header)).performClick()
+            compose.onNodeWithText("{{${SpecialFields.Deck.name}}}").assert(isButton).performClick()
+            advanceRobolectricLooper()
+            assertEquals(listOf("{{Deck}}"), results)
         }
 
     private fun withDialog(block: (InsertFieldDialog, MutableList<String>) -> Unit) {

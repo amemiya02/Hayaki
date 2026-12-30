@@ -154,7 +154,7 @@ class InsertFieldDialog : DialogFragment() {
                                 items(viewModel.fieldNames) { field ->
                                     DialogChoiceRow(
                                         DialogChoice(field.name),
-                                        checked = false,
+                                        checked = null,
                                         onClick = { viewModel.selectNamedField(field) },
                                         multiple = false,
                                     )
@@ -166,7 +166,7 @@ class InsertFieldDialog : DialogFragment() {
                                             label = "{{${field.name}}}",
                                             description = field.buildDescription(requireContext(), viewModel.metadata).toString(),
                                         ),
-                                        checked = false,
+                                        checked = null,
                                         onClick = { viewModel.selectSpecialField(field) },
                                         multiple = false,
                                     )
