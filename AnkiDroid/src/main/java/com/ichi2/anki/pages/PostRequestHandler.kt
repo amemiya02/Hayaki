@@ -155,12 +155,7 @@ val uiMethods =
         },
         "importCsv" to { bytes -> lifecycleScope.async { importCsvRaw(bytes) } },
         "importAnkiPackage" to { bytes -> lifecycleScope.async { importAnkiPackageUndoable(bytes) } },
-        "importDialogRequireClose" to { _ ->
-            lifecycleScope.async {
-                finish()
-                byteArrayOf()
-            }
-        },
+        "importDialogRequireClose" to { _ -> lifecycleScope.async { byteArrayOf() } },
         "addImageOcclusionNote" to { bytes ->
             lifecycleScope.async {
                 withCol { addImageOcclusionNoteRaw(bytes) }
@@ -221,6 +216,14 @@ suspend fun FragmentActivity?.handleUiPostRequest(
 
     val data = uiMethod.invoke(this, bytes).await()
     when (methodName) {
+        "importDialogRequireClose" -> {
+            if (page != null) {
+                if (page.isAdded) page.finishScreen()
+            } else {
+                finish()
+            }
+        }
+
         "addImageOcclusionNote" -> {
             undoableOp { OpChanges.parseFrom(data) }
             launchCatchingTask {
