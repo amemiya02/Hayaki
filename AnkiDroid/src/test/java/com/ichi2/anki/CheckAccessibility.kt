@@ -66,7 +66,9 @@ private class RenderedTextContrastCheck : TextContrastCheck() {
                         .map { it.id }
                         .toSet()
             }
-        if (clippedLabels.values.all { it.isEmpty() }) return super.runCheckOnHierarchy(hierarchy, fromRoot, parameters)
+        if (clippedLabels.values.all { it.isEmpty() }) {
+            return super.runCheckOnHierarchy(hierarchy, fromRoot, parameters).filterNot { it.element?.isScrolledAway() == true }
+        }
 
         val locations = hierarchy.toProto().toBuilder()
         locations.windowsList.forEachIndexed { index, window ->
@@ -81,7 +83,19 @@ private class RenderedTextContrastCheck : TextContrastCheck() {
         }
         val correctedHierarchy = AccessibilityHierarchy.newBuilder(locations.build()).build()
         val root = fromRoot?.let { correctedHierarchy.getViewById(it.condensedUniqueId) }
-        return super.runCheckOnHierarchy(correctedHierarchy, root, parameters)
+        return super.runCheckOnHierarchy(correctedHierarchy, root, parameters).filterNot { it.element?.isScrolledAway() == true }
+    }
+
+    /** Compose also reports a label its list has scrolled out of view, where the picture shows what covers it */
+    private fun ViewHierarchyElement.isScrolledAway(): Boolean {
+        val label = boundsInScreen
+        var ancestor: ViewHierarchyElement? = parentView
+        while (ancestor != null) {
+            val shown = ancestor.boundsInScreen
+            if (label.top >= shown.bottom || label.bottom <= shown.top) return true
+            ancestor = ancestor.parentView
+        }
+        return false
     }
 
     private fun ViewHierarchyElement.hasClippedCharacterBounds(): Boolean {
