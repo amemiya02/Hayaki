@@ -481,12 +481,8 @@ private fun SegmentedRowContent(
         TitleAndValue(
             valueBelow = valueBelow,
             modifier = Modifier.weight(1f),
-            title = {
-                Column {
-                    Text(title, style = foundation.type.rowTitle, color = ink)
-                    if (summary != null) Text(summary, style = foundation.type.body, color = muted)
-                }
-            },
+            title = { Text(title, style = foundation.type.rowTitle, color = ink) },
+            summary = { if (summary != null) Text(summary, style = foundation.type.body, color = muted) },
             value = {
                 // a value may come as two short lines
                 val align = if (!valueBelow && value?.contains('\n') == true) TextAlign.End else null
@@ -497,25 +493,30 @@ private fun SegmentedRowContent(
     }
 }
 
-/** Puts [value] at the end of the row while it takes up to [VALUE_SHARE] of the width there, and else under [title]. */
+/** Puts [value] at the end of the row while it takes up to [VALUE_SHARE] of the width there, and else under [title], above [summary]. */
 @Composable
 private fun TitleAndValue(
     valueBelow: Boolean,
     title: @Composable () -> Unit,
+    summary: @Composable () -> Unit,
     value: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-) = Layout(contents = listOf(title, value), modifier = modifier) { (titles, values), constraints ->
+) = Layout(contents = listOf(title, value, summary), modifier = modifier) { (titles, values, summaries), constraints ->
     val width = constraints.maxWidth
     val texts = constraints.copy(minWidth = 0, minHeight = 0)
     val valueWidth = values.firstOrNull()?.maxIntrinsicWidth(constraints.maxHeight) ?: 0
     val below = valueBelow || valueWidth > width * VALUE_SHARE
     val taken = if (below || valueWidth == 0) 0 else valueWidth + 16.dp.roundToPx()
     val titleText = titles.single().measure(texts.copy(maxWidth = width - taken))
+    val summaryText = summaries.firstOrNull()?.measure(texts.copy(maxWidth = width - taken))
     val valueText = values.firstOrNull()?.measure(texts)
     val valueHeight = valueText?.height ?: 0
-    val height = if (below) titleText.height + valueHeight else maxOf(titleText.height, valueHeight)
+    val textHeight = titleText.height + (summaryText?.height ?: 0)
+    val height = if (below) textHeight + valueHeight else maxOf(textHeight, valueHeight)
     layout(width, height) {
-        titleText.placeRelative(0, if (below) 0 else (height - titleText.height) / 2)
+        val top = if (below) 0 else (height - textHeight) / 2
+        titleText.placeRelative(0, top)
+        summaryText?.placeRelative(0, top + titleText.height + if (below) valueHeight else 0)
         valueText?.placeRelative(
             x = if (below) 0 else width - valueText.width,
             y = if (below) titleText.height else (height - valueHeight) / 2,

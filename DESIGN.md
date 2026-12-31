@@ -529,7 +529,7 @@ Stock Material 3 buttons, flat, with 20dp corners and the Button role. Show answ
 - **Destructive:** Error Red with a leading warning icon. The dialog's safe action takes the initial focus.
 
 ### Lists and Settings Rows
-Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value in Muted Ink, a chevron. A long value goes under the title. Explanations go in the group's footer, not under every row. Rows that delete something are a last group of their own, in Error Red with a warning icon.
+Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value in Muted Ink, a chevron. A long value goes under the title, above an explanation if there is one. Explanations go in the group's footer, not under every row. Rows that delete something are a last group of their own, in Error Red with a warning icon.
 
 ### Inputs
 Material 3 outlined fields with 4dp corners. Focus turns the outline to the accent. An error turns the outline and its message Error Red and disables the confirm action.

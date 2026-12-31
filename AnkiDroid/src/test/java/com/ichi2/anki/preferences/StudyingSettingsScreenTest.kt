@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -107,7 +108,7 @@ class StudyingSettingsScreenTest : RobolectricTest() {
         withDownload(attempt = { attempts.incrementAndGet() }) {
             launchStudyingSettings().use {
                 rwkvSwitch.performScrollTo().performClick()
-                compose.waitUntil(5_000) { isShown(R.string.rwkv_status_download_failed) }
+                compose.waitUntil(5_000) { attempts.get() == 1 && failureIsShown() }
                 rwkvSwitch.assertIsOn()
                 assertEquals(1, attempts.get())
                 assertNull(ShadowToast.getLatestToast(), "the setting was changed")
@@ -119,6 +120,26 @@ class StudyingSettingsScreenTest : RobolectricTest() {
 
                 compose.onNodeWithText(targetContext.getString(R.string.rwkv_status_download_failed)).performScrollTo().performClick()
                 advanceRobolectricLooperUntil { attempts.get() == 2 }
+            }
+        }
+    }
+
+    @Test
+    fun `the RWKV Model row says what the chosen model costs`() {
+        val attempts = AtomicInteger()
+        withDownload(attempt = { attempts.incrementAndGet() }) {
+            launchStudyingSettings().use {
+                rwkvSwitch.performScrollTo().performClick()
+                compose.waitUntil(5_000) { attempts.get() == 1 && failureIsShown() }
+
+                compose.onNodeWithText(targetContext.getString(R.string.rwkv_model_title)).performScrollTo().performClick()
+                compose.onNodeWithText(targetContext.getString(R.string.rwkv_model_big)).performClick()
+                compose.waitUntil(5_000) { attempts.get() == 2 && failureIsShown() }
+
+                compose
+                    .onNodeWithText(targetContext.getString(R.string.rwkv_model_title))
+                    .assertTextContains(targetContext.getString(R.string.rwkv_model_big))
+                    .assertTextContains(targetContext.getString(R.string.rwkv_model_big_summary))
             }
         }
     }
@@ -158,6 +179,10 @@ class StudyingSettingsScreenTest : RobolectricTest() {
     private fun isShown(
         @StringRes text: Int,
     ) = compose.onAllNodesWithText(targetContext.getString(text)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Asked after the attempt has started: the failure of an earlier test's download is still shown until then. */
+    private fun failureIsShown() =
+        RwkvScheduling.download.value == RwkvScheduling.Download.FAILED && isShown(R.string.rwkv_status_download_failed)
 
     private fun launchStudyingSettings() =
         ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext, StudyingSettingsFragment::class))

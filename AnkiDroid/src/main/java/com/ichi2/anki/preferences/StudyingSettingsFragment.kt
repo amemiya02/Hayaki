@@ -588,6 +588,7 @@ private fun RwkvSection(
             // The Engine owns the choice: the row shows status.model and never a local copy.
             SegmentedRow(
                 title = stringResource(R.string.rwkv_model_title),
+                summary = stringResource(status.model.summaryRes()),
                 value = stringResource(status.model.nameRes()),
                 onClick = { pickingModel = true },
                 isFirst = isFirst,

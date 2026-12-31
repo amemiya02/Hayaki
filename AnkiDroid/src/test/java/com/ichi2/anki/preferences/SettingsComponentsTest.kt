@@ -207,6 +207,22 @@ class SettingsComponentsTest {
     }
 
     @Test
+    fun `at large text sizes a value stands between its title and the explanation`() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f, fontScale = 2f)) {
+                AnkiDroidPreview { SegmentedRow("Model", {}, isFirst = true, isLast = true, summary = "A 430 KB file", value = "Small") }
+            }
+        }
+
+        val (title, value, summary) =
+            listOf("Model", "Small", "A 430 KB file").map {
+                compose.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            }
+        assertEquals(title.bottom, value.top)
+        assertEquals(value.bottom, summary.top)
+    }
+
+    @Test
     fun `a row that deletes something is in the error colour while it can`() {
         var error = Color.Unspecified
         compose.setContent {
