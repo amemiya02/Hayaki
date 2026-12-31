@@ -2,6 +2,8 @@
 
 package com.ichi2.anki.preferences
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -79,7 +81,9 @@ class StudySettingsScreenshotTest : ScreenshotTest() {
                 compose.onNodeWithText(targetContext.getString(R.string.rwkv_scheduling_title)).performScrollTo().performClick()
                 val failed = targetContext.getString(R.string.rwkv_status_download_failed)
                 compose.waitUntil(5_000) { compose.onAllNodesWithText(failed).fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText(failed).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(failed).performScrollTo()
+                scrollPastCutLabel()
+                compose.onNodeWithText(failed).assertIsDisplayed()
                 captureScreen("rwkv-download-failed")
             }
         }
@@ -103,5 +107,16 @@ class StudySettingsScreenshotTest : ScreenshotTest() {
             compose.onNodeWithText(targetContext.getString(CommonString.binding_add_key)).performScrollTo().assertIsDisplayed()
             captureScreen("binding-editor")
         }
+    }
+
+    /** Shows the whole of a label that the lower edge cuts: a few pixels of it are too little to measure its contrast. */
+    private fun scrollPastCutLabel() {
+        val labels = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        val cut =
+            labels.fetchSemanticsNodes().indexOfLast {
+                val visible = it.boundsInRoot
+                visible.height > 0 && it.positionInRoot.y + it.size.height > visible.bottom
+            }
+        if (cut >= 0) labels[cut].performScrollTo()
     }
 }
