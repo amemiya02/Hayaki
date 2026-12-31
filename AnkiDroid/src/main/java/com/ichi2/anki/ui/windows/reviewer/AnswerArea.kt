@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
@@ -77,6 +78,8 @@ import com.ichi2.anki.common.android.R as CommonR
  *
  * The area keeps the answer buttons' height on both sides, so the Card does not move when the
  * answer is shown; Show answer sits at the bottom of it, where the answer buttons will be.
+ *
+ * With large text, and where it [isNarrow], the four answer buttons take two rows.
  */
 @Composable
 fun AnswerArea(
@@ -86,6 +89,7 @@ fun AnswerArea(
     onShowAnswerClicked: () -> Unit,
     modifier: Modifier = Modifier,
     showHardAndEasyButtons: Boolean = true,
+    isNarrow: Boolean = false,
     buttonsHeightPercentage: Int = 100,
     onShowAnswerPressTooShort: () -> Unit = {},
     showAnswerMinimumPressMs: Int = 0,
@@ -133,7 +137,7 @@ fun AnswerArea(
                     .padding(top = 6.dp, bottom = 8.dp),
         ) {
             val signals = LocalHayakiSignals.current
-            val inTwoRows = showHardAndEasyButtons && LocalDensity.current.fontScale >= TWO_ROWS_FONT_SCALE
+            val inTwoRows = showHardAndEasyButtons && (isNarrow || LocalDensity.current.fontScale >= TWO_ROWS_FONT_SCALE)
 
             fun rate(rating: Rating) =
                 guarded {
@@ -270,9 +274,30 @@ fun AnswerArea(
 private fun RatingRow(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = MaterialTheme.foundation.spacing.answerButton),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(RATING_SPACING),
         content = content,
     )
+}
+
+/** How many pixels [columns] Ratings beside each other need, so that none breaks inside a word */
+@Composable
+internal fun ratingsMinWidth(columns: Int): Int {
+    val names =
+        listOf(
+            stringResource(CommonR.string.ease_button_again),
+            stringResource(CommonR.string.ease_button_hard),
+            stringResource(CommonR.string.ease_button_good),
+            stringResource(CommonR.string.ease_button_easy),
+        )
+    val style = MaterialTheme.foundation.type.answer
+    val measurer = rememberTextMeasurer()
+    val widestWord =
+        remember(names, style, measurer) {
+            names.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        }
+    return with(LocalDensity.current) {
+        columns * (widestWord + RATING_PADDING.roundToPx() * 2) + (columns - 1) * RATING_SPACING.roundToPx()
+    }
 }
 
 /**
@@ -343,7 +368,7 @@ private fun RowScope.RatingButton(
                     indication = ripple(color = signal),
                     role = Role.Button,
                     onClick = onClick,
-                ).padding(horizontal = 2.dp, vertical = 6.dp),
+                ).padding(horizontal = RATING_PADDING, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -361,6 +386,9 @@ private val ANSWER_BUTTON_SHAPE = RoundedCornerShape(16.dp)
 
 /** From this text size on, the Ratings take two rows of two */
 private const val TWO_ROWS_FONT_SCALE = 1.75f
+
+private val RATING_SPACING = 8.dp
+private val RATING_PADDING = 2.dp
 
 /** Good's border, in its signal colour */
 private val ANCHOR_BORDER = 1.5.dp

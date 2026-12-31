@@ -472,7 +472,7 @@ Phones are single-column with 16dp side margins, on a 4dp rhythm (4, 8, 12, 16, 
 - **Study screen.** The study bar, a 2dp progress line, the Card, then the answer area. The answer area keeps one height on both sides, so the Card never moves when the answer shows.
 - **Finished screen.** A neutral check, the headline, when Cards come back, the session summary, the primary action, then the secondary actions as a list.
 - **Right to left.** Layouts mirror, including chevrons and the Undo arrow.
-- **Tablets** (smallest width 600dp and up) keep the navigation drawer and two-pane layouts. A bespoke large-screen design is deferred (PRODUCT.md).
+- **Tablets** (smallest width 600dp and up) keep the navigation drawer and two-pane layouts. With the study bar at the bottom the answer buttons are in its middle. They move towards its end as far as the first six letters of the Deck name need. A bespoke large-screen design is deferred (PRODUCT.md).
 - **Dialogs** are 280 to 560dp wide, held 24dp from the screen's sides.
 
 ### Named Rules
@@ -511,12 +511,12 @@ An extended floating action button, "Study 36", in the accent. It collapses to i
 One segmented list in Surface. The leading slot holds a 24dp chevron that turns 90° over 200ms, or the accent bookmark on the current Deck. A funnel follows a Filtered Deck's name. Counts are plain figures in their signal colours, with no pills; zero is "0" in Muted Ink. A Deck with nothing left shows a neutral check and "Done" in place of its counts.
 
 ### Study Bar
-Back, then two centred lines, then Undo and the overflow. Line one is the Card's Flag and mark, the Deck name and the remaining time; from 175% font size the time goes, then the name ends in an ellipsis. Line two is "8 new · 1 learning · 12 due", with the current queue underlined and zeros in Muted Ink at normal weight; the words drop before the numbers do. After a Rating, line two briefly becomes the Undo chip, "↶ Good · 3d", on that Rating's tint: 180ms in, a 1.6s hold, 220ms out. Notices such as a leech warning use the same slot.
+Back, then two centred lines, then Undo and the overflow. Line one is the Card's Flag and mark, the Deck name and the remaining time. The time goes from 175% font size, and earlier where it would leave the name less than its first six letters; then the name ends in an ellipsis. Line two is "8 new · 1 learning · 12 due", with the current queue underlined and zeros in Muted Ink at normal weight; the words drop before the numbers do. After a Rating, line two briefly becomes the Undo chip, "↶ Good · 3d", on that Rating's tint: 180ms in, a 1.6s hold, 220ms out. Notices such as a leech warning use the same slot.
 
 ### Answer Area
 - **Show answer:** full width, 56dp, in the accent, with the corners and the label size of the Ratings that take its place.
 - **Ratings:** four buttons 64dp tall and 8dp apart, with 16dp corners, each on its opaque signal tint. The interval sits above in Muted Ink and the name below in its signal colour. Good carries a 1.5dp border in Due Green.
-- At 175% font size and above they form a 2 by 2 grid. When Hard and Easy are hidden, Again and Good share the width.
+- At 175% font size and above they form a 2 by 2 grid, and in a tablet's study bar also where one row would break their names. When Hard and Easy are hidden, Again and Good share the width.
 
 ### Finished
 The session summary shows Cards studied, time, the share answered Good or Easy, and a thin bar of the four Ratings. The primary action is "Continue with {Deck}" when another Deck has Cards due, and "Back to Decks" otherwise. Custom Study, Deck Options, Unbury, Rebuild and Empty follow as a list.

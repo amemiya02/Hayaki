@@ -18,7 +18,11 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.isVisible
+import androidx.core.view.marginEnd
+import androidx.core.view.marginStart
 import androidx.core.view.setMargins
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.FragmentContainerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
@@ -28,6 +32,9 @@ import com.ichi2.anki.R
 import com.ichi2.anki.cardviewer.TypeAnswerWebViewLayout
 import com.ichi2.anki.preferences.reviewer.ReviewerMenuView
 import com.ichi2.ui.TypeAnswerEditText
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -86,6 +93,9 @@ internal class ReviewerLayout(
         }
     val answerArea = ComposeView(context).apply { id = R.id.answer_area }
 
+    /** The room that the answer buttons leave the titles in a tablet's study bar: at first what most Deck names need */
+    private var titlesWidth = dp(112)
+
     init {
         id = R.id.root_layout
         setBackgroundColor(color(CommonR.attr.foundationStudyCanvas))
@@ -115,6 +125,7 @@ internal class ReviewerLayout(
             val available = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
             centreWithin(webViewContainer.layoutParams as LinearLayout.LayoutParams, available, maxWidthDp = 820)
             centreWithin(bottomLayout.layoutParams as LinearLayout.LayoutParams, available, maxWidthDp = 640)
+            if (answerArea.parent === toolsLayout) placeInStudyBar(available)
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
@@ -126,6 +137,28 @@ internal class ReviewerLayout(
     ) {
         params.width = (available - params.marginStart - params.marginEnd).coerceIn(0, dp(maxWidthDp))
         params.gravity = Gravity.CENTER_HORIZONTAL
+    }
+
+    /**
+     * Puts a tablet's answer buttons in the middle of the study bar, or as far towards its end as the titles need and the
+     * buttons' own names allow. The titles keep the room of a Flag and a mark on every Card, and that of the widest Deck
+     * name so far, so that the buttons never move back and forth.
+     */
+    private fun placeInStudyBar(available: Int) {
+        val barWidth = available - toolsLayout.marginStart - toolsLayout.marginEnd
+        val params = answerArea.layoutParams as ConstraintLayout.LayoutParams
+        titlesWidth = max(titlesWidth, studyBarTitles.minimumWidth)
+        val titlesEnd = backButton.marginStart + backButton.layoutParams.width + titlesWidth
+        val menuWidth = barWidth * (reviewerMenuView.layoutParams as ConstraintLayout.LayoutParams).matchConstraintPercentWidth
+        val lastStart = barWidth - ceil(menuWidth).toInt() - timerWidth() - answerArea.minimumWidth
+        val start = max((barWidth - params.matchConstraintMaxWidth) / 2, min(titlesEnd, lastStart))
+        if (params.marginStart != start) answerArea.updateLayoutParams<ConstraintLayout.LayoutParams> { marginStart = start }
+    }
+
+    private fun timerWidth(): Int {
+        if (!timer.isVisible) return 0
+        timer.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        return timer.marginStart + timer.measuredWidth + timer.marginEnd
     }
 
     private fun addStudyBar() {

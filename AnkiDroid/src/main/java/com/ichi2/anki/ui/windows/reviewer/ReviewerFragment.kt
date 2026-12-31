@@ -19,6 +19,8 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.widget.ActionMenuView
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -568,27 +570,34 @@ class ReviewerFragment :
         val buttonsHeightPercentage = Prefs.newStudyScreenAnswerButtonSize
         val showAnswerMinimumPressMs = Prefs.showAnswerMinimumPressMs
         val doubleTapIntervalMs = Prefs.doubleTapInterval
+        val isInStudyBar = isBigScreen && Prefs.toolbarPosition == ToolbarPosition.BOTTOM
         var hasShownPressHint = false
-        binding.answerArea.setContent {
+        val answerArea = binding.answerArea
+        answerArea.setContent {
             AnkiDroidTheme {
                 val isAnswerShown by viewModel.showingAnswer.collectAsStateWithLifecycle()
                 val nextTimes by viewModel.answerButtonsNextTimeFlow.collectAsStateWithLifecycle()
-                AnswerArea(
-                    isAnswerShown = isAnswerShown,
-                    nextTimes = nextTimes,
-                    onRatingClicked = { viewModel.answerCard(it) },
-                    onShowAnswerClicked = { viewModel.onShowAnswer() },
-                    showHardAndEasyButtons = showHardAndEasyButtons,
-                    buttonsHeightPercentage = buttonsHeightPercentage,
-                    onShowAnswerPressTooShort = {
-                        if (!hasShownPressHint) {
-                            hasShownPressHint = true
-                            showMinimumPressHint()
-                        }
-                    },
-                    showAnswerMinimumPressMs = showAnswerMinimumPressMs,
-                    doubleTapIntervalMs = doubleTapIntervalMs,
-                )
+                val minWidth = ratingsMinWidth(columns = 2)
+                LaunchedEffect(minWidth) { answerArea.minimumWidth = minWidth }
+                BoxWithConstraints {
+                    AnswerArea(
+                        isAnswerShown = isAnswerShown,
+                        nextTimes = nextTimes,
+                        onRatingClicked = { viewModel.answerCard(it) },
+                        onShowAnswerClicked = { viewModel.onShowAnswer() },
+                        showHardAndEasyButtons = showHardAndEasyButtons,
+                        isNarrow = isInStudyBar && constraints.maxWidth < ratingsMinWidth(columns = 4),
+                        buttonsHeightPercentage = buttonsHeightPercentage,
+                        onShowAnswerPressTooShort = {
+                            if (!hasShownPressHint) {
+                                hasShownPressHint = true
+                                showMinimumPressHint()
+                            }
+                        },
+                        showAnswerMinimumPressMs = showAnswerMinimumPressMs,
+                        doubleTapIntervalMs = doubleTapIntervalMs,
+                    )
+                }
             }
         }
     }
@@ -698,13 +707,14 @@ class ReviewerFragment :
             binding.bottomLayout.removeView(answerArea)
             binding.toolsLayout.addView(answerArea)
             answerArea.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                // from the start margin that ReviewerLayout sets, at most as far as the timer and the menu
                 width = 0
-                matchConstraintPercentWidth = 0.6F
                 matchConstraintMaxWidth = 480.dp.toPx(requireContext())
                 topToTop = ConstraintLayout.LayoutParams.PARENT_ID
                 bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
                 startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                endToStart = binding.timer.id
+                horizontalBias = 0F
             }
         } else {
             binding.toolsLayout.removeView(answerArea)

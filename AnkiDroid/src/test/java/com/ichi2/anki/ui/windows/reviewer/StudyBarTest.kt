@@ -220,7 +220,7 @@ class StudyBarTest : RobolectricTest() {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `in a narrow study bar the words give way and the numbers stay`() {
-        show(studying.copy(deckPath = listOf("日语", "eggrolls-JLPT10000")), Modifier.width(120.dp))
+        show(studying.copy(deckPath = listOf("日语", "eggrolls-JLPT10000")), Modifier.width(124.dp))
 
         composeRule.onNodeWithText("8 · 2 · 6", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()

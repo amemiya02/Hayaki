@@ -3,6 +3,7 @@
 package com.ichi2.anki.ui.windows.reviewer
 
 import android.content.res.Resources
+import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -35,6 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,6 +57,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +86,7 @@ import com.ichi2.anki.ui.spokenSentences
 import com.ichi2.compose.theme.HayakiSignals
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
+import java.text.BreakIterator
 import com.ichi2.anki.common.android.R as CommonR
 
 /** Separates the levels of a Deck path; mirrored in right-to-left text. */
@@ -91,8 +96,12 @@ private const val DECK_PATH_LINES = 3
 /** From this text size on, the remaining time leaves its room to the Deck's name */
 private const val NO_TIME_FONT_SCALE = 1.75f
 
-/** The time also goes where it would leave the Deck's name less than this many ems */
-private const val DECK_NAME_MIN_EMS = 3
+/** The time also goes where it would leave the Deck's name less than this many letters */
+private const val DECK_NAME_MIN_LETTERS = 6
+
+private val TITLES_PADDING = 6.dp
+private val MARK_SIZE = 18.dp
+private val MARK_SPACING = 4.dp
 
 /**
  * The text of the study bar (docs/redesign/ink-and-signal.md §5.4): the Card's [marks], the Deck's name and the remaining
@@ -101,6 +110,8 @@ private const val DECK_NAME_MIN_EMS = 3
  * A [notice] takes the place of the counts for a moment, so nothing is drawn over the Card:
  * after a Rating the [UndoFeedbackChip], or a message. While the chip shows, the whole centre of
  * the bar is its button, at least 48dp tall, and tapping it calls [onUndo].
+ *
+ * The View it is in gets the width that the Deck's name needs beside a Flag and a mark as its [View.getMinimumWidth].
  */
 @Composable
 fun StudyBarTitles(
@@ -110,17 +121,21 @@ fun StudyBarTitles(
     notice: StudyBarNotice? = null,
     onUndo: () -> Unit = {},
 ) {
+    val nameNeeds = deckNameMinWidth(state.deckPath.lastOrNull().orEmpty())
+    val besideName = with(LocalDensity.current) { (TITLES_PADDING.roundToPx() + MARK_SIZE.roundToPx() + MARK_SPACING.roundToPx()) * 2 }
+    val host = LocalView.current.parent as? View
+    LaunchedEffect(host, nameNeeds, besideName) { host?.minimumWidth = besideName + nameNeeds }
     Column(
         modifier =
             modifier
                 .heightIn(min = MaterialTheme.foundation.spacing.touchTarget)
                 .noticeTarget(notice, onUndo)
-                .padding(6.dp),
+                .padding(TITLES_PADDING),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         // without a title the marks go before the counts: they never add a line, which would move the Card
         val hasTitle = state.deckPath.isNotEmpty() || state.minutesLeft != null
-        if (hasTitle) StudyBarTitle(state, marks)
+        if (hasTitle) StudyBarTitle(state, marks, nameNeeds)
         NoticeSlot(notice) { shown ->
             when (shown) {
                 is StudyBarNotice.Rated -> UndoFeedbackChip(shown)
@@ -160,6 +175,25 @@ private fun lineHeight(style: TextStyle): Dp {
     }
 }
 
+/** How wide [name] is in the study bar, or its first [DECK_NAME_MIN_LETTERS] letters and the ellipsis where that is less */
+@Composable
+private fun deckNameMinWidth(name: String): Int {
+    val style = MaterialTheme.foundation.type.studyTitle
+    val measurer = rememberTextMeasurer()
+    return remember(name, style, measurer) {
+        val letters = BreakIterator.getCharacterInstance().apply { setText(name) }
+        val end = letters.next(DECK_NAME_MIN_LETTERS)
+        val cut = if (end == BreakIterator.DONE) name else name.take(end) + "…"
+        minOf(measurer.widthOf(name, style), measurer.widthOf(cut, style))
+    }
+}
+
+/** How many pixels [text] takes on one line */
+private fun TextMeasurer.widthOf(
+    text: String,
+    style: TextStyle,
+) = measure(text, style, softWrap = false, maxLines = 1).size.width
+
 /** The Flag in its own colour and the mark in muted ink, for the row they are in */
 @Composable
 private fun CardMarkIcons(marks: CardMarks) {
@@ -169,7 +203,7 @@ private fun CardMarkIcons(marks: CardMarks) {
             painter = painterResource(R.drawable.symbol_flag),
             contentDescription = marks.flagName,
             tint = colors.flag(marks.flag),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(MARK_SIZE),
         )
     }
     if (marks.isMarked) {
@@ -177,19 +211,21 @@ private fun CardMarkIcons(marks: CardMarks) {
             painter = painterResource(R.drawable.symbol_star),
             contentDescription = stringResource(R.string.browse_state_marked),
             tint = colors.onBackgroundMuted,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(MARK_SIZE),
         )
     }
 }
 
 /**
  * "N3 語彙 · 9 min", after the Card's [marks]. A screen reader hears the marks and the Deck's whole path, and the
- * time with the counts ([studyCountsDescription]) unless the counts are hidden.
+ * time with the counts ([studyCountsDescription]) unless the counts are hidden. The time is left out where the Deck's
+ * name would have less than [nameNeeds].
  */
 @Composable
 private fun StudyBarTitle(
     state: StudyBarState,
     marks: CardMarks,
+    nameNeeds: Int,
 ) {
     val foundation = MaterialTheme.foundation
     val resources = LocalResources.current
@@ -210,24 +246,19 @@ private fun StudyBarTitle(
             ?.let { " · " + resources.minutesText(it.coerceAtLeast(1)) }
     val timeStyle = foundation.type.lead.copy(fontFeatureSettings = "tnum")
     val measurer = rememberTextMeasurer()
+    val timeWidth = remember(time, timeStyle, measurer) { time?.let { measurer.widthOf(it, timeStyle) } ?: 0 }
     Row(
         modifier =
             Modifier
                 // two scripts on one baseline take more than one line's height, and the bar never changes its own
                 .height(lineHeight(nameStyle))
                 .clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(MARK_SPACING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CardMarkIcons(marks)
         BoxWithConstraints {
-            fun widthOf(
-                text: String,
-                style: TextStyle,
-            ) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
-
-            val nameNeeds = minOf(widthOf(name, nameStyle), with(density) { (nameStyle.fontSize * DECK_NAME_MIN_EMS).roundToPx() })
-            val timeFits = time != null && constraints.maxWidth - widthOf(time, timeStyle) >= nameNeeds
+            val timeFits = constraints.maxWidth - timeWidth >= nameNeeds
             Row {
                 Text(
                     text = name,
