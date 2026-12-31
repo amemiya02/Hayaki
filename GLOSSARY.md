@@ -33,7 +33,7 @@ A screen that is a web page shared with desktop Anki, such as statistics or deck
 _Avoid_: Web screen, Svelte page, backend page
 
 **Harmonisation**:
-Matching an Anki Page's colours and typeface to the Redesign without changing its content or arrangement.
+Matching an Anki Page's colours, typeface and the shape and size of its controls to the Redesign without changing its content or the order of it.
 _Avoid_: Restyle, theming
 
 **Engine**:

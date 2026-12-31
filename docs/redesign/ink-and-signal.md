@@ -348,7 +348,7 @@ iOS adopts the Android anatomy, one card per field with its tools inside it, ins
 
 ### 6.6 Stats
 
-Native on iOS. On Android, Stats is an Anki Page and gets Harmonisation only: Theme colours, type, and the native scope chip above it. Items 2–5 are iOS only; Android's page keeps Anki's content and order. Stats is the one main screen where the two platforms show different information, as in 0.4.2.
+Native on iOS. On Android, Stats is an Anki Page and gets Harmonisation only: Theme colours, type, the shape and size of the app's controls, the app's signals for the Ratings and kinds of Cards, and the native scope chip above it. Items 2–5 are iOS only; Android's page keeps Anki's content and order. Stats is the one main screen where the two platforms show different information, as in 0.4.2.
 
 1. Scope chip: "All Decks" by default; tap to choose a Deck or enter a search (iOS's existing search scope).
 2. Today tiles: Reviews, Time, Correct %, Days studied (last 30 days, "18 of 30"). No streak, per DESIGN.md ([decision 2](#10-decisions-for-the-owner)).
@@ -389,7 +389,7 @@ Status lives in one place per screen: the Decks bar button (idle, syncing with p
 
 ### 6.10 Deck Options and other Anki Pages
 
-Harmonisation only: Theme accent for controls inside the page, the app's canvas colour behind the WebView, the native bar above it. Content and layout stay Anki's.
+Harmonisation only: Theme accent for controls inside the page, the app's canvas colour behind the WebView, the native bar above it. Deck Options also has the app's cards, fields and switches. Content and its order stay Anki's. With large text a field moves below its name, and the bar with the preset and Save scrolls with the page.
 
 ### 6.11 Large screens (Phase 5)
 
