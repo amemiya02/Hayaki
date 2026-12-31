@@ -123,6 +123,27 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
     }
 
     @Test
+    fun `with large text the bar of Deck options scrolls away and shows the whole name of the preset`() {
+        // Anki's bar is sticky, and a name of several lines in it would cover the settings
+        val large = """[data-hayaki-text="large"]"""
+        assertContains(deckOptionsStyleOf("$large .sticky-container"), "position: relative;")
+        assertContains(deckOptionsStyleOf("$large .select-container .label"), "overflow-wrap: anywhere;")
+        // Save is above a name which needs the width
+        assertContains(deckOptionsStyleOf("$large .button-bar"), "flex-wrap: wrap-reverse;")
+    }
+
+    /** What the stylesheet has for the elements of Deck options that [selector] finds, or nothing */
+    private fun deckOptionsStyleOf(selector: String): String {
+        val css =
+            targetContext.assets
+                .open("anki-pages.css")
+                .bufferedReader()
+                .use { it.readText() }
+        val rule = """html[data-hayaki-route="deck-options"]$selector {"""
+        return css.substringAfter(rule, missingDelimiterValue = "").substringBefore("}")
+    }
+
+    @Test
     fun `the stylesheet has the signal of each Rating`() =
         withStatistics { view, client ->
             val url = assertNotNull(view.url).toUri().buildUpon().path("/hayaki/anki-pages.css")

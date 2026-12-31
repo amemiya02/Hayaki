@@ -979,8 +979,28 @@ html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .row:not(:has(>
 }
 
 html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .select-container .label {
+    overflow-wrap: anywhere;
     white-space: normal;
     text-overflow: clip;
+}
+
+/* The whole name can take most of the screen, so there the bar scrolls with the page. Where the two
+   do not fit beside each other, Save is above the name, and its menu opens right below it. */
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .sticky-container {
+    position: relative;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .button-bar {
+    flex-wrap: wrap-reverse;
+    align-items: flex-end;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .button-bar .select-container {
+    flex-basis: 240px;
+}
+
+html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .button-bar > .d-flex {
+    margin-inline-start: auto;
 }
 
 html[data-hayaki-route="deck-options"][data-hayaki-text="large"] .deck-options-page .row > ul {
