@@ -54,7 +54,6 @@
     <string name="card_details_tags">Tags</string>
     <string name="card_browser_select_all" maxLength="28">Hamısını seç</string>
     <string name="card_browser_select_none" maxLength="28">Heç birini seçmə</string>
-    <string name="card_browser_no_cards_in_deck">No cards found in deck ‘%s’</string>
     <string name="card_browser_search_all_decks">Bütün dəstələri axtar</string>
     <string name="card_browser_unknown_deck_name">Bilinməyən</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Truncate content</string>

@@ -54,7 +54,6 @@
     <string name="card_details_tags">بەلگە</string>
     <string name="card_browser_select_all" maxLength="28">ھەممىنى تاللا</string>
     <string name="card_browser_select_none" maxLength="28">ھەممىنى تاللىما</string>
-    <string name="card_browser_no_cards_in_deck">«%s» دەستىدە ھېچقانداق كارتا تېپىلمىدى</string>
     <string name="card_browser_search_all_decks">ھەممە دەستىنى ئىزدە</string>
     <string name="card_browser_unknown_deck_name">يوچۇن</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">قىسقارتىلغان مەزمۇن</string>

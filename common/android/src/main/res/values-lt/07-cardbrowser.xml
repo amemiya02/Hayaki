@@ -60,7 +60,6 @@
     <string name="card_details_tags">Žymos</string>
     <string name="card_browser_select_all" maxLength="28">Viską pažymėti</string>
     <string name="card_browser_select_none" maxLength="28">Nieko nežymėti</string>
-    <string name="card_browser_no_cards_in_deck">Kaladėje \'%s\' kortų nerasta</string>
     <string name="card_browser_search_all_decks">Ieškoti visų rinkinių</string>
     <string name="card_browser_unknown_deck_name">Nežinomas</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Sutrumpinti turinį</string>

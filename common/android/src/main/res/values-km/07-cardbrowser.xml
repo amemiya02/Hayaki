@@ -51,7 +51,6 @@
     <string name="card_details_tags">ស្លាក</string>
     <string name="card_browser_select_all" maxLength="28">ជ្រើសរើសទាំងអស់</string>
     <string name="card_browser_select_none" maxLength="28">មិនជ្រើសរើស</string>
-    <string name="card_browser_no_cards_in_deck">No cards found in deck ‘%s’</string>
     <string name="card_browser_search_all_decks">ស្វែងរកជាន់ទាំងអស់</string>
     <string name="card_browser_unknown_deck_name">Unknown</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Truncate content</string>

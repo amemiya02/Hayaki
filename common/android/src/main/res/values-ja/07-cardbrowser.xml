@@ -51,7 +51,6 @@
     <string name="card_details_tags">タグ</string>
     <string name="card_browser_select_all" maxLength="28">すべて選択</string>
     <string name="card_browser_select_none" maxLength="28">選択をすべて解除</string>
-    <string name="card_browser_no_cards_in_deck">%s のデッキにカードが見つかりませんでした</string>
     <string name="card_browser_search_all_decks">全デッキで検索</string>
     <string name="card_browser_unknown_deck_name">不明</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">表示の切り詰め</string>

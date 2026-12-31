@@ -54,7 +54,6 @@
     <string name="card_details_tags">𐍃𐍉𐌺𐌽𐌹𐍅𐌰𐌿𐍂𐌳𐌰</string>
     <string name="card_browser_select_all" maxLength="28">𐌰𐌻𐌻 𐍅𐌰𐌻𐌾𐌰𐌽</string>
     <string name="card_browser_select_none" maxLength="28">𐌽𐌹 𐍅𐌰𐌹𐌷𐍄 𐍅𐌰𐌻𐌾𐌰𐌽</string>
-    <string name="card_browser_no_cards_in_deck">𐌽𐌹 𐌺𐌰𐍂𐍄𐍉𐍃 𐌱𐌹𐌲𐌹𐍄𐌰𐌽𐍉𐍃 𐌹𐌽 𐌷𐌿𐌶𐌳𐌰 𐌺𐌰𐍂𐍄𐍉 \'%s\'</string>
     <string name="card_browser_search_all_decks">𐌰𐌻𐌻𐌰 𐌷𐌿𐌶𐌳𐌰 𐌺𐌰𐍂𐍄𐍉 𐍃𐍉𐌺𐌾𐌰𐌽</string>
     <string name="card_browser_unknown_deck_name">𐌿𐌽𐌺𐌿𐌽𐌸</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Truncate content</string>

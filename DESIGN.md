@@ -478,7 +478,7 @@ Phones are single-column with 16dp side margins, on a 4dp rhythm (4, 8, 12, 16, 
 ### Named Rules
 **The Group-Not-Hairline Rule.** Related rows share one container. Space and container colour separate groups; hairlines are for the Card frame and dense tables.
 
-**The Still Counts Rule.** Counts hold their columns whatever the Deck name or language: a long name ends after three lines, and never pushes them down. They go under the name, which then shows in full, only at 175% font size and above, or where a narrow screen or a deep tree leaves the name less than three ems.
+**The Still Counts Rule.** Counts hold their columns whatever the Deck name or language: a long name ends after three lines, and never pushes them down. They go under the name, which then shows in full, always at 175% font size and above; below that only where a narrow screen or a deep tree leaves the name less than seven ems and it would be cut or have a word split.
 
 **The Clear Card Rule.** Nothing is drawn over the Card. Feedback and notices use the study bar.
 

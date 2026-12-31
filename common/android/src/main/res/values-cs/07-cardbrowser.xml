@@ -60,7 +60,6 @@
     <string name="card_details_tags">Štítky</string>
     <string name="card_browser_select_all" maxLength="28">Vybrat vše</string>
     <string name="card_browser_select_none" maxLength="28">Zrušit výběr</string>
-    <string name="card_browser_no_cards_in_deck">V balíčku „%s “ nebyly nalezeny žádné karty</string>
     <string name="card_browser_search_all_decks">Prohledat všechny balíčky</string>
     <string name="card_browser_unknown_deck_name">Neznámý</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Zkrácený obsah</string>

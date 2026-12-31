@@ -54,7 +54,6 @@
     <string name="card_details_tags">Etiketler</string>
     <string name="card_browser_select_all" maxLength="28">Hepsini seç</string>
     <string name="card_browser_select_none" maxLength="28">Hiçbirini seçme</string>
-    <string name="card_browser_no_cards_in_deck">%s\'de hiçbir kart bulunamadı</string>
     <string name="card_browser_search_all_decks">Tüm desteleri ara</string>
     <string name="card_browser_unknown_deck_name">Bilinmeyen</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">İçeriği kırp</string>

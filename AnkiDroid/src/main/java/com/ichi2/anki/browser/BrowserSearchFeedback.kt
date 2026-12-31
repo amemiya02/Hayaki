@@ -21,7 +21,6 @@ internal enum class BrowserSearchFeedback(
     NONE,
     COUNT,
     COUNT_WITH_SEARCH_ALL_DECKS(offersSearchAllDecks = true),
-    NO_CARDS_IN_SELECTED_DECK(offersSearchAllDecks = true),
 }
 
 internal fun browserSearchFeedback(
@@ -40,8 +39,9 @@ internal fun browserSearchFeedback(
             if (isHeaderCountVisible) BrowserSearchFeedback.NONE else BrowserSearchFeedback.COUNT
         BrowserSearchFeedbackMode.SEARCH_RESULTS ->
             when {
+                // The empty list says so itself, with its own "Search all decks".
+                !allDecksSelected && rowCount == 0 -> BrowserSearchFeedback.NONE
                 // A search within a deck also offers "Search all decks", even with a visible header (Issue 5159).
-                !allDecksSelected && rowCount == 0 -> BrowserSearchFeedback.NO_CARDS_IN_SELECTED_DECK
                 !allDecksSelected -> BrowserSearchFeedback.COUNT_WITH_SEARCH_ALL_DECKS
                 // Submitted searches show the count when the header hides it (Issue 3592).
                 isHeaderCountVisible -> BrowserSearchFeedback.NONE

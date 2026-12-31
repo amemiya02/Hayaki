@@ -114,7 +114,6 @@
     <dimen name="foundation_spacing_deck_row_nested">52dp</dimen>
     <dimen name="foundation_spacing_primary_button">56dp</dimen>
     <dimen name="foundation_spacing_answer_button">64dp</dimen>
-    <dimen name="foundation_spacing_add_button">56dp</dimen>
     <dimen name="foundation_spacing_bottom_bar">80dp</dimen>
     <dimen name="foundation_spacing_list_row">56dp</dimen>
     <dimen name="foundation_spacing_settings_row">56dp</dimen>

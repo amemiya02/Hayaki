@@ -6,6 +6,7 @@ import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,7 +22,6 @@ import org.hamcrest.Matchers.nullValue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertNotNull
 
 /**
  * Integration coverage for result counts and operation feedback in Browse.
@@ -80,12 +80,9 @@ class CardBrowserSearchFeedbackTest : RobolectricTest() {
             awaitSearch()
             submitSearch("cat")
             assertThat(activityViewModel.rowCount, equalTo(0))
-            assertThat(snackbarText, equalTo("No cards found in deck ‘Empty’"))
-            val action = assertNotNull(snackbarAction)
-            assertThat(action.visibility, equalTo(View.VISIBLE))
-            assertThat(action.text.toString(), equalTo("Search all decks"))
+            assertThat("the empty list offers the same", snackbarText, nullValue())
 
-            action.performClick()
+            composeRule.onNodeWithText("Search all decks").performClick()
             awaitSearch()
             assertThat(activityViewModel.hasSelectedAllDecks(), equalTo(true))
             assertThat(activityViewModel.searchTerms, equalTo("cat"))
@@ -101,9 +98,7 @@ class CardBrowserSearchFeedbackTest : RobolectricTest() {
             activityViewModel.setSelectedDeck(emptyDeck)
             awaitSearch()
             submitSearch("cat")
-            val action = assertNotNull(snackbarAction)
-            assertThat(action.text.toString(), equalTo("Search all decks"))
-            action.performClick()
+            composeRule.onNodeWithText("Search all decks").performClick()
             awaitSearch()
             assertThat("before leaving", activityViewModel.hasSelectedAllDecks(), equalTo(true))
 

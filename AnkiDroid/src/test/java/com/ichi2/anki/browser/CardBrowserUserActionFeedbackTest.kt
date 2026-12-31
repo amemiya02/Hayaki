@@ -222,20 +222,21 @@ class CardBrowserUserActionFeedbackTest : RobolectricTest() {
     @Test
     fun `search all decks action shows the new count`() {
         addBasicNote("cat", "meows")
-        val emptyDeck = addDeck("Empty")
+        val deck = addDeck("Deck")
+        addBasicNote("cats", "meow").firstCard().update { did = deck }
         withBrowser {
-            activityViewModel.setSelectedDeck(emptyDeck)
+            activityViewModel.setSelectedDeck(deck)
             awaitSearch()
             activityViewModel.setQuery("cat", feedbackMode = BrowserSearchFeedbackMode.SEARCH_RESULTS).join()
             awaitSearch()
-            assertEquals(0, activityViewModel.rowCount)
+            assertEquals(1, activityViewModel.rowCount)
             val action = assertNotNull(snackbarAction)
             assertEquals("Search all decks", action.text.toString())
             action.performClick()
             awaitSearch()
             assertEquals(true, activityViewModel.hasSelectedAllDecks())
             assertEquals("cat", activityViewModel.searchTerms)
-            assertCount(1)
+            assertCount(2)
         }
     }
 

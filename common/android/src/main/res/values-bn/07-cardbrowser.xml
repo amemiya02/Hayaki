@@ -54,7 +54,6 @@
     <string name="card_details_tags">ট্যাগসমূহ</string>
     <string name="card_browser_select_all" maxLength="28">সবগুলো বাছো</string>
     <string name="card_browser_select_none" maxLength="28">কোনোটিই বেছোনা</string>
-    <string name="card_browser_no_cards_in_deck">‘%s’ ডেকে কোনো কার্ড পাওয়া যায়নি</string>
     <string name="card_browser_search_all_decks">সবগুলো ডেক খুঁজো</string>
     <string name="card_browser_unknown_deck_name">অজানা</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">বিষয়বস্ত ছাঁটাই</string>

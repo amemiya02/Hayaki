@@ -66,7 +66,6 @@
     <string name="card_details_tags">وسوم</string>
     <string name="card_browser_select_all" maxLength="28">تحديد الكل</string>
     <string name="card_browser_select_none" maxLength="28">إلغاء التحديد</string>
-    <string name="card_browser_no_cards_in_deck">لا توجد بطاقات في الرزمة «%s»</string>
     <string name="card_browser_search_all_decks">البحث في كل الرزم</string>
     <string name="card_browser_unknown_deck_name">مجهول</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">اقتطاع المحتوى</string>

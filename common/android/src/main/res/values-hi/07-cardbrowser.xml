@@ -54,7 +54,6 @@
     <string name="card_details_tags">टैग</string>
     <string name="card_browser_select_all" maxLength="28">सभी चुनें</string>
     <string name="card_browser_select_none" maxLength="28">कोई नहीं चुनें</string>
-    <string name="card_browser_no_cards_in_deck">‘%s’ डेक में कोई पत्ता नहीं मिला</string>
     <string name="card_browser_search_all_decks">सभी डेक में खोजें</string>
     <string name="card_browser_unknown_deck_name">अज्ञात</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">सामग्री को छोटा करें</string>

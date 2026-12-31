@@ -54,7 +54,6 @@
     <string name="card_details_tags">టాగ్లు</string>
     <string name="card_browser_select_all" maxLength="28">అన్ని ఎంచుకోండి</string>
     <string name="card_browser_select_none" maxLength="28">ఏది కాదు</string>
-    <string name="card_browser_no_cards_in_deck">\'%s\' డెక్‌లో కార్డ్‌లు ఏవీ కనుగొనబడలేదు</string>
     <string name="card_browser_search_all_decks">అన్ని డెక్‌లను శోధించండి</string>
     <string name="card_browser_unknown_deck_name">తెలియదు</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">కంటెంట్‌ను కుదించండి</string>

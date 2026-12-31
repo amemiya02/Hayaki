@@ -5,7 +5,6 @@ package com.ichi2.anki.browser
 import com.ichi2.anki.browser.BrowserSearchFeedback.COUNT
 import com.ichi2.anki.browser.BrowserSearchFeedback.COUNT_WITH_SEARCH_ALL_DECKS
 import com.ichi2.anki.browser.BrowserSearchFeedback.NONE
-import com.ichi2.anki.browser.BrowserSearchFeedback.NO_CARDS_IN_SELECTED_DECK
 import org.junit.Test
 import kotlin.test.assertEquals
 
@@ -125,17 +124,17 @@ class BrowserSearchFeedbackTest {
     }
 
     @Test
-    fun `submitted search with no matches in a deck explains the scope and offers search all decks`() {
+    fun `submitted search with no matches in a deck leaves the way on to the empty list`() {
         for (headerVisible in listOf(false, true)) {
-            val feedback =
+            assertEquals(
+                NONE,
                 browserSearchFeedback(
                     feedbackMode = BrowserSearchFeedbackMode.SEARCH_RESULTS,
                     rowCount = 0,
                     allDecksSelected = false,
                     isHeaderCountVisible = headerVisible,
-                )
-            assertEquals(NO_CARDS_IN_SELECTED_DECK, feedback)
-            assertEquals(true, feedback.offersSearchAllDecks)
+                ),
+            )
         }
     }
 }

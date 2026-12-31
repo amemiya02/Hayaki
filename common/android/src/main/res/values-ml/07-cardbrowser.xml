@@ -54,7 +54,6 @@
     <string name="card_details_tags">ടാഗുകൾ</string>
     <string name="card_browser_select_all" maxLength="28">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
     <string name="card_browser_select_none" maxLength="28">ഒന്നും തിരഞ്ഞെടുക്കരുത്</string>
-    <string name="card_browser_no_cards_in_deck">\'%s\' ഡെക്കിൽ കാർഡുകളൊന്നും കണ്ടെത്തിയില്ല</string>
     <string name="card_browser_search_all_decks">എല്ലാ ഡെക്കുകളും തിരയുക</string>
     <string name="card_browser_unknown_deck_name">അജ്ഞാതം</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">ഉള്ളടക്കം ട്രിം ചെയ്യുക</string>

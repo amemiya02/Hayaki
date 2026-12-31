@@ -169,18 +169,6 @@ class CardBrowserFragment :
     /** Whether the browser is hosted by the phone's Browse tab. */
     private fun isHostedInBottomNavigation() = activity !is CardBrowser && browserPane == null
 
-    /**
-     * Returns the current deck name, "All Decks" if all decks are selected, or "Unknown"
-     * Do not use this for any business logic, as this will return inconsistent data
-     * with the collection.
-     */
-    private val selectedDeckNameForUi: String
-        get() =
-            activityViewModel.searchRequestFlow.value.filters.decks
-                .firstOrNull()
-                ?.name
-                ?: TR.sentenceCase.allDecks
-
     internal val flagNameRevision = MutableStateFlow(0)
     internal val sheetRequests = MutableSharedFlow<BrowserSheet>(extraBufferCapacity = 1)
     private val quickFilterMutex = Mutex()
@@ -499,14 +487,8 @@ class CardBrowserFragment :
                     allDecksSelected = state.allDecksSelected,
                     isHeaderCountVisible = !activityViewModel.isInMultiSelectMode,
                 )
-            val message =
-                when (feedback) {
-                    BrowserSearchFeedback.NONE -> return@collectInLifecycle
-                    BrowserSearchFeedback.COUNT, BrowserSearchFeedback.COUNT_WITH_SEARCH_ALL_DECKS -> state.formatCardCount(resources)
-                    BrowserSearchFeedback.NO_CARDS_IN_SELECTED_DECK ->
-                        getString(CommonString.card_browser_no_cards_in_deck, selectedDeckNameForUi)
-                }
-            showSnackbar(message, Snackbar.LENGTH_SHORT) {
+            if (feedback == BrowserSearchFeedback.NONE) return@collectInLifecycle
+            showSnackbar(state.formatCardCount(resources), Snackbar.LENGTH_SHORT) {
                 if (feedback.offersSearchAllDecks) {
                     setAction(CommonString.card_browser_search_all_decks) {
                         activityViewModel.setSelectedDeck(SelectableDeck.AllDecks, feedbackMode = BrowserSearchFeedbackMode.SEARCH_RESULTS)

@@ -57,7 +57,6 @@
     <string name="card_details_tags">Birkas</string>
     <string name="card_browser_select_all" maxLength="28">Atlasīt visu</string>
     <string name="card_browser_select_none" maxLength="28">Neatlasīt neko</string>
-    <string name="card_browser_no_cards_in_deck">Kavā \"%s\" netika atrasta neviena kartīte</string>
     <string name="card_browser_search_all_decks">Meklēt visās kavās</string>
     <string name="card_browser_unknown_deck_name">Nezināma</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Apcirpt saturu</string>

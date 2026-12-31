@@ -54,7 +54,6 @@
     <string name="card_details_tags">Tags</string>
     <string name="card_browser_select_all" maxLength="28">Piliin lahat</string>
     <string name="card_browser_select_none" maxLength="28">Walang piliin</string>
-    <string name="card_browser_no_cards_in_deck">Walang mga card na nahanap sa deck na\'%s\'</string>
     <string name="card_browser_search_all_decks">Hanapin sa lahat ng deck</string>
     <string name="card_browser_unknown_deck_name">Hindi Matukoy</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Na-truncate na content</string>

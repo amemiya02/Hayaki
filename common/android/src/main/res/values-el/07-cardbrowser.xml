@@ -54,7 +54,6 @@
     <string name="card_details_tags">Ετικέτες</string>
     <string name="card_browser_select_all" maxLength="28">Επιλογή όλων</string>
     <string name="card_browser_select_none" maxLength="28">Επιλογή κανενός</string>
-    <string name="card_browser_no_cards_in_deck">Δεν βρέθηκαν κάρτες στην τράπουλα ‘%s’</string>
     <string name="card_browser_search_all_decks">Αναζήτηση όλων των τραπουλών</string>
     <string name="card_browser_unknown_deck_name">Άγνωστο</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Περιορισμός περιεχομένου</string>

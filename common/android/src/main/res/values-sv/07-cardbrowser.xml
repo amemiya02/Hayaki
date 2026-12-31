@@ -54,7 +54,6 @@
     <string name="card_details_tags">Etiketter</string>
     <string name="card_browser_select_all" maxLength="28">Markera alla</string>
     <string name="card_browser_select_none" maxLength="28">Avmarkera alla</string>
-    <string name="card_browser_no_cards_in_deck">Inga kort hittades i kortleken ”%s”</string>
     <string name="card_browser_search_all_decks">Sök i alla kortlekar</string>
     <string name="card_browser_unknown_deck_name">Okänd</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Trunkera innehåll</string>

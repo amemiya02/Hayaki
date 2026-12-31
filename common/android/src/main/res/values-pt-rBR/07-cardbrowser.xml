@@ -54,7 +54,6 @@
     <string name="card_details_tags">Tags</string>
     <string name="card_browser_select_all" maxLength="28">Selecionar todos</string>
     <string name="card_browser_select_none" maxLength="28">Desselecionar todos</string>
-    <string name="card_browser_no_cards_in_deck">Nenhum card encontrado no deck ‘%s\'</string>
     <string name="card_browser_search_all_decks">Pesquisar em todos os baralhos</string>
     <string name="card_browser_unknown_deck_name">Desconhecido</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Mostrar menos</string>

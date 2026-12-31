@@ -57,7 +57,6 @@
     <string name="card_details_tags">Oznake</string>
     <string name="card_browser_select_all" maxLength="28">Odaberi sve</string>
     <string name="card_browser_select_none" maxLength="28">Odaberi nijedno</string>
-    <string name="card_browser_no_cards_in_deck">Nijedna kartica nije nađena u špilu ‘%s’</string>
     <string name="card_browser_search_all_decks">Pretraži sve špilove</string>
     <string name="card_browser_unknown_deck_name">Nepoznato</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Odreži sadržaj</string>

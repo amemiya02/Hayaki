@@ -51,7 +51,6 @@
     <string name="card_details_tags">Thẻ</string>
     <string name="card_browser_select_all" maxLength="28">Chọn tất cả</string>
     <string name="card_browser_select_none" maxLength="28">Không chọn</string>
-    <string name="card_browser_no_cards_in_deck">Không tìm thấy thẻ nào trong bộ thẻ ‘%s’</string>
     <string name="card_browser_search_all_decks">Tìm kiếm tất cả các bộ thẻ</string>
     <string name="card_browser_unknown_deck_name">không xác định</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Cắt ngắn nội dung</string>

@@ -51,7 +51,6 @@
     <string name="card_details_tags">標籤</string>
     <string name="card_browser_select_all" maxLength="28">全選</string>
     <string name="card_browser_select_none" maxLength="28">全不選</string>
-    <string name="card_browser_no_cards_in_deck">牌組 ‘%s’ 中未找到任何卡片</string>
     <string name="card_browser_search_all_decks">搜尋所有牌組</string>
     <string name="card_browser_unknown_deck_name">未知</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">截斷內容</string>

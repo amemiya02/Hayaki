@@ -60,7 +60,6 @@
     <string name="card_details_tags">Метки</string>
     <string name="card_browser_select_all" maxLength="28">Выбрать все</string>
     <string name="card_browser_select_none" maxLength="28">Снять выделение</string>
-    <string name="card_browser_no_cards_in_deck">В колоде «%s» не найдено карточек</string>
     <string name="card_browser_search_all_decks">Искать во всех колодах</string>
     <string name="card_browser_unknown_deck_name">Неизвестно</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Обрезать содержимое</string>

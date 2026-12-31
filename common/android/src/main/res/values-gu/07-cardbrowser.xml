@@ -54,7 +54,6 @@
     <string name="card_details_tags">ટૅગ્સ</string>
     <string name="card_browser_select_all" maxLength="28">બધા પસંદ કરો</string>
     <string name="card_browser_select_none" maxLength="28">કોઈ પસંદ કરો</string>
-    <string name="card_browser_no_cards_in_deck">ડેક \'%s\' માં કોઈ કાર્ડ મળ્યા નથી</string>
     <string name="card_browser_search_all_decks">બધા ડેક શોધો</string>
     <string name="card_browser_unknown_deck_name">અજ્ઞાત</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">સામગ્રી કાપો</string>

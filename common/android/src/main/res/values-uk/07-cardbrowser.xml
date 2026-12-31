@@ -60,7 +60,6 @@
     <string name="card_details_tags">Теги</string>
     <string name="card_browser_select_all" maxLength="28">Обрати все</string>
     <string name="card_browser_select_none" maxLength="28">Зняти виділення</string>
-    <string name="card_browser_no_cards_in_deck">Не знайдено жодної картки в колоді «%s»</string>
     <string name="card_browser_search_all_decks">Шукати у всіх колодах</string>
     <string name="card_browser_unknown_deck_name">Невідома</string>
     <string name="card_browser_truncate" comment="allows users to show less of a field value">Скорочувати вміст</string>
