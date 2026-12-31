@@ -2471,6 +2471,8 @@ class NoteEditorFragment :
             applyBottomInset()
             insets
         }
+        // when the window changes its size, its insets come before its new height
+        binding.rootLayout.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyBottomInset() }
         ViewCompat.requestApplyInsets(binding.rootLayout)
     }
 
@@ -2489,10 +2491,19 @@ class NoteEditorFragment :
         }
         // The keyboard on a phone on its side leaves room for the text being typed or for the chips, not for both.
         // A window which is small without it, as in split screen, keeps them: nothing else shows or changes the Deck.
-        val windowHeight = resources.configuration.screenHeightDp.dp
-        val isLow = windowHeight.toPx(requireContext()) - bottomInsetPx < MIN_HEIGHT_WITH_SELECTORS.toPx(requireContext())
+        val isLow = windowHeightPx() - bottomInsetPx < MIN_HEIGHT_WITH_SELECTORS.toPx(requireContext())
         binding.editorSelectors.isVisible = !(isLow && keyboardTakesHeight)
         selectorsInOneRow = isLow
+    }
+
+    /**
+     * With the system bars, as [bottomInsetPx] has them. Before Android 15 the configuration leaves them out, so it only
+     * stands in until the window is laid out.
+     */
+    private fun windowHeightPx(): Int {
+        val laidOut = requireActivity().window.decorView.height
+        val reported = resources.configuration.screenHeightDp.dp
+        return if (laidOut > 0) laidOut else reported.toPx(requireContext())
     }
 
     private fun updateToolbar() {

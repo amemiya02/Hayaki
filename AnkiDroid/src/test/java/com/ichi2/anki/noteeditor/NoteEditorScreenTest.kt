@@ -7,6 +7,8 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.view.View.MeasureSpec.EXACTLY
+import android.view.View.MeasureSpec.makeMeasureSpec
 import android.widget.EditText
 import android.widget.ScrollView
 import androidx.compose.ui.semantics.Role
@@ -321,6 +323,58 @@ class NoteEditorScreenTest : RobolectricTest() {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the chips follow the height of the window, also when it changes after the insets and without the formatting bar`() {
+        getPreferences().edit { putBoolean("noteEditorShowToolbar", false) }
+        val activity = openEditor()
+        val chips = activity.noteEditorFragment.requireView().findViewById<View>(R.id.editor_selectors)
+        activity.dispatchInsets(navBarBottom = 24.dp, imeBottom = 240.dp)
+
+        for ((height, chipsShow) in listOf(891.dp to true, 411.dp to false, 891.dp to true)) {
+            activity.window.decorView.layOut(411.dp, height)
+            assertEquals(chipsShow, chips.isVisible, "$height")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `on Android 14 and older, a small phone shows the chips and the line being typed above the keyboard`() {
+        val activity = openEditor()
+        val editor = activity.noteEditorFragment
+        activity.reportHeightWithoutSystemBars(640.dp)
+
+        activity.dispatchInsets(navBarBottom = 48.dp, imeBottom = 299.dp)
+        advanceRobolectricLooper()
+
+        assertTrue(editor.requireView().findViewById<View>(R.id.editor_selectors).isVisible)
+        checkLineBeingTypedShows(editor)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h340dp")
+    fun `on Android 14 and older, long names have two rows in a window with room for them`() {
+        val activity = openEditor(extras = longNames())
+        activity.reportHeightWithoutSystemBars(340.dp)
+
+        activity.dispatchInsets(navBarBottom = 48.dp)
+        advanceRobolectricLooper()
+
+        val (noteType, deck) =
+            listOf(TR.notetypesNotetype(), TR.decksDeck()).map {
+                composeRule
+                    .onNode(hasContentDescription("$it, ", substring = true) and hasClickAction())
+                    .fetchSemanticsNode()
+                    .boundsInWindow
+            }
+        assertTrue(deck.top >= noteType.bottom, "$deck is not below $noteType")
+    }
+
+    /** Before Android 15 the configuration leaves out the status bar and the navigation bar, which has buttons here */
+    private fun NoteEditorActivity.reportHeightWithoutSystemBars(window: Dp) {
+        resources.configuration.screenHeightDp = (window.dp - 24 - 48).toInt()
+    }
+
+    @Test
     @Config(qualifiers = "w411dp-h255dp")
     fun `the upper, smaller part of a split screen has the chips and the line being typed`() = checkSmallWindow()
 
@@ -464,6 +518,15 @@ class NoteEditorScreenTest : RobolectricTest() {
         val (left, top) = IntArray(2).also(::getLocationInWindow)
         val textTop = top + totalPaddingTop - scrollY
         return Rect(left, textTop + layout.getLineTop(line), left + width, textTop + layout.getLineBottom(line))
+    }
+
+    private fun View.layOut(
+        width: Dp,
+        height: Dp,
+    ) {
+        val (widthPx, heightPx) = listOf(width, height).map { it.toPx(context) }
+        measure(makeMeasureSpec(widthPx, EXACTLY), makeMeasureSpec(heightPx, EXACTLY))
+        layout(0, 0, widthPx, heightPx)
     }
 
     private fun View.onScreen() = Rect().also { check(getGlobalVisibleRect(it)) { "not on the screen" } }
