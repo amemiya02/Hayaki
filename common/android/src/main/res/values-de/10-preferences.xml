@@ -253,6 +253,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Hayaki erstellt regelmäßig Sicherungskopien deiner Sammlung.
+        Wenn die Sicherungskopien mehr als zwei Tage alt sind,
+        fängt Hayaki an, einige von ihnen zu löschen, um Speicherplatz freizugeben.
+        <br><br>
+        Beachten Sie, dass von Mediendateien keine Sicherungskopien gemacht werden.
+        Um sicher zu gehen, synchronisieren Sie bitte regelmäßig Ihre Sammlung oder sichern Sie Exporte davon.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Min. zwischen automatischen Sicherungen</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Täglich Sicherungen aufbewahren</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Wöchentliche Sicherungen aufbewahren</string>

@@ -259,6 +259,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        Hayaki pravidelne zálohuje vašu kolekciu.
+        Keď sú zálohy viac ako 2 dni staré,
+        Hayaki začne odstraňovať niektoré z nich na uvoľnenie miesta na disku.
+        <br><br>
+        Dbajte na to, že súbory multimédií nie sú zálohované.
+        Aby ste boli zabezpečený, prosím pravidelne si synchronizujte svoju kolekciu alebo si zálohujte jej exporty.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minúty pomedzi automatickými zálohami</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Denné zálohy na ponechanie</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Týždenné zálohy na ponechanie</string>

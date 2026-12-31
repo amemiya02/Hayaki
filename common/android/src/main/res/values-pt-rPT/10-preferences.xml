@@ -253,6 +253,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        O Hayaki faz cópias de segurança regularmente.
+        Para libertar espaço, algumas das cópias de segurança são
+        eliminadas passados dois dias da sua criação.
+        <br><br>
+        Ficheiros de multimédia não são guardados.
+        Por cautela, sincronize a sua colecção periodicamente, ou guarde cópias de segurança dela externamente.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutos entre cópias de segurança automáticas</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Cópias de segurança diárias para manter</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Cópias de segurança semanais para manter</string>

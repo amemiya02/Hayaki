@@ -253,6 +253,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        Hayaki faz backup da sua coleção periodicamente.
+        Depois que os backups já têm mais de dois dias,
+        o Hayaki começará a remover alguns deles para liberar espaço em disco.
+        <br><br>
+        Note que não há backup dos arquivos de mídia.
+        Para ser seguro, por favor sincronize a sua coleção periodicamente ou faça backup das suas exportações.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutos entre backups automáticos</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Backups diários para manter</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Backups semanais para manter</string>

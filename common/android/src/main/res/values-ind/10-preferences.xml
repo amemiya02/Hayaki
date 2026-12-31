@@ -250,6 +250,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Hayaki mencadangkan koleksi Anda secara berkala.
+        Setelah cadangannya tersimpan lebih dari dua hari,
+        Hayaki akan menghapus beberapa cadangan untuk membebaskan ruang penyimpanan.
+        <br><br>
+        Dicatat bahwa berkas media tidak dicadangkan.
+        Untuk berjaga-jaga, silakan sinkronisasikan koleksi Anda secara berkala, atau buat cadangan pengeksporannya.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Menit antara pencadangan otomatis</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Cadangan harian untuk disimpan</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Cadangan mingguan untuk disimpan</string>

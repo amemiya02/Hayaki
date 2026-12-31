@@ -253,6 +253,10 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[Hayaki periode sekurkopias vian kolekton. Sekurkopioj pli malnovaj ol du tagoj estas forigataj por konservi spacon.
+<br><br>
+Rimarko: aŭdvidaĵoj ne estas sekurkopiataj. Por esti sekura, regule samtempigu vian kolekton aŭ sekurkopiu elportaĵojn de la kolekto.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutoj inter aŭtomataj sekurkopioj</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Limigo de ĉiutagaj sekurkopioj</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Limigo de ĉiusemajnaj sekurkopioj</string>

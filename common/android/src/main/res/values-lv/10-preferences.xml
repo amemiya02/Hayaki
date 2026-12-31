@@ -256,6 +256,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Hayaki laiku pa laikam veic krājumu rezerves kopēšanu
+        Tiklīdz rezerves kopijas ir vecākas par vairāk kā divām dienām,
+        Hayaki sāks noņemt dažas no tām, lai atbrīvuto krātuves vietu.
+        <br><br>
+        Jāņem vērāk, ka informācijas nesēju datnes netiek iekļautas rezerves kopijās.
+        Drošības dēļ lūgums laiku pa laikam vienādot savu krājumu vai saglabāt tā izguves.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minūšu skaits starp automātisku rezerves kopēšanu</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Paturamās ikdienas rezerves kopijas</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Paturamās iknedēļas rezerves kopijas</string>

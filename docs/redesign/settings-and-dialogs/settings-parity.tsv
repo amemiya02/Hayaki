@@ -50,7 +50,7 @@ preferences_appearance	Preference	@string/pref_remove_wallpaper_key	@string/remo
 preferences_appearance	PreferenceCategory		@string/card_browser				General	Grouping heading in the baseline, with its leaf settings listed individually
 preferences_appearance	SwitchPreferenceCompat	@string/pref_display_filenames_in_browser_key	@string/card_browser_hide_media	@string/card_browser_hide_media_summary		false	General	Moved from Appearance to General
 preferences_backup_limits	PreferenceScreen	@string/pref_backups_screen_key	@string/button_backup				Backups	Retained
-preferences_backup_limits	HtmlHelpPreference	@string/pref_backups_help_key		@string/pref__backups_help__summary			Backups	Explanatory text above the backup options
+preferences_backup_limits	HtmlHelpPreference	@string/pref_backups_help_key		@string/backups_note			Backups	Explanatory text, moved below the backup options
 preferences_backup_limits	IncrementerNumberRangePreferenceCompat	@string/pref_minutes_between_automatic_backups_key	@string/pref__minutes_between_automatic_backups__title				Backups	Retained
 preferences_backup_limits	IncrementerNumberRangePreferenceCompat	@string/pref_daily_backups_to_keep_key	@string/pref__daily_backups_to_keep__title				Backups	Retained
 preferences_backup_limits	IncrementerNumberRangePreferenceCompat	@string/pref_weekly_backups_to_keep_key	@string/pref__weekly_backups_to_keep__title				Backups	Retained

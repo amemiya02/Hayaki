@@ -250,6 +250,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        Hayaki sandarkan koleksi anda secara berkala
+        Setelah sandaran usianya lebih dua hari,
+        Hayaki akan mula membuang sebahagian daripada mereka untuk mengosongkan ruang cakera.
+        <br><br>
+        Ambil perhatian bahawa fail media tidak disandarkan.
+        Agar selamat, sila segerakkan koleksi anda secara berkala atau sandarkan yang dieksport.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minit antara sandaran automatik</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Sandaran harian untuk simpan</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Sandaran mingguan untuk simpan</string>

@@ -253,6 +253,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Hayaki vaqti-vaqti bilana kolleksiyangizni zaxiralaydi.
+        Agar zaxira nusxalari ikki kundan oşgan bölsa,
+        Hayaki diskda böş joy böşatiş uçun ularni baʻzilarini öçirib taşlaydi.
+        <br><br>
+        Eʼtibor bering, media fayllar zaxiralanmaydi.
+        Amin böliş uçun kolleksiyangizni vaqti-vaqti bilan sinxronlang yoki uni zaxira nusxalarini eksport qiling.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Avtomatik zaxiralaşlar orasidagi vaqt (daqiqa)</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Har kun saqlanadigan zaxiralar soni</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Har hafta saqlanadigan zaxiralar soni</string>

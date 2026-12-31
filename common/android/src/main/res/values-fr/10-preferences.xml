@@ -254,6 +254,13 @@ Elles ne sont pas destinées à la plupart des utilisateurs et restent en anglai
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Hayaki sauvegarde régulièrement vos collections.
+        Après que les sauvegardes sont âgées de plus de deux jours,
+        Hayaki va supprimer quelques-un pour libérer de l\'espace sur le disque.
+        <br><br>
+        Veuillez noter que les fichiers médias ne sont pas sauvegardées.
+        Pour plus de sécurité, veuillez synchroniser périodiquement votre collection, ou sauvegarder les exports de celles-ci.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutes entre les sauvegardes automatiques</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Sauvegardes quotidiennes à conserver</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Sauvegardes hebdomadaires à conserver</string>

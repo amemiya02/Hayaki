@@ -259,6 +259,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        "Hayaki" periodiškai daro atsargines kolekcijos kopijas.
+        Po to, kai atsarginės kopijos yra daugiau nei dviejų dienų senumo,
+        "Hayaki" pradės šalinti kai kurias iš jų, kad atlaisvintų vietą diske.
+        <br><br>
+        Atkreipkite dėmesį, kad medijos failų atsarginės kopijos nedaromos.
+        Norėdami būti saugūs, periodiškai sinchronizuokite savo kolekciją arba darykite atsargines jos eksporto kopijas.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutės tarp automatinių atsarginių kopijų</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Išsaugoti kasdienes atsargines kopijas</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Savaitinės atsarginės kopijos, kurias reikia saugoti</string>

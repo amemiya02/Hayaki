@@ -253,6 +253,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        Hayaki varmuuskopioi kokoelmasi säännöllisesti.
+        Kun varmuuskopiot ovat yli kaksi päivää vanhoja,
+        Hayaki alkaa poistaa joitakin niistä vapauttaakseen levytilaa.
+        <br><br>
+        Huomaa, että mediatiedostoja ei varmuuskopioida.
+        Varmuuden vuoksi synkronoi kokoelmasi säännöllisesti tai varmuuskopioi ulos viedyt kopiot.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Automaattisten varmuuskopioiden aikaväli, minuutteja</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Säilytettävien päivittäisten varmuuskopioiden määrä</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Säilytettävien viikottaisten varmuuskopioiden määrä</string>

@@ -253,6 +253,13 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[        Pana-panahong bina-backup ng Hayaki ang iyong koleksyon.
+        Matapos lumagpas ng dalawang araw ang ilan sa mga backup,
+        Dahan-dahang buburahin ng Hayaki ang mga ito para lumaki ang iyong space.
+        <br><br>
+        Tandaan na ang mga media file ay hindi binaback-up
+        Para sigurado, dalasan ang pag-sync sa iyong koleksyon, o gumawa ng mga export nito.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Minutong pagitan ng automatic na backup</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Arawang backup na panatilihin</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Lingguhang backup na panatilihin</string>

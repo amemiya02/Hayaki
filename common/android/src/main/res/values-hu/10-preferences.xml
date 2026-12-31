@@ -253,6 +253,14 @@
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
+    <string name="backups_note"><![CDATA[
+        Hayaki rendszeresen biztonsági másolatot készít a gyűjteményedről.
+        Ha a biztonsági másolatok több mint két naposak,
+        Hayaki elkezd törölni néhányat közülük, hogy helyet szabadítson fel.
+        <br><br>
+        Ne feledd, hogy a médiafájlokról nem készül biztonsági másolat.
+        A biztonság kedvéért rendszeresen szinkronizáld a gyűjteményed, vagy készíts biztonsági másolatot az exportálásokról.
+    ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">Aut. biztonsági mentés gyakorisága (perc)</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">Napi mentések megtartása</string>
     <string name="pref__weekly_backups_to_keep__title" maxLength="41">Heti mentések megtartása</string>
