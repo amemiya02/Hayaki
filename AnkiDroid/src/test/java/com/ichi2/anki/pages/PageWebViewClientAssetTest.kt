@@ -132,6 +132,12 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
         assertContains(deckOptionsStyleOf("$large .button-bar"), "flex-wrap: wrap-reverse;")
     }
 
+    @Test
+    fun `a menu of the bar in Deck options ends on the screen`() {
+        // The bar is sticky, so scrolling the page does not bring the end of its menu into view
+        assertContains(deckOptionsStyleOf(" .button-bar .popover"), "max-height: min(400px, 100vh - 72px);")
+    }
+
     /** What the stylesheet has for the elements of Deck options that [selector] finds, or nothing */
     private fun deckOptionsStyleOf(selector: String): String {
         val css =
