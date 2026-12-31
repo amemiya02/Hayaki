@@ -526,6 +526,21 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
         }
     }
 
+    /** The smaller part of a split screen: both chips are there, and leave room for the text */
+    @Test
+    fun noteEditorSmallWindow() {
+        RuntimeEnvironment.setQualifiers("+w360dp-h255dp")
+        val noteType = noteType(StockNotetype.Kind.KIND_BASIC_OPTIONAL_REVERSED)
+        val deck = addDeck("Pharmacology::Antibiotics and their mechanisms of action")
+        withNoteEditor(addNoteIntent(noteType.id).putExtra(NoteEditorFragment.EXTRA_DID, deck)) { activity ->
+            activity.findViewById<ScrollView>(R.id.note_editor_layout).isSmoothScrollingEnabled = false
+            activity.dispatchInsets()
+            onView(allOf(withContentDescription(noteType.fields.first().name), isDisplayed())).perform(replaceText("熟悉"))
+            composeRule.waitForIdle()
+            captureScreen("small_window")
+        }
+    }
+
     @Test
     fun `gesture navigation corners do not leak into landscape insets`() {
         RuntimeEnvironment.setQualifiers("+land")

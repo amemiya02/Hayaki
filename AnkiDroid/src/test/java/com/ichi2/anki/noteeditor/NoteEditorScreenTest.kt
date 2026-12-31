@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -41,6 +42,7 @@ import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.ui.TransitionDirection
+import com.ichi2.anki.common.utils.Dp
 import com.ichi2.anki.common.utils.android.getColorFromAttr
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.testutils.dispatchInsets
@@ -296,10 +298,7 @@ class NoteEditorScreenTest : RobolectricTest() {
         val controller = startEditor()
         val activity = controller.get()
         val editor = activity.noteEditorFragment
-        val list = editor.requireView().findViewById<ScrollView>(R.id.note_editor_layout)
         val chips = editor.requireView().findViewById<View>(R.id.editor_selectors)
-        val front = editor.line(0).editText
-        list.isSmoothScrollingEnabled = false
         activity.dispatchInsets(navBarBottom = 24.dp, imeBottom = 300.dp)
         advanceRobolectricLooper()
         assertTrue(chips.isVisible)
@@ -313,6 +312,83 @@ class NoteEditorScreenTest : RobolectricTest() {
         assertSame(editor, activity.noteEditorFragment, "the editor handles this change itself")
         // Gboard is 237dp high on such a phone
         activity.dispatchInsets(navBarBottom = 24.dp, imeBottom = 240.dp)
+        assertFalse(chips.isVisible)
+        checkLineBeingTypedShows(editor)
+
+        activity.dispatchInsets(navBarBottom = 24.dp)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible, "once the keyboard is gone")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h255dp")
+    fun `the upper, smaller part of a split screen has the chips and the line being typed`() = checkSmallWindow()
+
+    @Test
+    @Config(qualifiers = "w411dp-h255dp", fontScale = 2f)
+    fun `the smaller part of a split screen has the chips and the line being typed in text twice as large`() = checkSmallWindow()
+
+    @Test
+    @Config(qualifiers = "w411dp-h299dp")
+    fun `the lower, smaller part of a split screen has the chips and the line being typed`() = checkSmallWindow(navBar = 24.dp)
+
+    @Test
+    @Config(qualifiers = "w360dp-h315dp")
+    fun `half the screen of a small phone has the chips and the line being typed`() = checkSmallWindow(navBar = 48.dp)
+
+    // the smallest window Android gives an app
+    @Test
+    @Config(qualifiers = "w360dp-h220dp")
+    fun `in the smallest window, long names share a row`() = checkSmallWindow(extras = longNames())
+
+    @Test
+    @Config(qualifiers = "w360dp-h220dp", fontScale = 2f)
+    fun `in the smallest window, long names share a row in text twice as large`() = checkSmallWindow(extras = longNames())
+
+    private fun longNames(): Intent.() -> Unit {
+        val noteType = checkNotNull(col.notetypes.byName("Basic (optional reversed card)"))
+        val deck = addDeck("Pharmacology::Antibiotics and their mechanisms of action")
+        return {
+            putExtra(NoteEditorFragment.EXTRA_NOTE_TYPE_ID, noteType.id)
+            putExtra(NoteEditorFragment.EXTRA_DID, deck)
+        }
+    }
+
+    /** A window which is small by itself: closing the keyboard would not bring the chips back */
+    private fun checkSmallWindow(
+        navBar: Dp = 0.dp,
+        extras: Intent.() -> Unit = {},
+    ) {
+        val activity = openEditor(extras = extras)
+        val editor = activity.noteEditorFragment
+        val chips = editor.requireView().findViewById<View>(R.id.editor_selectors)
+
+        activity.dispatchInsets(navBarBottom = navBar)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible, "no keyboard is open")
+        assertEquals(chips.height, chips.onScreen().height(), "the whole row shows")
+        for (label in listOf(TR.notetypesNotetype(), TR.decksDeck())) {
+            composeRule.onNode(hasContentDescription("$label, ", substring = true) and hasClickAction()).assertIsDisplayed()
+        }
+        checkLineBeingTypedShows(editor)
+
+        activity.dispatchInsets(navBarBottom = navBar, imeVisible = true)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible, "the keyboard is over the other app")
+
+        activity.dispatchInsets(navBarBottom = navBar, imeBottom = 100.dp)
+        advanceRobolectricLooper()
+        assertFalse(chips.isVisible, "the keyboard takes the room")
+
+        activity.dispatchInsets(navBarBottom = navBar)
+        advanceRobolectricLooper()
+        assertTrue(chips.isVisible, "once the keyboard is gone")
+    }
+
+    private fun checkLineBeingTypedShows(editor: NoteEditorFragment) {
+        val list = editor.requireView().findViewById<ScrollView>(R.id.note_editor_layout)
+        val front = editor.line(0).editText
+        list.isSmoothScrollingEnabled = false
         for (text in listOf("one", "one\ntwo\nthree\nfour")) {
             front.setText(text)
             front.setSelection(text.length)
@@ -326,10 +402,6 @@ class NoteEditorScreenTest : RobolectricTest() {
             assertTrue(line.top >= shown.top && line.bottom <= shown.bottom, "$line is not in $shown")
             assertTrue(shown.bottom <= editor.formattingBar.onScreen().top)
         }
-
-        activity.dispatchInsets(navBarBottom = 24.dp)
-        advanceRobolectricLooper()
-        assertTrue(chips.isVisible, "once the keyboard is gone")
     }
 
     @Test

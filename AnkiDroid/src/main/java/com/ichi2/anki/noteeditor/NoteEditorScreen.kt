@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -188,6 +190,7 @@ internal fun NoteEditorAppBar(
     }
 }
 
+/** @param inOneRow shortens long names rather than give the second one a row of its own */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NoteEditorSelectors(
@@ -195,27 +198,44 @@ internal fun NoteEditorSelectors(
     deck: String,
     adding: Boolean,
     isCardDeck: Boolean,
+    inOneRow: Boolean,
     onNoteTypeClick: () -> Unit,
     onDeckClick: () -> Unit,
 ) {
     val deckPath = deck.replace("::", " › ")
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    val noteTypeChip: @Composable (Modifier) -> Unit = { modifier ->
         EditorChip(
             label = tr().notetypesNotetype(),
             value = noteType,
             icon = if (adding) R.drawable.symbol_arrow_drop_down else R.drawable.symbol_swap_horiz,
             onClick = onNoteTypeClick,
+            modifier = modifier,
         )
+    }
+    val deckChip: @Composable (Modifier) -> Unit = { modifier ->
         EditorChip(
             // a Note with several Cards can have them in several Decks, and only this Card moves: its value names itself
             label = if (isCardDeck) null else tr().decksDeck(),
             value = if (isCardDeck) "${stringResource(CommonString.CardEditorCardDeck)} $deckPath" else deckPath,
             icon = R.drawable.symbol_arrow_drop_down,
             onClick = onDeckClick,
+            modifier = modifier,
         )
+    }
+    val spacing = Arrangement.spacedBy(8.dp)
+    if (inOneRow) {
+        BoxWithConstraints {
+            val half = maxWidth / 2
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+                noteTypeChip(Modifier.widthIn(max = half))
+                deckChip(Modifier.weight(1f, fill = false))
+            }
+        }
+    } else {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+            noteTypeChip(Modifier)
+            deckChip(Modifier)
+        }
     }
 }
 
@@ -226,6 +246,7 @@ private fun EditorChip(
     value: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
+    modifier: Modifier,
 ) {
     val foundation = MaterialTheme.foundation
     val description = listOfNotNull(label, value).joinToString(stringResource(CommonR.string.spoken_separator))
@@ -240,7 +261,7 @@ private fun EditorChip(
                 trailingIconContentColor = foundation.colors.onBackgroundMuted,
             ),
         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = foundation.colors.outline),
-        modifier = Modifier.semantics { contentDescription = description },
+        modifier = modifier.semantics { contentDescription = description },
     )
 }
 

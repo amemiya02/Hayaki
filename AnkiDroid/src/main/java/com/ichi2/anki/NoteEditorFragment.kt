@@ -238,6 +238,12 @@ class NoteEditorFragment :
 
     private var bottomInsetPx = 0
 
+    /** Not when the keyboard covers only the other app in split screen, or floats */
+    private var keyboardTakesHeight = false
+
+    /** In a window this low, two rows of chips would leave no line of a field in sight */
+    private var selectorsInOneRow by mutableStateOf(false)
+
     /** Whether any change are saved. E.g. multimedia, new card added, field changed and saved. */
     private var changed = false
     private var isTagsEdited = false
@@ -705,6 +711,7 @@ class NoteEditorFragment :
                         deck = selectedDeckName,
                         adding = addNote,
                         isCardDeck = showCardDeckLabel,
+                        inOneRow = selectorsInOneRow,
                         onNoteTypeClick = ::chooseNoteType,
                         onDeckClick = ::chooseDeck,
                     )
@@ -2452,6 +2459,7 @@ class NoteEditorFragment :
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout) { _, insets ->
             val bars = insets.paneInsets()
             bottomInsetPx = bars.bottom
+            keyboardTakesHeight = insets.getInsets(ime()).bottom > 0
             binding.content.updatePadding(left = bars.left, right = bars.right)
             toolbar.updatePadding(left = bars.left, right = bars.right)
             // move the toolbar as low as possible, without being impacted by rounded corners
@@ -2479,10 +2487,12 @@ class NoteEditorFragment :
         if ((fields.layoutParams as MarginLayoutParams).bottomMargin != bottomMargin) {
             fields.updateLayoutParams<MarginLayoutParams> { this.bottomMargin = bottomMargin }
         }
-        // The keyboard on a phone on its side leaves room for the text being typed or for the chips, not for both
+        // The keyboard on a phone on its side leaves room for the text being typed or for the chips, not for both.
+        // A window which is small without it, as in split screen, keeps them: nothing else shows or changes the Deck.
         val windowHeight = resources.configuration.screenHeightDp.dp
-        binding.editorSelectors.isVisible =
-            windowHeight.toPx(requireContext()) - bottomInsetPx >= MIN_HEIGHT_WITH_SELECTORS.toPx(requireContext())
+        val isLow = windowHeight.toPx(requireContext()) - bottomInsetPx < MIN_HEIGHT_WITH_SELECTORS.toPx(requireContext())
+        binding.editorSelectors.isVisible = !(isLow && keyboardTakesHeight)
+        selectorsInOneRow = isLow
     }
 
     private fun updateToolbar() {
@@ -2972,7 +2982,7 @@ class NoteEditorFragment :
 
         const val RESULT_UPDATED_IO_NOTE = 11
 
-        /** The height above the keyboard from which three lines of a field fit between the chips and the formatting bar */
+        /** The height from which a field shows between the chips, also in two rows, and the formatting bar */
         private val MIN_HEIGHT_WITH_SELECTORS = 280.dp
 
         /** The pause in typing after which the Engine checks the first field */
