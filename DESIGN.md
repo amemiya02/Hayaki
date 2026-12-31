@@ -535,7 +535,7 @@ Surface groups, 56dp rows: a monochrome 24dp icon, the title, an optional value 
 Material 3 outlined fields with 4dp corners. Focus turns the outline to the accent. An error turns the outline and its message Error Red and disables the confirm action.
 
 ### Navigation
-The navigation bar is 80dp with four destinations: Decks, Browse, Stats and More. The current one has a 64 by 32dp Soft Slate pill, with its label in Ink at weight 700. The others are Muted Ink.
+The navigation bar is 80dp with four destinations: Decks, Browse, Stats and More. The current one has a 64 by 32dp Soft Slate pill, with its label in Ink at weight 700. The others are Muted Ink. A label is always one line. All four grow with the text size, together, until the widest fills its tab, and are never smaller than 10dp: a label still too wide ends in an ellipsis.
 
 ### Dialogs
 Raised, 28dp corners, no outline or shadow, 24dp padding. Actions sit at the end and stack when they do not fit in one row.
