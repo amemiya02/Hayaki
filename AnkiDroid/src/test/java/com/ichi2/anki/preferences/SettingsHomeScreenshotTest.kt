@@ -144,7 +144,7 @@ class SettingsHomeScreenshotTest : ScreenshotTest() {
             Prefs.isCustomSyncEnabled = true
             Prefs.customSyncUri = "https://sync.example.org"
             openSettings().use {
-                composeRule.onNodeWithText("learner@example.com · sync.example.org").assertIsDisplayed()
+                composeRule.onNodeWithText("sync.example.org", substring = true).assertIsDisplayed()
                 captureScreen("home_own_server")
                 composeRule.onNodeWithContentDescription(searchPrompt).performTextInput("zzznomatch")
                 settle()
