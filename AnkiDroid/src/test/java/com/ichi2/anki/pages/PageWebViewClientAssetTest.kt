@@ -164,6 +164,33 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
         }
     }
 
+    @Test
+    fun `bundled Deck Options page structure matches CSS selectors`() {
+        val bundle = readBundledSvelteKitBundle()
+        val requiredTokens =
+            listOf(
+                "deck-options-page",
+                "sticky-container",
+                "button-bar",
+                "select-container",
+                "spin-box",
+                "easy-days-settings",
+                "alert-warning",
+                "alert-danger",
+                "alert-info",
+                "modal-content",
+                "modal-header",
+                "btn-close",
+                "id=\"nav\"",
+                "popover",
+                "type=\"range\"",
+                "chevron",
+            )
+        for (token in requiredTokens) {
+            assertTrue(token in bundle, "Bundled SvelteKit deck-options structure no longer contains '$token'")
+        }
+    }
+
     private fun readBundledSvelteKitBundle(): String {
         val assets = targetContext.assets
         val dirs = listOf("backend/sveltekit/app/immutable/nodes", "backend/sveltekit/app/immutable/chunks")
