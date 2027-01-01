@@ -18,15 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -65,6 +63,7 @@ import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.compose.ui.PrimaryButton
+import com.ichi2.compose.ui.TextAction
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -237,9 +236,9 @@ internal fun NoteEditorFieldHeader(
     onAttach: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    // with their own padding, the name and the icons line up with the text below
+    // 48dp header; name and text below share the 16dp start line
     Row(
-        modifier = Modifier.padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = if (expanded) 0.dp else 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
@@ -259,7 +258,7 @@ internal fun NoteEditorFieldHeader(
                 Text(
                     text = label,
                     modifier = Modifier.weight(1f, fill = false),
-                    style = foundation.type.button,
+                    style = foundation.type.groupHeading,
                     color = foundation.colors.onBackgroundMuted,
                 )
                 Icon(
@@ -272,22 +271,34 @@ internal fun NoteEditorFieldHeader(
         }
         if (sticky != null) {
             val scheme = MaterialTheme.colorScheme
-            IconToggleButton(
-                checked = sticky,
-                onCheckedChange = { onStickyToggle() },
-                // read as on and off, where a checkbox is read as checked
-                modifier = Modifier.semantics { role = Role.Switch },
-                colors =
-                    IconButtonDefaults.iconToggleButtonColors(
-                        contentColor = foundation.colors.onBackgroundMuted,
-                        checkedContainerColor = scheme.secondaryContainer,
-                        checkedContentColor = scheme.onSecondaryContainer,
-                    ),
+            // 32dp Soft Slate disc inside a 48dp touch target when pinned
+            Box(
+                modifier =
+                    Modifier
+                        .size(foundation.spacing.touchTarget)
+                        .clip(CircleShape)
+                        .toggleable(
+                            value = sticky,
+                            role = Role.Switch,
+                            onValueChange = { onStickyToggle() },
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painterResource(R.drawable.symbol_keep),
-                    contentDescription = stringResource(CommonString.note_editor_toggle_sticky, label),
-                )
+                Box(
+                    modifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(if (sticky) scheme.secondaryContainer else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.symbol_keep),
+                        contentDescription = stringResource(CommonString.note_editor_toggle_sticky, label),
+                        modifier = Modifier.size(20.dp),
+                        tint = if (sticky) scheme.onSecondaryContainer else foundation.colors.onBackgroundMuted,
+                    )
+                }
             }
         }
         EditorIconButton(
@@ -299,35 +310,30 @@ internal fun NoteEditorFieldHeader(
 }
 
 /** A duplicate is a status, not an error: the Note can still be added (docs/redesign/ink-and-signal.md §4.1 rule 2) */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NoteEditorDuplicateNotice(onShowDuplicates: () -> Unit) {
     val foundation = MaterialTheme.foundation
-    FlowRow(
-        // with the button's own padding, its label lines up with the card's text on either side
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
+    Row(
+        // text aligns with the card's 16dp start line; action stays on the same line
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                painterResource(R.drawable.symbol_warning),
-                contentDescription = null,
-                tint = foundation.colors.onBackground,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = stringResource(R.string.note_editor_duplicate_first_field),
-                color = foundation.colors.onBackground,
-                style = foundation.type.body,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        TextButton(onClick = onShowDuplicates) { Text(tr().editingShowDuplicates(), style = foundation.type.button) }
+        Icon(
+            painterResource(R.drawable.symbol_warning),
+            contentDescription = null,
+            tint = foundation.colors.onBackgroundMuted,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = stringResource(R.string.note_editor_duplicate_first_field),
+            color = foundation.colors.onBackground,
+            style = foundation.type.body,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextAction(label = tr().editingShowDuplicates(), onClick = onShowDuplicates)
     }
 }
 

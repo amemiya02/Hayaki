@@ -165,6 +165,7 @@ class NoteEditorScreenTest : RobolectricTest() {
     @Test
     fun `the card of the field with the focus has the whole outline, also when it was drawn without`() {
         val back = openEditor().noteEditorFragment.line(1)
+        assertEquals(1, back.editText.minLines)
         val outline = back.leftEdge(2)
         assertEquals(1, outline.toSet().size)
 

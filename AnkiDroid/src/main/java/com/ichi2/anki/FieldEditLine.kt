@@ -2,8 +2,10 @@
 
 package com.ichi2.anki
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Parcelable
 import android.text.InputType
 import android.util.SparseArray
@@ -11,6 +13,7 @@ import android.view.ActionMode
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Density
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.android.themes.interfaceTypeface
 import com.ichi2.anki.common.utils.android.getColorFromAttr
 import com.ichi2.anki.common.utils.annotation.KotlinCleanup
@@ -50,14 +55,28 @@ class FieldEditLine(
     var enableAnimation = true
 
     private val card = GradientDrawable().apply { setColor(getColorFromAttr(context, CommonR.attr.colorSurfaceContainerLow)) }
+    private val focusedCornerRadius = 20.dp.toPx(context).toFloat()
+    private var restTopRadius = 0f
+    private var restBottomRadius = 0f
+    private var currentTopRadius = 0f
+    private var currentBottomRadius = 0f
+    private var cornerAnimator: ValueAnimator? = null
 
-    /** Whether the text has the focus, which outlines the card in the accent */
+    /** Whether the text has the focus, which rounds all corners to 20dp and outlines the card in the accent */
     var focused = false
         set(value) {
+            val changed = field != value
             field = value
             // only the colour changes: the drawable does not make room for an outline it gets later
             val outline = if (value) CommonR.attr.foundationEmphasis else CommonR.attr.colorSurfaceContainerLow
             card.setStroke(2.dp.toPx(context), getColorFromAttr(context, outline))
+            if (changed) {
+                animateCorners(
+                    targetTop = if (value) focusedCornerRadius else restTopRadius,
+                    targetBottom = if (value) focusedCornerRadius else restBottomRadius,
+                    durationMs = if (value) FOCUS_ENTER_MILLIS else FOCUS_EXIT_MILLIS,
+                )
+            }
         }
 
     init {
@@ -71,16 +90,25 @@ class FieldEditLine(
         }
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        val accent = getColorFromAttr(context, CommonR.attr.foundationEmphasis)
         editText.apply {
             id = generateViewId()
             background = null
             gravity = Gravity.START or Gravity.TOP
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            minLines = 3
-            val padding = 16.dp.toPx(context)
-            setPadding(padding, 0, padding, padding)
+            minLines = 1
+            val sidePadding = 16.dp.toPx(context)
+            val bottomPadding = 12.dp.toPx(context)
+            setPadding(sidePadding, 0, sidePadding, bottomPadding)
             setTextAppearance(CommonR.style.TextAppearance_Foundation_EditorField)
             setTextColor(getColorFromAttr(context, CommonR.attr.foundationOnBackground))
+            highlightColor = ColorUtils.setAlphaComponent(accent, SELECTION_ALPHA)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                textCursorDrawable?.mutate()?.apply { setTint(accent) }?.let { textCursorDrawable = it }
+                textSelectHandle?.mutate()?.apply { setTint(accent) }?.let(::setTextSelectHandle)
+                textSelectHandleLeft?.mutate()?.apply { setTint(accent) }?.let(::setTextSelectHandleLeft)
+                textSelectHandleRight?.mutate()?.apply { setTint(accent) }?.let(::setTextSelectHandleRight)
+            }
             typeface = context.interfaceTypeface()
             init()
         }
@@ -96,9 +124,55 @@ class FieldEditLine(
     ) {
         val shape = segmentShape(isFirst, isLast)
         val density = Density(context)
-        val top = shape.topStart.toPx(Size.Zero, density)
-        val bottom = shape.bottomStart.toPx(Size.Zero, density)
+        restTopRadius = shape.topStart.toPx(Size.Zero, density)
+        restBottomRadius = shape.bottomStart.toPx(Size.Zero, density)
+        cornerAnimator?.cancel()
+        applyCornerRadii(
+            top = if (focused) focusedCornerRadius else restTopRadius,
+            bottom = if (focused) focusedCornerRadius else restBottomRadius,
+        )
+    }
+
+    private fun animateCorners(
+        targetTop: Float,
+        targetBottom: Float,
+        durationMs: Long,
+    ) {
+        cornerAnimator?.cancel()
+        if (!enableAnimation || !isAttachedToWindow || !Animations.areAnimationsEnabled(context)) {
+            applyCornerRadii(targetTop, targetBottom)
+            return
+        }
+        val startTop = currentTopRadius
+        val startBottom = currentBottomRadius
+        cornerAnimator =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = durationMs
+                interpolator = STANDARD_INTERPOLATOR
+                addUpdateListener { anim ->
+                    val fraction = anim.animatedValue as Float
+                    applyCornerRadii(
+                        top = startTop + (targetTop - startTop) * fraction,
+                        bottom = startBottom + (targetBottom - startBottom) * fraction,
+                    )
+                }
+                start()
+            }
+    }
+
+    private fun applyCornerRadii(
+        top: Float,
+        bottom: Float,
+    ) {
+        currentTopRadius = top
+        currentBottomRadius = bottom
         card.cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+    }
+
+    override fun onDetachedFromWindow() {
+        cornerAnimator?.cancel()
+        cornerAnimator = null
+        super.onDetachedFromWindow()
     }
 
     fun bindPresentation(
@@ -224,5 +298,12 @@ class FieldEditLine(
     enum class ExpansionState {
         EXPANDED,
         COLLAPSED,
+    }
+
+    companion object {
+        private const val FOCUS_ENTER_MILLIS = 200L
+        private const val FOCUS_EXIT_MILLIS = 150L
+        private const val SELECTION_ALPHA = 71 // ~28% accent highlight
+        private val STANDARD_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
     }
 }
