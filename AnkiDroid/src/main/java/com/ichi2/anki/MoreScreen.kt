@@ -69,7 +69,12 @@ import com.ichi2.anki.preferences.matchingSettings
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.KeepFocusClear
 import com.ichi2.compose.ui.SearchField
+import com.ichi2.compose.ui.barOverContent
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
 import com.ichi2.utils.VersionUtils.pkgVersionName
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -159,9 +164,14 @@ internal fun MoreScreen(
         modifier
             .fillMaxSize()
             .background(foundation.colors.background)
-            // the bottom bar is laid out below the tab, and already stands clear of the system bar
-            .windowInsetsPadding(if (onBack == null) WindowInsets.safeDrawing.only(tabSides) else WindowInsets.safeDrawing)
-            .imePadding()
+            .then(
+                if (onBack == null) {
+                    // the bottom bar is laid out below the tab, and already stands clear of the system bar
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(tabSides)).imePadding()
+                } else {
+                    Modifier.scrollingPageEdges()
+                },
+            )
     if (onBack == null) {
         LazyColumn(
             state = listState,
@@ -180,16 +190,19 @@ internal fun MoreScreen(
         // In Settings (phone activity and tablet left pane), keep the title and search pinned
         // above the scrolling list so they align with the detail pane and stay reachable.
         Column(rootModifier) {
-            Column(Modifier.zIndex(1f).background(foundation.colors.background).padding(bottom = 8.dp)) {
+            val scrolled by rememberScrolled(listState)
+            Column(Modifier.zIndex(1f).barOverContent(scrolled).padding(bottom = 8.dp)) {
                 ScreenTitleBar(title, onBack)
                 searchField()
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).clipToBounds().testTag(MORE_LIST_TAG),
-                contentPadding = PaddingValues(bottom = 24.dp),
-                content = listBody,
-            )
+            KeepFocusClear {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).clipToBounds().testTag(MORE_LIST_TAG),
+                    contentPadding = PaddingValues(bottom = pageBottomInset() + 24.dp),
+                    content = listBody,
+                )
+            }
         }
     }
 }

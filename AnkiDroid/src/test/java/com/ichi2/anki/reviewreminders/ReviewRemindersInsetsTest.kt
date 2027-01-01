@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,8 +79,10 @@ class ReviewRemindersInsetsTest : RobolectricTest() {
             val window = compose.onNode(isRoot()).getUnclippedBoundsInRoot()
             requireActivity().dispatchInsets(navBarBottom = 48.dp)
             advanceRobolectricLooper()
-            val copy = compose.onNodeWithText(getString(R.string.review_reminder_check_copy)).performScrollTo().getUnclippedBoundsInRoot()
-            assertTrue(copy.bottom <= window.bottom - 48.composeDp)
+            // the page runs on behind the bar, and its end leaves the bar free
+            val copy = compose.onNodeWithText(getString(R.string.review_reminder_check_copy)).performScrollTo()
+            copy.performTouchInput { swipeUp() }
+            assertTrue(copy.getUnclippedBoundsInRoot().bottom <= window.bottom - 48.composeDp)
         }
     }
 

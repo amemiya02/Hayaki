@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +34,7 @@ import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ErrorDialog
+import com.ichi2.compose.ui.pageBottomInset
 import com.ichi2.anki.common.android.R as CommonR
 
 internal data class TtsVoicesScreenState(
@@ -56,12 +58,13 @@ internal fun TtsVoicesScreen(
 ) {
     val foundation = MaterialTheme.foundation
     val locale = LocalConfiguration.current.locales[0]
-    SettingsPage(stringResource(CommonString.tts_error_dialog_supported_voices_button_text), onBack) {
+    val list = rememberLazyListState()
+    SettingsPage(stringResource(CommonString.tts_error_dialog_supported_voices_button_text), onBack, scroll = list) { edges ->
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), list, edges) {
                 item {
                     Column(
-                        Modifier.padding(top = 8.dp, bottom = 14.dp),
+                        Modifier.padding(bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         HayakiTextField(
@@ -110,7 +113,7 @@ internal fun TtsVoicesScreen(
                     item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = pageBottomInset()))
         }
     }
     if (state.voices is VoiceLoadingState.Failure) {

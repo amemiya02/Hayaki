@@ -16,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
@@ -100,7 +102,9 @@ class SyncSetupScreenshotTest : ScreenshotTest() {
             compose.onNodeWithText(label(CommonString.paper_sync_metered)).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(label(CommonString.paper_sync_media)).performScrollTo().assertIsDisplayed()
             button(CommonString.custom_sync_certificate_title).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText(label(CommonString.one_way_sync_title)).performScrollTo().assertIsDisplayed()
+            val last = compose.onNodeWithText(label(CommonString.one_way_sync_title)).performScrollTo().assertIsDisplayed()
+            // to the very end, with the room that the page keeps there
+            last.performTouchInput { swipeUp() }
             captureScreen("account_advanced")
 
             button(CommonString.paper_sync_sign_out).performScrollTo().performClick()

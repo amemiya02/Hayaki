@@ -80,7 +80,7 @@ internal class DeckPickerLayout(
             val divider = ResizingDivider(context).apply { id = R.id.resizing_divider }
             val overview = FragmentContainerView(context).apply { id = R.id.studyoptions_fragment }
             panes.addView(deckPickerPane.root, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
-            panes.addView(divider, context.layoutDp(8), MATCH_PARENT)
+            panes.addView(divider, ResizingDivider.width(context), MATCH_PARENT)
             panes.addView(overview, LinearLayout.LayoutParams(0, MATCH_PARENT, 2f))
             content.addView(panes, MATCH_PARENT, MATCH_PARENT)
             root.addView(content, MATCH_PARENT, MATCH_PARENT)

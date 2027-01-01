@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,14 +75,17 @@ internal fun ReviewRemindersScreen(
 ) {
     val paper = MaterialTheme.foundation
     val add = stringResource(CommonString.add_reminder)
+    val list = rememberLazyListState()
     SettingsPage(
         stringResource(CommonString.review_reminders_title),
         onNavigateUp,
+        scroll = list,
         actions = { ScreenTitleAction(CommonR.drawable.symbol_add, add, onAdd) },
-    ) {
+    ) { edges ->
         Box(Modifier.fillMaxSize()) {
             // the last row can scroll clear of the snackbar
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 72.dp)) {
+            val end = edges.calculateBottomPadding() + 48.dp
+            LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = edges.calculateTopPadding(), bottom = end)) {
                 item {
                     deckName?.let {
                         Text(it, Modifier.padding(horizontal = 16.dp), style = paper.type.rowTitle, color = paper.colors.onBackground)

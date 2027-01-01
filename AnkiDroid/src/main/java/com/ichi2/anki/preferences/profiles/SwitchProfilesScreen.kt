@@ -7,13 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,13 +66,15 @@ fun SwitchProfilesScreen(
     onDeleteProfile: (ProfileItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val list = rememberLazyListState()
     SettingsPage(
         stringResource(CommonString.switch_profile),
         onNavigateUp,
         modifier,
+        scroll = list,
         actions = { ScreenTitleAction(CommonR.drawable.symbol_add, stringResource(CommonString.add_profile), onAddProfileClick) },
-    ) {
-        LazyColumn(contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
+    ) { edges ->
+        LazyColumn(state = list, contentPadding = edges) {
             itemsIndexed(profiles, key = { _, profile -> profile.id.value }) { index, profile ->
                 ProfileRow(
                     profile = profile,

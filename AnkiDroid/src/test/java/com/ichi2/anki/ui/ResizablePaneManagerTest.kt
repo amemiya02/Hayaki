@@ -5,6 +5,7 @@ package com.ichi2.anki.ui
 import android.content.Context
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -35,7 +36,7 @@ class ResizablePaneManagerTest : AndroidTest {
     private val prefs get() = targetContext.getSharedPreferences("ResizablePaneManagerTest", Context.MODE_PRIVATE)
     private lateinit var startPane: View
     private lateinit var endPane: View
-    private lateinit var divider: View
+    private lateinit var divider: ResizingDivider
 
     @Test
     fun `a pane cannot be dragged narrower than 240dp`() {
@@ -88,6 +89,34 @@ class ResizablePaneManagerTest : AndroidTest {
         (startPane.parent as View).updateLayoutParams { width = 600 }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(240f, endPane.width.toFloat(), absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun `an arrow key moves the divider by 16dp and keeps it there`() {
+        createPanes(width = 1008)
+        val before = divider.left
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(before - 16f, divider.left.toFloat(), absoluteTolerance = 1f)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(before + 16f, divider.left.toFloat(), absoluteTolerance = 1f)
+        assertEquals((startPane.layoutParams as LinearLayout.LayoutParams).weight, prefs.getFloat("start", 0f))
+    }
+
+    @Test
+    fun `an arrow key moves the divider its own way in a right-to-left language`() {
+        createPanes(width = 1008)
+        (startPane.parent as View).layoutDirection = View.LAYOUT_DIRECTION_RTL
+        shadowOf(Looper.getMainLooper()).idle()
+        val before = divider.left
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(before - 16f, divider.left.toFloat(), absoluteTolerance = 1f)
+    }
+
+    private fun press(keyCode: Int) {
+        divider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        divider.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun createPanes(

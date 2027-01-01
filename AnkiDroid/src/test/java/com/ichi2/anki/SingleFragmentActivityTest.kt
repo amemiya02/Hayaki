@@ -4,9 +4,11 @@
 package com.ichi2.anki
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.account.AccountActivity
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
 import org.junit.Test
@@ -28,6 +30,14 @@ class SingleFragmentActivityTest : RobolectricTest() {
 
         assertTrue(activity.isFinishing)
         assertEquals(targetContext.getString(CommonString.something_wrong), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q)
+    fun `the system draws nothing of its own behind the navigation buttons`() {
+        val activity = startRegularActivity<SingleFragmentActivity>(SingleFragmentActivity.getIntent(targetContext, Fragment::class))
+
+        assertFalse(activity.window.isNavigationBarContrastEnforced)
     }
 
     @Test

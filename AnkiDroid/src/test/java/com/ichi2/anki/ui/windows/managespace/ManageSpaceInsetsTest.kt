@@ -8,6 +8,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
@@ -39,7 +41,10 @@ class ManageSpaceInsetsTest : RobolectricTest() {
         withManageSpace { activity ->
             activity.dispatchInsets(navBarBottom = 48.dp)
 
-            val row = row(CommonString.pref__delete_everything__title).performScrollTo().bounds()
+            // the page runs on behind the bar, and its end leaves the bar free
+            val last = row(CommonString.pref__delete_everything__title).performScrollTo()
+            last.performTouchInput { swipeUp() }
+            val row = last.bounds()
             assertTrue(row.bottom <= activity.composeHeight - 48.dp.toPx(targetContext), "row ends at ${row.bottom}")
         }
 

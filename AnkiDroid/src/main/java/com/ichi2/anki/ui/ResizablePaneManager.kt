@@ -4,13 +4,12 @@
 package com.ichi2.anki.ui
 
 import android.content.SharedPreferences
+import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.PointerIcon
 import android.view.View
 import android.widget.LinearLayout
 import androidx.core.content.edit
 import androidx.core.view.doOnPreDraw
-import com.ichi2.anki.R
 import com.ichi2.anki.common.utils.dp
 import timber.log.Timber
 
@@ -20,14 +19,12 @@ import timber.log.Timber
  */
 class ResizablePaneManager(
     private val parentLayout: LinearLayout,
-    private val divider: View,
+    private val divider: ResizingDivider,
     private val startPane: View,
     private val endPane: View,
     private val sharedPrefs: SharedPreferences,
     private val startPaneWeightKey: String,
     private val endPaneWeightKey: String,
-    private val dragColor: Int = divider.context.getColor(R.color.divider_dragging),
-    private val idleColor: Int = divider.context.getColor(R.color.divider_idle),
     private val onResizingChanged: (Boolean) -> Unit = {},
 ) {
     init {
@@ -44,32 +41,8 @@ class ResizablePaneManager(
 
         var initialTouchX = 0f
         var initialStartWeight = 0f
-        var initialEndWeight = 0f
-
-        divider.setOnHoverListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_HOVER_ENTER -> {
-                    divider.pointerIcon =
-                        PointerIcon.getSystemIcon(
-                            divider.context,
-                            PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW,
-                        )
-                    divider.setBackgroundColor(dragColor)
-                    true
-                }
-                MotionEvent.ACTION_HOVER_EXIT -> {
-                    divider.pointerIcon = null
-                    divider.setBackgroundColor(idleColor)
-                    true
-                }
-                else -> false
-            }
-        }
 
         divider.setOnTouchListener { v, event ->
-            val startParams = startPane.layoutParams as LinearLayout.LayoutParams
-            val endParams = endPane.layoutParams as LinearLayout.LayoutParams
-
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     /*
@@ -78,60 +51,71 @@ class ResizablePaneManager(
                      */
                     v.parent.requestDisallowInterceptTouchEvent(true)
 
-                    v.setBackgroundColor(dragColor)
+                    divider.isDragged = true
                     initialTouchX = event.rawX
-                    initialStartWeight = startParams.weight
-                    initialEndWeight = endParams.weight
+                    initialStartWeight = startWeight
                     onResizingChanged(true)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     v.parent.requestDisallowInterceptTouchEvent(true)
-
-                    // The start pane is on the right in RTL layouts, so it shrinks when dragging right.
-                    val deltaX = (event.rawX - initialTouchX).invertIfRtl(parentLayout)
-                    val totalParentWidth = parentLayout.width.toFloat()
-
-                    if (totalParentWidth > 0) { // Avoid division by zero
-                        val sumOfInitialWeights = initialStartWeight + initialEndWeight
-
-                        // Calculate the change in weight based on the drag distance
-                        val weightDelta = (deltaX / totalParentWidth) * sumOfInitialWeights
-
-                        var newStartWeight = initialStartWeight + weightDelta
-
-                        // Clamp the new weight for the start pane
-                        // Ensures it's not too small and not too large (leaving space for the other pane's minWeight)
-                        val minWeight = minWeight(sumOfInitialWeights)
-                        newStartWeight = newStartWeight.coerceIn(minWeight, sumOfInitialWeights - minWeight)
-
-                        val newEndWeight = sumOfInitialWeights - newStartWeight
-
-                        // Apply the new weights
-                        startParams.weight = newStartWeight
-                        endParams.weight = newEndWeight
-
-                        startPane.layoutParams = startParams
-                        endPane.layoutParams = endParams
-
-                        // Request layout update for the parent
-                        parentLayout.requestLayout()
-                    }
+                    moveDivider(initialStartWeight, event.rawX - initialTouchX)
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    v.setBackgroundColor(idleColor)
+                    divider.isDragged = false
                     onResizingChanged(false)
-
-                    // Save the new weights to SharedPreferences
-                    sharedPrefs.edit {
-                        putFloat(startPaneWeightKey, startParams.weight)
-                        putFloat(endPaneWeightKey, endParams.weight)
-                    }
+                    saveWeights()
                     true
                 }
                 else -> false
             }
+        }
+
+        divider.setOnKeyListener { _, keyCode, event ->
+            val direction =
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> -1
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+                    else -> return@setOnKeyListener false
+                }
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                moveDivider(startWeight, direction * KEY_STEP.toPx(parentLayout.context).toFloat())
+                saveWeights()
+            }
+            true
+        }
+    }
+
+    private val startWeight: Float get() = (startPane.layoutParams as LinearLayout.LayoutParams).weight
+
+    /** Moves the divider [byX] to the right of where the start pane had the weight [from], as far as both panes allow */
+    private fun moveDivider(
+        from: Float,
+        byX: Float,
+    ) {
+        val totalParentWidth = parentLayout.width.toFloat()
+        if (totalParentWidth <= 0) return // Avoid division by zero
+        val startParams = startPane.layoutParams as LinearLayout.LayoutParams
+        val endParams = endPane.layoutParams as LinearLayout.LayoutParams
+        val totalWeight = startParams.weight + endParams.weight
+
+        // The start pane is on the right in RTL layouts, so it shrinks when dragging right.
+        val weightDelta = (byX.invertIfRtl(parentLayout) / totalParentWidth) * totalWeight
+
+        // Ensures it's not too small and not too large (leaving space for the other pane's minWeight)
+        val minWeight = minWeight(totalWeight)
+        startParams.weight = (from + weightDelta).coerceIn(minWeight, totalWeight - minWeight)
+        endParams.weight = totalWeight - startParams.weight
+        startPane.layoutParams = startParams
+        endPane.layoutParams = endParams
+        parentLayout.requestLayout()
+    }
+
+    private fun saveWeights() {
+        sharedPrefs.edit {
+            putFloat(startPaneWeightKey, startWeight)
+            putFloat(endPaneWeightKey, (endPane.layoutParams as LinearLayout.LayoutParams).weight)
         }
     }
 
@@ -183,6 +167,9 @@ class ResizablePaneManager(
     companion object {
         /** Narrowest a pane can be, times the font scale: the panes hold text, which needs more room at a larger font size */
         private val MIN_PANE_WIDTH = 240.dp
+
+        /** How far an arrow key moves the divider */
+        private val KEY_STEP = 16.dp
     }
 }
 

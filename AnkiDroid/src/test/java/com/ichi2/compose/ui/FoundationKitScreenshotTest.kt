@@ -43,6 +43,9 @@ import com.ichi2.anki.LanguageConfig.JAPANESE
 import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.flag
+import com.ichi2.anki.preferences.PrimaryAction
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SegmentedSwitchRow
@@ -51,7 +54,6 @@ import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogActions
-import com.ichi2.compose.ui.segment
 import com.ichi2.compose.ui.sheets.Choice
 import com.ichi2.compose.ui.sheets.ChoiceSheet
 import com.ichi2.compose.ui.sheets.PickerItem
@@ -146,6 +148,20 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
                 LabelledSlider(opacity, 0.4f, "40%", {})
                 LabelledSlider(opacity, 30f, "30%", {}, valueRange = 0f..100f, steps = 9)
                 LabelledSlider(opacity, 0.7f, "70%", {}, enabled = false)
+            }
+        }
+
+    @Test
+    fun top_bars() =
+        kit("top_bars") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val title = stringResource(R.string.settings_appearance)
+                val save = PrimaryAction(stringResource(CommonString.save)) {}
+                val help: @Composable () -> Unit = { ScreenTitleAction(CommonR.drawable.symbol_help, stringResource(CommonString.help)) {} }
+                ScreenTitleBar(title, onBack = null, actions = help)
+                ScreenTitleBar(title, onBack = {}, actions = help)
+                ScreenTitleBar(title, onBack = {}, subtitle = "$title::$title::$title::$title", onTitleClick = {}, actions = help)
+                ScreenTitleBar(title, onBack = {}, primaryAction = save, scrolled = true, actions = help)
             }
         }
 

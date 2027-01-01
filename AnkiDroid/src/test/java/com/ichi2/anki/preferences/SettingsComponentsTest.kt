@@ -26,30 +26,48 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ichi2.anki.EmptyApplicationCategory
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.compose.ui.segment
 import com.ichi2.testutils.EmptyApplication
@@ -62,6 +80,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
 @Category(EmptyApplicationCategory::class)
@@ -349,4 +368,124 @@ class SettingsComponentsTest {
         fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
         return layouts.first()
     }
+
+    @Test
+    fun `the top bar keeps its places`() {
+        compose.setContent {
+            AnkiDroidPreview {
+                Column(Modifier.width(360.dp)) {
+                    ScreenTitleBar("Options", onBack = {}, subtitle = "Medicine::Anatomy") {
+                        ScreenTitleAction(CommonR.drawable.symbol_help, "Help") {}
+                    }
+                }
+            }
+        }
+        val back = compose.onNodeWithContentDescription("Navigate up").getUnclippedBoundsInRoot()
+        // 40dp, in a target of 48dp, around a symbol of 24dp, which so starts at 16dp like everything else on a page
+        assertEquals(8.dp, back.left)
+        assertEquals(48.dp, back.right)
+        assertEquals(56.dp, compose.onNodeWithText("Options").getUnclippedBoundsInRoot().left)
+        assertEquals(56.dp, compose.onNodeWithText("Medicine::Anatomy").getUnclippedBoundsInRoot().left)
+        assertEquals(352.dp, compose.onNodeWithContentDescription("Help").getUnclippedBoundsInRoot().right)
+    }
+
+    @Test
+    fun `Back is in ink like the title, and the actions are muted`() {
+        var ink = Color.Unspecified
+        var muted = Color.Unspecified
+        compose.setContent {
+            AnkiDroidPreview {
+                ink = MaterialTheme.foundation.colors.onBackground
+                muted = MaterialTheme.foundation.colors.onBackgroundMuted
+                ScreenTitleBar("Options", onBack = {}) { ScreenTitleAction(CommonR.drawable.symbol_help, "Help") {} }
+            }
+        }
+
+        fun coloursOf(description: String): Set<Int> {
+            val pixels = compose.onNodeWithContentDescription(description).captureToImage().toPixelMap()
+            return pixels.buffer.toSet()
+        }
+        assertTrue(ink.toArgb() in coloursOf("Navigate up"))
+        assertTrue(muted.toArgb() in coloursOf("Help"))
+        assertTrue(ink.toArgb() !in coloursOf("Help"))
+    }
+
+    @Test
+    fun `a long name of the main action leaves room for the title`() {
+        compose.setContent {
+            AnkiDroidPreview {
+                Column(Modifier.width(300.dp)) {
+                    val action = PrimaryAction("Save and go back to the list of all Note Types") {}
+                    ScreenTitleBar("A title that is long as well", onBack = {}, primaryAction = action)
+                }
+            }
+        }
+        val title = compose.onNode(isHeading()).getUnclippedBoundsInRoot()
+        assertTrue(title.right - title.left > 80.dp, "$title")
+        val action = compose.onNode(hasText("Save and", substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
+        assertEquals(292.dp, action.right)
+    }
+
+    private fun showLongPage(keyboard: () -> Int) =
+        compose.setContent {
+            val insets =
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(Type.navigationBars(), Insets.of(0, 0, 0, NAVIGATION_BAR))
+                    .setInsets(Type.ime(), Insets.of(0, 0, 0, keyboard()))
+                    .build()
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets)) {
+                AnkiDroidPreview {
+                    SettingsScrollPage("Studying", onBack = {}) {
+                        SettingsSection { repeat(40) { index -> row { first, last -> SegmentedRow("Row $index", {}, first, last) } } }
+                    }
+                }
+            }
+        }
+
+    /** The insets are given in a window of their own, as large as the other */
+    private val pageBottom
+        get() =
+            compose
+                .onAllNodes(isRoot())
+                .onFirst()
+                .getUnclippedBoundsInRoot()
+                .bottom
+
+    private fun covered(pixels: Int) = with(compose.density) { pixels.toDp() }
+
+    // with native graphics nothing takes the focus here
+    @GraphicsMode(GraphicsMode.Mode.LEGACY)
+    @Test
+    fun `a row that gets the focus comes clear of the navigation bar`() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        showLongPage { 0 }
+        val row = compose.onNodeWithText("Row 30")
+        row.requestFocus()
+        row.assertIsFocused()
+        val bottom = row.getUnclippedBoundsInRoot().bottom
+        assertTrue(bottom <= pageBottom - covered(NAVIGATION_BAR), "$bottom of $pageBottom")
+    }
+
+    @Test
+    fun `the last row of a page can be scrolled clear of the navigation bar and of the keyboard`() {
+        var keyboard by mutableStateOf(0)
+        showLongPage { keyboard }
+        val page = pageBottom
+        val last = compose.onNodeWithText("Row 39")
+
+        // the rows run on behind the bar, and the page's end leaves it free
+        val lowest = List(40) { compose.onNodeWithText("Row $it").getBoundsInRoot() }.filter { it.height > 0.dp }.maxOf { it.bottom }
+        assertTrue(lowest > page - covered(NAVIGATION_BAR), "$lowest of $page")
+        last.performScrollTo()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        assertTrue(last.getUnclippedBoundsInRoot().bottom <= page - covered(NAVIGATION_BAR) - 23.dp)
+
+        keyboard = 600
+        compose.waitForIdle()
+        last.performScrollTo()
+        assertTrue(last.getUnclippedBoundsInRoot().bottom <= page - covered(600))
+    }
 }
+
+private const val NAVIGATION_BAR = 96

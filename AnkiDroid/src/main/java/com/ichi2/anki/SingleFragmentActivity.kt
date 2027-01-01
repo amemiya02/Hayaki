@@ -5,6 +5,7 @@ package com.ichi2.anki
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.ViewGroup
@@ -24,6 +25,7 @@ import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.snackbar.BaseSnackbarBuilderProvider
 import com.ichi2.anki.snackbar.SnackbarBuilder
 import com.ichi2.anki.startup.ensureStorageIsReady
+import com.ichi2.anki.ui.BottomFadeFrameLayout
 import com.ichi2.anki.utils.ConfigAwareSingleFragmentActivity
 import com.ichi2.themes.Themes
 import com.ichi2.utils.FragmentFactoryUtils
@@ -69,7 +71,12 @@ open class SingleFragmentActivity :
         if (!ensureStorageIsReady()) {
             return
         }
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { Themes.isNightTheme })
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { Themes.isNightTheme },
+            navigationBarStyle = BottomFadeFrameLayout.navigationBarStyle(this),
+        )
+        // the strip behind the buttons has the page's colour: a page keeps clear of it, or draws its own scrim there
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         val container = FragmentContainerView(this).apply { id = R.id.fragment_container }
         // Subclasses such as ManageSpaceActivity and PreferencesActivity inset their own content.
         if (this::class.java == SingleFragmentActivity::class.java) {

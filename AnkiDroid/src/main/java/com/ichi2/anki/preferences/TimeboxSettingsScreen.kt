@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.preferences.components.PreferenceStepperCard
@@ -63,13 +62,14 @@ fun TimeboxSettingsScreen(
         title = stringResource(CommonString.timeboxing),
         onBack = onNavigateUp,
         modifier = modifier.pointerInput(Unit) { detectTapGestures(onTap = { stopTyping() }) },
-    ) {
+        scroll = scrollState,
+    ) { edges ->
         if (isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
         } else {
-            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(top = 8.dp, bottom = 24.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(edges)) {
                 SettingsSection(caption = AnnotatedString(stringResource(CommonString.pref_timebox_help_summary))) {
                     row { isFirst, isLast ->
                         SegmentedSwitchRow(

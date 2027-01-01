@@ -4,4 +4,5 @@
     <string name="search_field_clear" comment="Screen reader: the button that empties a search field">Clear search</string>
     <string name="text_field_clear" comment="Screen reader: the button that empties a text field">Clear</string>
     <string name="deck_picker_no_match" comment="The only row when a search for a Deck finds nothing">No matching decks</string>
+    <string name="pane_divider" comment="Screen reader, tablets: the handle between two parts of the screen, which makes one wider and the other narrower">Divider between the panes</string>
 </resources>

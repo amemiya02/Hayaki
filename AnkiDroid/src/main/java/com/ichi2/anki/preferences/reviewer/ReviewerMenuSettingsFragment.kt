@@ -186,10 +186,10 @@ private fun ToolbarActionsPage(
         }
     }
 
-    SettingsPage(stringResource(CommonString.toolbar_actions), onBack) {
+    SettingsPage(stringResource(CommonString.toolbar_actions), onBack, scroll = scroll) { edges ->
         val foundation = MaterialTheme.foundation
         Box(Modifier.fillMaxSize().clipToBounds().onGloballyPositioned { layout.viewport = it }) {
-            Column(Modifier.verticalScroll(scroll).padding(bottom = 24.dp)) {
+            Column(Modifier.verticalScroll(scroll).padding(bottom = edges.calculateBottomPadding())) {
                 Text(
                     stringResource(R.string.settings_toolbar_drag_hint),
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

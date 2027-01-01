@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -176,8 +177,9 @@ private fun MediaCheckScreen(
     val report = result?.report.orEmpty()
     val lines = remember(report) { report.lines() }
     val paper = MaterialTheme.foundation
-    SettingsPage(trCase().checkMediaTitle(), onBack, modifier) {
-        LazyColumn(Modifier.fillMaxSize()) {
+    val list = rememberLazyListState()
+    SettingsPage(trCase().checkMediaTitle(), onBack, modifier, scroll = list) { edges ->
+        LazyColumn(Modifier.fillMaxSize(), list, edges) {
             if (result?.haveTrash == true) {
                 item { TextButton(onClick = onRestore) { Text(trCase().restoreDeleted()) } }
                 item { TextButton(onClick = onEmptyTrash) { Text(trCase().emptyTrash()) } }

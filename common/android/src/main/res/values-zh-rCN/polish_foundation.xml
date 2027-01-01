@@ -4,4 +4,5 @@
     <string name="search_field_clear" comment="Screen reader: the button that empties a search field">清除搜索</string>
     <string name="text_field_clear" comment="Screen reader: the button that empties a text field">清除</string>
     <string name="deck_picker_no_match" comment="The only row when a search for a Deck finds nothing">没有匹配的牌组</string>
+    <string name="pane_divider" comment="Screen reader, tablets: the handle between two parts of the screen, which makes one wider and the other narrower">窗格之间的分隔条</string>
 </resources>

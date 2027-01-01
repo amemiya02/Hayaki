@@ -99,7 +99,7 @@ internal class NoteEditorPaneLayout(
                     addView(preview, MATCH_PARENT, MATCH_PARENT)
                 }
             panes.addView(noteEditorFragmentFrame, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            panes.addView(divider, context.editorDp(8), MATCH_PARENT)
+            panes.addView(divider, ResizingDivider.width(context), MATCH_PARENT)
             panes.addView(previewPane, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
             column.addView(panes, MATCH_PARENT, MATCH_PARENT)
             noteEditorXlView = panes

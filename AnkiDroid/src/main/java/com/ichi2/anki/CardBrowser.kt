@@ -454,7 +454,7 @@ private class StandaloneBrowserLayout(
             val divider = ResizingDivider(context).apply { id = R.id.card_browser_resizing_divider }
             val editor = FragmentContainerView(context).apply { id = R.id.note_editor_frame }
             panes.addView(cardBrowserFrame, LinearLayout.LayoutParams(0, MATCH_PARENT, 3f))
-            panes.addView(divider, context.layoutDp(8), MATCH_PARENT)
+            panes.addView(divider, ResizingDivider.width(context), MATCH_PARENT)
             panes.addView(editor, LinearLayout.LayoutParams(0, MATCH_PARENT, 2f))
             column.addView(panes, MATCH_PARENT, MATCH_PARENT)
             root.addView(column, MATCH_PARENT, MATCH_PARENT)

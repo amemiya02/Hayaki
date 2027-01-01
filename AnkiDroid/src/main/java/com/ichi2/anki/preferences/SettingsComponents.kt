@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.InteractionSource
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -49,6 +52,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -60,6 +64,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,21 +75,41 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ichi2.anki.R
 import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.KeepFocusClear
+import com.ichi2.compose.ui.PrimaryButton
+import com.ichi2.compose.ui.barOverContent
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
 import com.ichi2.compose.ui.segment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import com.ichi2.anki.common.android.R as CommonR
 
+/** The one thing that ends a page, such as Save, in its [ScreenTitleBar] */
+internal class PrimaryAction(
+    val label: String,
+    @DrawableRes val icon: Int? = null,
+    val enabled: Boolean = true,
+    val busy: Boolean = false,
+    val onClick: () -> Unit,
+)
+
 /**
  * The app bar of a screen: its title on up to two lines, then [actions]. [onBack] is null where the screen is a tab.
  *
  * @param onTitleClick changes what the title names, such as the Deck of an Image Occlusion Note
+ * @param subtitle on one line, cut in its middle, such as the path of a Deck
+ * @param primaryAction a filled button at the end. The title then has one line, and always enough of it to be recognised.
+ * @param scrolled content is under the bar: see [barOverContent]
  */
 @Composable
 internal fun ScreenTitleBar(
@@ -92,17 +117,24 @@ internal fun ScreenTitleBar(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onTitleClick: (() -> Unit)? = null,
+    subtitle: String? = null,
+    primaryAction: PrimaryAction? = null,
+    scrolled: Boolean = false,
     actions: (@Composable () -> Unit)? = null,
 ) {
     val foundation = MaterialTheme.foundation
+    val end =
+        when {
+            primaryAction != null -> 8.dp
+            actions != null -> 4.dp
+            else -> foundation.spacing.screenMargin
+        }
     Row(
         modifier
+            .barOverContent(scrolled)
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(
-                start = if (onBack == null) foundation.spacing.screenMargin else 4.dp,
-                end = if (actions == null) foundation.spacing.screenMargin else 4.dp,
-            ),
+            .padding(start = if (onBack == null) foundation.spacing.screenMargin else 4.dp, end = end),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -111,24 +143,62 @@ internal fun ScreenTitleBar(
             if (onTitleClick == null) {
                 Modifier
             } else {
-                Modifier.clickable(role = Role.Button, onClick = onTitleClick).heightIn(min = foundation.spacing.touchTarget)
+                Modifier
+                    .clip(foundation.shapes.small)
+                    .clickable(role = Role.Button, onClick = onTitleClick)
+                    .heightIn(min = foundation.spacing.touchTarget)
             }
         Row(Modifier.weight(1f).then(press), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                style = foundation.type.summary,
-                color = foundation.colors.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            )
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = title,
+                    style = foundation.type.summary,
+                    color = foundation.colors.onBackground,
+                    maxLines = if (primaryAction == null) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = foundation.type.caption,
+                        color = foundation.colors.onBackgroundMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                    )
+                }
+            }
             if (onTitleClick != null) {
-                Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = foundation.colors.onBackground)
+                Icon(painterResource(R.drawable.symbol_arrow_drop_down), null, tint = foundation.colors.onBackgroundMuted)
             }
         }
-        actions?.invoke()
+        if (actions != null) {
+            CompositionLocalProvider(LocalContentColor provides foundation.colors.onBackgroundMuted) {
+                Row(verticalAlignment = Alignment.CenterVertically) { actions() }
+            }
+        }
+        if (primaryAction != null) {
+            PrimaryButton(
+                label = primaryAction.label,
+                onClick = primaryAction.onClick,
+                modifier = Modifier.leaving(SHORTEST_TITLE),
+                icon = primaryAction.icon,
+                size = ButtonSize.Small,
+                enabled = primaryAction.enabled,
+                busy = primaryAction.busy,
+                lines = 1,
+            )
+        }
     }
 }
+
+/** At most so wide that [room] stays free of the width that is left */
+private fun Modifier.leaving(room: Dp): Modifier =
+    layout { measurable, constraints ->
+        val widest = (constraints.maxWidth - room.roundToPx()).coerceAtLeast(0)
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = widest))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /** An action of the [ScreenTitleBar] */
 @Composable
@@ -138,7 +208,7 @@ internal fun ScreenTitleAction(
     onClick: () -> Unit,
 ) {
     IconButton(onClick = onClick) {
-        Icon(painterResource(icon), contentDescription = label, tint = MaterialTheme.foundation.colors.onBackground)
+        Icon(painterResource(icon), contentDescription = label, tint = MaterialTheme.foundation.colors.onBackgroundMuted)
     }
 }
 
@@ -146,6 +216,9 @@ internal fun ScreenTitleAction(
  * A page with its app bar, system insets and page margin. Content owns its scrolling.
  *
  * @param titleBelowNavigation shows the title as a heading under the app bar: for Welcome and the sync setup
+ * @param scroll of a page that scrolls as a whole. Its content then runs behind the navigation bar, and the app bar shows
+ * while something is under it. Null where a button is docked at the end of the page, which stays above the navigation bar.
+ * @param content gets the space to leave at its start and its end, as its `contentPadding`
  */
 @Composable
 internal fun SettingsPage(
@@ -153,8 +226,9 @@ internal fun SettingsPage(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     titleBelowNavigation: Boolean = false,
+    scroll: ScrollableState? = null,
     actions: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(PaddingValues) -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val input = remember { PageInput() }
@@ -163,7 +237,7 @@ internal fun SettingsPage(
             .fillMaxSize()
             .countInput(input)
             .background(foundation.colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .then(if (scroll == null) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier.scrollingPageEdges()),
     ) {
         // Keep the toolbar's touch targets above scrollable content.
         val toolbar = Modifier.zIndex(1f)
@@ -176,10 +250,13 @@ internal fun SettingsPage(
                 modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin).semantics { heading() },
             )
         } else {
-            ScreenTitleBar(title, onBack, toolbar, actions = actions)
+            ScreenTitleBar(title, onBack, toolbar, scrolled = scroll != null && rememberScrolled(scroll).value, actions = actions)
         }
+        val edges = PaddingValues(top = 8.dp, bottom = (if (scroll == null) 0.dp else pageBottomInset()) + 24.dp)
         CompositionLocalProvider(LocalPageInput provides input) {
-            Column(Modifier.weight(1f).padding(horizontal = foundation.spacing.screenMargin), content = content)
+            Column(Modifier.weight(1f).padding(horizontal = foundation.spacing.screenMargin)) {
+                if (scroll == null) content(edges) else KeepFocusClear { content(edges) }
+            }
         }
     }
 }
@@ -187,9 +264,10 @@ internal fun SettingsPage(
 @Composable
 private fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
-        SettingsDirectionalIcon(
-            CommonR.drawable.symbol_arrow_back,
+        Icon(
+            painterResource(CommonR.drawable.symbol_arrow_back),
             stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
+            tint = MaterialTheme.foundation.colors.onBackground,
         )
     }
 }
@@ -219,9 +297,10 @@ internal fun SettingsScrollPage(
     onBack: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SettingsPage(title, onBack) {
+    val scroll = rememberScrollState()
+    SettingsPage(title, onBack, scroll = scroll) { edges ->
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+            Modifier.verticalScroll(scroll).padding(edges),
             verticalArrangement = Arrangement.spacedBy(24.dp),
             content = content,
         )
@@ -568,20 +647,11 @@ private fun TitleAndValue(
 
 @Composable
 internal fun SettingsChevron() {
-    SettingsDirectionalIcon(CommonR.drawable.symbol_chevron_right, size = 20)
-}
-
-@Composable
-private fun SettingsDirectionalIcon(
-    @DrawableRes icon: Int,
-    description: String? = null,
-    size: Int = 24,
-) {
     Icon(
-        painterResource(icon),
-        contentDescription = description,
-        tint = MaterialTheme.foundation.colors.onBackgroundMuted,
-        modifier = Modifier.size(size.dp),
+        painterResource(CommonR.drawable.symbol_chevron_right),
+        contentDescription = null,
+        Modifier.size(20.dp),
+        MaterialTheme.foundation.colors.onBackgroundMuted,
     )
 }
 
@@ -659,6 +729,9 @@ internal fun SettingsSwitch(
             ),
     )
 }
+
+/** Of the title beside a primary action */
+private val SHORTEST_TITLE = 96.dp
 
 /** A disabled row's icon: its muted ink, fainter, beside its muted title */
 private const val DISABLED_ICON_ALPHA = 0.6f

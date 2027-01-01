@@ -91,7 +91,7 @@ class CardBrowserPaneFragment :
             ResizablePaneLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 addView(browserPane, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f))
-                addView(divider, (8 * resources.displayMetrics.density).toInt(), ViewGroup.LayoutParams.MATCH_PARENT)
+                addView(divider, ResizingDivider.width(context), ViewGroup.LayoutParams.MATCH_PARENT)
                 addView(notePane, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2f))
             }
 

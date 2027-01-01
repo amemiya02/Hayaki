@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -49,6 +50,12 @@ class SettingsHomeScreenshotTest : ScreenshotTest() {
             val search = composeRule.onNodeWithContentDescription(searchPrompt)
             search.assertIsDisplayed()
             captureScreen("home")
+            val about = targetContext.getString(CommonR.string.pref_cat_about_title)
+            composeRule.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(hasText(about))
+            settle()
+            captureScreen("home_end")
+            composeRule.onNodeWithTag(MORE_LIST_TAG).performScrollToIndex(0)
+            settle()
 
             search.performTextInput(themeQuery)
             val result = composeRule.onNode(hasText(themeTitle) and hasClickAction() and !hasSetTextAction())
