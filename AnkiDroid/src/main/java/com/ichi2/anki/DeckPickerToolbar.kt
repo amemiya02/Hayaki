@@ -44,6 +44,7 @@ import com.ichi2.anki.deckpicker.SyncIconState
 import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.ui.AccessibleSearchView
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
@@ -214,6 +215,72 @@ private fun ToolbarOverflow(
                 stringResource(AppCompatR.string.abc_action_menu_overflow_description),
             )
         }
-        HayakiMenu(open, onDismiss = { open = false }, groups = items.toMenuGroups(onSelect = onSelect))
+        HayakiMenu(
+            open,
+            onDismiss = { open = false },
+            groups = buildDeckPickerOverflowGroups(items, onSelect),
+        )
     }
 }
+
+/**
+ * S-09 grouped overflow menu for Decks, with icons:
+ * 1. Undo (when available)
+ * 2. Create deck, Create filtered deck, Search decks
+ * 3. Get shared decks, Import, Export
+ * 4. Note types, Checks (with submenu)
+ */
+internal fun buildDeckPickerOverflowGroups(
+    items: List<MenuItem>,
+    onSelect: (MenuItem) -> Unit,
+): List<List<MenuEntry>> {
+    val visible = items.filter { it.isVisible }
+    val byId = visible.associateBy { it.itemId }
+
+    fun entryFor(item: MenuItem): MenuEntry {
+        val submenu =
+            item.subMenu?.let { sub ->
+                sub.toMenuGroups(onSelect = onSelect)
+            }
+        return MenuEntry(
+            label = item.title.toString(),
+            icon = deckPickerOverflowIcon(item.itemId),
+            checked = if (item.isCheckable || item.isChecked) item.isChecked else null,
+            enabled = item.isEnabled,
+            submenu = submenu,
+            onClick = { onSelect(item) },
+        )
+    }
+
+    val groupedIds =
+        listOf(
+            listOf(R.id.action_undo),
+            listOf(R.id.action_create_deck, R.id.action_create_filtered_deck, R.id.deck_picker_action_filter),
+            listOf(R.id.action_get_shared_decks, R.id.action_import, R.id.action_export_collection),
+            listOf(R.id.action_model_browser_open, R.id.checks),
+        )
+    val usedIds = mutableSetOf<Int>()
+    val groups =
+        groupedIds
+            .map { ids ->
+                ids.mapNotNull { id ->
+                    byId[id]?.also { usedIds += id }?.let(::entryFor)
+                }
+            }.filter { it.isNotEmpty() }
+    val extras = visible.filter { it.itemId !in usedIds }.map(::entryFor)
+    return if (extras.isEmpty()) groups else groups + listOf(extras)
+}
+
+private fun deckPickerOverflowIcon(itemId: Int): Int? =
+    when (itemId) {
+        R.id.action_undo -> R.drawable.symbol_undo
+        R.id.action_create_deck -> R.drawable.symbol_create_new_folder
+        R.id.action_create_filtered_deck -> R.drawable.symbol_filter_alt
+        R.id.deck_picker_action_filter -> CommonR.drawable.symbol_search
+        R.id.action_get_shared_decks -> R.drawable.symbol_download
+        R.id.action_import -> R.drawable.symbol_file_open
+        R.id.action_export_collection -> R.drawable.symbol_file_export
+        R.id.action_model_browser_open -> R.drawable.symbol_description
+        R.id.checks -> R.drawable.symbol_health_and_safety
+        else -> null
+    }

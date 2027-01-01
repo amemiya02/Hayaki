@@ -25,6 +25,7 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.IntroductionActivity
 import com.ichi2.anki.common.preferences.sharedPrefs
+import com.ichi2.anki.contextmenu.DeckPickerMenuContentProvider
 import com.ichi2.anki.dialogs.DeckPickerContextMenu.DeckPickerContextMenuOption
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.ui.internationalization.sentenceCase
@@ -195,10 +196,9 @@ class DeckPickerContextMenuTest {
         launch(withArguments())
         assertEquals(
             listOf(
-                listOf("Study options", "Custom study"),
+                listOf("Study options", "Deck options", "Custom study"),
                 listOf("Add", "Browse cards", "Create subdeck"),
-                listOf("Deck options", "Schedule reminders", "Edit description", "Rename deck"),
-                listOf("Export deck", "Create shortcut"),
+                listOf("Rename deck", "Edit description", "Schedule reminders", "Export deck", "Create shortcut"),
                 listOf("Delete deck"),
             ),
             foundGroups(),
@@ -210,10 +210,9 @@ class DeckPickerContextMenuTest {
         launch(withArguments(isDynamic = true, hasBuriedCards = true))
         assertEquals(
             listOf(
-                listOf("Study options", "Rebuild", "Empty", "Unbury"),
+                listOf("Study options", "Deck options", "Rebuild", "Empty"),
                 listOf("Add", "Browse cards"),
-                listOf("Deck options", "Schedule reminders", "Rename deck"),
-                listOf("Export deck", "Create shortcut"),
+                listOf("Rename deck", "Schedule reminders", "Export deck", "Create shortcut", "Unbury"),
                 listOf("Delete deck"),
             ),
             foundGroups(),
@@ -221,10 +220,36 @@ class DeckPickerContextMenuTest {
     }
 
     @Test
-    fun `the menu names the whole path of its Deck, in a heading`() {
-        launch(withArguments(deckName = "日本語::N3 語彙"))
+    fun `every option of DeckPickerMenuContentProvider appears in exactly one sheet group`() {
+        for (isDynamic in listOf(false, true)) {
+            for (hasBuried in listOf(false, true)) {
+                val expected = DeckPickerMenuContentProvider.createOptionGroups(isDynamic, hasBuried).flatten()
+                val actualGroups = DeckPickerContextMenu.sheetOptionGroups(isDynamic, hasBuried)
+                val flattened = actualGroups.flatten()
+                assertEquals(
+                    expected.size,
+                    flattened.size,
+                    "Duplicate or missing option for isDynamic=$isDynamic, hasBuried=$hasBuried",
+                )
+                assertEquals(expected.toSet(), flattened.toSet())
+                assertEquals(listOf(DeckPickerContextMenuOption.DELETE_DECK), actualGroups.last())
+            }
+        }
+    }
 
-        compose.onNodeWithText("日本語 › N3 語彙").assertIsDisplayed().assert(isHeading())
+    @Test
+    fun `the menu names the Deck in a heading with its parents and today's counts`() {
+        val args =
+            withArguments(deckName = "日本語::N3 語彙").apply {
+                putInt(DeckPickerContextMenu.ARG_NEW_COUNT, 8)
+                putInt(DeckPickerContextMenu.ARG_LEARN_COUNT, 1)
+                putInt(DeckPickerContextMenu.ARG_REVIEW_COUNT, 12)
+            }
+        launch(args)
+
+        compose.onNodeWithText("N3 語彙").assertIsDisplayed().assert(isHeading())
+        compose.onNodeWithText("日本語").assertIsDisplayed()
+        compose.onNodeWithText("8 new · 1 learning · 12 due").assertIsDisplayed()
         compose.onNodeWithText(targetContext.getString(CommonString.dialog_cancel)).assertDoesNotExist()
     }
 
