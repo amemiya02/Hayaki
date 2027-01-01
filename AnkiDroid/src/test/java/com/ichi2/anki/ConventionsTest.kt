@@ -22,7 +22,7 @@ class ConventionsTest {
     @Test
     fun `every text is in English, Simplified Chinese and Japanese`() =
         report(
-            listOf("values-zh-rCN", "values-ja").flatMap { language ->
+            listOf(CHINESE, JAPANESE).flatMap { language ->
                 val translated = texts.filter { it.folder == language }.map { it.name }.toSet()
                 texts
                     .filter { it.folder == ENGLISH && it.needsTranslation && it.name !in translated }
@@ -46,6 +46,63 @@ class ConventionsTest {
         report(
             texts.filter { "..." in it.value }.map { "${it.path}: ${it.name}" },
             "Write the one character … instead of three dots.",
+        )
+
+    /** The words are listed in GLOSSARY.md. They are Anki's own, so that the pages it draws agree with ours. */
+    @Test
+    fun `Chinese has one word for each thing`() {
+        val words =
+            mapOf(
+                "卡牌" to "卡片",
+                "附注" to "笔记",
+                "模版" to "模板",
+                "排组" to "牌组",
+                "卡组" to "牌组",
+                "卡片组" to "牌组",
+                "笔记类型" to "笔记模板",
+                "新建牌组" to "创建牌组",
+                "统计信息" to "统计",
+                "您" to "你",
+            )
+        report(
+            texts.filter { it.folder == CHINESE }.flatMap { text ->
+                words.filterKeys { it in text.value }.map { (wrong, right) -> "${text.path}: ${text.name} says $wrong, not $right" }
+            },
+            "Use the word of GLOSSARY.md.",
+        )
+    }
+
+    /** English keeps the colons Upstream gave it */
+    @Test
+    fun `a label does not end in a colon`() {
+        // sentences that introduce the choices or the details under them
+        val introductions =
+            setOf(
+                "directory_inaccessible_after_uninstall_summary",
+                "directory_revoked_after_inactivity",
+                "incompatible_database_version_summary",
+                "review_reminders_load_error",
+            )
+        report(
+            chineseAndJapanese
+                .filter { text -> text.name !in introductions && text.parts.any { it.trimEnd().lastOrNull() in setOf(':', '：') } }
+                .map { "${it.path}: ${it.name}" },
+            "The place of a label says what it belongs to: leave the colon out.",
+        )
+    }
+
+    @Test
+    fun `a figure stays with its Chinese or Japanese unit`() =
+        report(
+            chineseAndJapanese.filter { FIGURE_AT_UNIT.containsMatchIn(it.value) }.map { "${it.path}: ${it.name}" },
+            "Put a space that does not break between the two: %d&#160;张.",
+        )
+
+    @Test
+    fun `brackets in Chinese and Japanese are as wide as the text`() =
+        report(
+            chineseAndJapanese.filter { NARROW_BRACKET.containsMatchIn(it.value) }.map { "${it.path}: ${it.name}" },
+            "Use （ and ）, without spaces around them.",
         )
 
     @Test
@@ -216,6 +273,8 @@ class ConventionsTest {
     private class Text(
         val name: String,
         val value: String,
+        /** The text itself, or each of those a plural or an array has */
+        val parts: List<String>,
         val path: String,
         val folder: String,
         val needsTranslation: Boolean,
@@ -223,6 +282,8 @@ class ConventionsTest {
 
     companion object {
         private const val ENGLISH = "values"
+        private const val CHINESE = "values-zh-rCN"
+        private const val JAPANESE = "values-ja"
 
         // test working directory is the module directory: `AnkiDroid/`
         private val ROOT = File("..").canonicalFile
@@ -260,6 +321,19 @@ class ConventionsTest {
                 .also { check(it.isNotEmpty()) { "No code under $ROOT" } }
         }
 
+        private const val CJK = """[\u3000-\u30FF\u3400-\u9FFF\uFF00-\uFFEF]"""
+
+        /** A number, or the place of one, with no space or a common one before the word it is counted in */
+        private val FIGURE_AT_UNIT =
+            Regex(
+                """(%(\d\$)?,?d|(?<![\d.#&A-Za-z%$])\d+(\.\d+)?) *(?=[个張张条项天分秒时時次件枚回個行字歳倍人つ年月週周种種题組组页]|小时|ページ|日(?!本)|MB|KB)""",
+            )
+        private val NARROW_BRACKET = Regex("""$CJK ?\(|\) ?$CJK|\([^()]*$CJK[^()]*\)""")
+
+        private val chineseAndJapanese get() = texts.filter { it.folder == CHINESE || it.folder == JAPANESE }
+
+        private fun Element.children() = (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>()
+
         /** Every string, plural and string array, in every language */
         private val texts by lazy {
             val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
@@ -268,11 +342,11 @@ class ConventionsTest {
                 .flatMap { file ->
                     val root = builder.parse(file).documentElement
                     val isText = "MissingTranslation" !in root.getAttribute("tools:ignore")
-                    val elements = (0 until root.childNodes.length).map { root.childNodes.item(it) }.filterIsInstance<Element>()
-                    elements.filter { it.tagName in setOf("string", "plurals", "string-array") }.map {
+                    root.children().filter { it.tagName in setOf("string", "plurals", "string-array") }.map {
                         Text(
                             name = it.getAttribute("name"),
                             value = it.textContent,
+                            parts = it.children().map { item -> item.textContent }.ifEmpty { listOf(it.textContent) },
                             path = file.relativeTo(ROOT).path,
                             folder = file.parentFile!!.name,
                             // a string that only points at another one follows that one's translation

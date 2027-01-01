@@ -25,10 +25,10 @@
 <resources>
     <!-- Widget -->
     <plurals name="widget_cards_due">
-        <item quantity="other">現在の課題: %d枚</item>
+        <item quantity="other">現在の課題: %,d&#160;枚</item>
     </plurals>
     <plurals name="widget_eta">
-        <item quantity="other">残り%d分</item>
+        <item quantity="other">残り%d&#160;分</item>
     </plurals>
     <string name="widget_add_note_button">Hayakiの新規ノートを追加</string>
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->

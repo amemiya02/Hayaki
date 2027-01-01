@@ -46,7 +46,7 @@
     <string name="settings_fsrs_version">FSRS のバージョン</string>
     <string name="settings_source_code">ソースコード</string>
     <plurals name="settings_search_results">
-        <item quantity="other">設定 %d 件</item>
+        <item quantity="other">設定 %d&#160;件</item>
     </plurals>
     <string name="settings_toolbar_drag_hint">項目のハンドルをドラッグして、表示する場所を選びます。</string>
     <string name="settings_toolbar_move_action">%1$sを移動</string>

@@ -5,8 +5,8 @@
     <string name="widget_minutes">%d min</string>
     <string name="widget_brand">Hayaki</string>
     <plurals name="widget_due_today">
-        <item quantity="one">%d due today</item>
-        <item quantity="other">%d due today</item>
+        <item quantity="one">%,d due today</item>
+        <item quantity="other">%,d due today</item>
     </plurals>
     <string name="widget_count_new">New</string>
     <string name="widget_count_learning">Learning</string>
@@ -30,6 +30,6 @@
     <string name="widget_collection_unavailable">Collection unavailable</string>
     <string name="widget_tap_to_open">Tap to open</string>
     <string name="widget_choose_decks_hint_short">Tap to choose</string>
-    <string name="widget_due_today_compact">%d due today</string>
+    <string name="widget_due_today_compact">%,d due today</string>
     <string name="widget_add_note_compact">@string/menu_add_note</string>
 </resources>

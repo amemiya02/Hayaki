@@ -38,7 +38,7 @@
     <string name="settings_choose_image_summary">显示在牌组列表后面</string>
     <string name="settings_remove_background">移除背景</string>
     <string name="settings_background_image_opacity">图片不透明度</string>
-    <string name="settings_deck_row_opacity">卡组行不透明度</string>
+    <string name="settings_deck_row_opacity">牌组行不透明度</string>
     <string name="settings_study_screen">学习界面</string>
     <string name="settings_version">版本</string>
     <string name="settings_build_date">构建日期</string>
@@ -46,7 +46,7 @@
     <string name="settings_fsrs_version">FSRS 版本</string>
     <string name="settings_source_code">源代码</string>
     <plurals name="settings_search_results">
-        <item quantity="other">%d 项设置</item>
+        <item quantity="other">%d&#160;项设置</item>
     </plurals>
     <string name="settings_toolbar_drag_hint">按住操作旁的把手拖动，决定它显示在哪里。</string>
     <string name="settings_toolbar_move_action">移动%1$s</string>

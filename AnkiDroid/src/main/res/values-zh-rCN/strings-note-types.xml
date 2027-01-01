@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="note_types_title">笔记类型</string>
-    <string name="note_types_lead">笔记类型决定笔记有哪些字段，以及用哪些卡片模板将它们制成卡片。</string>
-    <string name="note_type_label">笔记类型</string>
-    <string name="note_type_add_title">添加笔记类型</string>
+    <string name="note_types_title">笔记模板</string>
+    <string name="note_types_lead">笔记模板决定笔记有哪些字段，以及用哪些卡片模板将它们制成卡片。</string>
+    <string name="note_type_label">笔记模板</string>
+    <string name="note_type_add_title">添加笔记模板</string>
     <string name="note_type_add_lead">从标准类型开始，或复制一个你自己的。</string>
     <string name="note_type_standard">标准类型</string>
     <string name="note_type_clone">复制你的类型</string>
     <string name="note_type_fields">字段</string>
     <string name="note_type_templates">卡片模板</string>
-    <plurals name="note_type_template_count"><item quantity="other">%s 个卡片模板</item></plurals>
-    <plurals name="note_type_note_count"><item quantity="other">%s 条笔记</item></plurals>
+    <plurals name="note_type_template_count"><item quantity="other">%s&#160;个卡片模板</item></plurals>
+    <plurals name="note_type_note_count"><item quantity="other">%s&#160;条笔记</item></plurals>
     <string name="note_type_field_actions">%s的操作</string>
     <string name="note_type_field_move">移到指定位置…</string>
     <string name="note_type_field_sort_label">用于浏览器排序</string>

@@ -18,18 +18,18 @@
     <string name="settings_dev_test_notes">テスト用ノート</string>
     <string name="settings_dev_note_count">生成するノートの数</string>
     <string name="settings_dev_create_notes">ノートを作成</string>
-    <string name="settings_dev_create_notes_warning">テスト用ノートを %1$d 件追加します。ノートごとに新しいデッキを作ります。テスト用のコレクションで実行してください。</string>
+    <string name="settings_dev_create_notes_warning">テスト用ノートを %1$d&#160;件追加します。ノートごとに新しいデッキを作ります。テスト用のコレクションで実行してください。</string>
     <string name="settings_dev_test_media">テスト用メディア</string>
     <string name="settings_dev_file_count">生成するファイルの数</string>
     <string name="settings_dev_file_size">ファイルサイズ（バイト）</string>
     <string name="settings_dev_create_files">ファイルを作成</string>
-    <string name="settings_dev_create_files_warning">テスト用ファイルを %1$d 件追加します。既存のファイルを上書きする可能性があります。テスト用のコレクションで実行してください。</string>
+    <string name="settings_dev_create_files_warning">テスト用ファイルを %1$d&#160;件追加します。既存のファイルを上書きする可能性があります。テスト用のコレクションで実行してください。</string>
     <string name="settings_dev_in_progress">開発中</string>
     <string name="settings_dev_in_progress_summary">テスト専用です。これらの機能の報告先はこのフォークです。</string>
     <string name="settings_dev_profiles">プロファイルの切り替えを表示</string>
-    <string name="settings_dev_notes_progress">テスト用ノートを %1$d 件生成中</string>
+    <string name="settings_dev_notes_progress">テスト用ノートを %1$d&#160;件生成中</string>
     <string name="settings_dev_notes_progress_count">追加したノート数 %1$d</string>
-    <string name="settings_dev_files_progress">テスト用ファイルを %1$d 件生成中（各 %2$d バイト）</string>
+    <string name="settings_dev_files_progress">テスト用ファイルを %1$d&#160;件生成中（各 %2$d&#160;バイト）</string>
     <string name="settings_dev_files_progress_count">追加したファイル数 %1$d</string>
     <string name="settings_dev_fsrs_corrupted">パラメーターが破損しました。最適化で修復できます。</string>
 </resources>

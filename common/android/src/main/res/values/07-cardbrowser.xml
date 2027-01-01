@@ -12,12 +12,12 @@
 
     <!-- CardBrowser -->
     <plurals name="card_browser_subtitle">
-        <item quantity="one">%d card shown</item>
-        <item quantity="other">%d cards shown</item>
+        <item quantity="one">%,d card shown</item>
+        <item quantity="other">%,d cards shown</item>
     </plurals>
     <plurals name="card_browser_subtitle_notes_mode">
-        <item quantity="one">%d note shown</item>
-        <item quantity="other">%d notes shown</item>
+        <item quantity="one">%,d note shown</item>
+        <item quantity="other">%,d notes shown</item>
     </plurals>
 
     <plurals name="card_browser_delete_notes">
@@ -56,8 +56,8 @@
     </plurals>
 
     <plurals name="card_browser_cards_deleted">
-        <item quantity="one">%d card deleted</item>
-        <item quantity="other">%d cards deleted</item>
+        <item quantity="one">%,d card deleted</item>
+        <item quantity="other">%,d cards deleted</item>
     </plurals>
 
     <!--Keyboard shortcuts dialog-->

@@ -46,8 +46,8 @@
     <string name="review_reminder_check_copy">詳細をコピー</string>
     <string name="review_reminder_notification_title">学習の時間です</string>
     <string name="review_reminder_notification_deck">%1$s を学習する時間です</string>
-    <string name="review_reminder_snooze_five">5 分後に通知</string>
-    <string name="review_reminder_snooze_hour">1 時間後に通知</string>
+    <string name="review_reminder_snooze_five">5&#160;分後に通知</string>
+    <string name="review_reminder_snooze_hour">1&#160;時間後に通知</string>
     <string name="review_reminder_due_with_time">%1$s。目安は %2$s です。</string>
     <string name="notification_sync_title">同期中</string>
     <string name="notification_sync_media_title">メディアを同期中</string>
@@ -61,16 +61,16 @@
     <string name="notification_sync_download">%1$s からダウンロード中</string>
     <string name="notification_sync_server">同期サーバー</string>
     <plurals name="review_reminders_condition_due">
-        <item quantity="other">学習するカードが %1$d 枚以上のとき</item>
+        <item quantity="other">学習するカードが %1$d&#160;枚以上のとき</item>
     </plurals>
     <plurals name="review_reminder_ready_cards">
-        <item quantity="other">学習するカードが %1$d 枚あります</item>
+        <item quantity="other">学習するカードが %1$,d&#160;枚あります</item>
     </plurals>
     <plurals name="review_reminder_ready_cards_today">
-        <item quantity="other">今日学習するカードが %1$d 枚あります</item>
+        <item quantity="other">今日学習するカードが %1$,d&#160;枚あります</item>
     </plurals>
     <plurals name="review_reminder_minutes">
-        <item quantity="other">%1$d 分</item>
+        <item quantity="other">%1$d&#160;分</item>
     </plurals>
     <string name="review_reminder_due_sentence">%1$s。</string>
 </resources>

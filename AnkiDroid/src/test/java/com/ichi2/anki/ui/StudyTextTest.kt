@@ -25,4 +25,18 @@ class StudyTextTest : RobolectricTest() {
         assertEquals("0 new", quiet.text)
         assertEquals(SpanStyle(color = Color.Gray, fontWeight = FontWeight.Normal), quiet.spanStyles.single().item)
     }
+
+    @Test
+    fun `a figure has a space that does not break before its Chinese or Japanese unit`() {
+        assertEquals("14\u00A0分钟", withUnitSpaces("14分钟"))
+        assertEquals("2\u00A0小时 5\u00A0分钟", withUnitSpaces("2小时5分钟"))
+        assertEquals("2\u00A0時間 5\u00A0分", withUnitSpaces("2 時間 5 分"))
+        assertEquals("2 hr, 5 min", withUnitSpaces("2 hr, 5 min"))
+    }
+
+    @Test
+    fun `thousands are grouped`() {
+        assertEquals("1,234", targetContext.resources.formatCount(1234))
+        assertEquals("1,234 new", targetContext.resources.queueCount(Queue.NEW, 1234))
+    }
 }

@@ -26,7 +26,7 @@
     <!-- generic strings -->
     <string name="disabled" comment="Generic label for something that is turned off">禁用</string>
     <plurals name="pref_summ_minutes">
-        <item quantity="other">%d 分钟</item>
+        <item quantity="other">%d&#160;分钟</item>
     </plurals>
     <string name="pref_milliseconds">%s毫秒</string>
     <!-- TODO: move to 20-search-preference so we can contribute upstream (searchpreference_no_results)-->
@@ -45,12 +45,12 @@
     <string name="pref_cat_security" maxLength="41">安全性</string>
     <!-- Card template JavaScript API permissions -->
     <string name="allow_dangerous_js_api_title" maxLength="41">全局允许危险的 JavaScript APIs</string>
-    <string name="allow_dangerous_js_api_summ">允许任何卡片或模板读取和修改其他卡片或您的Anki卡片组数据。\n除非您信任卡片组中的所有卡片和模板，否则请关闭。</string>
-    <string name="dangerous_js_api_denied_snackbar">安全性：不安全的 JavaScript 调用被阻止。\n如果您信任卡片组中所有的卡片和模板，可以在高级设置中解除屏蔽。</string>
+    <string name="allow_dangerous_js_api_summ">允许任何卡片或模板读取和修改其他卡片或你的 Anki 集合数据。\n除非你信任集合中的所有卡片和模板，否则请关闭。</string>
+    <string name="dangerous_js_api_denied_snackbar">安全性：不安全的 JavaScript 调用被阻止。\n如果你信任集合中所有的卡片和模板，可以在高级设置中解除屏蔽。</string>
     <!-- External-app launching from card content (intent: / android-app: URLs) -->
     <string name="allow_card_external_launch_title" maxLength="41">允许卡片启动其他应用</string>
-    <string name="allow_card_external_launch_summ">卡片可以打开你设备上的其他应用，触发潜在的不需要的操作。\n禁用此设置时，Web链接仍可以打开其他应用。\n关闭此选项，除非你信任牌组集中的所有卡片和模板。</string>
-    <string name="card_external_launch_denied_snackbar">安全性：阻止了卡片启动另一个应用。\n如果您信任卡片组中的所有卡片和模板，可以在高级设置中解除屏蔽。</string>
+    <string name="allow_card_external_launch_summ">卡片可以打开你设备上的其他应用，触发潜在的不需要的操作。\n禁用此设置时，Web 链接仍可以打开其他应用。\n关闭此选项，除非你信任集合中的所有卡片和模板。</string>
+    <string name="card_external_launch_denied_snackbar">安全性：阻止了卡片启动另一个应用。\n如果你信任集合中的所有卡片和模板，可以在高级设置中解除屏蔽。</string>
     <!-- preferences.xml entries-->
     <string name="whiteboard_stroke_width" maxLength="41">笔画粗细</string>
     <string name="use_input_tag" maxLength="41">在卡片中输入答案</string>
@@ -59,8 +59,8 @@
     <string name="image_zoom" maxLength="41">图片缩放</string>
     <string name="button_size" maxLength="41">「显示答案」按钮大小</string>
     <string name="card_browser_font_size" maxLength="41">卡片浏览器字体缩放</string>
-    <string name="card_browser_hide_media" maxLength="41">在卡牌浏览器中显示文件名</string>
-    <string name="card_browser_hide_media_summary">在卡牌浏览器问题/回答字段中显示音频文件名</string>
+    <string name="card_browser_hide_media" maxLength="41">在卡片浏览器中显示文件名</string>
+    <string name="card_browser_hide_media_summary">在卡片浏览器的问题/答案字段中显示音频文件名</string>
     <string name="col_path" maxLength="41">Hayaki 路径</string>
     <string name="gestures_corner_touch" maxLength="41">9 点触摸</string>
     <string name="gestures_corner_touch_summary">允许屏幕边缘的触摸手势</string>
@@ -92,15 +92,15 @@
     <!-- Sync -->
     <string name="sync_account_summ_logged_out">未登录</string>
     <string name="sync_media_always" comment="Option to always fetch media when syncing">始终</string>
-    <string name="sync_media_only_unmetered">仅在不按流量计费的的连接时</string>
+    <string name="sync_media_only_unmetered">仅在不按流量计费的连接时</string>
     <string name="sync_media_never">从不</string>
     <string name="app_theme" maxLength="41">主题</string>
     <string name="night_theme" maxLength="41">夜间主题</string>
     <string name="language" maxLength="41">语言</string>
     <string name="language_system">系统语言</string>
     <string name="notification_pref" maxLength="41">通知</string>
-    <string name="software_render" maxLength="41">禁用卡牌硬件渲染</string>
-    <string name="software_render_summ">硬件渲染速度较快，但可能有问题，特别是在 Android 8/8.1。如果您看不到部分卡片复习用户界面，请尝试此设置。</string>
+    <string name="software_render" maxLength="41">禁用卡片硬件渲染</string>
+    <string name="software_render_summ">硬件渲染速度较快，但可能有问题，特别是在 Android 8/8.1。如果你看不到部分卡片复习用户界面，请尝试此设置。</string>
     <string name="disable_extended_text_ui" maxLength="41">禁用单字段编辑模式</string>
     <!--See: multimedia_editor_popup_cloze. We can\'t use format strings as this is auto-generated-->
     <string name="disable_extended_text_ui_summ">横屏时允许上下文菜单中选择「删除填空题」。</string>
@@ -121,10 +121,10 @@
     <plurals name="timebox_minutes_suffix">
         <item quantity="other">分钟</item>
     </plurals>
-    <string name="pref_timebox_help_summary">时间盒将您的学习过程分为较短的小节，以此帮您保持专注。当达到单次时限时，您将会看到您学习了多少张卡片，并可以选择休息或是继续。</string>
+    <string name="pref_timebox_help_summary">时间盒将你的学习过程分为较短的小节，帮你保持专注。达到单次时限时，你将看到学习了多少张卡片，并可以选择休息或继续。</string>
     <string name="day_offset_with_description" maxLength="41">次日开始时间</string>
     <plurals name="day_offset_summ" comment="%d is going to be replaced with the number of hours past midnight. It can be replaced if something else suits better the translation">
-        <item quantity="other" comment="Consider keeping the unbreakable space after the digit">%d 时</item>
+        <item quantity="other" comment="Consider keeping the unbreakable space after the digit">%d&#160;时</item>
     </plurals>
     <string name="pref_keep_screen_on" maxLength="41">保持屏幕常亮</string>
     <string name="pref_keep_screen_on_summ">防止自动息屏</string>
@@ -145,7 +145,7 @@
     <string name="media_import_allow_all_files" maxLength="41">导入所有媒体文件</string>
     <string name="media_import_allow_all_files_summ">如果 Android 系统无法识别媒体文件</string>
     <!-- Custom sync server settings -->
-    <string name="custom_sync_certificate_title" maxLength="41">自定义根证书 (PEM)</string>
+    <string name="custom_sync_certificate_title" maxLength="41">自定义根证书（PEM）</string>
     <!-- Key Bindings -->
     <string name="answer_buttons" maxLength="41">回答按钮</string>
     <string name="card" maxLength="41" comment="Generic term to refer to a card">卡片</string>
@@ -162,7 +162,7 @@
     <!-- Schedule reminders screen -->
     <string name="schedule_reminders_title" maxLength="28" comment="Name of the menu option for scheduling review reminders for a deck.">安排提醒</string>
     <string name="add_reminder" comment="Label for the add reminder button in the screen for adding and editing review reminders">添加提醒</string>
-    <string name="you_have_no_review_reminders" comment="Text that appears in the review reminder editing screen when there are no reminders set">您没有复习提醒</string>
+    <string name="you_have_no_review_reminders" comment="Text that appears in the review reminder editing screen when there are no reminders set">你没有复习提醒</string>
     <string name="schedule_reminders_notification_settings_menu" maxLength="28" comment="Text in a menu button which opens the operating system notification settings for the app.">通知设置</string>
     <string name="schedule_reminders_unavailable" comment="Pop-up text shown when review reminders cannot be delivered at all, such as due to missing permissions.">提醒不可用</string>
     <!-- Add / edit reminder dialog -->
@@ -174,7 +174,7 @@
     <string name="add_edit_reminder_delete_confirmation_message" comment="Body of the dialog confirming deletion of a review reminder.">无法撤消此操作。</string>
     <!-- Reminder troubleshooting screen -->
     <string name="reminder_troubleshooting_summary_error" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when reminders cannot be delivered at all.">提醒不可用.</string>
-    <string name="reminder_troubleshooting_summary_ok" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when no issues are found.">您的提醒应该按预期工作。</string>
+    <string name="reminder_troubleshooting_summary_ok" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when no issues are found.">你的提醒应该按预期工作。</string>
     <!-- Troubleshooting check titles -->
     <!-- Troubleshooting check statuses -->
     <string name="reminder_troubleshooting_status_on" comment="Status of a review reminder troubleshooting check: the system setting is active.">开</string>
@@ -246,17 +246,17 @@
     <string name="pref_cat_dev_options" maxLength="41">开发者选项</string>
     <string name="dev_options_enabled_pref" maxLength="41">启用开发者选项</string>
     <string name="disable_dev_options">禁用开发者选项</string>
-    <string name="dev_options_warning">在启用开发者选项之前，请进行确认。这些选项是危险的，可能会破坏应用程序或损坏您的卡片组。\n\n注意，这些选项不适合大多数用户，因此没有翻译，所以它们是英文。</string>
+    <string name="dev_options_warning">在启用开发者选项之前，请进行确认。这些选项是危险的，可能会破坏应用程序或损坏你的集合。\n\n注意，这些选项不适合大多数用户，因此没有翻译，所以它们是英文。</string>
     <!-- #######################################################################################
          #################################### Backup options ###################################
          ####################################################################################### -->
     <string name="backups_note"><![CDATA[
-        Hayaki 定期备份您的集合。
+        Hayaki 定期备份你的集合。
         在备份文件生成超过两天后，
         Hayaki 会开始删除一些备份释放磁盘空间。
         <br><br>
         请注意，Hayaki 不会备份媒体文件。
-        为了安全起见，请定期同步您的集合，或备份集合的导出文件。
+        为了安全起见，请定期同步你的集合，或备份集合的导出文件。
     ]]></string>
     <string name="pref__minutes_between_automatic_backups__title" maxLength="41">自动备份时间间隔（以分钟计）</string>
     <string name="pref__daily_backups_to_keep__title" maxLength="41">要保留的每日备份</string>
@@ -270,7 +270,7 @@
     <string name="pref__widget_text__error" comment="Text in a small box on the end of a preference, indicating a generic error.         Must be VERY short. Can be one or two lines.">出错</string>
     <string name="pref__widget_text__calculating" comment="Text in a small box on the end of a preference,         indicating that the value, such as folder size on disk, is being calculated.         Must be VERY short. Can be one or two lines.">计算中&#8230;</string>
     <plurals name="pref__widget_text__n_files_n_bytes" comment="Text in a small box on the end of a preference,         showing some statistics about a folder on disk if a form of “12 files\n26 MB”.         Must be VERY short. Can be one or two lines.">
-        <item quantity="other">%1$d 个文件\n%2$s</item>
+        <item quantity="other">%1$d&#160;个文件\n%2$s</item>
     </plurals>
     <!-- Delete unused media -->
     <string name="pref__delete_unused_media_files__title" maxLength="41" comment="Preference title">删除未使用的媒体文件</string>
@@ -284,18 +284,18 @@
     <string name="pref__delete_collection__title" maxLength="41" comment="Preference title">删除集合</string>
     <string name="pref__delete_collection__summary">删除集合、媒体和备份。不会删除应用设置</string>
     <string name="dialog__delete_collection__title" comment="Confirmation dialog title">删除集合</string>
-    <string name="dialog__delete_collection__message" comment="“Close the window” here refers to the activity that the user is currently seeing.        When the collection is deleted, we exit the process, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">您确定要删除您的集合、媒体和备份吗？\n\n注意：此操作将关闭窗口。</string>
+    <string name="dialog__delete_collection__message" comment="“Close the window” here refers to the activity that the user is currently seeing.        When the collection is deleted, we exit the process, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">你确定要删除你的集合、媒体和备份吗？\n\n注意：此操作将关闭窗口。</string>
     <string name="progress__deleting_collection">正在删除集合&#8230;</string>
     <!-- Delete everything -->
     <string name="pref__delete_everything__title" maxLength="41" comment="Preference title">完全清空</string>
     <string name="pref__delete_everything__summary">删除集合、媒体文件、备份和设置</string>
     <string name="dialog__delete_everything__title" comment="Confirmation dialog title">完全清空</string>
-    <string name="dialog__delete_everything__message" comment="“Close the window” here refers to the activity that the user is currently seeing.         Deleting app data forcibly closes AnkiDroid, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">您确定要删除所有数据吗？这包括您的集合、媒体、备份和首选项。\n\n注意：此操作将关闭窗口。</string>
+    <string name="dialog__delete_everything__message" comment="“Close the window” here refers to the activity that the user is currently seeing.         Deleting app data forcibly closes AnkiDroid, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">你确定要删除所有数据吗？这包括你的集合、媒体、备份和首选项。\n\n注意：此操作将关闭窗口。</string>
     <!-- Delete app data -->
     <string name="pref__delete_app_data__title" maxLength="41" comment="Preference title">删除应用数据</string>
     <string name="pref__delete_app_data__summary">删除设置和其他应用数据</string>
     <string name="dialog__delete_app_data__title" comment="Confirmation dialog title">删除应用数据</string>
-    <string name="dialog__delete_app_data__message" comment="“Close the window” here refers to the activity that the user is currently seeing.         Deleting app data forcibly closes AnkiDroid, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">您确定要删除应用数据吗？这包括设置和其他应用数据。\n\n注意：此操作将关闭窗口。</string>
+    <string name="dialog__delete_app_data__message" comment="“Close the window” here refers to the activity that the user is currently seeing.         Deleting app data forcibly closes AnkiDroid, which closes the activity without animation.         On some devices the entire settings app may be closed.         User might not realize that this activity comes directly from AnkiDroid,         so it might be wise to avoid words such as “AnkiDroid or “app”.">你确定要删除应用数据吗？这包括设置和其他应用数据。\n\n注意：此操作将关闭窗口。</string>
     <!-- #######################################################################################
          ##### Generic preference summaries & snackbars that are shown on preference click #####
          ####################################################################################### -->
@@ -321,7 +321,7 @@
     <string name="reviewer_toolbar_none" maxLength="41" comment="Setting to remove the toolbar from the study screen">无</string>
     <string name="toolbar" maxLength="41">工具栏</string>
     <string name="toolbar_actions" maxLength="41">工具栏操作</string>
-    <string name="toolbar_position" maxLength="28">工具栏位置:</string>
+    <string name="toolbar_position" maxLength="28">工具栏位置</string>
     <string name="show_answer_feedback" maxLength="41">显示回答反馈</string>
     <string name="screen" maxLength="41">屏幕</string>
     <string name="also_assign_binding_to_show_answer" comment="Question shown after assigning binding to an \'Answer\' command, asking whether it should also be assigned to the \'Show answer\'; %1$s is \'Show answer\'">也分配到 ‘%1$s’ ？</string>

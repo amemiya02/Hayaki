@@ -18,9 +18,9 @@
     <string name="rwkv_model_big">Big</string>
     <string name="rwkv_model_small">Small</string>
     <string name="rwkv_model_tiny">Tiny</string>
-    <string name="rwkv_model_big_summary">最准。下载约 11 MB，每张卡占用内存约 26 KB（约为 Small 的 9 倍），读取复习记录比 Small 慢约 4 倍。</string>
-    <string name="rwkv_model_small_summary">默认。下载约 430 KB，每张卡占用内存约 3 KB。</string>
-    <string name="rwkv_model_tiny_summary">下载约 240 KB，读取复习记录比 Small 快约 1.6 倍，每张卡占用内存与 Small 相近。</string>
+    <string name="rwkv_model_big_summary">最准。下载约 11&#160;MB，每张卡占用内存约 26&#160;KB（约为 Small 的 9&#160;倍），读取复习记录比 Small 慢约 4&#160;倍。</string>
+    <string name="rwkv_model_small_summary">默认。下载约 430&#160;KB，每张卡占用内存约 3&#160;KB。</string>
+    <string name="rwkv_model_tiny_summary">下载约 240&#160;KB，读取复习记录比 Small 快约 1.6&#160;倍，每张卡占用内存与 Small 相近。</string>
     <string name="rwkv_model_hint">换模型时会先下载（已下载的不再下载），再重新读取复习记录，完成前复习使用平常的排程。选择随集合同步。</string>
     <string name="rwkv_model_save_error">无法更改 RWKV 模型。</string>
 </resources>

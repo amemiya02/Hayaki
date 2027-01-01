@@ -18,9 +18,9 @@
     <string name="rwkv_model_big">Big</string>
     <string name="rwkv_model_small">Small</string>
     <string name="rwkv_model_tiny">Tiny</string>
-    <string name="rwkv_model_big_summary">最も正確。ダウンロードは約 11 MB、メモリはカード 1 枚あたり約 26 KB（Small の約 9 倍）、復習履歴の読み込みは Small より約 4 倍遅くなります。</string>
-    <string name="rwkv_model_small_summary">既定。ダウンロードは約 430 KB、メモリはカード 1 枚あたり約 3 KB です。</string>
-    <string name="rwkv_model_tiny_summary">ダウンロードは約 240 KB、復習履歴の読み込みは Small の約 1.6 倍速く、メモリは Small とほぼ同じです。</string>
+    <string name="rwkv_model_big_summary">最も正確。ダウンロードは約 11&#160;MB、メモリはカード 1&#160;枚あたり約 26&#160;KB（Small の約 9&#160;倍）、復習履歴の読み込みは Small より約 4&#160;倍遅くなります。</string>
+    <string name="rwkv_model_small_summary">既定。ダウンロードは約 430&#160;KB、メモリはカード 1&#160;枚あたり約 3&#160;KB です。</string>
+    <string name="rwkv_model_tiny_summary">ダウンロードは約 240&#160;KB、復習履歴の読み込みは Small の約 1.6&#160;倍速く、メモリは Small とほぼ同じです。</string>
     <string name="rwkv_model_hint">モデルを変えると、必要ならダウンロードしてから復習履歴を読み直します。それまでは通常のスケジュールで復習します。選択はコレクションと同期します。</string>
     <string name="rwkv_model_save_error">RWKV モデルを変更できません。</string>
 </resources>

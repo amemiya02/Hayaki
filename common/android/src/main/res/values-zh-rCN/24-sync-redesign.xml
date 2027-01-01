@@ -29,7 +29,7 @@
     <string name="paper_sync_sign_out_hint">此手机上的集合会保留。</string>
     <string name="paper_sync_when">何时同步</string>
     <string name="paper_sync_auto">自动同步</string>
-    <string name="paper_sync_auto_hint">打开或关闭应用时，若距上次同步已超过 10 分钟</string>
+    <string name="paper_sync_auto_hint">打开或关闭应用时，若距上次同步已超过 10&#160;分钟</string>
     <string name="paper_sync_badge">在同步按钮上显示待同步的更改</string>
     <string name="paper_sync_metered">使用移动数据同步</string>
     <string name="paper_sync_metered_hint">关闭时，同步前会询问</string>

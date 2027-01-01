@@ -60,8 +60,8 @@ class TypeScaleScreenshotTest : ComposeScreenshotTest() {
     private fun sample(language: LanguageConfig) =
         when (language) {
             LanguageConfig.ENGLISH -> "Decks" to "Today you studied 24 cards in 6 minutes. Tomorrow 31 cards are due, including 8 new ones."
-            SIMPLIFIED_CHINESE -> "牌组" to "今天你在 6 分钟内学习了 24 张卡片。明天有 31 张卡片到期，其中包括 8 张新卡片。骨直角。"
-            JAPANESE -> "デッキ" to "今日は 6 分で 24 枚のカードを学習しました。明日は新しいカード 8 枚を含む 31 枚が期日です。骨直角。"
+            SIMPLIFIED_CHINESE -> "牌组" to "今天你在 6\u00A0分钟内学习了 24\u00A0张卡片。明天有 31\u00A0张卡片到期，其中包括 8\u00A0张新卡片。骨直角。"
+            JAPANESE -> "デッキ" to "今日は 6\u00A0分で 24\u00A0枚のカードを学習しました。明日は新しいカード 8\u00A0枚を含む 31\u00A0枚が期日です。骨直角。"
             ARABIC -> "مجموعات" to "درست اليوم 24 بطاقة في 6 دقائق. غدًا تستحق 31 بطاقة، منها 8 بطاقات جديدة."
         }
 }

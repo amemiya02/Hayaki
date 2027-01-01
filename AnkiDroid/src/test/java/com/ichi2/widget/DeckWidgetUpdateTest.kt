@@ -83,7 +83,7 @@ class DeckWidgetUpdateTest : RobolectricTest() {
             val deckList = targetContext.renderWidget(DeckPickerWidget(), width = 120, height = 50, id = WIDGET_ID)
 
             assertTrue("追加" in addNote.labels())
-            assertTrue("今日2枚" in deckList.labels())
+            assertTrue("今日 2\u00A0枚" in deckList.labels())
         }
 
     @Test

@@ -25,8 +25,8 @@
     <string name="finished_review_limit" comment="Finished screen: a Deck's daily review limit stopped the session">Review limit reached</string>
     <string name="finished_limit_progress" comment="After a daily limit on the finished screen: %1$d Cards studied of the %2$d it allows">%1$d of %2$d</string>
     <plurals name="finished_buried_cards" comment="Beside Unbury on the finished screen: Cards of this Deck which are buried until tomorrow">
-        <item quantity="one">%d buried card</item>
-        <item quantity="other">%d buried cards</item>
+        <item quantity="one">%,d buried card</item>
+        <item quantity="other">%,d buried cards</item>
     </plurals>
     <string name="finished_about_deck" comment="Opens the Deck's description on the finished screen">About this Deck</string>
     <string name="finished_cards_studied" comment="Under the number of Cards answered in this session">Cards studied</string>
@@ -38,14 +38,14 @@
     <string name="new_day_at" comment="%1$s is a time of day, e.g. 04:00, when the next day's Cards become available">New day starts at %1$s</string>
     <!-- The Today strip, above the deck list, over every Deck -->
     <plurals name="today_cards_left" comment="New, learning and due Cards left today">
-        <item quantity="one">%d card left</item>
-        <item quantity="other">%d cards left</item>
+        <item quantity="one">%,d card left</item>
+        <item quantity="other">%,d cards left</item>
     </plurals>
     <string name="today_minutes" comment="After today_cards_left: how long they will take. %1$d is a number of minutes below 60">about %1$d min</string>
     <string name="today_time" comment="How long the Cards left will take. %1$s is a length of time, e.g. 2 hr, 5 min; read by screen readers as 14 minutes">about %1$s</string>
     <plurals name="today_studied" comment="Cards answered today">
-        <item quantity="one">%d studied</item>
-        <item quantity="other">%d studied</item>
+        <item quantity="one">%,d studied</item>
+        <item quantity="other">%,d studied</item>
     </plurals>
     <string name="today_caught_up" comment="No Deck has a Card left to study now">All caught up</string>
     <string name="today_next_tomorrow" comment="%1$s is a time of day, e.g. 04:00">Next cards tomorrow at %1$s</string>
@@ -57,12 +57,12 @@
     <!-- The Study action -->
     <string name="study_action" comment="Label of the floating Study button on Decks">Study</string>
     <plurals name="study_action_count" comment="The button that studies every Deck with Cards left today; %d is how many there are">
-        <item quantity="one">Study %d</item>
-        <item quantity="other">Study %d</item>
+        <item quantity="one">Study %,d</item>
+        <item quantity="other">Study %,d</item>
     </plurals>
     <plurals name="study_action_detail" comment="Read by screen readers for the Study button: the Cards left and how long they will take. %2$s is a length of time, e.g. 14 min">
-        <item quantity="one">%1$d card · %2$s</item>
-        <item quantity="other">%1$d cards · %2$s</item>
+        <item quantity="one">%1$,d card · %2$s</item>
+        <item quantity="other">%1$,d cards · %2$s</item>
     </plurals>
     <string name="study_deck" comment="Studies one Deck. %1$s is its name">Study %1$s</string>
     <!-- The deck list (ticket 17); its column headings are the Engine's -->

@@ -18,18 +18,18 @@
     <string name="settings_dev_test_notes">测试笔记</string>
     <string name="settings_dev_note_count">要生成的笔记数量</string>
     <string name="settings_dev_create_notes">创建笔记</string>
-    <string name="settings_dev_create_notes_warning">此操作将创建 %1$d 条测试笔记，每条位于一个新牌组。请使用测试集合。</string>
+    <string name="settings_dev_create_notes_warning">此操作将创建 %1$d&#160;条测试笔记，每条位于一个新牌组。请使用测试集合。</string>
     <string name="settings_dev_test_media">测试媒体</string>
     <string name="settings_dev_file_count">要生成的文件数量</string>
     <string name="settings_dev_file_size">文件大小（字节）</string>
     <string name="settings_dev_create_files">创建文件</string>
-    <string name="settings_dev_create_files_warning">此操作将创建 %1$d 个测试文件，可能覆盖现有文件。请使用测试集合。</string>
+    <string name="settings_dev_create_files_warning">此操作将创建 %1$d&#160;个测试文件，可能覆盖现有文件。请使用测试集合。</string>
     <string name="settings_dev_in_progress">开发中</string>
     <string name="settings_dev_in_progress_summary">仅供测试。请仅在此分支中反馈这些功能的问题。</string>
     <string name="settings_dev_profiles">显示「切换配置文件」</string>
-    <string name="settings_dev_notes_progress">正在生成 %1$d 条测试笔记</string>
-    <string name="settings_dev_notes_progress_count">已添加 %1$d 条笔记</string>
-    <string name="settings_dev_files_progress">正在生成 %1$d 个测试文件，每个 %2$d 字节</string>
-    <string name="settings_dev_files_progress_count">已添加 %1$d 个文件</string>
+    <string name="settings_dev_notes_progress">正在生成 %1$d&#160;条测试笔记</string>
+    <string name="settings_dev_notes_progress_count">已添加 %1$d&#160;条笔记</string>
+    <string name="settings_dev_files_progress">正在生成 %1$d&#160;个测试文件，每个 %2$d&#160;字节</string>
+    <string name="settings_dev_files_progress_count">已添加 %1$d&#160;个文件</string>
     <string name="settings_dev_fsrs_corrupted">参数已破坏。请优化参数以恢复。</string>
 </resources>

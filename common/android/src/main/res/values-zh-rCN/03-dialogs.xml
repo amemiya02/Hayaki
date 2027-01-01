@@ -26,13 +26,13 @@
     <string name="check_db_warning">这可能需要很长时间。继续吗？</string>
     <string name="delete_deck_title">删除该牌组？</string>
     <plurals name="delete_deck_message">
-        <item quantity="other">删除 %1$s 中包含的 %2$d 张卡牌吗？</item>
+        <item quantity="other">删除 %1$s 中包含的 %2$,d&#160;张卡片吗？</item>
     </plurals>
     <string name="delete_cram_deck_message">删除筛选过的牌组 %s 并将所有卡片发回原牌组？</string>
-    <string name="reposition_card_not_new_error">只有新卡牌可被更改位置</string>
+    <string name="reposition_card_not_new_error">只有新卡片可被更改位置</string>
     <string name="reset_card_dialog_title">重设卡片进度</string>
     <plurals name="reset_cards_dialog_acknowledge">
-        <item quantity="other">%d 张卡牌已重置</item>
+        <item quantity="other">%,d&#160;张卡片已重置</item>
     </plurals>
     <string name="answering_error_title">数据库错误</string>
     <string name="answering_error_message">写入集合时出错。可能是数据库损坏，或者磁盘空间不足。\n\n如果频繁发生此错误，请检查数据库，修复集合或从备份中恢复。点击\"选项\"按钮以执行上述操作。\n\n当然，也可能只是 Hayaki 的 bug，请报告这个错误，我们会尽力解决。</string>
@@ -40,13 +40,13 @@
     <string name="storage_full_message">没有足够的可用存储空间来打开 Hayaki。释放一些空间以继续。</string>
     <string name="repair_deck_dialog">确实要尝试修复数据库吗？\n\n在开始前，副本将保存在子目录“%s”里。</string>
     <string name="intent_aedict_empty">类别“默认”为空</string>
-    <string name="intent_aedict_category">向 Hayaki 中添加卡牌需要删除所有 Notepad 类别，或者添加“默认”类别。</string>
+    <string name="intent_aedict_category">向 Hayaki 中添加卡片需要删除所有 Notepad 类别，或者添加“默认”类别。</string>
     <string name="custom_study_extend_limits_title">扩大每日限制</string>
     <string name="custom_study_increase">增加</string>
-    <string name="custom_study_forgotten">复习过去 x 天中忘记的卡片：</string>
-    <string name="custom_study_ahead_description">复习接下去多久到期的卡片：</string>
-    <string name="custom_study_preview">预览过去 x 天内添加的新卡片：</string>
-    <string name="custom_study_tags">从牌组中选择 x 张卡片：</string>
+    <string name="custom_study_forgotten">复习过去 x 天中忘记的卡片</string>
+    <string name="custom_study_ahead_description">复习接下去多久到期的卡片</string>
+    <string name="custom_study_preview">预览过去 x 天内添加的新卡片</string>
+    <string name="custom_study_tags">从牌组中选择 x 张卡片</string>
     <string name="storage_full_title">存储空间已满</string>
     <string name="storage_almost_full_title">存储空间快满了</string>
     <string name="restore_backup_title">恢复备份？</string>
@@ -81,14 +81,14 @@
     <string name="delete_media_message">正在删除媒体&#8230;</string>
     <string name="delete_media_result_title">填空结果</string>
     <plurals name="delete_media_result_message">
-        <item quantity="other">已删除 %d 个文件</item>
+        <item quantity="other">已删除 %,d&#160;个文件</item>
     </plurals>
     <!-- Tags Dialog Options -->
     <string name="tags_dialog_option_all_cards">所有卡片</string>
-    <string name="tags_dialog_option_new_cards" comment="Name of cards that have not ever been reviewed yet">新卡牌</string>
+    <string name="tags_dialog_option_new_cards" comment="Name of cards that have not ever been reviewed yet">新卡片</string>
     <string name="tags_dialog_option_due_cards" comment="Name of cards that are already been reviewed in the past, and that should be reviewed again">待复习</string>
     <!-- Empty cards -->
-    <string name="emtpy_cards_finding">正在查找空白卡牌&#8230;</string>
+    <string name="emtpy_cards_finding">正在查找空白卡片&#8230;</string>
     <!-- Multimedia - Edit Field Activity -->
     <string name="multimedia_editor_audio_permission_refused">无法获取麦克风权限。</string>
     <string name="multimedia_editor_failed">打开多媒体编辑器失败</string>
@@ -97,17 +97,17 @@
     <string name="microphone_permission_denied_message">麦克风权限被拒绝。请在应用设置中授予权限。</string>
     <!-- Database Integrity Check -->
     <string name="integrity_check_continue_anyway">仍要继续</string>
-    <string name="integrity_check_insufficient_space">检查数据库使用大量临时存储。\n\n强烈建议您在继续之前在设备上至少有 %s 可用空间。</string>
-    <string name="integrity_check_insufficient_space_extra_content">\n\n您当前有 %s 可用。</string>
+    <string name="integrity_check_insufficient_space">检查数据库使用大量临时存储。\n\n强烈建议你在继续之前在设备上至少有 %s 可用空间。</string>
+    <string name="integrity_check_insufficient_space_extra_content">\n\n你当前有 %s 可用。</string>
     <!-- Card Browser -->
     <!-- AbstractFlashCardViewer -->
     <string name="card_viewer_url_decode_error">从卡片解码数据时出错</string>
     <!-- Deck Options -->
     <!-- Database Errors-->
     <string name="database_locked_title">数据库已锁定</string>
-    <string name="database_locked_summary_new" comment="%s is the name of the \'AnkiDroid directory\' setting">另一个AnkiDroid应用正在使用此牌组集合。即使它没有明显运行，也可能发生冲突。\n\n要继续使用这两个应用，请在一个应用的高级设置中更改 %s。\n\n要现在使用此应用，强制停止冲突的应用。</string>
+    <string name="database_locked_summary_new" comment="%s is the name of the \'AnkiDroid directory\' setting">另一个 AnkiDroid 应用正在使用此集合。即使它没有明显运行，也可能发生冲突。\n\n要继续使用这两个应用，请在一个应用的高级设置中更改 %s。\n\n要现在使用此应用，强制停止冲突的应用。</string>
     <string name="incompatible_database_version_title">不兼容的数据库版本</string>
-    <string name="incompatible_database_version_summary">数据库的版本比当前 Hayaki 兼容的版本更高。升级 Hayaki 或降级数据库以打开它\n\n兼容的版本：%1$d\n数据库版本：%2$d\n\n以下恢复选项将覆盖您当前的集合，可能有兼容的数据库版本：</string>
+    <string name="incompatible_database_version_summary">数据库的版本比当前 Hayaki 兼容的版本更高。升级 Hayaki 或降级数据库以打开它\n\n兼容的版本：%1$d\n数据库版本：%2$d\n\n以下恢复选项将覆盖你当前的集合，可能有兼容的数据库版本：</string>
     <!-- Deck Picker Background-->
     <string name="background_image_applied">已应用背景图片</string>
     <string name="background_image_removed">已移除背景图片</string>
@@ -116,11 +116,11 @@
     <string name="error_deleting_image">删除图片时出错</string>
     <string name="failed_to_apply_background_image">未能应用背景图片 %s</string>
     <string name="background_image_too_large">牌组选择器背景过大</string>
-    <string name="image_max_size_allowed" comment="Consider keeping the unbreakable space after the digit">允许的最大图像大小 %d MB</string>
-    <string name="image_dimensions_too_large">图像尺寸太大 (%1$d × %2$d)</string>
+    <string name="image_max_size_allowed" comment="Consider keeping the unbreakable space after the digit">允许的最大图像大小 %d&#160;MB</string>
+    <string name="image_dimensions_too_large">图像尺寸太大（%1$d × %2$d）</string>
     <!-- Global Intent handler -->
     <!-- Also used by Card Browser, not renaming to save translators effort -->
-    <string name="intent_handler_failed_no_storage_permission">缺少所需的存储权限。请授予存储权限，然后重试您的操作。</string>
+    <string name="intent_handler_failed_no_storage_permission">缺少所需的存储权限。请授予存储权限，然后重试你的操作。</string>
     <!-- Boot Service -->
     <string name="boot_service_failed_to_schedule_notifications">计划提醒失败</string>
     <string name="boot_service_too_many_notifications">已计划的提醒太多。有些提醒将不会出现</string>
@@ -152,25 +152,25 @@
     <string name="help_item_ankiweb_terms_and_conditions">AnkiWeb 条款和条件</string>
     <!--Sync-->
     <plurals name="sync_automatic_sync_needs_more_time">
-        <item quantity="other" comment="Consider keeping the unbreakable space after the digit">可能在 %d  秒后触发自动同步</item>
+        <item quantity="other" comment="Consider keeping the unbreakable space after the digit">可能在 %d&#160;秒后触发自动同步</item>
     </plurals>
     <!-- This description is valid fos
     sched V2. For V1, it was counting the number of repetitions of cards in learning. This approximation is acceptable
     for the sake of simplicity and because V1 will leave.-->
     <string name="import_deck_package">牌组包（.apkg）</string>
     <string name="import_collection_package">集合文件（.colpkg）</string>
-    <string name="import_csv">文本文件(.txt, .csv)</string>
+    <string name="import_csv">文本文件（.txt、.csv）</string>
     <!-- scoped storage -->
     <string name="backup_your_collection">备份你的集合</string>
-    <string name="backup_collection_message">您有一段时间没有备份您的集合了。您应该立即备份以防止数据丢失。</string>
+    <string name="backup_collection_message">你有一段时间没有备份你的集合了。你应该立即备份以防止数据丢失。</string>
     <string name="button_backup" maxLength="41">备份</string>
     <string name="button_disable_reminder">禁用提醒</string>
     <string name="button_backup_later" comment="dismiss the \'Backup\' dialog for around 2 weeks">稍后</string>
     <string name="button_do_not_show_again" comment="permanently dismisses a dialog">不再显示</string>
     <string name="dismiss_backup_warning_title">数据丢失警告</string>
-    <string name="dismiss_backup_warning_new_user">由于 Android 隐私更改，如果卸载应用，您的数据和自动备份将从您的手机中删除</string>
-    <string name="dismiss_backup_warning_upgrade">由于 Android 隐私更改，如果卸载应用，您的数据和自动备份将无法访问</string>
-    <string name="create_deck_numeric_hint">如果您有牌组排序问题 (例如“10”出现在“2”之前)，用“02”替换“2”</string>
+    <string name="dismiss_backup_warning_new_user">由于 Android 隐私更改，如果卸载应用，你的数据和自动备份将从你的手机中删除</string>
+    <string name="dismiss_backup_warning_upgrade">由于 Android 隐私更改，如果卸载应用，你的数据和自动备份将无法访问</string>
+    <string name="create_deck_numeric_hint">如果你有牌组排序问题（例如“10”出现在“2”之前），用“02”替换“2”</string>
     <!-- Set Due Date -->
     <string name="set_due_date_match_interval" comment="when setting a card\'s due date, this checkbox also changes the interval of the card">将间隔设置为相同值</string>
     <plurals name="set_due_date_single_day_label" comment="a date control is provided afterwards">
@@ -183,7 +183,7 @@
         <item quantity="other">天</item>
     </plurals>
     <plurals name="set_due_date_current_interval">
-        <item quantity="other">当前间隔：%d 天</item>
+        <item quantity="other">当前间隔：%d&#160;天</item>
     </plurals>
     <string name="set_due_date_range_start" comment="\'Set Due Date\' may change the due date of a card to a random number of days in the future. This labels the \'minimum\' value of this range (inclusive)">从</string>
     <string name="set_due_date_range_end" comment="\'Set Due Date\' may change the due date of a card to a random number of days in the future. This labels the \'maximum\' value of this range (inclusive)">到</string>
@@ -192,45 +192,45 @@
     <string name="cloze_not_found_message">未找到Cloze类型笔记，打开笔记编辑器或添加Cloze类型笔记后重试。</string>
     <string name="open">打开</string>
     <string name="change_cloze_number">更改填充测验题数</string>
-    <string name="cloze_number">填充测验题数：</string>
+    <string name="cloze_number">填充测验题数</string>
     <string name="change_editor_mode">更改编辑器模式</string>
     <string name="open_note_editor">打开笔记编辑器</string>
     <string name="change_cloze_mode">更改填充测验模式</string>
     <!-- Outdated WebView dialog -->
     <string name="webview_update_message">系统 WebView 已过时。有些功能将无法正常工作。请更新它。\n\n已安装版本： %1$d\n所需最低版本： %2$d</string>
-    <string name="webview_unsupported_message">您的 WebView 与 Hayaki 不兼容。有些功能将无法正常工作。请更新它。</string>
+    <string name="webview_unsupported_message">你的 WebView 与 Hayaki 不兼容。有些功能将无法正常工作。请更新它。</string>
     <string name="compress">压缩</string>
     <!-- Tts playback error dialog -->
     <string name="tts_error_dialog_supported_voices_button_text">语音选项</string>
     <!-- import_cache_error_resolutions -->
     <string name="import_error_resolution_try_again">重新导入文件</string>
-    <string name="import_error_resolution_free_up_space">确保您的设备上有足够的可用空间</string>
-    <string name="import_error_resolution_check_internet">确保您已连接到互联网</string>
-    <string name="import_error_resolution_copy_to_device">将文件复制到您的设备，然后使用本地文件重试</string>
+    <string name="import_error_resolution_free_up_space">确保你的设备上有足够的可用空间</string>
+    <string name="import_error_resolution_check_internet">确保你已连接到互联网</string>
+    <string name="import_error_resolution_copy_to_device">将文件复制到你的设备，然后使用本地文件重试</string>
     <string name="import_error_resolution_select_file">使用设备的文件浏览器应用打开文件</string>
     <!-- Post-login dialog -->
     <!--Change Note Type Dialog Fragment-->
     <!-- Subset of TR.changeNotetypeToFromCloze -->
-    <string name="different_note_types_selected">请只从一个笔记类型中选择笔记。</string>
+    <string name="different_note_types_selected">请只选择同一个笔记模板的笔记</string>
     <string name="choose_color">选择颜色</string>
     <!-- Special Fields -->
     <string name="standard_fields_tab_header" comment="Tab header for inserting non-special fields: {{Front}}">字段</string>
     <string name="special_fields_tab_header" comment="Tab header for inserting special fields: {{Deck}}">特殊</string>
     <string name="special_field_example_suffix"><![CDATA[: ‘<b>%1$s</b>’]]></string>
-    <string name="special_field_front_side_help">前台模板内容。音频不自动播放</string>
+    <string name="special_field_front_side_help">正面模板的内容。音频不自动播放</string>
     <string name="special_field_deck_help" comment="%s: either blank or \' %s\'">卡片的完整牌组，包括上级牌组 %s</string>
     <string name="special_field_subdeck_help" comment="%s: either blank or \' %s\'">卡片的当前牌组，不包括上级牌组 %s</string>
-    <string name="special_field_flag_help">输出 ‘%1$s’, 其中 %2$s 是标记码 (%3$s\–%4$s\)</string>
+    <string name="special_field_flag_help">输出“%1$s”，其中 %2$s 是标记码（%3$s–%4$s）</string>
     <string name="special_field_tags_help" comment="%s: either blank or \' %s\'">笔记%s的标签</string>
     <string name="special_field_card_id_help" comment="%s: either blank or \' %s\'">卡片%s的ID</string>
-    <string name="special_field_card_help" comment="%s: either blank or \' %s\'">卡片模板%s 的名称</string>
-    <string name="special_field_type_help" comment="%s: either blank or \' %s\'">笔记类型%s的名称</string>
+    <string name="special_field_card_help" comment="%s: either blank or \' %s\'">卡片模板%s的名称</string>
+    <string name="special_field_type_help" comment="%s: either blank or \' %s\'">笔记模板%s的名称</string>
     <!-- Change Note Type Dialog -->
     <!-- Add and rename profile dialogs -->
     <string name="rename_profile" comment="Title of the dialog where the user renames a profile">重命名配置文件</string>
     <string name="profile_name" comment="Label of the text field where the user types the name of a new profile">配置文件名称</string>
     <string name="profile_name_empty_error" comment="Error shown when the user leaves the profile name empty">配置文件名称不能为空</string>
-    <string name="profile_name_too_long_error" comment="Error shown when a profile name exceeds the maximum length. %1$d is the maximum number of characters">配置文件名称长度必须是 %1$d 个字符或更短</string>
+    <string name="profile_name_too_long_error" comment="Error shown when a profile name exceeds the maximum length. %1$d is the maximum number of characters">配置文件名称长度必须是 %1$d&#160;个字符或更短</string>
     <!-- Switch profile dialogs -->
     <string name="switch_profile_title" comment="Title of the dialog that confirms switching to another profile. %1$s is the profile name">切换到“%1$s”？</string>
     <string name="switch_profile_message" comment="Message of the dialog that confirms switching to another profile. %1$s is the app name: 'AnkiDroid'">%1$s 将重新启动以打开此配置文件。</string>

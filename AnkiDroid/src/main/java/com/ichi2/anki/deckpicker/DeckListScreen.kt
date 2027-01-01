@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -88,6 +89,7 @@ import com.ichi2.anki.introduction.WelcomeActions
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.sched.Counts.Queue
 import com.ichi2.anki.ui.color
+import com.ichi2.anki.ui.formatCount
 import com.ichi2.anki.ui.label
 import com.ichi2.compose.theme.FoundationType
 import com.ichi2.compose.theme.LocalHayakiSignals
@@ -549,12 +551,13 @@ private fun DeckCounts(
         }
         return
     }
+    val resources = LocalResources.current
     Row(modifier) {
         Queue.entries.forEachIndexed { index, queue ->
             val count = deck.count(queue)
             val description = stringResource(CommonR.string.deck_list_count_description, queue.label(), count)
             Text(
-                text = count.toString(),
+                text = resources.formatCount(count),
                 style = foundation.type.countColumn,
                 // a zero is shown, in muted ink, so an empty column reads as none left (audit A11)
                 color = if (count == 0) foundation.colors.onBackgroundMuted else queue.color(LocalHayakiSignals.current),
@@ -613,12 +616,13 @@ private fun countColumnWidths(
     val foundation = MaterialTheme.foundation
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(decks, availableWidth, acrossRow, foundation.type, density, measurer) {
+    val resources = LocalResources.current
+    return remember(decks, availableWidth, acrossRow, foundation.type, density, resources, measurer) {
         val widths =
             Queue.entries.map { queue ->
                 val count = decks.maxOfOrNull { it.count(queue) } ?: 0
                 with(density) {
-                    val countWidth = measurer.measure(count.toString(), foundation.type.countColumn).size.width
+                    val countWidth = measurer.measure(resources.formatCount(count), foundation.type.countColumn).size.width
                     val headingWidth = measurer.measure(queue.heading(), foundation.type.label).size.width
                     (maxOf(countWidth, headingWidth).toDp() + COUNT_GAP).coerceAtLeast(COUNT_COLUMN_MIN)
                 }

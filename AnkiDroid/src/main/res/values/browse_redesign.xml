@@ -37,7 +37,7 @@
     <string name="browse_action_bury">Bury</string>
     <string name="browse_select_row">Select</string>
     <string name="browse_select_range">Select range</string>
-    <string name="browse_selected_count">%1$d selected</string>
+    <string name="browse_selected_count">%1$,d selected</string>
     <string name="browse_edit_single_selection">Only with one card selected</string>
     <string name="browse_edit_single_note_selection">Only with one note selected</string>
     <string name="browse_mark_selection_note">Toggle the marked tag on their notes</string>
@@ -53,12 +53,12 @@
     <string name="browse_columns_move_up">Move up</string>
     <string name="browse_columns_move_down">Move down</string>
     <plurals name="browse_selection_cards">
-        <item quantity="one">%1$d card</item>
-        <item quantity="other">%1$d cards</item>
+        <item quantity="one">%1$,d card</item>
+        <item quantity="other">%1$,d cards</item>
     </plurals>
     <plurals name="browse_selection_notes">
-        <item quantity="one">%1$d note</item>
-        <item quantity="other">%1$d notes</item>
+        <item quantity="one">%1$,d note</item>
+        <item quantity="other">%1$,d notes</item>
     </plurals>
     <item name="browser_columns_compose" type="id" />
 </resources>

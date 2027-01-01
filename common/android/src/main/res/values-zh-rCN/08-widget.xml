@@ -25,10 +25,10 @@
 <resources>
     <!-- Widget -->
     <plurals name="widget_cards_due">
-        <item quantity="other">%d 张卡片待复习</item>
+        <item quantity="other">%,d&#160;张卡片待复习</item>
     </plurals>
     <plurals name="widget_eta">
-        <item quantity="other">剩余 %d 分钟</item>
+        <item quantity="other">剩余 %d&#160;分钟</item>
     </plurals>
     <string name="widget_add_note_button">添加新的 Hayaki 笔记</string>
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->

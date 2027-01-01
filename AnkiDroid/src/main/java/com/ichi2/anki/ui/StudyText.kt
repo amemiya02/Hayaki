@@ -33,8 +33,19 @@ internal fun Resources.minutesText(
             if (minutes >= 60) add(Measure(minutes / 60, MeasureUnit.HOUR))
             if (minutes < 60 || minutes % 60 > 0) add(Measure(minutes % 60, MeasureUnit.MINUTE))
         }
-    return MeasureFormat.getInstance(locale, width).formatMeasures(*measures.toTypedArray())
+    return withUnitSpaces(MeasureFormat.getInstance(locale, width).formatMeasures(*measures.toTypedArray()))
 }
+
+private const val CJK = "[\\u3040-\\u30FF\\u3400-\\u9FFF]"
+private val FIGURE_BEFORE_UNIT = Regex("(\\d)[\\s\\u00A0]*(?=$CJK)")
+private val FIGURE_AFTER_UNIT = Regex("($CJK)(?=\\d)")
+
+/**
+ * "2 小时 5 分钟": a figure and its Chinese or Japanese unit have a space between them, as in the texts of
+ * `res/values-zh-rCN` and `res/values-ja`, and never part at the end of a line. Android's own data has no
+ * space there in Chinese and one that breaks in Japanese.
+ */
+internal fun withUnitSpaces(text: String): String = text.replace(FIGURE_BEFORE_UNIT, "$1\u00A0").replace(FIGURE_AFTER_UNIT, "$1 ")
 
 /** "about 14 minutes", for screen readers */
 internal fun Resources.spokenMinutesLeft(minutes: Int): String =
@@ -75,4 +86,5 @@ internal fun Resources.spokenCounts(counts: Counts): String =
 internal fun Resources.spokenSentences(sentences: List<String>): String =
     sentences.joinToString("") { getString(CommonR.string.spoken_sentence, it) }.trimEnd()
 
+/** "1,234", grouped as the interface's language does it */
 internal fun Resources.formatCount(count: Int): String = NumberFormat.getIntegerInstance(locale).format(count)

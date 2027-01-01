@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ import com.ichi2.anki.common.android.themes.interfaceTypeface
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.preferences.SegmentedGroupCaption
+import com.ichi2.anki.ui.formatCount
 import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.segment
@@ -202,7 +204,7 @@ private fun CountRow(
             )
         }
         Text(
-            value.toString(),
+            LocalResources.current.formatCount(value),
             if (tag != null) Modifier.testTag(tag) else Modifier,
             color = if (value == 0) paper.colors.onBackgroundMuted else color,
             style = paper.type.studyTitle.copy(fontFeatureSettings = "tnum"),

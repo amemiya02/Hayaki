@@ -18,18 +18,18 @@
 <!-- This file contains strings related to the note types. Note type used to be called "model", hence the name of the file. -->
 <resources>
     <!--Menu Labels-->
-    <string name="model_browser_label" comment="Label of the browser of note types. The text can\'t be found in AnkiDroid directly." maxLength="28">笔记类型</string>
+    <string name="model_browser_label" comment="Label of the browser of note types. The text can\'t be found in AnkiDroid directly." maxLength="28">笔记模板</string>
     <!--Toasts-->
-    <string name="toast_last_model">无法删除最后一个卡牌记录类型</string>
-    <string name="toast_last_field">笔记类型至少需要包含一个字段</string>
-    <string name="toast_empty_name">您必须输入一个名称</string>
+    <string name="toast_last_model">无法删除最后一个笔记模板</string>
+    <string name="toast_last_field">笔记模板至少需要包含一个字段</string>
+    <string name="toast_empty_name">你必须输入一个名称</string>
     <string name="toast_duplicate_field">名称已被其他字段使用</string>
     <!--Plurals-->
     <!--Browser-->
     <string name="model_browser_delete">删除笔记模板</string>
     <!--Rename-->
     <string name="rename_model">重命名笔记模板</string>
-    <string name="rename_card_type" maxLength="28">重命名卡牌类型</string>
+    <string name="rename_card_type" maxLength="28">重命名卡片类型</string>
     <!--Language Hint-->
     <!--Field Editing-->
     <string name="model_field_editor_delete">删除字段</string>
@@ -48,11 +48,11 @@
     <!--Model Add Suffixes-->
     <!--This prefix is used for standard note types-->
     <!--Browser Appearance-->
-    <string name="card_template_browser_appearance_summary">请输入卡牌浏览器用于显示您卡牌的模板。用此来显示更简洁的答案。\n\n一个前置模板\n“{{Country}} 的首都是：”\n可以被卡牌浏览器压缩为\n“首都：{{Country}}”</string>
+    <string name="card_template_browser_appearance_summary">请输入卡片浏览器用于显示卡片的模板，以此显示更简洁的答案。\n\n正面模板\n“{{Country}} 的首都是：”\n可以在卡片浏览器中简化为\n“首都：{{Country}}”</string>
     <string name="card_template_browser_appearance_question_format">问题格式</string>
     <string name="card_template_browser_appearance_answer_format">答案格式</string>
-    <string name="card_template_browser_appearance_restore_default_dialog">您确定要恢复浏览器外观为默认吗？</string>
-    <string name="card_template_browser_appearance_saving_note">保存卡牌模板时应用这些更改</string>
+    <string name="card_template_browser_appearance_restore_default_dialog">你确定要恢复浏览器外观为默认吗？</string>
+    <string name="card_template_browser_appearance_saving_note">保存卡片模板时应用这些更改</string>
     <!-- Deck Override -->
     <string name="card_template_editor_deck_override_on">牌组覆盖（开启）</string>
     <string name="card_template_editor_deck_override_off">牌组覆盖（关闭）</string>

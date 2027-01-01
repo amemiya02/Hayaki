@@ -41,6 +41,7 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.DeckNode
 import com.ichi2.anki.study.NextCards
+import com.ichi2.anki.ui.formatCount
 import com.ichi2.compose.theme.AnkiDroidTheme
 import org.junit.Rule
 import org.junit.Test
@@ -221,7 +222,7 @@ class DeckListScreenTest : RobolectricTest() {
             ),
         )
 
-        assertCountsBeside("eggrolls-JLPT10k-v3.5", "4859")
+        assertCountsBeside("eggrolls-JLPT10k-v3.5", "4,859")
         assertCountsBeside("3-N3", "484")
         assertCountsBeside("1-高频", "123")
         assertTextFits("1-高频")
@@ -378,7 +379,8 @@ class DeckListScreenTest : RobolectricTest() {
     }
 
     private fun assertCountsFit() {
-        val counts = listOf("30", "41", "4966")
+        // in the figures of the language
+        val counts = listOf(30, 41, 4966).map { targetContext.resources.formatCount(it) }
         deckCount(counts.last()).performScrollTo().assertIsDisplayed()
         counts.forEach { count ->
             val layout = textLayout(deckCount(count))

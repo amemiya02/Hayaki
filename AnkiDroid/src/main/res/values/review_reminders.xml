@@ -65,12 +65,12 @@
         <item quantity="other">When at least %1$d Cards are due</item>
     </plurals>
     <plurals name="review_reminder_ready_cards">
-        <item quantity="one">%1$d Card is due</item>
-        <item quantity="other">%1$d Cards are due</item>
+        <item quantity="one">%1$,d Card is due</item>
+        <item quantity="other">%1$,d Cards are due</item>
     </plurals>
     <plurals name="review_reminder_ready_cards_today">
-        <item quantity="one">%1$d Card is due today</item>
-        <item quantity="other">%1$d Cards are due today</item>
+        <item quantity="one">%1$,d Card is due today</item>
+        <item quantity="other">%1$,d Cards are due today</item>
     </plurals>
     <plurals name="review_reminder_minutes">
         <item quantity="one">%1$d minute</item>

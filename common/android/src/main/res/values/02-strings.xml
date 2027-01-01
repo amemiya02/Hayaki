@@ -68,7 +68,7 @@
     <!-- Custom study options -->
     <!-- Study options -->
     <plurals name="studyoptions_buried_count">
-        <item quantity="other">+%d buried</item>
+        <item quantity="other">+%,d buried</item>
     </plurals>
     <string name="studyoptions_total_new_label">Total new cards</string>
     <string name="studyoptions_total_label">Total cards</string>
@@ -359,8 +359,8 @@ opening the system text to speech settings fails">Failed to open text to speech 
     <string name="failed_to_copy">Failed to copy</string>
 
     <plurals name="unbury_cards_feedback">
-        <item quantity="one">%d card unburied</item>
-        <item quantity="other">%d cards unburied</item>
+        <item quantity="one">%,d card unburied</item>
+        <item quantity="other">%,d cards unburied</item>
     </plurals>
 
     <string name="card_template_reposition_template" comment="move a card template to a new position" maxLength="28">Reposition</string>

@@ -28,8 +28,8 @@
     <string name="drawer_close">ナビゲーションドロワーを閉じる</string>
     <string name="note_message">ノートを保存しました</string>
     <!-- Note editor screen -->
-    <string name="CardEditorCardDeck">カードデッキ:</string>
-    <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">デッキ:</string>
+    <string name="CardEditorCardDeck">カードデッキ</string>
+    <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">デッキ</string>
     <string name="edit_occlusions">画像穴埋め問題を編集</string>
     <string name="paste_from_clipboard" maxLength="28">クリップボードから貼り付け</string>
     <string name="add_new_filter_tags">タグフィルター / 新規タグ追加</string>
@@ -68,7 +68,7 @@
     <!-- Custom study options -->
     <!-- Study options -->
     <plurals name="studyoptions_buried_count">
-        <item quantity="other">+%d 今日は非表示</item>
+        <item quantity="other">+%,d 今日は非表示</item>
     </plurals>
     <string name="studyoptions_total_new_label">新規（未学習）総数</string>
     <string name="studyoptions_total_label">デッキ内総数</string>
@@ -83,9 +83,9 @@
     <string name="save" maxLength="28">保存</string>
     <string name="close">閉じる</string>
     <string name="select">選択</string>
-    <string name="field_remapping">%1$s (\'%2$s\'から)</string>
+    <string name="field_remapping">%1$s（「%2$s」から）</string>
     <string name="missing_note_type">ノートタイプが見つかりませんでした</string>
-    <string name="card_previewer_empty_front_indicator" comment="Extra text appended onto a tab title in the card previewer so that the user can see at a glance whether a card has no front.">%1$s (空)</string>
+    <string name="card_previewer_empty_front_indicator" comment="Extra text appended onto a tab title in the card previewer so that the user can see at a glance whether a card has no front.">%1$s（空）</string>
     <!-- Image cropper -->
     <string name="image_cropper_action_rotate" maxLength="28" comment="Action in image cropper screen">回転</string>
     <string name="image_cropper_action_flip" maxLength="28" comment="Action in image cropper screen">反転</string>
@@ -113,7 +113,7 @@
     <string name="import_title_error" comment="Title of error dialog">エラー</string>
     <string name="import_error_handle_exception">ファイル\n\n%s\n\nのインポートに失敗しました</string>
     <string name="import_error_not_apkg_extension">ファイル名 \"%s\" は拡張子が .apkg か .colpkg ではありません。</string>
-    <string name="import_error_load_imported_database">Anki Database (.anki2) の置換はまだサポートされていません。マニュアルを参照してください。</string>
+    <string name="import_error_load_imported_database">Anki データベース（.anki2）の置換はまだサポートされていません。マニュアルを参照してください。</string>
     <string name="import_error_content_provider">選択したファイルを自動インポートできませんでした。手動でインポートする方法については、ユーザーマニュアルを参照してください。\n%s</string>
     <string name="import_error_copy_to_cache_title">一時ファイルの作成に失敗しました</string>
     <string name="import_error_copy_to_cache_explanation" comment="The substitution is a list of suggested fixes in bullet point form">このエラーは、ファイルを選択するために使用したアプリの不具合が原因である可能性があります。次の対処方法を試してください:\n\n%s</string>
@@ -122,7 +122,7 @@
     <string name="export_send_no_handlers">Ankiパッケージに対応する他のアプリがありません。ファイルを保存します&#8230;</string>
     <string name="export_save_apkg_successful">パッケージファイルを保存しました</string>
     <string name="export_save_apkg_unsuccessful">パッケージファイルの保存に失敗しました</string>
-    <string name="export_share_title">Ankiパッケージを送信:</string>
+    <string name="export_share_title">Ankiパッケージを送信</string>
     <string name="export_email_subject">[Hayaki] %s</string>
     <string name="export_email_text"><![CDATA[
         こんにちは！
@@ -157,7 +157,7 @@
     <!-- Whiteboard eraser mode toggle message in Reviewer -->
     <string comment="Progress amount e.g. \'28 MB/141 MB\'. %1$s is the current amount, %2$s is the max." name="progress_amount_bytes">%1$s/%2$s</string>
     <string name="media_file_size_warning_title">メディアが大きすぎます</string>
-    <string name="media_file_size_warning_message" comment="1$s: File name, 2$s: File size, 3$s: The size limit (e.g. 100MB)">ファイル \"%1$s\" (%2$s) はAnkiWebで対応可能なファイルサイズの上限 (%3$s) を超えているため、このファイルをAnkiWebと同期することはできません。それでもこのファイルをノートに添付しますか？</string>
+    <string name="media_file_size_warning_message" comment="1$s: File name, 2$s: File size, 3$s: The size limit (e.g. 100MB)">ファイル「%1$s」（%2$s）はAnkiWebで対応可能なファイルサイズの上限（%3$s）を超えているため、このファイルをAnkiWebと同期することはできません。それでもこのファイルをノートに添付しますか？</string>
     <string name="media_file_size_add_anyway">それでも添付</string>
     <!-- Whiteboard save image message in the Study Screen -->
     <string name="white_board_image_save_failed">ホワイトボード画像の保存に失敗しました。 %s</string>
@@ -169,7 +169,7 @@
     <string name="valid_js_api_version">AnkiDroid JS API のバージョンが無効です。開発者の %s に連絡するか、Wikiで確認してみてください。</string>
     <string name="update_js_api_version">AnkiDroid JS API が更新されました。開発者の %s に連絡するか、Wikiで確認してみてください。</string>
     <string name="reviewer_invalid_api_version_visit_documentation">ビュー</string>
-    <string name="anki_js_error_code">(エラーコード: %d)</string>
+    <string name="anki_js_error_code">（エラーコード：%d）</string>
     <!-- About AnkiDroid screen -->
     <string name="about_ankidroid_successfully_copied_debug_info">クリップボードにコピーしました</string>
     <string name="about_ankidroid_error_copy_debug_info">デバッグ情報をクリップボードにコピー中にエラーが発生しました</string>
@@ -203,7 +203,7 @@
     <string name="toolbar_item_explain_edit_or_remove">選択した文字列の前後に挿入するHTMLをそれぞれ入力してください\n\n作成したツールバーアイテムを編集または削除したい場合は、そのアイテムのボタンを長押ししてください</string>
     <string name="remove_toolbar_item">このツールバーアイテムを削除しますか？</string>
     <string name="note_editor_toolbar_icon_requirement_error">ボタンに表示する文字が必要です</string>
-    <string name="before_after_text_requirement_error">少なくとも1つのHTML入力欄への入力が必要です</string>
+    <string name="before_after_text_requirement_error">少なくとも1&#160;つのHTML入力欄への入力が必要です</string>
     <string name="note_editor_image_too_large">画像が大きすぎます。手動で画像を挿入してください</string>
     <string name="note_editor_video_too_large">動画ファイルが大きすぎます。手動で動画を挿入してください</string>
     <string name="note_editor_audio_too_large">音声ファイルが大きすぎます。手動で音声を挿入してください</string>
@@ -256,7 +256,7 @@
     <string name="expand_tag">タグ \'%s \' を展開</string>
     <!-- Manage note types -->
     <plurals name="note_types_selected">
-        <item quantity="other">%d個のノートタイプを選択</item>
+        <item quantity="other">%d&#160;個のノートタイプを選択</item>
     </plurals>
     <!-- IntentHandler -->
     <!-- Deck Creation -->
@@ -267,13 +267,13 @@
     <!-- Browser Options Dialog -->
     <string name="show_cards" comment="Label for toggle cards button in BrowserOptionsDialog">カード</string>
     <string name="show_notes" comment="Label for toggle notes button in BrowserOptionsDialog">ノート</string>
-    <string name="truncate_content_help">リスト画面において、カードまたはノートの内容の表示を１件につき３行までに制限します</string>
+    <string name="truncate_content_help">リスト画面において、カードまたはノートの内容の表示を1&#160;件につき3&#160;行までに制限します</string>
     <string name="audio_saved">録音を保存しました</string>
     <string name="deleting_selected_notes">選択したノートを削除しています</string>
     <string name="tts_voices_default_text" comment="The default text to speak when selecting     Text to speech voices">これは sample voice です</string>
     <string name="tts_voices_selected_voice_should_be_installed" comment="If a voice has been tapped, is installable but not installed, we want to inform the user that they should install it for the best experience There will also be an option to use it without downloading">使用前に音声をインストールする必要があります</string>
     <string name="tts_voices_use_selected_voice_without_install" comment="A user has been informed that a voice should be installed before use. This is text on a snackbar button which allows them to use the voice without installing it">とにかく使用</string>
-    <string name="tts_voices_playback_error_new" comment="an error occurred when playing a text to speech voice. The parameter is a technical error code such as \'ERROR_NOT_INSTALLED_YET\' or \'ERROR_NETWORK_TIMEOUT\'">テキスト読み上げエラー (%s)</string>
+    <string name="tts_voices_playback_error_new" comment="an error occurred when playing a text to speech voice. The parameter is a technical error code such as \'ERROR_NOT_INSTALLED_YET\' or \'ERROR_NETWORK_TIMEOUT\'">テキスト読み上げエラー（%s）</string>
     <!-- Chips should probably be in a separate file, due to the additional length req -->
     <string name="tts_voices_chip_filter_to_internet" comment="     Filters a list of text to speech voices, to enable/disable voices which require the internet to     function.     This is on a chip control, so keep the text short, ideally one word">ｲﾝﾀｰﾈｯﾄ</string>
     <string name="tts_voices_chip_filter_to_installable_audio" comment="     Displays a list of Text to Speech voices which should be downloaded/installed before use     This is on a chip control, so keep the text short, ideally one word">ｲﾝｽﾄｰﾙ</string>
@@ -285,7 +285,7 @@
     <string name="help_button_content_description">「%s」のヘルプを開く</string>
     <string name="failed_to_copy">コピーに失敗しました</string>
     <plurals name="unbury_cards_feedback">
-        <item quantity="other">%d枚のカードの「今日は非表示」を解除しました</item>
+        <item quantity="other">%,d&#160;枚のカードの「今日は非表示」を解除しました</item>
     </plurals>
     <string name="card_template_reposition_template" comment="move a card template to a new position" maxLength="28">並べ替える</string>
     <string name="previewer_next" comment="Name of the next button in the previewer" maxLength="28">次へ</string>

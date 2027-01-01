@@ -37,7 +37,7 @@
     <string name="browse_action_bury">搁置</string>
     <string name="browse_select_row">选择</string>
     <string name="browse_select_range">选择范围</string>
-    <string name="browse_selected_count">已选择 %1$d 项</string>
+    <string name="browse_selected_count">已选择 %1$,d&#160;项</string>
     <string name="browse_edit_single_selection">仅限选择一张卡片时</string>
     <string name="browse_edit_single_note_selection">仅限选择一条笔记时</string>
     <string name="browse_mark_selection_note">切换所选笔记的标记标签</string>
@@ -53,9 +53,9 @@
     <string name="browse_columns_move_up">上移</string>
     <string name="browse_columns_move_down">下移</string>
     <plurals name="browse_selection_cards">
-        <item quantity="other">%1$d 张卡片</item>
+        <item quantity="other">%1$,d&#160;张卡片</item>
     </plurals>
     <plurals name="browse_selection_notes">
-        <item quantity="other">%1$d 条笔记</item>
+        <item quantity="other">%1$,d&#160;条笔记</item>
     </plurals>
 </resources>

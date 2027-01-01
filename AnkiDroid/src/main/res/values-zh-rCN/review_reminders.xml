@@ -46,8 +46,8 @@
     <string name="review_reminder_check_copy">复制详细信息</string>
     <string name="review_reminder_notification_title">该学习了</string>
     <string name="review_reminder_notification_deck">该学习 %1$s 了</string>
-    <string name="review_reminder_snooze_five">5 分钟后提醒</string>
-    <string name="review_reminder_snooze_hour">1 小时后提醒</string>
+    <string name="review_reminder_snooze_five">5&#160;分钟后提醒</string>
+    <string name="review_reminder_snooze_hour">1&#160;小时后提醒</string>
     <string name="review_reminder_due_with_time">%1$s，约需 %2$s。</string>
     <string name="notification_sync_title">正在同步</string>
     <string name="notification_sync_media_title">正在同步媒体</string>
@@ -61,16 +61,16 @@
     <string name="notification_sync_download">正在从 %1$s 下载</string>
     <string name="notification_sync_server">你的同步服务器</string>
     <plurals name="review_reminders_condition_due">
-        <item quantity="other">至少有 %1$d 张卡片时</item>
+        <item quantity="other">至少有 %1$d&#160;张卡片时</item>
     </plurals>
     <plurals name="review_reminder_ready_cards">
-        <item quantity="other">有 %1$d 张卡片待学习</item>
+        <item quantity="other">有 %1$,d&#160;张卡片待学习</item>
     </plurals>
     <plurals name="review_reminder_ready_cards_today">
-        <item quantity="other">今天有 %1$d 张卡片待学习</item>
+        <item quantity="other">今天有 %1$,d&#160;张卡片待学习</item>
     </plurals>
     <plurals name="review_reminder_minutes">
-        <item quantity="other">%1$d 分钟</item>
+        <item quantity="other">%1$d&#160;分钟</item>
     </plurals>
     <string name="review_reminder_due_sentence">%1$s。</string>
 </resources>

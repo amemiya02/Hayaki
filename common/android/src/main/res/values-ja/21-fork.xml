@@ -18,7 +18,7 @@
     <string name="finished_review_limit">復習の上限に達しました</string>
     <string name="finished_limit_progress">%1$d / %2$d</string>
     <plurals name="finished_buried_cards">
-        <item quantity="other">非表示のカード %d 枚</item>
+        <item quantity="other">非表示のカード %,d&#160;枚</item>
     </plurals>
     <string name="finished_about_deck">このデッキについて</string>
     <string name="finished_cards_studied">学習したカード</string>
@@ -28,12 +28,12 @@
     <string name="next_card_in">次のカードは %1$s 後</string>
     <string name="new_day_at">新しい日は %1$s に始まります</string>
     <plurals name="today_cards_left">
-        <item quantity="other">残り %d 枚</item>
+        <item quantity="other">残り %,d&#160;枚</item>
     </plurals>
-    <string name="today_minutes">約 %1$d 分</string>
+    <string name="today_minutes">約 %1$d&#160;分</string>
     <string name="today_time">約 %1$s</string>
     <plurals name="today_studied">
-        <item quantity="other">%d 枚学習済み</item>
+        <item quantity="other">%,d&#160;枚学習済み</item>
     </plurals>
     <string name="today_caught_up">今日の分は完了</string>
     <string name="today_next_tomorrow">次のカードは明日 %1$s</string>
@@ -43,10 +43,10 @@
     <string name="study_bar_current_queue">現在：%1$s</string>
     <string name="study_action">学習</string>
     <plurals name="study_action_count">
-        <item quantity="other">%d 枚を学習</item>
+        <item quantity="other">%,d&#160;枚を学習</item>
     </plurals>
     <plurals name="study_action_detail">
-        <item quantity="other">%1$d 枚 · %2$s</item>
+        <item quantity="other">%1$,d&#160;枚 · %2$s</item>
     </plurals>
     <string name="study_deck">「%1$s」を学習</string>
 

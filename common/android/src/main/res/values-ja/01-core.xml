@@ -85,12 +85,12 @@
     <string name="card_template_editor_deck_override" maxLength="28">デッキ選択を上書き</string>
     <string name="card_template_editor_insert_field" maxLength="28">フィールドを挿入</string>
     <string name="card_template_editor_select_field">挿入するフィールドを選択してください</string>
-    <string name="card_template_editor_cant_delete">カードタイプは少なくとも１種類必要です。</string>
+    <string name="card_template_editor_cant_delete">カードタイプは少なくとも1&#160;種類必要です。</string>
     <plurals name="card_template_editor_confirm_add">
-        <item quantity="other">%1$d枚のカードを作成します。続行しますか？</item>
+        <item quantity="other">%1$,d&#160;枚のカードを作成します。続行しますか？</item>
     </plurals>
     <plurals name="card_template_editor_confirm_delete">
-        <item quantity="other">カードタイプ \'%2$s\' とそのカード%1$d枚を削除しますか？</item>
+        <item quantity="other">カードタイプ \'%2$s\' とそのカード%1$,d&#160;枚を削除しますか？</item>
     </plurals>
     <string name="card_template_editor_save_error">カードテンプレートの変更を保存できません: %s</string>
     <string name="template_for_current_card_deleted">現在のカードのカードタイプが削除されました。</string>
@@ -107,10 +107,10 @@
     <string name="directory_inaccessible_after_uninstall" comment="Dialog title if AnkiDroid can\'t access the collection once the app is installed">アクセスできないコレクション</string>
     <string name="directory_inaccessible_after_uninstall_summary" comment="the parameter is the path to the AnkiDroid folder. Typically /storage/emulated/0/AnkiDroid">Playストアのプライバシーポリシーの変更により、Hayakiはアンインストール前のコレクションにはアクセスできなくなりました。\n\nコレクションは\n%s\nに保存されており、復元可能です。 \n\n復元するための選択肢は次の通りです:</string>
     <string name="directory_revoked_after_inactivity" comment="the first parameter is WRITE_EXTERNAL_STORAGE the second parameter is the path to the AnkiDroid folder. Typically /storage/emulated/0/AnkiDroid">Hayakiを数か月使用していなかったため、 %1$s の権限が、Androidによって削除されました。\n\nあなたのコレクション（データ）自体は削除されておらず、使用を再開することも可能ですのでご安心ください。あなたのコレクションは次のフォルダに安全に保管されています：\n%2$s\n\nHayakiの利用を再開するために、次の中からご希望の対処方法を選択してください。</string>
-    <string name="restore_data_from_ankiweb">AnkiWebから復元 (推奨)</string>
-    <string name="install_non_play_store_ankidroid_recommended">フォルダへのアクセスを回復 (推奨)</string>
-    <string name="install_non_play_store_ankidroid">フォルダへのアクセスを回復 (高度)</string>
-    <string name="restore_data_from_backup">.colpkg バックアップから復元 (高度)</string>
+    <string name="restore_data_from_ankiweb">AnkiWebから復元（推奨）</string>
+    <string name="install_non_play_store_ankidroid_recommended">フォルダへのアクセスを回復（推奨）</string>
+    <string name="install_non_play_store_ankidroid">フォルダへのアクセスを回復（高度）</string>
+    <string name="restore_data_from_backup">.colpkg バックアップから復元（高度）</string>
     <string name="create_new_collection">新しいコレクションを作成</string>
     <string name="new_unsafe_collection">新たに作成するコレクションは、Hayakiをアンインストールするとこの端末から削除されます。</string>
     <!-- Permissions screen -->

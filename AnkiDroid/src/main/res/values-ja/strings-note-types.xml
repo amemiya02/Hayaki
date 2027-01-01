@@ -10,8 +10,8 @@
     <string name="note_type_clone">既存のタイプをコピー</string>
     <string name="note_type_fields">フィールド</string>
     <string name="note_type_templates">カードテンプレート</string>
-    <plurals name="note_type_template_count"><item quantity="other">カードテンプレート %s 件</item></plurals>
-    <plurals name="note_type_note_count"><item quantity="other">ノート %s 件</item></plurals>
+    <plurals name="note_type_template_count"><item quantity="other">カードテンプレート %s&#160;件</item></plurals>
+    <plurals name="note_type_note_count"><item quantity="other">ノート %s&#160;件</item></plurals>
     <string name="note_type_field_actions">%s の操作</string>
     <string name="note_type_field_move">位置を指定して移動…</string>
     <string name="note_type_field_sort_label">ブラウザーの並べ替えに使用</string>

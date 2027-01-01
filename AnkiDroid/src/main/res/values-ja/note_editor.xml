@@ -10,8 +10,8 @@
     <string name="note_editor_attach_drawing_hint">指やスタイラスで描画</string>
     <string name="note_editor_attach_audio_file">音声ファイル</string>
     <string name="note_editor_attach_video_file">動画ファイル</string>
-    <string name="note_editor_audio_back_five_seconds">5秒戻る</string>
-    <string name="note_editor_audio_forward_five_seconds">5秒進む</string>
+    <string name="note_editor_audio_back_five_seconds">5&#160;秒戻る</string>
+    <string name="note_editor_audio_forward_five_seconds">5&#160;秒進む</string>
     <string name="note_editor_audio_pause_recording">録音を一時停止</string>
     <string name="note_editor_audio_resume_recording">録音を再開</string>
     <string name="note_editor_audio_pause_playback">再生を一時停止</string>

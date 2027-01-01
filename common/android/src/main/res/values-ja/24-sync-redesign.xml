@@ -29,7 +29,7 @@
     <string name="paper_sync_sign_out_hint">この端末のコレクションは保持されます。</string>
     <string name="paper_sync_when">同期のタイミング</string>
     <string name="paper_sync_auto">自動で同期</string>
-    <string name="paper_sync_auto_hint">前回の同期から 10 分以上経過した場合、アプリを開くときと閉じるときに同期します</string>
+    <string name="paper_sync_auto_hint">前回の同期から 10&#160;分以上経過した場合、アプリを開くときと閉じるときに同期します</string>
     <string name="paper_sync_badge">未同期の変更を同期ボタンに表示</string>
     <string name="paper_sync_metered">モバイルデータ通信で同期</string>
     <string name="paper_sync_metered_hint">オフの場合は同期の前に確認します</string>
