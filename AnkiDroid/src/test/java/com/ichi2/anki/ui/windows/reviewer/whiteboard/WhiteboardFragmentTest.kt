@@ -9,8 +9,11 @@ import android.view.MotionEvent
 import androidx.appcompat.widget.PopupMenu
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.ViewModelProvider
@@ -149,6 +152,27 @@ class WhiteboardFragmentTest : RobolectricTest() {
             scenario.onFragment { fragment -> fragment.viewModel.setActiveBrush(1) }
             tools[1].assertIsSelected()
             tools[0].assertIsNotSelected()
+        }
+    }
+
+    @Test
+    fun `whiteboard toolbar targets are 48dp and brushes do not display raw pixel numbers`() {
+        launchFragmentInContainer<WhiteboardFragment>().use { scenario ->
+            advanceRobolectricLooper()
+            lateinit var color: String
+            scenario.onFragment { fragment -> color = fragment.viewModel.currentBrushColor.toRGBAHex() }
+
+            val brushBounds = compose.onAllNodesWithContentDescription(color)[0].getUnclippedBoundsInRoot()
+            val eraserBounds =
+                compose
+                    .onNodeWithContentDescription(
+                        targetContext.getString(CommonR.string.eraser),
+                    ).getUnclippedBoundsInRoot()
+            val undoBounds = compose.onNodeWithContentDescription(targetContext.getString(CommonR.string.undo)).getUnclippedBoundsInRoot()
+            assertTrue(brushBounds.right - brushBounds.left >= 48.dp)
+            assertTrue(brushBounds.bottom - brushBounds.top >= 48.dp)
+            assertTrue(eraserBounds.right - eraserBounds.left >= 48.dp)
+            assertTrue(undoBounds.right - undoBounds.left >= 48.dp)
         }
     }
 

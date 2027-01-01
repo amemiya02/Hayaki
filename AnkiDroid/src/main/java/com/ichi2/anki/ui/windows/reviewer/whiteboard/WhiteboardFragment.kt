@@ -22,13 +22,19 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.ThemeUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
@@ -72,7 +78,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import kotlin.math.roundToInt
 import com.ichi2.anki.common.utils.dp as nativeDp
 
 /**
@@ -103,7 +108,7 @@ class WhiteboardFragment :
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT,
             )
-            val margin = 8.nativeDp.toPx(context)
+            val margin = 12.nativeDp.toPx(context)
             val toolbarLayout =
                 FrameLayout
                     .LayoutParams(
@@ -255,6 +260,9 @@ class WhiteboardFragment :
         whiteboardToolbar.onToolbarVisibilityChanged = { isShown ->
             viewModel.setIsToolbarShown(isShown)
         }
+        whiteboardToolbar.onAlignmentChanged = { alignment ->
+            viewModel.setToolbarAlignment(alignment)
+        }
 
         bindingMap = BindingMap(sharedPrefs(), WhiteboardAction.entries, viewModel)
         requireView().setOnGenericMotionListener { _, event ->
@@ -367,10 +375,33 @@ class WhiteboardFragment :
                     onDismissRequest = dialog::dismiss,
                     actions = listOf(DialogAction(stringResource(CommonString.dialog_ok), dialog::dismiss)),
                 ) {
+                    // Live stroke preview instead of a raw pixel number (S-13)
+                    Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+                        val strokePx = brush.width.coerceIn(1f, 60f)
+                        val curve =
+                            Path().apply {
+                                val midY = size.height / 2f
+                                val amp = (size.height * 0.24f)
+                                moveTo(24.dp.toPx(), midY)
+                                cubicTo(
+                                    size.width * 0.32f,
+                                    midY - amp,
+                                    size.width * 0.68f,
+                                    midY + amp,
+                                    size.width - 24.dp.toPx(),
+                                    midY,
+                                )
+                            }
+                        drawPath(
+                            path = curve,
+                            color = Color(brush.color),
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                        )
+                    }
                     LabelledSlider(
                         label = label,
                         value = brush.width,
-                        valueLabel = "%d".format(brush.width.roundToInt()),
+                        valueLabel = "",
                         onValueChange = viewModel::setActiveStrokeWidth,
                         valueRange = 1f..60f,
                         steps = 58,
@@ -381,8 +412,8 @@ class WhiteboardFragment :
                             dialog.dismiss()
                         }
                     }) {
-                        Canvas(Modifier.size(40.dp)) {
-                            drawCircle(Color(brush.color), radius = (brush.width / 2).coerceAtMost(size.minDimension / 2))
+                        Canvas(Modifier.size(32.dp)) {
+                            drawCircle(Color(brush.color), radius = (brush.width / 2).coerceIn(4f, size.minDimension / 2))
                         }
                         Text(stringResource(CommonString.choose_color))
                     }
@@ -415,10 +446,15 @@ class WhiteboardFragment :
                             )
                         }
                     }
+                    val previewColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+                        val radius = (eraser.width / 2f).coerceIn(4.dp.toPx(), size.minDimension / 2f)
+                        drawCircle(color = previewColor, radius = radius)
+                    }
                     LabelledSlider(
                         label = stringResource(CommonString.whiteboard_stroke_width),
                         value = eraser.width,
-                        valueLabel = "%d".format(eraser.width.roundToInt()),
+                        valueLabel = "",
                         onValueChange = viewModel::setEraserStrokeWidth,
                         valueRange = 5f..200f,
                         steps = 38,

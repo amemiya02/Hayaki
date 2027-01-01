@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
@@ -14,6 +15,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.ViewCompat
 import androidx.core.view.marginLeft
 import androidx.core.view.marginRight
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.utils.ext.setDuration
 import com.ichi2.compose.theme.AnkiDroidTheme
@@ -21,7 +23,9 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Tools configuration bar to be used along [WhiteboardView]
+ * Floating tools configuration bar to be used along [WhiteboardView] (S-13).
+ * Supports dragging perpendicular to hide/show and dragging toward the left, right, or bottom edge
+ * of the Card to snap alignment cleanly while respecting [Animations.areAnimationsEnabled].
  */
 class WhiteboardToolbar : LinearLayout {
     private val dragHandler = DragHandler()
@@ -37,6 +41,9 @@ class WhiteboardToolbar : LinearLayout {
     fun setControls(content: @Composable () -> Unit) = controls.setContent { AnkiDroidTheme { content() } }
 
     var onToolbarVisibilityChanged: ((isShown: Boolean) -> Unit)? = null
+
+    /** Called when dragging moves the floating bar to a different edge (BOTTOM, LEFT, or RIGHT). */
+    var onAlignmentChanged: ((ToolbarAlignment) -> Unit)? = null
 
     /**
      * Disables gesture swipe of docked whiteboard toolbar on the side on layout change
@@ -66,6 +73,8 @@ class WhiteboardToolbar : LinearLayout {
 
     fun setAlignment(alignment: ToolbarAlignment) {
         currentAlignment = alignment
+        translationX = 0f
+        translationY = 0f
         // Keep a transparent drag handle toward the canvas even when the controls are hidden.
         val handle = 32.dp.toPx(context)
         setPadding(
@@ -170,11 +179,39 @@ class WhiteboardToolbar : LinearLayout {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     isDragging = false
-                    snapToNearestState()
+                    val targetEdge = edgeDropTarget(event)
+                    if (targetEdge != null && targetEdge != currentAlignment) {
+                        isHidden = false
+                        translationX = 0f
+                        translationY = 0f
+                        onAlignmentChanged?.invoke(targetEdge)
+                        onToolbarVisibilityChanged?.invoke(true)
+                    } else {
+                        snapToNearestState()
+                    }
                     return true
                 }
             }
             return false
+        }
+
+        /** Snaps to left/right/bottom if the user dragged the visible bar across the Card to another side. */
+        private fun edgeDropTarget(event: MotionEvent): ToolbarAlignment? {
+            if (isHidden) return null
+            val container = parent as? View ?: return null
+            if (container.width <= 0 || container.height <= 0) return null
+            val loc = IntArray(2)
+            container.getLocationOnScreen(loc)
+            val localX = event.rawX - loc[0]
+            val localY = event.rawY - loc[1]
+            val edgeBandX = container.width * EDGE_SNAP_FRACTION
+            val edgeBandY = container.height * (1f - EDGE_SNAP_FRACTION)
+            return when {
+                localY >= edgeBandY && currentAlignment != ToolbarAlignment.BOTTOM -> ToolbarAlignment.BOTTOM
+                localX <= edgeBandX && currentAlignment != ToolbarAlignment.LEFT -> ToolbarAlignment.LEFT
+                localX >= container.width - edgeBandX && currentAlignment != ToolbarAlignment.RIGHT -> ToolbarAlignment.RIGHT
+                else -> null
+            }
         }
 
         private fun updateTranslation(
@@ -184,15 +221,15 @@ class WhiteboardToolbar : LinearLayout {
             val maxTrans = maxTranslation
             when (currentAlignment) {
                 ToolbarAlignment.BOTTOM -> {
-                    val newTrans = (initialTranslationY + dy).coerceIn(0f, maxTrans)
+                    val newTrans = (initialTranslationY + dy).coerceIn(-maxTrans, maxTrans)
                     translationY = newTrans
                 }
                 ToolbarAlignment.LEFT -> {
-                    val newTrans = (initialTranslationX + dx).coerceIn(-maxTrans, 0f)
+                    val newTrans = (initialTranslationX + dx).coerceIn(-maxTrans, maxTrans)
                     translationX = newTrans
                 }
                 ToolbarAlignment.RIGHT -> {
-                    val newTrans = (initialTranslationX + dx).coerceIn(0f, maxTrans)
+                    val newTrans = (initialTranslationX + dx).coerceIn(-maxTrans, maxTrans)
                     translationX = newTrans
                 }
             }
@@ -200,30 +237,37 @@ class WhiteboardToolbar : LinearLayout {
 
         fun show() {
             isHidden = false
-            val animator = animate().setDuration(200.milliseconds).setInterpolator(DecelerateInterpolator())
-
-            when (currentAlignment) {
-                ToolbarAlignment.BOTTOM -> animator.translationY(0f)
-                ToolbarAlignment.LEFT, ToolbarAlignment.RIGHT -> animator.translationX(0f)
-            }
-
-            animator.start()
+            animateTo(targetX = 0f, targetY = 0f)
             onToolbarVisibilityChanged?.invoke(true)
         }
 
         fun hide() {
             isHidden = true
-            val animator = animate().setDuration(200.milliseconds).setInterpolator(DecelerateInterpolator())
             val maxTrans = maxTranslation
-
             when (currentAlignment) {
-                ToolbarAlignment.BOTTOM -> animator.translationY(maxTrans)
-                ToolbarAlignment.LEFT -> animator.translationX(-maxTrans)
-                ToolbarAlignment.RIGHT -> animator.translationX(maxTrans)
+                ToolbarAlignment.BOTTOM -> animateTo(targetX = 0f, targetY = maxTrans)
+                ToolbarAlignment.LEFT -> animateTo(targetX = -maxTrans, targetY = 0f)
+                ToolbarAlignment.RIGHT -> animateTo(targetX = maxTrans, targetY = 0f)
             }
-
-            animator.start()
             onToolbarVisibilityChanged?.invoke(false)
+        }
+
+        private fun animateTo(
+            targetX: Float,
+            targetY: Float,
+        ) {
+            if (!Animations.areAnimationsEnabled(context)) {
+                animate().cancel()
+                translationX = targetX
+                translationY = targetY
+                return
+            }
+            animate()
+                .setDuration(SETTLE_MILLIS.milliseconds)
+                .setInterpolator(DecelerateInterpolator())
+                .translationX(targetX)
+                .translationY(targetY)
+                .start()
         }
 
         /**
@@ -242,5 +286,10 @@ class WhiteboardToolbar : LinearLayout {
 
             if (shouldShow) show() else hide()
         }
+    }
+
+    private companion object {
+        const val SETTLE_MILLIS = 200
+        const val EDGE_SNAP_FRACTION = 0.22f
     }
 }
