@@ -119,6 +119,15 @@ SURFACES = {
 ACCENT_SOFT = {"light": 0.12, "dark": 0.16, "black": 0.16}
 # The accent's lowest distance from a signal (§4.5); the default dark accent is 0.134 from Learning
 MIN_SIGNAL_DISTANCE = 0.12
+# The pill behind the navigation bar's current destination: the accent at this opacity over the bar (surfaceContainer)
+NAV_INDICATOR = 0.14
+# A Rating tint is its signal at this opacity over this surface. In Light the surface is white, so the tints stay
+# clean: mixed over the grey of surfaceContainerHigh they turn grey themselves.
+SIGNAL_TINT = {
+    "light": ("surfaceContainerLow", 0.16),
+    "dark": ("surfaceContainerHigh", 0.14),
+    "black": ("surfaceContainerHigh", 0.14),
+}
 
 
 def canvas_tint(accent: str, default_accent: str, mode: str, opacity: dict) -> str:
@@ -156,6 +165,7 @@ def with_brand_palette(values: dict, palette: dict, opacity: dict, default: dict
         result["colour"][mode].update(
             background=canvas, onBackground=ink, onBackgroundMuted=muted, outline=hairline,
             primary=accent, onPrimary=on_accent, emphasis=accent, progressTrack=soft, progressFill=accent,
+            navIndicator=tint(accent, surfaces["surfaceContainer"], NAV_INDICATOR),
             studyCanvas=study_canvas,
         )
         inverse = REFERENCE["dark" if mode == "light" else "light"]
@@ -237,6 +247,10 @@ def contrast_failures(values: dict) -> list:
                     failures.append(f"{theme}: {label} on {signal}Tint = {ratio(colour, tint_colour):.2f}")
             if ratio(signals[signal], roles["background"]) < 4.5:
                 failures.append(f"{theme}: signal {signal} on background = {ratio(signals[signal], roles['background']):.2f}")
+            surface, opacity = SIGNAL_TINT[theme]
+            wanted = tint(signals[signal], scheme[surface], opacity)
+            if any(abs(x - y) > 1 for x, y in zip(rgb(tint_colour), rgb(wanted))):
+                failures.append(f"{theme}: {signal}Tint {tint_colour} is not {signal} at {opacity:.0%} over {surface}, {wanted}")
         # the XML count and answer roles must say what Compose's signals say
         for role, signal in (("countNew", "new"), ("countLearning", "learning"), ("countDue", "due"),
                              ("answerEasy", "new"), ("answerAgain", "learning"), ("answerGood", "due"),
@@ -249,6 +263,9 @@ def contrast_failures(values: dict) -> list:
                        ("outline", "surface")):
             if ratio(scheme[fg], scheme[bg]) < 4.5:
                 failures.append(f"{theme}: {fg} on {bg} = {ratio(scheme[fg], scheme[bg]):.2f}")
+        # the icon of the navigation bar's current destination
+        if ratio(scheme["onSurface"], roles["navIndicator"]) < 7:
+            failures.append(f"{theme}: onSurface on navIndicator = {ratio(scheme['onSurface'], roles['navIndicator']):.2f}, needs 7")
     return failures
 
 

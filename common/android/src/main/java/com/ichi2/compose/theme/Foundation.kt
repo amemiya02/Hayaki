@@ -129,6 +129,8 @@ data class FoundationColors(
     val flagPurple: Color,
     val progressTrack: Color,
     val progressFill: Color,
+    /** The pill behind the navigation bar's current destination: one step stronger than a selected row */
+    val navIndicator: Color,
 )
 
 /** Corner shapes and rule widths: Material 3's corner scale, then the named corners. */
@@ -221,6 +223,7 @@ fun Context.toFoundation(): Foundation {
                 flagPurple = color(R.styleable.Foundation_foundationFlagPurple),
                 progressTrack = color(R.styleable.Foundation_foundationProgressTrack),
                 progressFill = color(R.styleable.Foundation_foundationProgressFill),
+                navIndicator = color(R.styleable.Foundation_foundationNavIndicator),
             )
     }
     val foundationColors = checkNotNull(colors)

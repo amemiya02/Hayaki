@@ -29,6 +29,7 @@
     <color name="foundation_light_flag_purple">#6B4A8E</color>
     <color name="foundation_light_progress_track">#E3E8F1</color>
     <color name="foundation_light_progress_fill">#2E4266</color>
+    <color name="foundation_light_nav_indicator">#D3D9E1</color>
     <color name="foundation_light_study_canvas">#F3F5F8</color>
     <!-- Light: Material 3 scheme -->
     <color name="scheme_light_primary">#2E4266</color>
@@ -87,6 +88,7 @@
     <color name="foundation_dark_flag_purple">#CDB4F2</color>
     <color name="foundation_dark_progress_track">#2A3242</color>
     <color name="foundation_dark_progress_fill">#ECEEF2</color>
+    <color name="foundation_dark_nav_indicator">#393E46</color>
     <color name="foundation_dark_study_canvas">#0E1116</color>
     <!-- Dark: Material 3 scheme -->
     <color name="scheme_dark_primary">#ECEEF2</color>
@@ -145,6 +147,7 @@
     <color name="foundation_black_flag_purple">#CDB4F2</color>
     <color name="foundation_black_progress_track">#20252F</color>
     <color name="foundation_black_progress_fill">#ECEEF2</color>
+    <color name="foundation_black_nav_indicator">#323439</color>
     <color name="foundation_black_study_canvas">#000000</color>
     <!-- Black: Material 3 scheme -->
     <color name="scheme_black_primary">#ECEEF2</color>

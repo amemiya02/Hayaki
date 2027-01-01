@@ -34,6 +34,7 @@
         <item name="foundationFlagPurple">@color/foundation_dark_flag_purple</item>
         <item name="foundationProgressTrack">@color/foundation_dark_progress_track</item>
         <item name="foundationProgressFill">@color/foundation_dark_progress_fill</item>
+        <item name="foundationNavIndicator">@color/foundation_dark_nav_indicator</item>
 
         <!--
           Material 3 roles: the default Hayaki palette, generated into foundation_colors.xml.

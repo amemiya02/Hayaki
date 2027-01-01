@@ -39,6 +39,7 @@
     <attr name="foundationFlagPurple" format="color" />
     <attr name="foundationProgressTrack" format="color" />
     <attr name="foundationProgressFill" format="color" />
+    <attr name="foundationNavIndicator" format="color" />
 
     <!--
       Which of the fixed signal sets (Signals.kt) Compose provides. Each base theme sets it once;
@@ -81,6 +82,7 @@
         <attr name="foundationFlagPurple" />
         <attr name="foundationProgressTrack" />
         <attr name="foundationProgressFill" />
+        <attr name="foundationNavIndicator" />
     </declare-styleable>
 
     <!-- Shape: Material 3's corner scale, then the named corners and rule widths. The icon button is a circle. -->

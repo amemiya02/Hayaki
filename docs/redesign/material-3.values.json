@@ -201,6 +201,7 @@
             "flagPurple": "#6B4A8E",
             "progressTrack": "#E3E8F1",
             "progressFill": "#2E4266",
+            "navIndicator": "#D3D9E1",
             "cardSheet": "#FFFFFF",
             "onCardSheet": "#000000",
             "cardSheetRule": "#8B8B8B",
@@ -230,6 +231,7 @@
             "flagPurple": "#CDB4F2",
             "progressTrack": "#2A3242",
             "progressFill": "#ECEEF2",
+            "navIndicator": "#393E46",
             "cardSheet": "#2C2C2C",
             "onCardSheet": "#FFFFFF",
             "cardSheetRule": "#8B8B8B",
@@ -259,6 +261,7 @@
             "flagPurple": "#CDB4F2",
             "progressTrack": "#20252F",
             "progressFill": "#ECEEF2",
+            "navIndicator": "#323439",
             "cardSheet": "#2C2C2C",
             "onCardSheet": "#FFFFFF",
             "cardSheetRule": "#8B8B8B",
@@ -389,10 +392,10 @@
             "learning": "#B3261E",
             "due": "#1B6E3A",
             "hard": "#7A5900",
-            "newTint": "#D5DEED",
-            "learningTint": "#E4D9DD",
-            "dueTint": "#D4E0E0",
-            "hardTint": "#DEDEDA"
+            "newTint": "#DBE5F6",
+            "learningTint": "#F3DCDB",
+            "dueTint": "#DBE8DF",
+            "hardTint": "#EAE4D6"
         },
         "dark": {
             "new": "#A8C7FA",
@@ -419,7 +422,7 @@
         "seed": "Hayaki is the default Theme. The ten accent palettes are pinned in docs/brand/themes.json.",
         "neutrals": "The neutrals are the redesign's (docs/redesign/ink-and-signal.md 4.2) and the same in every Theme. A Theme sets only its accent, its accent-soft containers (Hayaki's from 4.2, the others' the accent at 12% light or 16% dark over surface-2) and a canvas tint; tools/foundation/generate_colors.py fails unless every accent is 0.12 or more (OKLab) from each signal and reads on its colours (docs/redesign/ink-and-signal.md 4.5).",
         "counts": "New, learning and due keep Anki's blue, red and green. The deck list sets them as plain numbers in three columns (docs/redesign/ink-and-signal.md 5.3).",
-        "signals": "Anki's signals, shared by every Theme and read by Compose as HayakiSignals (Signals.kt), never from a Theme. New is also Easy, learning is Again, due is Good. Each tint is its signal at 10% (light) or 14% (dark, black) over the redesign's surface-2, stored opaque: Rating buttons and the Undo chip sit on it (docs/redesign/ink-and-signal.md 4.3). The count and answer roles above must equal these.",
+        "signals": "Anki's signals, shared by every Theme and read by Compose as HayakiSignals (Signals.kt), never from a Theme. New is also Easy, learning is Again, due is Good. Each tint is its signal at 16% over surface in light, or at 14% over surface-2 in dark and black, stored opaque: Rating buttons and the Undo chip sit on it (docs/redesign/ink-and-signal.md 4.3). The count and answer roles above must equal these.",
         "cardSheet": "The card sheet colours stand for how the app draws Card Content today, which the Redesign does not touch."
     },
     "contrast": {

@@ -117,13 +117,13 @@ internal class DeckBottomBar(
                                             .fillMaxHeight()
                                             .width(dimensionResource(R.dimen.bottom_bar_indicator_width) * shown)
                                             .clip(CircleShape)
-                                            .background(scheme.secondaryContainer),
+                                            .background(MaterialTheme.foundation.colors.navIndicator),
                                     )
                                     Icon(
                                         painterResource(tab.icon),
                                         contentDescription = null,
                                         Modifier.size(24.dp),
-                                        tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                                        tint = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                                     )
                                 }
                                 Text(

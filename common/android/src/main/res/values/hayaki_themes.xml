@@ -8,6 +8,7 @@
         <item name="foundationEmphasis">#80183C</item>
         <item name="foundationProgressTrack">#F0E3E8</item>
         <item name="foundationProgressFill">#80183C</item>
+        <item name="foundationNavIndicator">#DFD3DB</item>
         <item name="foundationStudyCanvas">#F6F3F6</item>
         <item name="colorPrimary">#80183C</item>
         <item name="colorPrimaryContainer">#F0E3E8</item>
@@ -34,6 +35,7 @@
         <item name="foundationEmphasis">#FFE8ED</item>
         <item name="foundationProgressTrack">#3C3C42</item>
         <item name="foundationProgressFill">#FFE8ED</item>
+        <item name="foundationNavIndicator">#3C3D45</item>
         <item name="foundationStudyCanvas">#0F1116</item>
         <item name="colorPrimary">#FFE8ED</item>
         <item name="colorOnPrimary">#400C1E</item>
@@ -62,6 +64,7 @@
         <item name="foundationEmphasis">#FFE8ED</item>
         <item name="foundationProgressTrack">#353337</item>
         <item name="foundationProgressFill">#FFE8ED</item>
+        <item name="foundationNavIndicator">#353338</item>
         <item name="colorPrimary">#FFE8ED</item>
         <item name="colorOnPrimary">#400C1E</item>
         <item name="colorPrimaryContainer">#353337</item>
@@ -88,6 +91,7 @@
         <item name="foundationEmphasis">#254713</item>
         <item name="foundationProgressTrack">#E5E9E3</item>
         <item name="foundationProgressFill">#254713</item>
+        <item name="foundationNavIndicator">#D2D9D5</item>
         <item name="foundationStudyCanvas">#F3F5F5</item>
         <item name="colorPrimary">#254713</item>
         <item name="colorPrimaryContainer">#E5E9E3</item>
@@ -114,6 +118,7 @@
         <item name="foundationEmphasis">#DBF0CE</item>
         <item name="foundationProgressTrack">#363D3E</item>
         <item name="foundationProgressFill">#DBF0CE</item>
+        <item name="foundationNavIndicator">#373E41</item>
         <item name="foundationStudyCanvas">#0D1114</item>
         <item name="colorPrimary">#DBF0CE</item>
         <item name="colorOnPrimary">#13240A</item>
@@ -142,6 +147,7 @@
         <item name="foundationEmphasis">#DBF0CE</item>
         <item name="foundationProgressTrack">#2F3432</item>
         <item name="foundationProgressFill">#DBF0CE</item>
+        <item name="foundationNavIndicator">#303534</item>
         <item name="colorPrimary">#DBF0CE</item>
         <item name="colorOnPrimary">#13240A</item>
         <item name="colorPrimaryContainer">#2F3432</item>
@@ -168,6 +174,7 @@
         <item name="foundationEmphasis">#015379</item>
         <item name="foundationProgressTrack">#E1EAEF</item>
         <item name="foundationProgressFill">#015379</item>
+        <item name="foundationNavIndicator">#CDDBE4</item>
         <item name="foundationStudyCanvas">#F1F6F9</item>
         <item name="colorPrimary">#015379</item>
         <item name="colorPrimaryContainer">#E1EAEF</item>
@@ -194,6 +201,7 @@
         <item name="foundationEmphasis">#D4F0FF</item>
         <item name="foundationProgressTrack">#353D45</item>
         <item name="foundationProgressFill">#D4F0FF</item>
+        <item name="foundationNavIndicator">#363E48</item>
         <item name="foundationStudyCanvas">#0D1117</item>
         <item name="colorPrimary">#D4F0FF</item>
         <item name="colorOnPrimary">#012A3D</item>
@@ -222,6 +230,7 @@
         <item name="foundationEmphasis">#D4F0FF</item>
         <item name="foundationProgressTrack">#2E343A</item>
         <item name="foundationProgressFill">#D4F0FF</item>
+        <item name="foundationNavIndicator">#2F353B</item>
         <item name="colorPrimary">#D4F0FF</item>
         <item name="colorOnPrimary">#012A3D</item>
         <item name="colorPrimaryContainer">#2E343A</item>
@@ -248,6 +257,7 @@
         <item name="foundationEmphasis">#1A2BA8</item>
         <item name="foundationProgressTrack">#E4E6F5</item>
         <item name="foundationProgressFill">#1A2BA8</item>
+        <item name="foundationNavIndicator">#D0D5EA</item>
         <item name="foundationStudyCanvas">#F2F4FB</item>
         <item name="colorPrimary">#1A2BA8</item>
         <item name="colorPrimaryContainer">#E4E6F5</item>
@@ -274,6 +284,7 @@
         <item name="foundationEmphasis">#E4EBFF</item>
         <item name="foundationProgressTrack">#383C45</item>
         <item name="foundationProgressFill">#E4EBFF</item>
+        <item name="foundationNavIndicator">#383D48</item>
         <item name="foundationStudyCanvas">#0E1117</item>
         <item name="colorPrimary">#E4EBFF</item>
         <item name="colorOnPrimary">#0D1654</item>
@@ -302,6 +313,7 @@
         <item name="foundationEmphasis">#E4EBFF</item>
         <item name="foundationProgressTrack">#30333A</item>
         <item name="foundationProgressFill">#E4EBFF</item>
+        <item name="foundationNavIndicator">#31343B</item>
         <item name="colorPrimary">#E4EBFF</item>
         <item name="colorOnPrimary">#0D1654</item>
         <item name="colorPrimaryContainer">#30333A</item>
@@ -328,6 +340,7 @@
         <item name="foundationEmphasis">#4E318C</item>
         <item name="foundationProgressTrack">#EAE6F1</item>
         <item name="foundationProgressFill">#4E318C</item>
+        <item name="foundationNavIndicator">#D8D6E6</item>
         <item name="foundationStudyCanvas">#F4F4FA</item>
         <item name="colorPrimary">#4E318C</item>
         <item name="colorPrimaryContainer">#EAE6F1</item>
@@ -354,6 +367,7 @@
         <item name="foundationEmphasis">#ECE7FF</item>
         <item name="foundationProgressTrack">#393C45</item>
         <item name="foundationProgressFill">#ECE7FF</item>
+        <item name="foundationNavIndicator">#393D48</item>
         <item name="foundationStudyCanvas">#0E1117</item>
         <item name="colorPrimary">#ECE7FF</item>
         <item name="colorOnPrimary">#271946</item>
@@ -382,6 +396,7 @@
         <item name="foundationEmphasis">#ECE7FF</item>
         <item name="foundationProgressTrack">#32323A</item>
         <item name="foundationProgressFill">#ECE7FF</item>
+        <item name="foundationNavIndicator">#32333B</item>
         <item name="colorPrimary">#ECE7FF</item>
         <item name="colorOnPrimary">#271946</item>
         <item name="colorPrimaryContainer">#32323A</item>
@@ -408,6 +423,7 @@
         <item name="foundationEmphasis">#593701</item>
         <item name="foundationProgressTrack">#EBE7E1</item>
         <item name="foundationProgressFill">#593701</item>
+        <item name="foundationNavIndicator">#D9D7D3</item>
         <item name="foundationStudyCanvas">#F5F5F4</item>
         <item name="colorPrimary">#593701</item>
         <item name="colorPrimaryContainer">#EBE7E1</item>
@@ -434,6 +450,7 @@
         <item name="foundationEmphasis">#FEEDC9</item>
         <item name="foundationProgressTrack">#3C3D3D</item>
         <item name="foundationProgressFill">#FEEDC9</item>
+        <item name="foundationNavIndicator">#3C3E40</item>
         <item name="foundationStudyCanvas">#0F1114</item>
         <item name="colorPrimary">#FEEDC9</item>
         <item name="colorOnPrimary">#2D1C01</item>
@@ -462,6 +479,7 @@
         <item name="foundationEmphasis">#FEEDC9</item>
         <item name="foundationProgressTrack">#343331</item>
         <item name="foundationProgressFill">#FEEDC9</item>
+        <item name="foundationNavIndicator">#353433</item>
         <item name="colorPrimary">#FEEDC9</item>
         <item name="colorOnPrimary">#2D1C01</item>
         <item name="colorPrimaryContainer">#343331</item>
@@ -488,6 +506,7 @@
         <item name="foundationEmphasis">#4A4A4F</item>
         <item name="foundationProgressTrack">#E9E9EA</item>
         <item name="foundationProgressFill">#4A4A4F</item>
+        <item name="foundationNavIndicator">#D7DADE</item>
         <item name="foundationStudyCanvas">#F4F5F7</item>
         <item name="colorPrimary">#4A4A4F</item>
         <item name="colorPrimaryContainer">#E9E9EA</item>
@@ -513,6 +532,7 @@
         <item name="foundationEmphasis">#E6E6F6</item>
         <item name="foundationProgressTrack">#383B44</item>
         <item name="foundationProgressFill">#E6E6F6</item>
+        <item name="foundationNavIndicator">#383D47</item>
         <item name="colorPrimary">#E6E6F6</item>
         <item name="colorOnPrimary">#252528</item>
         <item name="colorPrimaryContainer">#383B44</item>
@@ -539,6 +559,7 @@
         <item name="foundationEmphasis">#E6E6F6</item>
         <item name="foundationProgressTrack">#313238</item>
         <item name="foundationProgressFill">#E6E6F6</item>
+        <item name="foundationNavIndicator">#31333A</item>
         <item name="colorPrimary">#E6E6F6</item>
         <item name="colorOnPrimary">#252528</item>
         <item name="colorPrimaryContainer">#313238</item>
@@ -565,6 +586,7 @@
         <item name="foundationEmphasis">#5E3401</item>
         <item name="foundationProgressTrack">#ECE7E1</item>
         <item name="foundationProgressFill">#5E3401</item>
+        <item name="foundationNavIndicator">#DAD7D3</item>
         <item name="foundationStudyCanvas">#F6F1E7</item>
         <item name="colorPrimary">#5E3401</item>
         <item name="colorPrimaryContainer">#ECE7E1</item>
@@ -591,6 +613,7 @@
         <item name="foundationEmphasis">#FFEBD4</item>
         <item name="foundationProgressTrack">#3C3C3E</item>
         <item name="foundationProgressFill">#FFEBD4</item>
+        <item name="foundationNavIndicator">#3C3D42</item>
         <item name="foundationStudyCanvas">#1E1A15</item>
         <item name="colorPrimary">#FFEBD4</item>
         <item name="colorOnPrimary">#2F1A01</item>
@@ -619,6 +642,7 @@
         <item name="foundationEmphasis">#FFEBD4</item>
         <item name="foundationProgressTrack">#353333</item>
         <item name="foundationProgressFill">#FFEBD4</item>
+        <item name="foundationNavIndicator">#353435</item>
         <item name="colorPrimary">#FFEBD4</item>
         <item name="colorOnPrimary">#2F1A01</item>
         <item name="colorPrimaryContainer">#353333</item>
@@ -645,6 +669,7 @@
         <item name="foundationEmphasis">#024F56</item>
         <item name="foundationProgressTrack">#E1EAEB</item>
         <item name="foundationProgressFill">#024F56</item>
+        <item name="foundationNavIndicator">#CDDADF</item>
         <item name="foundationStudyCanvas">#EEF3FA</item>
         <item name="colorPrimary">#024F56</item>
         <item name="colorPrimaryContainer">#E1EAEB</item>
@@ -671,6 +696,7 @@
         <item name="foundationEmphasis">#C2F3F5</item>
         <item name="foundationProgressTrack">#323E44</item>
         <item name="foundationProgressFill">#C2F3F5</item>
+        <item name="foundationNavIndicator">#333E46</item>
         <item name="foundationStudyCanvas">#0B1426</item>
         <item name="colorPrimary">#C2F3F5</item>
         <item name="colorOnPrimary">#01282B</item>
@@ -699,6 +725,7 @@
         <item name="foundationEmphasis">#C2F3F5</item>
         <item name="foundationProgressTrack">#2B3438</item>
         <item name="foundationProgressFill">#C2F3F5</item>
+        <item name="foundationNavIndicator">#2C353A</item>
         <item name="colorPrimary">#C2F3F5</item>
         <item name="colorOnPrimary">#01282B</item>
         <item name="colorPrimaryContainer">#2B3438</item>

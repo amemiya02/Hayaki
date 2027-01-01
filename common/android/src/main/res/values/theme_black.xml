@@ -12,6 +12,7 @@
         <item name="foundationStudyCanvas">@color/foundation_black_study_canvas</item>
         <item name="foundationOutline">@color/foundation_black_outline</item>
         <item name="foundationProgressTrack">@color/foundation_black_progress_track</item>
+        <item name="foundationNavIndicator">@color/foundation_black_nav_indicator</item>
 
         <item name="colorSurface">@color/scheme_black_surface</item>
         <item name="colorPrimaryContainer">@color/scheme_black_primary_container</item>

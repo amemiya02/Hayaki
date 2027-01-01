@@ -92,6 +92,7 @@ class FoundationTest {
                         "answerEasy" to colors.answerEasy,
                         "progressTrack" to colors.progressTrack,
                         "progressFill" to colors.progressFill,
+                        "navIndicator" to colors.navIndicator,
                         "flagRed" to colors.flagRed,
                         "flagOrange" to colors.flagOrange,
                         "flagGreen" to colors.flagGreen,

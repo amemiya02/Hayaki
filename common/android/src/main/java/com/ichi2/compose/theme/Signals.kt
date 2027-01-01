@@ -19,8 +19,8 @@ import com.ichi2.anki.common.android.R
  * `signals` of `docs/redesign/material-3.values.json`, where `tools/foundation/generate_colors.py`
  * checks their contrast.
  *
- * The tints are opaque: each signal composited once over the redesign's `surface-2`, so a label
- * keeps its contrast over any background. Rating buttons and the Undo chip sit on them.
+ * The tints are opaque: each signal composited once over a surface (white in Light, the redesign's
+ * `surface-2` in Dark and Black), so a label keeps its contrast over any background. Rating buttons and the Undo chip sit on them.
  */
 @Immutable
 data class HayakiSignals(
@@ -40,10 +40,10 @@ val LightSignals =
         learning = Color(0xFFB3261E),
         due = Color(0xFF1B6E3A),
         hard = Color(0xFF7A5900),
-        newTint = Color(0xFFD5DEED),
-        learningTint = Color(0xFFE4D9DD),
-        dueTint = Color(0xFFD4E0E0),
-        hardTint = Color(0xFFDEDEDA),
+        newTint = Color(0xFFDBE5F6),
+        learningTint = Color(0xFFF3DCDB),
+        dueTint = Color(0xFFDBE8DF),
+        hardTint = Color(0xFFEAE4D6),
     )
 
 val DarkSignals =
