@@ -369,6 +369,9 @@ open class DeckPicker :
     /** Opacity of the deck rows: the user's choice while a background image is shown, otherwise opaque. */
     private val deckRowOpacity = mutableFloatStateOf(1f)
 
+    /** Study button expands/collapses together with the bottom navigation bar's hide signal (S-08). */
+    private val studyActionExpanded = mutableStateOf(true)
+
     private var launchStudyAllJob: Job? = null
 
     private var addNoteJob: Job? = null
@@ -919,8 +922,14 @@ open class DeckPicker :
         studyActionBinding.button.setContent {
             AnkiDroidTheme {
                 val state by viewModel.flowOfDeckListScreen.collectAsStateWithLifecycle()
-                state?.takeIf { it.offersStudy }?.let {
-                    StudyAction(state = it, listState = deckListState, actions = deckListActions)
+                state?.let {
+                    StudyAction(
+                        state = it,
+                        listState = deckListState,
+                        actions = deckListActions,
+                        expanded = if (binding.bottomNavigation != null) studyActionExpanded.value else null,
+                        visible = it.offersStudy,
+                    )
                 }
             }
         }
@@ -981,13 +990,21 @@ open class DeckPicker :
 
         fun updateFabClearance() {
             val bar = binding.bottomNavigation
+            val barScrolledIn = bar != null && !bar.isGone && HideViewOnScrollBehavior.from(bar).isScrolledIn
+            if (bar != null) studyActionExpanded.value = barScrolledIn
             val barHeight =
-                if (bar != null && !bar.isGone && HideViewOnScrollBehavior.from(bar).isScrolledIn) {
+                if (barScrolledIn) {
                     (bar.height - bar.paddingBottom).takeIf { it > 0 } ?: resources.getDimensionPixelSize(R.dimen.bottom_bar_height)
                 } else {
                     0
                 }
             studyActionBinding.root.updatePadding(bottom = maxOf(systemBottom + barHeight, keyboardBottom))
+        }
+
+        binding.bottomNavigation?.let { bar ->
+            HideViewOnScrollBehavior.from(bar).addOnScrollStateChangedListener { _, newState ->
+                studyActionExpanded.value = newState == HideViewOnScrollBehavior.STATE_SCROLLED_IN
+            }
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->

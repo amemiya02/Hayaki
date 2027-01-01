@@ -2,7 +2,10 @@
 
 package com.ichi2.anki.deckpicker
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -31,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Path
@@ -145,6 +148,8 @@ fun DeckListScreen(
     contentPadding: PaddingValues = PaddingValues(),
     /** Opacity of the deck rows, below 1 when a background image should show through them. */
     rowOpacity: Float = 1f,
+    /** Highlights the selected Deck row in Soft Slate (two-pane tablet layout). */
+    highlightSelected: Boolean = false,
 ) {
     val context = LocalContext.current
     var animate by remember(context) { mutableStateOf(Animations.areAnimationsEnabled(context)) }
@@ -170,6 +175,7 @@ fun DeckListScreen(
             contentPadding = contentPadding,
             animate = animate,
             rowOpacity = rowOpacity,
+            highlightSelected = highlightSelected,
             modifier = root,
         )
     }
@@ -183,13 +189,30 @@ private fun Decks(
     contentPadding: PaddingValues,
     animate: Boolean,
     rowOpacity: Float,
+    highlightSelected: Boolean,
     modifier: Modifier,
 ) {
     val foundation = MaterialTheme.foundation
+    val motion = foundation.motion
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val deepestLevel = remember(state.decks) { state.decks.maxOfOrNull { it.depth }?.coerceAtLeast(1) ?: 1 }
+    val hasExpandableDeck = remember(state.decks) { state.decks.any { it.canCollapse } }
+    val leadingWidth by animateDpAsState(
+        targetValue = if (hasExpandableDeck) LEADING_SLOT else ROW_START_INSET,
+        animationSpec = if (animate) motion.timed(EXPAND_MILLIS) else snap(),
+        label = "deck leading slot width",
+    )
+    val chevronSlotAlpha by animateFloatAsState(
+        targetValue = if (hasExpandableDeck) 1f else 0f,
+        animationSpec = if (animate) motion.timed(EXPAND_MILLIS) else snap(),
+        label = "deck chevron slot alpha",
+    )
+    val showHeadings =
+        remember(state.decks, state.studiedToday) {
+            state.decks.any { it.hasCardsLeft } || state.studiedToday == 0
+        }
     // converted before it is multiplied: Android enlarges a large size less than a small one
     val nameEm =
         with(density) {
@@ -201,7 +224,7 @@ private fun Decks(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val horizontalPadding = contentPadding.calculateLeftPadding(layoutDirection) + contentPadding.calculateRightPadding(layoutDirection)
         val contentWidth = (maxWidth - horizontalPadding - foundation.spacing.screenMargin * 2 - ROW_END_PADDING).coerceAtLeast(0.dp)
-        val nameWidth = contentWidth - LEADING_SLOT - NAME_END_PADDING
+        val nameWidth = contentWidth - leadingWidth - NAME_END_PADDING
         val countsUnderNames = density.fontScale >= COUNTS_UNDER_NAME_SCALE
         val columnWidths = countColumnWidths(state.decks, contentWidth, acrossRow = countsUnderNames)
         val countsWidth = if (countsUnderNames) 0.dp else columnWidths.reduce(Dp::plus)
@@ -226,6 +249,7 @@ private fun Decks(
                 }
                 CountHeadings(
                     columnWidths = columnWidths,
+                    visible = showHeadings,
                     // only while Decks pass under it, so that a background image shows through it at rest
                     modifier = if (stuck) Modifier.background(foundation.colors.background) else Modifier,
                 )
@@ -260,9 +284,13 @@ private fun Decks(
                     columnWidths = columnWidths,
                     countsInline = countsInline,
                     indent = indent,
+                    hasExpandableDeck = hasExpandableDeck,
+                    leadingWidth = leadingWidth,
+                    chevronSlotAlpha = chevronSlotAlpha,
                     actions = actions,
                     animate = animate,
                     rowOpacity = rowOpacity,
+                    highlightSelected = highlightSelected,
                     isFirst = index == 0,
                     isLast = index == state.decks.lastIndex,
                     modifier =
@@ -284,11 +312,12 @@ private fun Decks(
 
 /**
  * The headings of the count columns, as on Anki's desktop deck list. Screen readers skip them:
- * each count says its own queue.
+ * each count says its own queue. Keeps its 24dp height when hidden (all done for today).
  */
 @Composable
 private fun CountHeadings(
     columnWidths: List<Dp>,
+    visible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
@@ -296,22 +325,25 @@ private fun CountHeadings(
         modifier =
             modifier
                 .fillMaxWidth()
+                .heightIn(min = COLUMN_HEADINGS_MIN_HEIGHT)
                 .clearAndSetSemantics {}
                 .padding(horizontal = foundation.spacing.screenMargin)
-                .padding(top = 8.dp, bottom = 6.dp, end = ROW_END_PADDING),
+                .padding(top = 4.dp, bottom = 4.dp, end = ROW_END_PADDING),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.Bottom,
     ) {
-        Queue.entries.forEachIndexed { index, queue ->
-            Text(
-                text = queue.heading(),
-                style = foundation.type.label,
-                color = foundation.colors.onBackgroundMuted,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.width(columnWidths[index]),
-            )
+        if (visible) {
+            Queue.entries.forEachIndexed { index, queue ->
+                Text(
+                    text = queue.heading(),
+                    style = foundation.type.label,
+                    color = foundation.colors.onBackgroundMuted,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.width(columnWidths[index]),
+                )
+            }
         }
     }
 }
@@ -330,17 +362,27 @@ private fun DeckRow(
     columnWidths: List<Dp>,
     countsInline: Boolean,
     indent: Dp,
+    hasExpandableDeck: Boolean,
+    leadingWidth: Dp,
+    chevronSlotAlpha: Float,
     actions: DeckListActions,
     animate: Boolean,
     rowOpacity: Float,
+    highlightSelected: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val interactions = remember { MutableInteractionSource() }
     val shape = segmentShape(isFirst, isLast)
+    val rowBackground by animateColorAsState(
+        targetValue = if (highlightSelected && deck.isSelected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+        animationSpec = foundation.motion.state(),
+        label = "deck row fill",
+    )
     val studyOptions =
         CustomAccessibilityAction(stringResource(CommonR.string.menu__study_options)) {
             actions.onStudyOptions(deck.did)
@@ -353,7 +395,7 @@ private fun DeckRow(
                 .padding(horizontal = foundation.spacing.screenMargin)
                 .padding(top = if (isFirst) 0.dp else SEGMENT_GAP)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = rowOpacity))
+                .background(rowBackground.copy(alpha = rowOpacity))
                 .focusRing(interactions, shape)
                 .heightIn(min = if (deck.depth == 0) foundation.spacing.deckRow else foundation.spacing.deckRowNested)
                 .testTag("${LocalContext.current.packageName}:id/deck_name")
@@ -384,7 +426,17 @@ private fun DeckRow(
     ) {
         // the marker and the counts keep to the first line of the name
         Row(Modifier.fillMaxWidth().padding(start = indent)) {
-            DeckMarker(deck = deck, animate = animate, onToggle = { actions.onToggleExpand(deck.did) })
+            if (hasExpandableDeck) {
+                DeckMarker(
+                    deck = deck,
+                    leadingWidth = leadingWidth,
+                    slotAlpha = chevronSlotAlpha,
+                    animate = animate,
+                    onToggle = { actions.onToggleExpand(deck.did) },
+                )
+            } else {
+                Spacer(Modifier.width(leadingWidth))
+            }
             DeckName(
                 deck = deck,
                 maxLines = if (countsInline) NAME_LINES else Int.MAX_VALUE,
@@ -402,8 +454,8 @@ private fun DeckRow(
 
 /**
  * The Deck's name, in ink: the current Deck is semibold, a Filtered Deck has a funnel after its
- * name, and a current Deck with sub-Decks has its bookmark there, as its chevron holds the leading
- * slot (docs/redesign/ink-and-signal.md §4.1 rule 4, §5.3). The accent never colours the name.
+ * name, and the current Deck's accent bookmark always follows its name (after the funnel when
+ * filtered). The accent never colours the name.
  */
 @Composable
 private fun DeckName(
@@ -435,7 +487,7 @@ private fun DeckName(
                 modifier = firstLine.size(FUNNEL_SIZE),
             )
         }
-        if (deck.isBookmarkedAfterName) CurrentDeckMark(firstLine)
+        if (deck.isSelected) CurrentDeckMark(firstLine)
     }
 }
 
@@ -463,12 +515,14 @@ private fun CurrentDeckMark(modifier: Modifier = Modifier) {
 }
 
 /**
- * The chevron of a Deck with sub-Decks, turning as it opens; a bookmark marks the current Deck. The glyph is level with
- * the first line of the name, and the chevron's touch target reaches into the space before the name.
+ * The chevron of a Deck with sub-Decks, turning as it opens. Only laid out when at least one
+ * visible Deck can expand; its 48dp touch target reaches into the space before the name.
  */
 @Composable
 private fun DeckMarker(
     deck: DisplayDeckNode,
+    leadingWidth: Dp,
+    slotAlpha: Float,
     animate: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -502,22 +556,20 @@ private fun DeckMarker(
     Box(
         modifier =
             Modifier
-                .size(LEADING_SLOT, lineHeight + NAME_PADDING * 2)
+                .size(leadingWidth, lineHeight + NAME_PADDING * 2)
                 .wrapContentWidth(Alignment.Start, unbounded = true)
                 .width(foundation.spacing.touchTarget)
                 .then(toggle)
-                .padding(end = foundation.spacing.touchTarget - LEADING_SLOT),
+                .padding(end = (foundation.spacing.touchTarget - leadingWidth).coerceAtLeast(0.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        when {
-            deck.canCollapse ->
-                Icon(
-                    painter = painterResource(CommonR.drawable.symbol_chevron_right),
-                    contentDescription = null,
-                    tint = foundation.colors.onBackgroundMuted,
-                    modifier = Modifier.size(24.dp).rotate(turn),
-                )
-            deck.isSelected -> CurrentDeckMark()
+        if (deck.canCollapse) {
+            Icon(
+                painter = painterResource(CommonR.drawable.symbol_chevron_right),
+                contentDescription = null,
+                tint = foundation.colors.onBackgroundMuted,
+                modifier = Modifier.size(24.dp).alpha(slotAlpha).rotate(turn),
+            )
         }
     }
 }
@@ -590,13 +642,9 @@ private fun TextMeasurer.fits(
     return layout.lineCount <= maxLines && layout.multiParagraph.intrinsics.minIntrinsicWidth <= width
 }
 
-/** The current Deck's bookmark follows its name when a chevron holds the leading slot */
-private val DisplayDeckNode.isBookmarkedAfterName: Boolean
-    get() = isSelected && canCollapse
-
 /** The room of the glyphs after the Deck's name */
 private val DisplayDeckNode.marksWidth: Dp
-    get() = (if (filtered) MARK_GAP + FUNNEL_SIZE else 0.dp) + (if (isBookmarkedAfterName) MARK_GAP + BOOKMARK_WIDTH else 0.dp)
+    get() = (if (filtered) MARK_GAP + FUNNEL_SIZE else 0.dp) + (if (isSelected) MARK_GAP + BOOKMARK_WIDTH else 0.dp)
 
 /** The numbers in the count columns: the size of the Deck names, with figures of one width */
 private val FoundationType.countColumn: TextStyle
@@ -638,8 +686,10 @@ private fun countColumnWidths(
 private val NESTED_INDENT = 16.dp
 private val MIN_NESTED_INDENT = 8.dp
 
-/** The leading slot, with the chevron or the current Deck's bookmark */
+/** The leading slot when at least one Deck can expand, or 16dp row inset when the list is flat (32dp from screen edge) */
 private val LEADING_SLOT = 40.dp
+private val ROW_START_INSET = 16.dp
+private val COLUMN_HEADINGS_MIN_HEIGHT = 24.dp
 
 /** In this width, in ems of the Deck name, a long word such as "Pharmacology" is whole */
 private const val LONG_WORD_EMS = 7
@@ -665,7 +715,7 @@ private val ROW_END_PADDING = 16.dp
 /** The glyphs after a Deck name, and the space before each */
 private val FUNNEL_SIZE = 18.dp
 private val BOOKMARK_WIDTH = 12.dp
-private val MARK_GAP = 6.dp
+private val MARK_GAP = 8.dp
 
 /** Room after a Deck name */
 private val NAME_END_PADDING = 8.dp

@@ -4,27 +4,31 @@ package com.ichi2.anki.deckpicker
 
 import android.content.Context
 import android.content.res.Resources
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,11 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -48,7 +52,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.sched.Counts.Queue
+import com.ichi2.anki.study.BarSegment
+import com.ichi2.anki.study.LegendItem
 import com.ichi2.anki.study.NextCards
+import com.ichi2.anki.study.QueueLegend
+import com.ichi2.anki.study.SegmentedBar
 import com.ichi2.anki.study.minutesUntil
 import com.ichi2.anki.study.nextCardInText
 import com.ichi2.anki.study.rememberMinutesUntil
@@ -189,9 +197,10 @@ private fun rememberNowForNextDay(
 }
 
 /**
- * Today over every Deck, above the deck list (docs/redesign/ink-and-signal.md §5.1): how many Cards
- * are left and how long they will take, the day as a bar, then the counts in words. It holds no
- * button: the Study action is the floating button, and a Deck is studied from its row.
+ * Today over every Deck, above the deck list (docs/redesign/ink-and-signal.md §5.1):
+ * while Cards remain, shows the count/time headline, shared [SegmentedBar], and [QueueLegend];
+ * when everything is done, shows a neutral check and summary without a bar or legend, keeping
+ * the same 76dp minimum height so Deck rows stay at the same vertical position.
  */
 @Composable
 internal fun TodayStrip(
@@ -200,6 +209,7 @@ internal fun TodayStrip(
     modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
+    val motion = foundation.motion
     val resources = LocalResources.current
     val context = LocalContext.current
     val left = state.dueToday
@@ -210,19 +220,104 @@ internal fun TodayStrip(
             null -> null
         }
     val description = state.todayDescription(resources, nextCards)
-    Column(
+
+    // When the last Cards are studied, let colored bar segments flow into studied over 300ms
+    // before fading out bar + legend and fading in the all-done check in 150ms.
+    var hadDueBefore by remember { mutableStateOf(left > 0) }
+    var showAllDone by remember { mutableStateOf(left == 0) }
+    LaunchedEffect(left, animate) {
+        if (left > 0) {
+            hadDueBefore = true
+            showAllDone = false
+        } else if (hadDueBefore && animate && motion.enabled) {
+            delay(BAR_FLOW_MILLIS)
+            showAllDone = true
+        } else {
+            showAllDone = true
+        }
+    }
+
+    AnimatedContent(
+        targetState = showAllDone,
         modifier =
             modifier
                 .fillMaxWidth()
+                .heightIn(min = TODAY_STRIP_MIN_HEIGHT)
                 .padding(horizontal = foundation.spacing.screenMargin)
-                .padding(top = 4.dp, bottom = 12.dp)
+                .padding(top = 4.dp, bottom = 10.dp)
                 .testTag(TODAY_STRIP_TAG)
                 .clearAndSetSemantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        transitionSpec = {
+            val spec =
+                if (animate && motion.enabled) {
+                    fadeIn(motion.state()) togetherWith fadeOut(motion.state())
+                } else {
+                    EnterTransition.None togetherWith ExitTransition.None
+                }
+            spec using SizeTransform(clip = false) { _, _ -> snap() }
+        },
+        label = "today strip mode",
+    ) { allDone ->
+        if (allDone) {
+            TodayAllDone(state = state, nextCards = nextCards)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TodayHeadline(state)
+                TodayBar(state, animate)
+                TodayLegend(state)
+            }
+        }
+    }
+}
+
+/** Neutral check, "All caught up", and what was studied / when Cards come back — no bar or legend. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TodayAllDone(
+    state: DeckListScreenState,
+    nextCards: String?,
+) {
+    val foundation = MaterialTheme.foundation
+    val resources = LocalResources.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val bodyStyle = foundation.type.body.copy(fontFeatureSettings = "tnum")
+    val studied = state.studiedToday.takeIf { it > 0 }?.let(resources::studiedTodayText)
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = TODAY_STRIP_CONTENT_HEIGHT),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        TodayHeadline(state)
-        TodayBar(state, animate)
-        TodayLegend(state, nextCards)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(CommonR.drawable.symbol_check),
+                contentDescription = null,
+                tint = muted,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = resources.getString(CommonR.string.today_caught_up),
+                style = foundation.type.studyTitle,
+                color = foundation.colors.onBackground,
+            )
+        }
+        if (studied != null || nextCards != null) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                if (studied != null) {
+                    Text(text = studied, style = bodyStyle, color = muted)
+                }
+                if (studied != null && nextCards != null) {
+                    Text(text = "·", style = bodyStyle, color = muted)
+                }
+                if (nextCards != null) {
+                    Text(text = nextCards, style = bodyStyle, color = muted)
+                }
+            }
+        }
     }
 }
 
@@ -251,15 +346,13 @@ internal fun TodayHeadline(state: DeckListScreenState) {
 }
 
 /**
- * The day in words, in the order of the bar: "● 9 studied ● 12 new ● 4 learning ● 20 due", each with a
- * dot in the colour of its segment. The words carry the meaning, so colour is never the only cue. The
- * figures stand out, except a zero. Once nothing is left, it is when there is more, and what was studied.
+ * The day in words, in the order of the bar: "● 9 studied ● 12 new ● 4 learning ● 20 due", using the
+ * shared [QueueLegend].
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TodayLegend(
     state: DeckListScreenState,
-    nextCards: String?,
+    nextCards: String? = null,
 ) {
     val foundation = MaterialTheme.foundation
     val resources = LocalResources.current
@@ -267,37 +360,29 @@ internal fun TodayLegend(
     val ink = foundation.colors.onBackground
     val style = foundation.type.body.copy(fontFeatureSettings = "tnum")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (nextCards != null) Text(nextCards, style = style, color = muted)
-        if (state.studiedToday > 0) LegendEntry(studiedColor, resources.studiedTodayFigure(state.studiedToday, ink), style)
-        if (state.dueToday > 0) {
-            Queue.entries.forEach { queue ->
-                val count = state.queuesToday.of(queue)
-                val color = queue.color(signals)
-                if (count > 0) {
-                    LegendEntry(color, resources.queueCountText(queue, count, ink, FontWeight.Medium), style)
-                } else {
-                    LegendEntry(color.copy(alpha = EMPTY_DOT_ALPHA), AnnotatedString(resources.queueCount(queue, 0)), style)
+    val items =
+        buildList {
+            if (state.studiedToday > 0) {
+                add(LegendItem(resources.studiedTodayFigure(state.studiedToday, ink), studiedColor))
+            }
+            if (state.dueToday > 0) {
+                Queue.entries.forEach { queue ->
+                    val count = state.queuesToday.of(queue)
+                    val color = queue.color(signals)
+                    val text =
+                        if (count > 0) {
+                            resources.queueCountText(queue, count, ink, FontWeight.Medium)
+                        } else {
+                            AnnotatedString(resources.queueCount(queue, 0))
+                        }
+                    add(LegendItem(text, color, isZero = count == 0))
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LegendEntry(
-    dot: Color,
-    text: AnnotatedString,
-    style: TextStyle,
-) = Row(
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Box(Modifier.size(8.dp).background(dot, CircleShape))
-    Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    QueueLegend(
+        items = items,
+        leading = nextCards?.let { { Text(it, style = style, color = muted) } },
+    )
 }
 
 /** [studiedTodayText] with its number in [ink], as [queueCountText] does for a queue */
@@ -322,7 +407,7 @@ private val studiedColor: Color
 
 /**
  * The day as one bar: what was studied, in muted ink, then the New, Learning and Due Cards left.
- * Once nothing is left the bar is full in the studied tone.
+ * Uses the shared [SegmentedBar].
  */
 @Composable
 private fun TodayBar(
@@ -330,33 +415,19 @@ private fun TodayBar(
     animate: Boolean,
 ) {
     val signals = LocalHayakiSignals.current
-    val segments: List<Pair<Int, Color>> =
-        listOf((if (state.dueToday == 0) 1 else state.studiedToday) to studiedColor) +
-            Queue.entries.map { state.queuesToday.of(it) to it.color(signals) }
-    val total = segments.sumOf { it.first }.coerceAtLeast(1)
-    Row(
-        modifier = Modifier.fillMaxWidth().height(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        segments.forEach { (count, colour) ->
-            val share = count.toFloat() / total
-            val weight =
-                if (animate) {
-                    val animated by animateFloatAsState(share, tween(BAR_FILL_MILLIS), label = "today bar")
-                    animated
-                } else {
-                    share
-                }
-            // a share too small to see still shows that the queue is not empty
-            if (count > 0) {
-                Box(Modifier.weight(weight.coerceAtLeast(MIN_SHARE)).fillMaxHeight().background(colour, CircleShape))
-            }
-        }
-    }
+    val studiedCount = if (state.dueToday == 0) state.studiedToday.coerceAtLeast(1) else state.studiedToday
+    val segments =
+        listOf(BarSegment(studiedCount, studiedColor)) +
+            Queue.entries.map { BarSegment(state.queuesToday.of(it), it.color(signals)) }
+    SegmentedBar(segments = segments, animateShares = animate)
 }
 
 /** Marks the Today strip, apart from the Decks' own counts */
 internal const val TODAY_STRIP_TAG = "today_strip"
+
+/** Minimum height of the Today strip at 100% text so Deck rows do not shift between studying and all-done */
+private val TODAY_STRIP_MIN_HEIGHT = 76.dp
+private val TODAY_STRIP_CONTENT_HEIGHT = 62.dp
 
 /** The studied part of the bar: muted ink, faint enough to stay behind the signal colours */
 private const val STUDIED_ALPHA = 0.4f
@@ -364,17 +435,11 @@ private const val STUDIED_ALPHA = 0.4f
 /** The space between two words, as part of the text size */
 private const val WORD_SPACE_EMS = 0.25f
 
-/** The dot of a queue with nothing left */
-private const val EMPTY_DOT_ALPHA = 0.4f
-
 /** The number in a text, in the digits of any language */
 private val FIGURE = Regex("""\p{Nd}+""")
 
-/** docs/redesign/ink-and-signal.md §4.7: the Today bar fills in this time */
-private const val BAR_FILL_MILLIS = 300
-
-/** The least of the bar a segment takes */
-private const val MIN_SHARE = 0.015f
+/** How long colored segments flow into studied before all-done fades in */
+private const val BAR_FLOW_MILLIS = 300L
 
 /** Retry delay if the Engine still reports nothing ready right at the scheduled timestamp */
 private const val READY_RETRY_MILLIS = 1_000L

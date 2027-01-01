@@ -5,6 +5,10 @@ package com.ichi2.anki.deckpicker
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -658,5 +662,62 @@ class DeckListScreenTest : RobolectricTest() {
         composeRule.mainClock.advanceTimeBy(4 * 60 * 60_000L)
         composeRule.waitForIdle()
         assertTrue(events.contains("next card ready"), "expected reload at day rollover: $events")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `TodayStrip keeps equal height and first Deck row at the same y between studying and all done`() {
+        val spanish = addDeck("Spanish")
+        repeat(2) { addBasicNote("front $it").firstCard().let { card -> col.setDeck(listOf(card.id), spanish) } }
+        var state by mutableStateOf(
+            DeckListScreenState(
+                decks = decks(),
+                isEmptyCollection = false,
+                queuesToday = Counts(new = 2, lrn = 0, rev = 0),
+                studiedToday = 4,
+                minutesLeft = 2,
+            ),
+        )
+        composeRule.setContent {
+            AnkiDroidTheme {
+                DeckListScreen(state = state, actions = actions)
+            }
+        }
+
+        val studyingStrip = composeRule.onNodeWithTag(TODAY_STRIP_TAG).getUnclippedBoundsInRoot()
+        val studyingFirstDeck = composeRule.onNodeWithText("Spanish", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        composeRule.runOnUiThread {
+            state =
+                state.copy(
+                    queuesToday = Counts(),
+                    studiedToday = 6,
+                    minutesLeft = null,
+                    nextCards = NextCards.NextDay(TimeManager.time.intTimeMS() + 3_600_000L),
+                )
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.waitForIdle()
+
+        val doneStrip = composeRule.onNodeWithTag(TODAY_STRIP_TAG).getUnclippedBoundsInRoot()
+        val doneFirstDeck = composeRule.onNodeWithText("Spanish", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(studyingStrip.bottom - studyingStrip.top, doneStrip.bottom - doneStrip.top)
+        assertEquals(studyingFirstDeck.top, doneFirstDeck.top)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `flat deck list omits the 40dp chevron slot so names start at 32dp from screen edge, and bookmark follows name`() {
+        val spanish = addDeck("Spanish")
+        col.decks.select(spanish)
+        show(stateWithDecks())
+
+        val nameBounds = composeRule.onNodeWithText("Spanish", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val bookmarkBounds = composeRule.onNodeWithContentDescription("Current Deck", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(32f, nameBounds.left.value, 1f)
+        assertTrue(bookmarkBounds.left >= nameBounds.right, "Bookmark ($bookmarkBounds) must follow Deck name ($nameBounds)")
     }
 }
