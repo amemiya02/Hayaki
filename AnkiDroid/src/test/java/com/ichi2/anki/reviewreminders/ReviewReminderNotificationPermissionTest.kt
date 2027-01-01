@@ -3,6 +3,7 @@
 package com.ichi2.anki.reviewreminders
 
 import android.app.NotificationManager
+import androidx.activity.ComponentDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -91,7 +92,11 @@ class ReviewReminderNotificationPermissionTest : RobolectricTest() {
     fun cancelCreatingReminderDoesNotRequestNotificationPermission() {
         withScheduleRemindersFragment { fragment ->
             openAddDialog()
-            compose.onNodeWithText(getResourceString(CommonString.dialog_cancel)).performClick()
+            val editor =
+                fragment.childFragmentManager.fragments
+                    .filterIsInstance<AddEditReminderDialog>()
+                    .single()
+            (editor.requireDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
             advanceRobolectricLooper()
 
             assertThat(fragment.permissionsBottomSheet, nullValue())

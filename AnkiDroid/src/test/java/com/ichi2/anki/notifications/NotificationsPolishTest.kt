@@ -162,15 +162,22 @@ class NotificationsPolishTest : RobolectricTest() {
             val summary =
                 assertNotNull(
                     shadowOf(nm).getNotification(
-                        NotificationService.REVIEW_REMINDER_NOTIFICATION_TAG,
+                        NotificationService.REVIEW_REMINDER_SUMMARY_TAG,
                         NotificationId.REVIEW_REMINDERS_SUMMARY,
                     ),
-                    "group summary should be posted when multiple reminders are active",
+                    "group summary should be posted under dedicated summary tag when multiple reminders are active",
                 )
             assertEquals(NotificationService.REVIEW_REMINDER_GROUP_KEY, summary.group)
             assertTrue(summary.flags and Notification.FLAG_GROUP_SUMMARY != 0)
             assertEquals(NotificationChannel.REVIEW_REMINDERS.id, summary.channelId)
             assertEquals("2 study reminders", summary.extras.getString(Notification.EXTRA_TEXT))
+            assertNull(
+                shadowOf(nm).getNotification(
+                    NotificationService.REVIEW_REMINDER_NOTIFICATION_TAG,
+                    NotificationId.REVIEW_REMINDERS_SUMMARY,
+                ),
+                "summary must not occupy the individual reminder tag namespace",
+            )
         }
 
     @Test

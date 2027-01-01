@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,9 +53,7 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import com.ichi2.anki.BaseAnkiActivity
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.utils.android.showThemedToast
-import com.ichi2.anki.dialogs.DeckSelectionDialog
 import com.ichi2.anki.dialogs.DiscardChangesDialog
-import com.ichi2.anki.dialogs.registerDeckSelectedHandler
 import com.ichi2.anki.launchCatchingTask
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.startup.ensureStorageIsReady
@@ -91,8 +90,8 @@ class DeckPickerWidgetConfig : BaseAnkiActivity() {
     private var allDecks by mutableStateOf<List<SelectableDeck.Deck>?>(null)
     private var selected by mutableStateOf(emptyList<SelectableDeck.Deck>())
     private var deckStatsById by mutableStateOf<Map<Long, DeckWidgetData>>(emptyMap())
-    private var totalDue by mutableStateOf(0)
-    private var etaMinutes by mutableStateOf(0)
+    private var totalDue by mutableIntStateOf(0)
+    private var etaMinutes by mutableIntStateOf(0)
     private var pickerOpen by mutableStateOf(false)
     private var savedIds = emptyList<Long>()
 
@@ -161,7 +160,6 @@ class DeckPickerWidgetConfig : BaseAnkiActivity() {
                 )
             },
         )
-        registerDeckSelectedHandler { candidate -> addDeck(candidate as? SelectableDeck.Deck) }
         launchCatchingTask {
             withProgress {
                 val decks = SelectableDeck.fromCollection(includeFiltered = true, skipEmptyDefault = true)
@@ -193,21 +191,6 @@ class DeckPickerWidgetConfig : BaseAnkiActivity() {
             selected = selected.filterNot { it.deckId == deck.deckId }
         } else if (selected.size < MAX_DECKS) {
             selected = selected + deck
-        }
-    }
-
-    private fun addDeck(deck: SelectableDeck.Deck?) {
-        if (deck == null || selected.size >= MAX_DECKS) return
-        if (selected.any { it.deckId == deck.deckId }) {
-            showThemedToast(this, CommonString.deck_already_selected_message, false)
-            return
-        }
-        allDecks?.let { available ->
-            if (available.none { it.deckId == deck.deckId }) allDecks = available + deck
-        }
-        selected = selected + deck
-        if (selected.size == MAX_DECKS || selected.size == allDecks?.size) {
-            (supportFragmentManager.findFragmentByTag(DeckSelectionDialog.TAG) as? DeckSelectionDialog)?.dismiss()
         }
     }
 

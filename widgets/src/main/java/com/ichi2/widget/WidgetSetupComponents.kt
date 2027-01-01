@@ -2,6 +2,7 @@
 
 package com.ichi2.widget
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.withStyledAttributes
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.widgets.R
@@ -58,6 +60,17 @@ import com.ichi2.compose.ui.sheets.PickerSheet
 import com.ichi2.widget.deckpicker.DeckWidgetData
 import java.text.NumberFormat
 import com.ichi2.anki.common.android.R as CommonR
+
+// matches the `black` value of the `signalAppearance` enum in foundation.xml
+private const val SIGNAL_APPEARANCE_BLACK = 2
+
+internal fun shouldShowWidgetPreviewBorder(context: Context): Boolean {
+    var isBlack = false
+    context.withStyledAttributes(attrs = CommonR.styleable.HayakiSignals) {
+        isBlack = getInt(CommonR.styleable.HayakiSignals_signalAppearance, -1) == SIGNAL_APPEARANCE_BLACK
+    }
+    return isBlack
+}
 
 /** 64dp top bar matching ScreenTitleBar with a primary action button on the trailing side. */
 @Composable
@@ -124,7 +137,8 @@ internal fun DeckListWidgetLivePreview(
             else -> pluralStringResource(R.plurals.widget_remaining_cards, totalDue, totalDue)
         }
     val formatter = remember { NumberFormat.getIntegerInstance() }
-    val showBorder = foundation.colors.background == MaterialTheme.colorScheme.surfaceContainerLow
+    val context = LocalContext.current
+    val showBorder = remember(context) { shouldShowWidgetPreviewBorder(context) }
     Box(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = previewLabel },
         contentAlignment = Alignment.Center,
@@ -244,7 +258,8 @@ internal fun OneDeckWidgetLivePreview(
     val foundation = MaterialTheme.foundation
     val previewLabel = stringResource(R.string.widget_preview_label)
     val formatter = remember { NumberFormat.getIntegerInstance() }
-    val showBorder = foundation.colors.background == MaterialTheme.colorScheme.surfaceContainerLow
+    val context = LocalContext.current
+    val showBorder = remember(context) { shouldShowWidgetPreviewBorder(context) }
     Box(
         modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = previewLabel },
         contentAlignment = Alignment.Center,
@@ -473,7 +488,6 @@ internal fun DeckPickerTreeSheet(
             }
         }
 
-    val context = LocalContext.current
     PickerSheet(
         title = stringResource(CommonString.select_decks_title),
         subtitle = if (atLimit) stringResource(R.string.widget_config_limit_reached, maxSelection) else null,
@@ -496,7 +510,7 @@ internal fun DeckPickerTreeSheet(
         },
         footer = {
             PrimaryButton(
-                label = context.getString(CommonString.multimedia_editor_field_editing_done),
+                label = stringResource(CommonString.multimedia_editor_field_editing_done),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
                 size = ButtonSize.Large,

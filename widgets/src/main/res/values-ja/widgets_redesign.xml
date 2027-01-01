@@ -3,10 +3,6 @@
 <resources>
     <string name="widget_due_label">要復習</string>
     <string name="widget_minutes">%d&#160;分</string>
-    <string name="widget_brand">Hayaki</string>
-    <plurals name="widget_due_today">
-        <item quantity="other">今日の残り %,d&#160;枚</item>
-    </plurals>
     <string name="widget_count_new">新規</string>
     <string name="widget_count_learning">学習中</string>
     <string name="widget_count_due">復習</string>
@@ -29,8 +25,6 @@
     <string name="widget_collection_unavailable">コレクションを開けません</string>
     <string name="widget_tap_to_open">タップして開く</string>
     <string name="widget_choose_decks_hint_short">タップして選択</string>
-    <string name="widget_due_today_compact">今日 %,d&#160;枚</string>
-    <string name="widget_add_note_compact">追加</string>
     <string name="widget_today_heading">今日</string>
     <plurals name="widget_remaining_cards">
         <item quantity="other">残り %,d&#160;枚</item>

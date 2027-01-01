@@ -27,6 +27,8 @@ import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.worker.UniqueWorkNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -160,12 +162,14 @@ internal class MoreState(
             null
         }
 
-    private fun readSpaceLabel(context: Context): String? =
+    private suspend fun readSpaceLabel(context: Context): String? =
         try {
             val dir = CollectionHelper.getCurrentAnkiDroidDirectory(context)
             if (!dir.isDirectory) return null
             val totalBytes = directorySizeBytes(dir)
             if (totalBytes > 0) Formatter.formatShortFileSize(context, totalBytes) else null
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }
@@ -191,11 +195,14 @@ internal fun formatShortBackupTime(
     }
 }
 
-private fun directorySizeBytes(dir: File): Long =
-    dir
-        .walkTopDown()
-        .filter { it.isFile }
-        .sumOf { it.length() }
+private suspend fun directorySizeBytes(dir: File): Long {
+    var total = 0L
+    for (file in dir.walkTopDown()) {
+        currentCoroutineContext().ensureActive()
+        if (file.isFile) total += file.length()
+    }
+    return total
+}
 
 /** Syncs from More's account card, or signs in first when there is no account. */
 internal fun Fragment.syncFromMore() {

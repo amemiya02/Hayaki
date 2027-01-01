@@ -119,6 +119,42 @@ class SettingsNumberEditorTest : RobolectricTest() {
     }
 
     @Test
+    fun `holding minus until min limit does not break hold-to-repeat on the next hold`() {
+        val key = targetContext.getString(R.string.sync_io_timeout_secs_key)
+        Prefs.sharedPrefs.edit { putInt(key, 32) }
+        val intent = PreferencesActivity.getIntent(targetContext, SyncSettingsFragment::class)
+        ActivityScenario.launch<PreferencesActivity>(intent).use {
+            compose.onNode(hasText(TR.preferencesNetworkTimeout()) and hasClickAction()).performScrollTo().performClick()
+            val minus = compose.onNodeWithContentDescription(targetContext.getString(CommonString.minus_sign))
+            val plus = compose.onNodeWithContentDescription(targetContext.getString(CommonString.plus_sign))
+
+            // Hold minus past min (30) so enabled flips true -> false mid-gesture
+            minus.performTouchInput {
+                down(center)
+                advanceEventTime(800)
+                up()
+            }
+            compose.waitForIdle()
+            minus.assertIsNotEnabled()
+
+            // Re-enable minus by stepping up 3 times to 33
+            repeat(3) { plus.performClick() }
+            compose.waitForIdle()
+            minus.assertIsEnabled()
+
+            // Hold minus again; repeat must still fire and bring value all the way back to 30
+            minus.performTouchInput {
+                down(center)
+                advanceEventTime(800)
+                up()
+            }
+            compose.waitForIdle()
+            compose.onNodeWithText(TR.actionsSave()).performClick()
+            assertEquals(30, Prefs.sharedPrefs.getInt(key, -1))
+        }
+    }
+
+    @Test
     fun `accessibility settings shows a live Rating row preview under answer buttons size`() {
         val intent = PreferencesActivity.getIntent(targetContext, AccessibilitySettingsFragment::class)
         ActivityScenario.launch<PreferencesActivity>(intent).use {

@@ -67,6 +67,12 @@ class NotificationService : AnkiBroadcastReceiver() {
          */
         const val REVIEW_REMINDER_NOTIFICATION_TAG = "com.ichi2.anki.review_reminder_notification_tag"
 
+        /**
+         * Dedicated NotificationManager tag for the review reminder group summary so it can never
+         * collide with an individual reminder whose [ReviewReminderId] equals [NotificationId.REVIEW_REMINDERS_SUMMARY].
+         */
+        const val REVIEW_REMINDER_SUMMARY_TAG = "com.ichi2.anki.review_reminder_summary_tag"
+
         /** Group key unifying simultaneous study reminder notifications under one summary. */
         const val REVIEW_REMINDER_GROUP_KEY = "com.ichi2.anki.REVIEW_REMINDERS"
 
@@ -335,10 +341,7 @@ class NotificationService : AnkiBroadcastReceiver() {
             val activeCount =
                 runCatching { manager.activeNotifications }
                     .getOrNull()
-                    ?.count {
-                        it.tag == REVIEW_REMINDER_NOTIFICATION_TAG &&
-                            it.id != NotificationId.REVIEW_REMINDERS_SUMMARY
-                    } ?: 0
+                    ?.count { it.tag == REVIEW_REMINDER_NOTIFICATION_TAG } ?: 0
             if (activeCount >= 2) {
                 val openIntent =
                     PendingIntentCompat.getActivity(
@@ -366,17 +369,17 @@ class NotificationService : AnkiBroadcastReceiver() {
                         .setAutoCancel(true)
                         .setContentIntent(openIntent)
                         .build()
-                manager.notify(REVIEW_REMINDER_NOTIFICATION_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY, summary)
+                manager.notify(REVIEW_REMINDER_SUMMARY_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY, summary)
             } else if (activeCount < 2) {
                 val hasSummary =
                     runCatching { manager.activeNotifications }
                         .getOrNull()
                         ?.any {
-                            it.tag == REVIEW_REMINDER_NOTIFICATION_TAG &&
+                            it.tag == REVIEW_REMINDER_SUMMARY_TAG &&
                                 it.id == NotificationId.REVIEW_REMINDERS_SUMMARY
                         } == true
                 if (hasSummary) {
-                    manager.cancel(REVIEW_REMINDER_NOTIFICATION_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY)
+                    manager.cancel(REVIEW_REMINDER_SUMMARY_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY)
                 }
             }
         }

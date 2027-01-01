@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="76dp"
     android:layout_height="76dp"
     android:background="@drawable/widget_deck_picker_rounded_background"
@@ -13,12 +14,14 @@
         android:layout_gravity="center"
         android:background="@drawable/widget_card_analysis_rounded_inner_background">
 
+        <!-- RemoteViews widget previews inflate platform ImageView and ignore app:tint -->
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:contentDescription="@string/widget_add_note_button"
             android:src="@drawable/symbol_add"
-            android:tint="?attr/foundationOnPrimary" />
+            android:tint="?attr/foundationOnPrimary"
+            tools:ignore="UseAppTint" />
     </FrameLayout>
 </FrameLayout>

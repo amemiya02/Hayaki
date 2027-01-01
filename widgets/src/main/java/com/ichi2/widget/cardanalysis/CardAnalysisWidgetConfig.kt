@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.os.BundleCompat
@@ -304,7 +305,7 @@ internal fun SingleDeckWidgetSetup(
                     modifier =
                         Modifier
                             .segment(isFirst = true, isLast = true)
-                            .clickable(onClick = onSelect)
+                            .clickable(role = Role.Button, onClick = onSelect)
                             .heightIn(min = paper.spacing.listRow)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

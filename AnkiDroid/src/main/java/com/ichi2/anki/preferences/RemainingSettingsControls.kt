@@ -633,6 +633,13 @@ internal fun RepeatStepperButton(
     var repeated by remember { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
 
+    LaunchedEffect(enabled) {
+        if (!enabled) {
+            held = false
+            repeated = false
+        }
+    }
+
     LaunchedEffect(held) {
         if (!held) return@LaunchedEffect
         delay(HOLD_REPEAT_DELAY_MS)
@@ -657,8 +664,11 @@ internal fun RepeatStepperButton(
                         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         repeated = false
                         held = true
-                        waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                        held = false
+                        try {
+                            waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                        } finally {
+                            held = false
+                        }
                     }
                 }.clickable(
                     interactionSource = interactions,

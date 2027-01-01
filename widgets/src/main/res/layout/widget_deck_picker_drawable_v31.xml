@@ -38,12 +38,14 @@
                 android:textColor="?attr/foundationOnBackgroundMuted" />
         </LinearLayout>
 
+        <!-- RemoteViews widget previews inflate platform ImageView and ignore app:tint -->
         <ImageView
             android:layout_width="20dp"
             android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/symbol_refresh_widget"
-            android:tint="?attr/foundationOnBackgroundMuted" />
+            android:tint="?attr/foundationOnBackgroundMuted"
+            tools:ignore="UseAppTint" />
     </LinearLayout>
 
     <LinearLayout

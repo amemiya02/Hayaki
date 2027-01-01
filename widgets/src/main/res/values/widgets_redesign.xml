@@ -3,11 +3,6 @@
 <resources>
     <string name="widget_due_label" comment="Label below the total due card count in the small home screen widget. The English label uses lowercase.">due</string>
     <string name="widget_minutes">%d min</string>
-    <string name="widget_brand">Hayaki</string>
-    <plurals name="widget_due_today">
-        <item quantity="one">%,d due today</item>
-        <item quantity="other">%,d due today</item>
-    </plurals>
     <string name="widget_count_new">New</string>
     <string name="widget_count_learning">Learning</string>
     <string name="widget_count_due" comment="Category name read aloud by screen readers before the due review count for a deck in the deck list widget">Due</string>
@@ -30,8 +25,6 @@
     <string name="widget_collection_unavailable">Collection unavailable</string>
     <string name="widget_tap_to_open">Tap to open</string>
     <string name="widget_choose_decks_hint_short">Tap to choose</string>
-    <string name="widget_due_today_compact">%,d due today</string>
-    <string name="widget_add_note_compact">@string/menu_add_note</string>
     <string name="widget_today_heading">Today</string>
     <plurals name="widget_remaining_cards">
         <item quantity="one">%,d left</item>

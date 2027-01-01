@@ -4,7 +4,6 @@
 package com.ichi2.anki.widget.deckpicker
 
 import android.content.Intent
-import android.os.Bundle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,8 +21,6 @@ import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.RobolectricTest
-import com.ichi2.anki.dialogs.DeckSelectionDialog
-import com.ichi2.anki.model.SelectableDeck
 import com.ichi2.anki.widgets.R
 import com.ichi2.widget.AppWidgetId
 import com.ichi2.widget.AppWidgetId.Companion.updateWidget
@@ -51,12 +48,10 @@ class DeckPickerWidgetConfigTest : RobolectricTest() {
             advanceUntilIdle()
 
             compose.onNodeWithText(activity.getString(CommonString.save)).assertIsNotEnabled()
-            for (deck in listOf(SelectableDeck.Deck(first, "Japanese"), SelectableDeck.Deck(second, "Chinese"))) {
-                activity.supportFragmentManager.setFragmentResult(
-                    DeckSelectionDialog.REQUEST_SELECT_DECK,
-                    Bundle().apply { putParcelable(DeckSelectionDialog.RESULT_SELECTED_DECK, deck) },
-                )
-            }
+            compose.onNodeWithText(activity.getString(R.string.widget_config_add)).performClick()
+            compose.onNodeWithText("Japanese").performClick()
+            compose.onNodeWithText("Chinese").performClick()
+            compose.onNodeWithText(activity.getString(CommonString.multimedia_editor_field_editing_done)).performClick()
 
             compose.onNodeWithText(activity.getString(R.string.widget_config_chosen, 2, 5)).assertIsDisplayed()
             compose.onNodeWithContentDescription(activity.getString(R.string.widget_config_reorder, "Japanese")).performClick()

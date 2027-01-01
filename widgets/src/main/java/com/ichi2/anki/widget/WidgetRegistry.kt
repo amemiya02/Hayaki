@@ -40,6 +40,7 @@ fun updateWidgetPreviews(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM || Build.FINGERPRINT == "robolectric") return
     val appContext = context.applicationContext
     applicationScope.launchCatching(errorMessageHandler = {}) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return@launchCatching
         val manager = GlanceAppWidgetManager(appContext)
         listOf(
             DeckPickerWidget::class,
