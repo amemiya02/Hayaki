@@ -91,7 +91,17 @@ class LoginViewModel :
         hasFocus: Boolean,
         password: String,
     ) {
-        passwordError.value = if (!hasFocus && password.isEmpty()) LoginError.EMPTY_PASSWORD else null
+        if (!hasFocus && password.isEmpty()) {
+            passwordError.value = LoginError.EMPTY_PASSWORD
+        } else if (passwordError.value == LoginError.EMPTY_PASSWORD && (hasFocus || password.isNotEmpty())) {
+            passwordError.value = null
+        }
+    }
+
+    fun onPasswordEdited() {
+        if (passwordError.value == LoginError.WRONG_CREDENTIALS) {
+            passwordError.value = null
+        }
     }
 
     fun onTextChanged(
@@ -132,6 +142,9 @@ class LoginViewModel :
         }
         // set before launching: the login may complete before `launch` returns
         loginStarted = true
+        if (passwordError.value == LoginError.WRONG_CREDENTIALS) {
+            passwordError.value = null
+        }
         Timber.i("Logging in")
         // a new attempt makes earlier failures obsolete, so its outcome doesn't wait for them to be dismissed
         pendingMessages.value
@@ -167,6 +180,7 @@ class LoginViewModel :
             } catch (exc: BackendSyncException.BackendSyncAuthFailedException) {
                 Timber.i("Login auth failed")
                 if (Prefs.syncSession == session) updateSyncAccount(AnkiDroidApp.instance)
+                passwordError.value = LoginError.WRONG_CREDENTIALS
                 onLoginFailed(exc)
             } catch (exc: Exception) {
                 // do not log the error, can contain PII
@@ -204,6 +218,7 @@ enum class LoginError(
 ) {
     EMPTY_USERNAME(CommonString.paper_sync_username_required),
     EMPTY_PASSWORD(CommonString.password_empty),
+    WRONG_CREDENTIALS(CommonString.paper_sync_wrong_credentials),
     ;
 
     fun toHumanReadableString(context: Context): String = context.getString(this.messageResId)

@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,17 +48,21 @@ import com.ichi2.anki.CrashReportData.Companion.toCrashReportData
 import com.ichi2.anki.NoSyncServerException
 import com.ichi2.anki.R
 import com.ichi2.anki.exception.CollectionLockedException
+import com.ichi2.anki.preferences.SegmentedGroup
+import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
-import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.anki.preferences.settingsComposeView
+import com.ichi2.anki.progress.ViewModelProgress
 import com.ichi2.anki.progress.observeProgress
 import com.ichi2.anki.showErrorAndAwaitDismissal
 import com.ichi2.anki.syncServerAddress
 import com.ichi2.anki.syncServerDisplayName
 import com.ichi2.anki.usesAnkiWeb
 import com.ichi2.anki.utils.observeMessages
+import com.ichi2.anki.utils.openUrl
 import com.ichi2.anki.utils.showSnackbarAndAwaitDismissal
 import com.ichi2.compose.ui.HayakiTextField
+import com.ichi2.compose.ui.TextAction
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
 import net.ankiweb.rsdroid.exceptions.BackendNetworkException
 import net.ankiweb.rsdroid.exceptions.BackendSyncException.BackendSyncAuthFailedException
@@ -97,35 +104,70 @@ class LoginFragment : Fragment() {
         val canSignIn by viewModel.loginButtonEnabled.collectAsStateWithLifecycle()
         val usernameError by viewModel.userNameError.collectAsStateWithLifecycle()
         val passwordError by viewModel.passwordError.collectAsStateWithLifecycle()
+        val progress by viewModel.progressManager.progress.collectAsStateWithLifecycle()
+        val isSigningIn = progress is ViewModelProgress.Active<*>
         val keyboard = LocalSoftwareKeyboardController.current
 
         LaunchedEffect(username, password) { viewModel.onTextChanged(username.trim(), password) }
 
         fun signIn() {
-            if (!canSignIn) return
+            if (!canSignIn || isSigningIn) return
             keyboard?.hide()
             viewModel.login(username.trim(), password)
         }
 
         SyncStepPage(
             title = stringResource(if (cloud) CommonString.sync_ankiweb_sign_in else CommonString.paper_sync_sign_in_title),
-            step = if (cloud) null else 2,
             button = TR.syncSignIn(),
             canContinue = canSignIn,
+            busy = isSigningIn,
             bottomCornerClearancePx = flow.bottomCornerClearancePx,
             onBack = requireActivity().onBackPressedDispatcher::onBackPressed,
             onContinue = ::signIn,
+            footerLinks =
+                if (cloud) {
+                    {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(
+                                    8.dp,
+                                    alignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                ),
+                        ) {
+                            TextAction(
+                                label = stringResource(R.string.polish_sync_sign_up),
+                                onClick = { requireContext().openUrl(R.string.link_ankiweb_sign_up) },
+                                enabled = !isSigningIn,
+                            )
+                            TextAction(
+                                label = stringResource(R.string.polish_sync_forgot_password),
+                                onClick = { requireContext().openUrl(R.string.link_ankiweb_forgot_password) },
+                                enabled = !isSigningIn,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
         ) {
-            SettingsRow(
-                title = stringResource(if (cloud) CommonString.sync_use_self_hosted else CommonString.paper_sync_change_server),
-                summary = server?.let(::withUnicodeIsolation),
-                icon = R.drawable.symbol_dns,
-                onClick = flow::changeServer,
-                trailing = { SettingsChevron() },
-            )
+            SegmentedGroup {
+                row { isFirst, isLast ->
+                    SegmentedRow(
+                        title = stringResource(if (cloud) CommonString.sync_use_self_hosted else CommonString.paper_sync_change_server),
+                        value = server?.let(::withUnicodeIsolation) ?: "AnkiWeb",
+                        icon = R.drawable.symbol_dns,
+                        enabled = !isSigningIn,
+                        onClick = flow::changeServer,
+                        isFirst = isFirst,
+                        isLast = isLast,
+                        trailing = { SettingsChevron() },
+                    )
+                }
+            }
             HayakiTextField(
                 value = username,
-                onValueChange = { username = it },
+                onValueChange = { if (!isSigningIn) username = it },
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -146,7 +188,12 @@ class LoginFragment : Fragment() {
             )
             HayakiTextField(
                 value = password,
-                onValueChange = { password = it },
+                onValueChange = {
+                    if (!isSigningIn) {
+                        password = it
+                        viewModel.onPasswordEdited()
+                    }
+                },
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -164,7 +211,7 @@ class LoginFragment : Fragment() {
                 label = stringResource(CommonString.password),
                 error = passwordError?.toHumanReadableString(requireContext()),
                 trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !isSigningIn) {
                         Icon(
                             painterResource(if (passwordVisible) R.drawable.symbol_visibility_off else R.drawable.symbol_visibility),
                             contentDescription =
@@ -197,7 +244,8 @@ class LoginFragment : Fragment() {
                         syncServerDisplayName() ?: getString(CommonString.sync_server_title),
                     ),
                 )
-            is BackendSyncAuthFailedException -> showSnackbarAndAwaitDismissal(getString(CommonString.paper_sync_wrong_credentials))
+            // Wrong credentials are shown inline under the password field via LoginViewModel.passwordError.
+            is BackendSyncAuthFailedException -> Unit
             else -> showSnackbarAndAwaitDismissal(getString(CommonString.paper_sync_sign_in_failed))
         }
     }

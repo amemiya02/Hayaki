@@ -34,4 +34,6 @@
     <string name="notification_sync_failed_title">同期に失敗しました</string>
     <string name="notification_sync_retry_action">再試行</string>
     <string name="notification_download_failed_title">ダウンロードに失敗しました</string>
+    <string name="polish_sync_sign_up">新規登録</string>
+    <string name="polish_sync_forgot_password">パスワードをお忘れですか</string>
 </resources>

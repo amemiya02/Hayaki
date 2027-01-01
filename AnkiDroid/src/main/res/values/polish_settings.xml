@@ -40,4 +40,8 @@
     <string name="notification_sync_failed_title">Sync failed</string>
     <string name="notification_sync_retry_action">Retry</string>
     <string name="notification_download_failed_title">Download failed</string>
+    <string name="polish_sync_sign_up">Sign up</string>
+    <string name="polish_sync_forgot_password">Forgot password</string>
+    <string name="link_ankiweb_sign_up" translatable="false">https://ankiweb.net/account/signup</string>
+    <string name="link_ankiweb_forgot_password" translatable="false">https://ankiweb.net/account/resetpw</string>
 </resources>

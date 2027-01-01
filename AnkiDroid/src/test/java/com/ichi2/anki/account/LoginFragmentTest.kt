@@ -26,6 +26,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.findAnkiActivity
 import com.ichi2.anki.settings.Prefs
+import com.ichi2.anki.syncServerDisplayName
 import com.ichi2.anki.throwOnShowError
 import com.ichi2.testutils.BackendEmulatingOpenConflict
 import com.ichi2.testutils.TEST_SYNC_SERVER
@@ -41,6 +42,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import net.ankiweb.rsdroid.Backend
+import net.ankiweb.rsdroid.exceptions.BackendNetworkException
 import net.ankiweb.rsdroid.exceptions.BackendSyncException.BackendSyncAuthFailedException
 import org.junit.Before
 import org.junit.Rule
@@ -127,19 +129,47 @@ class LoginFragmentTest : RobolectricTest() {
     @Test
     fun `login error still being displayed survives recreation`() =
         runTest {
-            failAuthentication()
+            failNetwork()
             val login = startLoginScreen()
             enterCredentials()
             signIn.performClick()
             // less than the snackbar's duration
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
-            assertEquals(authenticationError, login.get().snackbarText)
+            assertEquals(networkError, login.get().snackbarText)
 
             login.recreate()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
 
-            assertEquals(authenticationError, login.get().snackbarText, "recreation must not discard a login error before it can be read")
+            assertEquals(networkError, login.get().snackbarText, "recreation must not discard a login error before it can be read")
         }
+
+    @Test
+    fun `wrong password shows inline error under password field and keeps username`() =
+        runTest {
+            failAuthentication()
+            val login = startLoginScreen()
+            enterCredentials()
+            signIn.performClick()
+            advanceRobolectricLooper()
+
+            compose.onNodeWithText(authenticationError).assertIsDisplayed()
+            compose.onNodeWithText("paper").assertIsDisplayed()
+            assertEquals(null, login.get().snackbarText)
+
+            login.recreate()
+            advanceRobolectricLooper()
+            compose.onNodeWithText(authenticationError).assertIsDisplayed()
+            compose.onNodeWithText("paper").assertIsDisplayed()
+        }
+
+    @Test
+    fun `AnkiWeb sign-in offers Sign up and Forgot password actions`() {
+        setSyncServer(null)
+        startLoginScreen()
+
+        compose.onNodeWithText(targetContext.getString(com.ichi2.anki.R.string.polish_sync_sign_up)).assertIsDisplayed()
+        compose.onNodeWithText(targetContext.getString(com.ichi2.anki.R.string.polish_sync_forgot_password)).assertIsDisplayed()
+    }
 
     @Test
     fun `retrying after a failed login blocks input until it finishes`() =
@@ -305,7 +335,7 @@ class LoginFragmentTest : RobolectricTest() {
             backend.replaceWith {
                 object : Backend() {
                     override fun syncLogin(input: SyncLoginRequest): SyncAuth {
-                        if (++attempts == 1) throw authFailure()
+                        if (++attempts == 1) throw networkFailure()
                         return syncAuth { hkey = TEST_HKEY }
                     }
                 }
@@ -319,7 +349,7 @@ class LoginFragmentTest : RobolectricTest() {
             enterCredentials()
             signIn.performClick()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300))
-            assertEquals(authenticationError, login.get().snackbarText)
+            assertEquals(networkError, login.get().snackbarText)
 
             signIn.performClick()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5))
@@ -370,6 +400,21 @@ class LoginFragmentTest : RobolectricTest() {
         throwOnShowError = false
         backend.replaceWith { BackendEmulatingOpenConflict() }
     }
+
+    private suspend fun failNetwork() =
+        backend.replaceWith {
+            object : Backend() {
+                override fun syncLogin(input: SyncLoginRequest): SyncAuth = throw networkFailure()
+            }
+        }
+
+    private fun networkFailure() =
+        BackendNetworkException(
+            backendError {
+                kind = BackendError.Kind.NETWORK_ERROR
+                message = "offline"
+            },
+        )
 
     private suspend fun failAuthentication() =
         backend.replaceWith {
@@ -422,6 +467,9 @@ class LoginFragmentTest : RobolectricTest() {
 
     private val authenticationError: String
         get() = targetContext.getString(CommonString.paper_sync_wrong_credentials)
+
+    private val networkError: String
+        get() = targetContext.getString(CommonString.paper_sync_unreachable_body, syncServerDisplayName()!!)
 
     companion object {
         private const val TEST_HKEY = "test-hkey"

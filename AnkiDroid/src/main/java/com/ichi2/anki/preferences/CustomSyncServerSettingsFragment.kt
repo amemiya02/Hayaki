@@ -92,7 +92,6 @@ class CustomSyncServerSettingsFragment : Fragment() {
 
         SyncStepPage(
             title = stringResource(CommonString.sync_server_title),
-            step = 1,
             button = stringResource(CommonString.dialog_continue),
             canContinue = valid,
             bottomCornerClearancePx = flow.bottomCornerClearancePx,
@@ -114,7 +113,10 @@ class CustomSyncServerSettingsFragment : Fragment() {
                     SegmentedRow(
                         title = stringResource(CommonString.custom_sync_certificate_title),
                         summary = stringResource(CommonString.paper_sync_certificate_hint),
-                        value = if (certificate.isBlank()) stringResource(CommonString.paper_sync_optional) else null,
+                        value =
+                            stringResource(
+                                if (certificate.isBlank()) CommonString.paper_sync_optional else CommonString.paper_sync_configured,
+                            ),
                         icon = R.drawable.symbol_verified_user,
                         onClick = { showCertificate = true },
                         isFirst = isFirst,

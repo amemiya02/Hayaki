@@ -162,13 +162,6 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
                             color = foundation.colors.onBackground,
                         )
                     }
-                    if (server != null) {
-                        Text(
-                            withUnicodeIsolation(server),
-                            style = foundation.type.caption,
-                            color = foundation.colors.onBackgroundMuted,
-                        )
-                    }
                 }
             }
             if (account.signedIn) {
@@ -203,6 +196,7 @@ class SyncSettingsFragment : RemainingSettingsFragment(R.id.settings_sync) {
                             stringResource(
                                 if (server == null) CommonString.paper_sync_server_title_action else CommonString.paper_sync_change_server,
                             ),
+                        value = server?.let(::withUnicodeIsolation),
                         icon = R.drawable.symbol_dns,
                         onClick = { startActivity(AccountActivity.getSetupIntent(requireContext())) },
                         isFirst = isFirst,

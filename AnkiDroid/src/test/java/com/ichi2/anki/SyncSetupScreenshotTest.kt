@@ -56,7 +56,7 @@ class SyncSetupScreenshotTest : ScreenshotTest() {
         openWithAppLanguage()
         setSyncServer(null)
         ActivityScenario.launch<AccountActivity>(AccountActivity.getSetupIntent(targetContext, forResult = true)).use {
-            compose.onNodeWithText(targetContext.getString(CommonString.paper_sync_step, 1)).assertIsDisplayed()
+            compose.onNodeWithText(label(CommonString.sync_server_title)).assertIsDisplayed()
             val next = button(CommonString.dialog_continue)
             next.assertIsNotEnabled()
             val address = field(CommonString.paper_sync_server_address)
@@ -69,7 +69,7 @@ class SyncSetupScreenshotTest : ScreenshotTest() {
             captureScreen("address")
             next.performClick()
 
-            compose.onNodeWithText(targetContext.getString(CommonString.paper_sync_step, 2)).assertIsDisplayed()
+            compose.onNodeWithText(label(CommonString.paper_sync_sign_in_title)).assertIsDisplayed()
             compose.onNodeWithText(TEST_SYNC_SERVER, substring = true).assertIsDisplayed()
             compose.onNode(hasText(TR.syncSignIn()) and hasClickAction()).assertIsNotEnabled()
             field(CommonString.paper_sync_username).performTextReplacement("paper")
@@ -78,7 +78,7 @@ class SyncSetupScreenshotTest : ScreenshotTest() {
             captureScreen("sign_in")
 
             button(CommonString.paper_sync_change_server).performClick()
-            compose.onNodeWithText(targetContext.getString(CommonString.paper_sync_step, 1)).assertIsDisplayed()
+            compose.onNodeWithText(label(CommonString.sync_server_title)).assertIsDisplayed()
             compose.onNodeWithText(TEST_SYNC_SERVER, substring = true).assertIsDisplayed()
         }
     }

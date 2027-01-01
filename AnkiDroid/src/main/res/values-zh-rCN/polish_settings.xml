@@ -34,4 +34,6 @@
     <string name="notification_sync_failed_title">同步失败</string>
     <string name="notification_sync_retry_action">重试</string>
     <string name="notification_download_failed_title">下载失败</string>
+    <string name="polish_sync_sign_up">注册</string>
+    <string name="polish_sync_forgot_password">忘记密码</string>
 </resources>
