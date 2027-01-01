@@ -3,6 +3,7 @@
 package com.ichi2.anki
 
 import android.content.Context
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
@@ -28,7 +29,12 @@ fun ComposeTestRule.selectSection(
     context: Context,
     section: EditorViewType,
 ) {
-    onAllNodesWithText(templateSectionLabel(context, section)).onLast().performClick()
+    val label = templateSectionLabel(context, section)
+    if (onAllNodesWithText(label).fetchSemanticsNodes().isEmpty()) {
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList)).performClick()
+        waitForIdle()
+    }
+    onAllNodesWithText(label).onLast().performClick()
     waitForIdle()
 }
 

@@ -394,9 +394,10 @@ class TagsDialogTest : RobolectricTest() {
     @Test
     fun `typing a new tag offers the inline add row and adds it on tap`() {
         runTagsDialogScenario(args = editTagsArguments(listOf("alpha"))) {
+            composeRule.onNodeWithText("Add \"blank\"").assertDoesNotExist()
             val search = composeRule.onNode(hasSetTextAction())
             search.performTextReplacement("gamma")
-            composeRule.onNodeWithText("+ Add \"gamma\"").assertIsDisplayed().performClick()
+            composeRule.onNodeWithText("Add \"gamma\"").assertIsDisplayed().performClick()
             advanceRobolectricLooper()
             composeRule.onNodeWithContentDescription("gamma").assertIsOn()
         }
@@ -411,13 +412,13 @@ class TagsDialogTest : RobolectricTest() {
             dialog.queryValue = TextFieldValue("nihon", selection = TextRange(5), composition = TextRange(0, 5))
             composeRule.waitForIdle()
 
-            composeRule.onNodeWithText("+ Add \"nihon\"").assertDoesNotExist()
+            composeRule.onNodeWithText("Add \"nihon\"").assertDoesNotExist()
             search.performKeyInput { pressKey(Key.Enter) }
             advanceRobolectricLooper()
 
             assertNull(dialog.queryValue.composition)
             composeRule.onNodeWithContentDescription("nihon").assertDoesNotExist()
-            composeRule.onNodeWithText("+ Add \"nihon\"").assertIsDisplayed()
+            composeRule.onNodeWithText("Add \"nihon\"").assertIsDisplayed()
         }
     }
 

@@ -161,7 +161,7 @@ internal fun TagPickerSheet(
     val isComposing = query.composition != null
     val queryText = query.text
     val candidate =
-        if (!isComposing && allowAddTag && onAddTag != null) {
+        if (!isComposing && allowAddTag && onAddTag != null && queryText.isNotBlank()) {
             TagsUtil.getUniformedTag(queryText).trim()
         } else {
             ""

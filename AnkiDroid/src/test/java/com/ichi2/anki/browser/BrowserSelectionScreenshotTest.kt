@@ -6,9 +6,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -61,7 +61,7 @@ class BrowserSelectionScreenshotTest : ScreenshotTest() {
         waitForText(preview)
         captureScreen("actions")
         val delete = browser.resources.getQuantityString(CommonPlurals.card_browser_delete_notes, 1)
-        composeRule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText(preview))).performScrollToNode(hasText(delete))
+        composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText(delete))
         composeRule.onNodeWithText(delete).assertIsDisplayed()
         captureScreen("actions_scrolled")
 

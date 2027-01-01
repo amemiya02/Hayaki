@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performTextReplacement
 import com.ichi2.anki.CardBrowser
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.CollectionManager.TR
-import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
@@ -106,9 +105,13 @@ class CardBrowserScreenScreenshotTest : ScreenshotTest() {
 
         val sort = browser.getString(R.string.browse_sort)
         composeRule.onNode(SemanticsMatcher("sorts") { it.config.getOrNull(SemanticsActions.OnClick)?.label == sort }).performClick()
-        val noSorting = browser.getString(CommonString.card_browser_order_no_sorting_title)
-        waitForText(noSorting)
-        composeRule.onNodeWithText(noSorting).assertIsDisplayed()
+        val firstOption =
+            browser.viewModel
+                .sortableColumns(browser.viewModel.cardsOrNotes)
+                .first()
+                .second
+        waitForText(firstOption)
+        composeRule.onNodeWithText(firstOption).assertIsDisplayed()
         captureScreen("sort")
     }
 

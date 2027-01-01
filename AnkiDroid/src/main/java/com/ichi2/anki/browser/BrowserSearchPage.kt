@@ -205,7 +205,11 @@ internal fun BrowserSearchBody(
                         text = stringResource(R.string.browse_saved_searches),
                         above = if (recentEntries.isEmpty()) 8.dp else 24.dp,
                         trailing = {
-                            TextAction(stringResource(R.string.browse_manage_searches), onClick = onManage)
+                            TextAction(
+                                stringResource(R.string.browse_manage_searches),
+                                onClick = onManage,
+                                modifier = Modifier.heightIn(min = foundation.spacing.touchTarget),
+                            )
                         },
                     )
                 }

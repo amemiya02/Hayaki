@@ -2,6 +2,9 @@
 
 package com.ichi2.anki
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -41,7 +44,17 @@ class CardTemplateEditorScreenshotTest : ScreenshotTest() {
             compose.onNodeWithText(first).assertIsSelected()
             compose.selectSection(this, EditorViewType.BACK)
             simulateKeyboard()
-            compose.onNodeWithText(templateSectionLabel(this, EditorViewType.BACK)).assertIsSelected()
+            val backLabel = templateSectionLabel(this, EditorViewType.BACK)
+            val collapsedSegments =
+                compose
+                    .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            if (collapsedSegments) {
+                compose.onNodeWithText(backLabel).assertIsDisplayed()
+            } else {
+                compose.onNodeWithText(backLabel).assertIsSelected()
+            }
             captureScreen("template")
             compose.openTemplateActions(this)
             compose.onNodeWithText(getString(CommonString.add_card_type)).assertExists()

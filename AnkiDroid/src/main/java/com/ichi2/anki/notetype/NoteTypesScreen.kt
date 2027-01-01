@@ -29,9 +29,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -365,8 +367,14 @@ internal fun NoteTypeDetailPage(
             }
             if (detail != null) {
                 GroupHeading(stringResource(R.string.note_type_fields), above = 16.dp) {
-                    TextAction(addField, onClick = onAddField, icon = CommonR.drawable.symbol_add)
+                    TextAction(
+                        addField,
+                        onClick = onAddField,
+                        modifier = Modifier.heightIn(min = paper.spacing.touchTarget),
+                        icon = CommonR.drawable.symbol_add,
+                    )
                 }
+                Spacer(Modifier.height(6.dp))
                 fields.forEachIndexed { index, field ->
                     key(field.field) {
                         NoteTypeFieldRow(field, index, fields, target, drag, scroll, onField, onMove)

@@ -26,6 +26,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.core.view.RoundedCornerCompat
@@ -138,6 +140,8 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
                 .onNodeWithContentDescription(targetContext.getString(CommonString.multimedia_editor_attach_mm_content, field))
                 .performClick()
             composeRule.onNodeWithText(targetContext.getString(R.string.note_editor_attach_to_field, field)).assertIsDisplayed()
+            captureScreen("attach_to_field")
+            val sheetList = composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(isComposeDialog()))
             listOf(
                 R.string.note_editor_attach_image,
                 R.string.note_editor_attach_camera,
@@ -145,8 +149,11 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
                 CommonString.multimedia_editor_popup_audio,
                 R.string.note_editor_attach_audio_file,
                 R.string.note_editor_attach_video_file,
-            ).forEach { label -> composeRule.onNodeWithText(targetContext.getString(label)).assertIsDisplayed() }
-            captureScreen("attach_to_field")
+            ).forEach { label ->
+                val text = targetContext.getString(label)
+                sheetList.performScrollToNode(hasText(text))
+                composeRule.onNodeWithText(text).assertIsDisplayed()
+            }
         }
     }
 
@@ -176,7 +183,11 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
             composeRule
                 .onNodeWithContentDescription(targetContext.getString(CommonString.multimedia_editor_attach_mm_content, back))
                 .performClick()
-            composeRule.onNodeWithText(targetContext.getString(CommonString.multimedia_editor_popup_audio)).performClick()
+            val recordAudioText = targetContext.getString(CommonString.multimedia_editor_popup_audio)
+            composeRule
+                .onNode(hasScrollToIndexAction() and hasAnyAncestor(isComposeDialog()))
+                .performScrollToNode(hasText(recordAudioText))
+            composeRule.onNodeWithText(recordAudioText).performClick()
             advanceRobolectricLooper()
 
             val editor = shadowOf(activity)

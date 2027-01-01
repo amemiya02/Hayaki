@@ -91,13 +91,15 @@ class Toolbar(
 
     private val barColor = getColorFromAttr(context, CommonR.attr.colorSurfaceContainer)
 
-    @VisibleForTesting
-    internal val scrollView: HorizontalScrollView =
+    private val fadingScrollView =
         FadingToolbarScrollView(context, barColor).apply {
             id = R.id.toolbar_scrollview
             clipToPadding = false
             isHorizontalScrollBarEnabled = false
         }
+
+    @VisibleForTesting
+    internal val scrollView: HorizontalScrollView get() = fadingScrollView
 
     private var actions by mutableStateOf<List<Action>>(emptyList())
     private var layout by mutableStateOf(ToolbarLayoutMode.HIDDEN)
@@ -185,10 +187,12 @@ class Toolbar(
         cloze: List<Action>,
         custom: List<Action>,
     ) {
+        val enteringScroll = layout == ToolbarLayoutMode.SCROLL && this.layout != ToolbarLayoutMode.SCROLL
         actions = cloze + defaultActions(separated = cloze.isNotEmpty()) + custom
         this.layout = layout
         scrollView.isVisible = layout == ToolbarLayoutMode.SCROLL
         stacked.isVisible = layout == ToolbarLayoutMode.STACK
+        if (enteringScroll) fadingScrollView.resetStartPosition()
         updateVisibility()
     }
 
@@ -403,9 +407,33 @@ private class FadingToolbarScrollView(
     private val fadeWidth = 24f * context.resources.displayMetrics.density
     private val transparentBar = ColorUtils.setAlphaComponent(barColor, 0)
     private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var positionedAtRtlStart = false
 
     init {
         setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
+    }
+
+    fun resetStartPosition() {
+        positionedAtRtlStart = false
+        if (layoutDirection != LAYOUT_DIRECTION_RTL) scrollTo(0, 0)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        l: Int,
+        t: Int,
+        r: Int,
+        b: Int,
+    ) {
+        super.onLayout(changed, l, t, r, b)
+        if (!positionedAtRtlStart && layoutDirection == LAYOUT_DIRECTION_RTL) {
+            val child = getChildAt(0)
+            if (child != null && child.width > 0) {
+                val maxScroll = (child.width + paddingLeft + paddingRight - width).coerceAtLeast(0)
+                scrollTo(maxScroll, 0)
+                positionedAtRtlStart = true
+            }
+        }
     }
 
     override fun dispatchDraw(canvas: Canvas) {

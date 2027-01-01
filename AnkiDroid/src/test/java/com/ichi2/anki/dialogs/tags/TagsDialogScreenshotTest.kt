@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextReplacement
 import com.google.testing.junit.testparameterinjector.TestParameter
@@ -58,7 +57,6 @@ class TagsDialogScreenshotTest : DialogScreenshotTest() {
             compose.onNodeWithContentDescription("chemistry").assertIsDisplayed()
             captureScreen(name)
 
-            compose.onNodeWithContentDescription(targetContext.getString(CommonString.filter_tags)).performClick()
             compose.onNode(hasSetTextAction()).performTextReplacement("biology")
             compose.onNodeWithText("chemistry").assertDoesNotExist()
             list.performScrollToKey("biology")

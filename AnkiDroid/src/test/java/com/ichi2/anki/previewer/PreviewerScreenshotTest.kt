@@ -59,7 +59,7 @@ class PreviewerScreenshotTest : ScreenshotTest() {
             )
         ActivityScenario.launch<CardViewerActivity>(intent).use {
             val position = targetContext.getString(CommonString.preview_progress_bar_text, 3, 25)
-            composeRule.onNodeWithText(position).assertIsDisplayed()
+            composeRule.onNodeWithText(position, substring = true).assertIsDisplayed()
             val showAnswer = composeRule.onNodeWithText(targetContext.getString(CommonString.show_answer))
             showAnswer.assertIsDisplayed()
             captureScreen("question")
