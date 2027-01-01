@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -337,6 +338,120 @@ class StatisticsTest : RobolectricTest() {
             }
         }
 
+    @Test
+    fun `tooltip coordinates are written to documentElement, flip below near top edge, and keep calendar day tip`() {
+        val script = Statistics.buildMarkGraphsScript(TR)
+        assertContains(script, """document.documentElement.style.setProperty("--hayaki-tip-x"""")
+        assertContains(script, """document.documentElement.style.setProperty("--hayaki-tip-y"""")
+        assertFalse("""tip.style.setProperty("--hayaki-tip-x"""" in script)
+        assertFalse("""tip.style.setProperty("--hayaki-tip-y"""" in script)
+        assertContains(script, "const above = clientY - h - 12;")
+        assertContains(script, "above >= 8 ? above : Math.min(Math.max(8, window.innerHeight - h - 8), clientY + 24)")
+        assertContains(script, "tipObserver.observe(tip,")
+        assertContains(script, "activeTarget.dataset.hayakiDayTip")
+        assertContains(script, "d && typeof d.x0 === \"number\"")
+        assertContains(script, """.replace(/\u2212/g, "-")""")
+        assertContains(script, "isRtl ? -(maxScroll - rawScroll) : rawScroll")
+
+        val css =
+            targetContext.assets
+                .open("anki-pages.css")
+                .bufferedReader()
+                .use { it.readText() }
+        assertContains(css, """html[data-hayaki-route="graphs"][dir="rtl"] .graph > div > span > button::before""")
+        assertContains(css, "transform: scaleX(-1);")
+
+        val (one, many) = Statistics.formatReviewCountTemplates(TR)
+        assertContains(one, "{n}")
+        assertContains(many, "{n}")
+    }
+
+    @Test
+    fun `enhanceToday preserves Svelte Text nodes in a hidden source span and observes characterData`() {
+        val script = Statistics.buildMarkGraphsScript(TR)
+        assertContains(script, """src.className = "hayaki-today-src"""")
+        assertContains(script, "src.hidden = true;")
+        assertContains(script, "while (line.firstChild) {")
+        assertContains(script, "src.appendChild(line.firstChild);")
+        assertContains(script, """out.className = "hayaki-today-out"""")
+        assertFalse("line.textContent = \"\"" in script, "enhanceToday must not detach Svelte-owned Text nodes")
+        assertContains(script, "{ childList: true, subtree: true, characterData: true }")
+    }
+
+    @Test
+    fun `re-selecting the active Deck or submitting an unchanged Search does not trigger reloading state`() =
+        runTest {
+            addDeck("Spanish")
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                // Initial page open applies All decks ("") without redrawing.
+                scenario.onActivity { activity ->
+                    val webView = activity.statisticsWebView
+                    shadowOf(webView).webViewClient.onPageFinished(webView, webView.url)
+                }
+                advanceUntilIdle()
+
+                // Re-selecting All decks must be a no-op (no reloading state).
+                scenario.markSentinelScript()
+                compose.onNodeWithText(allDecks).performClick()
+                advanceUntilIdle()
+                compose
+                    .onAllNodes(hasText(allDecks) and hasClickAction() and !hasSetTextAction())
+                    .onLast()
+                    .performClick()
+                advanceUntilIdle()
+                scenario.onActivity { assertEquals(null, it.supportFragmentManager.findFragmentByTag(DeckSelectionDialog.TAG)) }
+                assertEquals(SCRIPT_SENTINEL, scenario.lastScript(), "Re-selecting active All decks must not run reloading JS")
+
+                // Selecting Spanish triggers a real reload.
+                chooseDeck("Spanish")
+                assertContains(scenario.lastScript(), "deck:Spanish")
+                assertContains(scenario.lastScript(), """Event("change")""")
+
+                // Re-selecting Spanish must not trigger reloading state.
+                scenario.markSentinelScript()
+                compose.onNodeWithText("Spanish").performClick()
+                advanceUntilIdle()
+                compose
+                    .onAllNodes(hasText("Spanish") and hasClickAction() and !hasSetTextAction())
+                    .onLast()
+                    .performClick()
+                advanceUntilIdle()
+                scenario.onActivity { assertEquals(null, it.supportFragmentManager.findFragmentByTag(DeckSelectionDialog.TAG)) }
+                assertEquals(SCRIPT_SENTINEL, scenario.lastScript(), "Re-selecting active Deck must not trigger reloading")
+
+                // Submitting a search whose effective query equals the current deck search must not redraw.
+                scenario.markSentinelScript()
+                compose.onNodeWithContentDescription(TR.actionsSearch()).performClick()
+                advanceUntilIdle()
+                compose.onNode(hasSetTextAction()).performTextReplacement("deck:Spanish")
+                compose.onNode(hasSetTextAction()).performImeAction()
+                advanceUntilIdle()
+                assertFalse("hayakiReloading" in scenario.lastScript())
+                assertFalse("""Event("change")""" in scenario.lastScript())
+
+                // Re-submitting the exact same search must also be a no-op.
+                scenario.markSentinelScript()
+                compose.onNodeWithText(targetContext.getString(R.string.statistics_search_chip, "deck:Spanish")).performClick()
+                advanceUntilIdle()
+                compose.onNode(hasSetTextAction()).performImeAction()
+                advanceUntilIdle()
+                assertEquals(SCRIPT_SENTINEL, scenario.lastScript(), "Re-submitting unchanged search must not trigger reloading")
+            }
+
+            // Clearing reloading state must also clear locked svg minHeight.
+            val startReload = Statistics.buildChartsReloadingScript(reloading = true)
+            val endReload = Statistics.buildChartsReloadingScript(reloading = false)
+            assertContains(startReload, "svg.style.minHeight =")
+            assertContains(startReload, """container.dataset.hayakiReloading = "true"""")
+            assertContains(endReload, "delete container.dataset.hayakiReloading;")
+            assertContains(endReload, """svg.style.minHeight = "";""")
+        }
+
+    private fun ActivityScenario<SingleFragmentActivity>.markSentinelScript() {
+        onActivity { it.statisticsWebView.evaluateJavascript(SCRIPT_SENTINEL, null) }
+    }
+
     private fun graphsRequestFor(
         search: String,
         days: Int,
@@ -361,5 +476,9 @@ class StatisticsTest : RobolectricTest() {
         advanceUntilIdle()
         compose.onNode(hasText(Decks.basename(name)) and hasClickAction() and !hasSetTextAction()).performClick()
         advanceUntilIdle()
+    }
+
+    companion object {
+        private const val SCRIPT_SENTINEL = "/*hayaki-sentinel*/"
     }
 }

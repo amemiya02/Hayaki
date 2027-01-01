@@ -59,7 +59,7 @@ class AnkiPackageImporterFragment : PageFragment() {
         backCallback?.remove()
         backCallback = ImportBackCallback().also { requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, it) }
         canImport = false
-        unreadableError = null
+        updateUnreadableError(null)
         return AnkiPackageImporterWebViewClient()
     }
 
@@ -84,16 +84,21 @@ class AnkiPackageImporterFragment : PageFragment() {
             val result = super.handlePostRequest(uri, bytes)
             if (method == "getImportAnkiPackagePresets") {
                 canImport = true
-                unreadableError = null
+                updateUnreadableError(null)
             }
             result
         } catch (e: Throwable) {
             if (e !is BackendInterruptedException && (method == "getImportAnkiPackagePresets" || method == "importAnkiPackage")) {
                 canImport = false
-                unreadableError = e.localizedMessage ?: e.message.orEmpty()
+                updateUnreadableError(e.localizedMessage ?: e.message.orEmpty())
             }
             throw e
         }
+    }
+
+    private fun updateUnreadableError(error: String?) {
+        unreadableError = error
+        setOverlayHidesWebView(error != null)
     }
 
     private fun triggerImport() {

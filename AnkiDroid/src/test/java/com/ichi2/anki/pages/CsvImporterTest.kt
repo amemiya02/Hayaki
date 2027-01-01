@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.pages
 
+import android.view.View
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -135,6 +136,11 @@ class CsvImporterTest : RobolectricTest() {
             runCatching { page.handlePostRequest(PostRequestUri("/_anki/getCsvMetadata"), request) }
             composeRule.waitForIdle()
 
+            assertEquals(View.INVISIBLE, page.webViewLayout.visibility, "WebView must stay hidden behind ImportUnreadableOverlay")
+            // Even if onPageFinished arrives after the metadata error, WebView must remain hidden.
+            page.markPageReady()
+            assertEquals(View.INVISIBLE, page.webViewLayout.visibility)
+
             composeRule.onNodeWithText(targetContext.getString(R.string.import_unreadable_file_title)).assertIsDisplayed()
             composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(1)
             composeRule.onNodeWithText(targetContext.getString(CommonString.close)).performClick()
@@ -152,6 +158,8 @@ class CsvImporterTest : RobolectricTest() {
                     AnkiPackageImporterFragment.getIntent(targetContext, "/damaged.apkg"),
                 )
             val page = activity.fragment as AnkiPackageImporterFragment
+            page.markPageReady()
+            assertEquals(View.VISIBLE, page.webViewLayout.visibility)
 
             page.handlePostRequest(PostRequestUri("/_anki/getImportAnkiPackagePresets"), byteArrayOf())
             composeRule.waitForIdle()
@@ -159,6 +167,7 @@ class CsvImporterTest : RobolectricTest() {
 
             runCatching { page.handlePostRequest(PostRequestUri("/_anki/importAnkiPackage"), byteArrayOf()) }
             composeRule.waitForIdle()
+            assertEquals(View.INVISIBLE, page.webViewLayout.visibility, "WebView must be hidden once ImportUnreadableOverlay is active")
             composeRule.onNodeWithText(targetContext.getString(R.string.import_unreadable_file_title)).assertIsDisplayed()
             composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(1)
         }

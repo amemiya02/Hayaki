@@ -150,6 +150,7 @@ abstract class PageFragment :
     private var bottomInsetCssPx: Int = DEFAULT_BOTTOM_INSET_DP
     private var loadTimeoutJob: Job? = null
     private var currentPageUrl: String? = null
+    private var overlayHidesWebView: Boolean = false
 
     /** The page's app bar */
     @Composable
@@ -411,7 +412,7 @@ abstract class PageFragment :
         loadTimeoutJob = null
         if (pageLoadState is PageLoadState.Failed) return
         pageLoadState = PageLoadState.Ready
-        if (!::webViewLayout.isInitialized) return
+        if (!::webViewLayout.isInitialized || overlayHidesWebView) return
         webViewLayout.isVisible = true
         val ctx = context
         if (ctx != null && Animations.areAnimationsEnabled(ctx)) {
@@ -421,6 +422,21 @@ abstract class PageFragment :
                 .setDuration(Motion.STATE.toLong())
                 .start()
         } else {
+            webViewLayout.alpha = 1f
+        }
+    }
+
+    /** Hides or restores the WebView while a full-screen subclass [PageOverlay] is active. */
+    protected fun setOverlayHidesWebView(hidden: Boolean) {
+        if (overlayHidesWebView == hidden) return
+        overlayHidesWebView = hidden
+        if (!::webViewLayout.isInitialized) return
+        if (hidden) {
+            webViewLayout.animate().cancel()
+            webViewLayout.visibility = View.INVISIBLE
+            webViewLayout.alpha = 0f
+        } else if (pageLoadState == PageLoadState.Ready) {
+            webViewLayout.isVisible = true
             webViewLayout.alpha = 1f
         }
     }

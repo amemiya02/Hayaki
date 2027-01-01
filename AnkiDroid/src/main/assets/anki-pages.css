@@ -408,6 +408,14 @@ html[data-hayaki-route="graphs"] .graph > div > span:last-child > button::before
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m517.85-480-184-184L376-706.15 602.15-480 376-253.85 333.85-296l184-184Z'/%3E%3C/svg%3E");
 }
 
+html[data-hayaki-route="graphs"][dir="rtl"] .graph > div > span > button::before {
+    transform: scaleX(-1);
+}
+
+html[data-hayaki-route="graphs"] .hayaki-today-src {
+    display: none !important;
+}
+
 html[data-hayaki-route="graphs"] .graph > div > span > button::after {
     position: absolute;
     inset: -4px;

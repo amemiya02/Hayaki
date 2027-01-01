@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +103,9 @@ class Statistics :
 
     /** Draft text while [searching] is open */
     private var searchDraft by mutableStateOf("")
+
+    /** Last effective search string applied to the active WebView, to avoid no-op reloads */
+    private var lastAppliedSearch: String? = null
 
     private val closeSearchOnBack =
         object : OnBackPressedCallback(false) {
@@ -193,8 +197,9 @@ class Statistics :
         registerDeckSelectedHandler(action = ::onDeckSelected)
     }
 
-    override fun onCreateWebViewClient(savedInstanceState: Bundle?) =
-        super.onCreateWebViewClient(savedInstanceState).apply {
+    override fun onCreateWebViewClient(savedInstanceState: Bundle?): PageWebViewClient {
+        lastAppliedSearch = null
+        return super.onCreateWebViewClient(savedInstanceState).apply {
             onPageFinishedCallbacks.add { webView ->
                 markGraphs(webView)
                 applyScope(redraw = false)
@@ -203,6 +208,7 @@ class Statistics :
                 }
             }
         }
+    }
 
     /**
      * Marks every Statistics card with `data-hayaki-graph` by its translated title so the
@@ -211,429 +217,7 @@ class Statistics :
      * 2px, and hides colliding x-axis ticks. Cards without a match keep Anki's colours.
      */
     private fun markGraphs(webView: WebView) {
-        val titlesJson = JSONObject(graphTitleMap(TR)).toString()
-        val reviewCountTemplate =
-            TR.statisticsReviews(987654).replace("987,654", "{n}").replace("987654", "{n}")
-        webView.evaluateJavascript(
-            """
-            (function (titles, reviewCountTemplate) {
-                const totalExpected = Object.keys(titles).length;
-                const found = new Set();
-                let disconnected = false;
-                const observer = new MutationObserver(run);
-
-                function parseTranslateX(el) {
-                    const m = /translate\(\s*([+-]?[\d.]+)/.exec(el.getAttribute("transform") || "");
-                    return m ? parseFloat(m[1]) : NaN;
-                }
-
-                function markFutureDueBacklog(card) {
-                    const svg = card.querySelector("svg");
-                    if (!svg) return;
-                    const ticks = [...svg.querySelectorAll(".x-ticks .tick")].map((t) => {
-                        const raw = (t.textContent || "").replace(/[^\d.-]/g, "");
-                        return { val: parseFloat(raw), x: parseTranslateX(t) };
-                    }).filter((t) => Number.isFinite(t.val) && Number.isFinite(t.x));
-                    let zeroX = null;
-                    const zeroTick = ticks.find((t) => t.val === 0);
-                    if (zeroTick) {
-                        zeroX = zeroTick.x;
-                    } else if (ticks.length >= 2 && ticks.some((t) => t.val < 0)) {
-                        const a = ticks[0];
-                        const b = ticks[ticks.length - 1];
-                        if (b.val !== a.val) zeroX = a.x - (a.val * (b.x - a.x)) / (b.val - a.val);
-                    }
-                    const bars = svg.querySelectorAll(".bars rect");
-                    for (const rect of bars) {
-                        if (zeroX === null) {
-                            delete rect.dataset.hayakiBacklog;
-                            continue;
-                        }
-                        const x = parseFloat(rect.getAttribute("x") || "0");
-                        const w = parseFloat(rect.getAttribute("width") || "0");
-                        if (x + w * 0.5 < zeroX - 0.5) {
-                            rect.dataset.hayakiBacklog = "true";
-                        } else {
-                            delete rect.dataset.hayakiBacklog;
-                        }
-                    }
-                }
-
-                function enhanceCalendar(card) {
-                    const svg = card.querySelector("svg");
-                    if (!svg) return;
-                    const daysGroup = svg.querySelector("g.days");
-                    const rects = daysGroup ? [...daysGroup.querySelectorAll("rect")] : [];
-                    if (!rects.length) return;
-
-                    let wrap = card.querySelector(".hayaki-cal-wrap");
-                    let weekdaysCol;
-                    let scrollBox;
-                    if (!wrap) {
-                        wrap = document.createElement("div");
-                        wrap.className = "hayaki-cal-wrap";
-                        weekdaysCol = document.createElement("div");
-                        weekdaysCol.className = "hayaki-cal-weekdays";
-                        scrollBox = document.createElement("div");
-                        scrollBox.className = "hayaki-cal-scroll";
-                        svg.parentNode.insertBefore(wrap, svg);
-                        wrap.appendChild(weekdaysCol);
-                        wrap.appendChild(scrollBox);
-                        scrollBox.appendChild(svg);
-                    } else {
-                        weekdaysCol = wrap.querySelector(".hayaki-cal-weekdays");
-                        scrollBox = wrap.querySelector(".hayaki-cal-scroll");
-                    }
-
-                    const weekdayTexts = [...svg.querySelectorAll("g.weekdays text")];
-                    if (weekdayTexts.length) {
-                        weekdaysCol.innerHTML = "";
-                        weekdayTexts.forEach((wt) => {
-                            const label = document.createElement("div");
-                            label.className = "hayaki-cal-weekday";
-                            label.textContent = wt.textContent || "";
-                            label.addEventListener("click", () => {
-                                wt.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-                            });
-                            weekdaysCol.appendChild(label);
-                        });
-                    }
-
-                    const now = new Date();
-                    const todayY = now.getFullYear();
-                    const todayM = now.getMonth();
-                    const todayD = now.getDate();
-                    const cellW = 12;
-                    const cellH = 14;
-                    const gap = 2;
-                    const stepX = cellW + gap;
-                    const stepY = cellH + gap;
-                    const topPad = 22;
-
-                    let maxCount = 0;
-                    let maxWeek = 0;
-                    let minWeek = Infinity;
-                    for (const r of rects) {
-                        const d = r.__data__;
-                        if (!d) continue;
-                        if (d.count > maxCount) maxCount = d.count;
-                        if (d.weekNumber > maxWeek) maxWeek = d.weekNumber;
-                        if (d.weekNumber < minWeek) minWeek = d.weekNumber;
-                    }
-                    if (!Number.isFinite(minWeek)) minWeek = 0;
-                    const colCount = Math.max(1, maxWeek - minWeek + 1);
-                    const totalW = colCount * stepX + 4;
-                    const totalH = topPad + 7 * stepY + 4;
-
-                    svg.setAttribute("viewBox", "0 0 " + totalW + " " + totalH);
-                    svg.setAttribute("width", String(totalW));
-                    svg.setAttribute("height", String(totalH));
-                    svg.style.width = totalW + "px";
-                    svg.style.height = totalH + "px";
-
-                    const monthPositions = new Map();
-                    const locale = document.documentElement.lang || undefined;
-                    const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
-                    const dayFmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
-                    let todayX = null;
-
-                    for (const r of rects) {
-                        const d = r.__data__;
-                        if (!d) continue;
-                        const col = d.weekNumber - minWeek;
-                        const x = col * stepX + 2;
-                        const y = topPad + d.weekDay * stepY;
-                        r.setAttribute("x", String(x));
-                        r.setAttribute("y", String(y));
-                        r.setAttribute("width", String(cellW));
-                        r.setAttribute("height", String(cellH));
-                        r.setAttribute("rx", "2");
-                        r.setAttribute("ry", "2");
-
-                        let level = 0;
-                        if (d.count > 0 && maxCount > 0) {
-                            const ratio = d.count / maxCount;
-                            level = ratio <= 0.2 ? 1 : ratio <= 0.4 ? 2 : ratio <= 0.6 ? 3 : ratio <= 0.8 ? 4 : 5;
-                        }
-                        r.dataset.hayakiLevel = String(level);
-
-                        if (d.date instanceof Date) {
-                            const mKey = d.date.getFullYear() + "-" + d.date.getMonth();
-                            if (!monthPositions.has(mKey)) {
-                                monthPositions.set(mKey, { x, label: monthFmt.format(d.date) });
-                            }
-                            if (d.date.getFullYear() === todayY && d.date.getMonth() === todayM && d.date.getDate() === todayD) {
-                                r.dataset.hayakiToday = "true";
-                                todayX = x;
-                            } else {
-                                delete r.dataset.hayakiToday;
-                            }
-                            const countText = reviewCountTemplate.replace("{n}", String(d.count));
-                            r.dataset.hayakiDayTip = dayFmt.format(d.date) + " · " + countText;
-                        }
-                    }
-
-                    let monthsGroup = svg.querySelector("g.hayaki-cal-months");
-                    if (!monthsGroup) {
-                        monthsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-                        monthsGroup.setAttribute("class", "hayaki-cal-months");
-                        svg.insertBefore(monthsGroup, daysGroup);
-                    }
-                    monthsGroup.innerHTML = "";
-                    let lastLabelX = -100;
-                    for (const { x, label } of monthPositions.values()) {
-                        if (x - lastLabelX < 28) continue;
-                        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-                        text.setAttribute("x", String(x));
-                        text.setAttribute("y", "14");
-                        text.textContent = label;
-                        monthsGroup.appendChild(text);
-                        lastLabelX = x;
-                    }
-
-                    const yearSpan = card.querySelector(".graph > div:has(> span > button) > span:not(:has(> button))");
-                    const yearKey = (yearSpan && yearSpan.textContent ? yearSpan.textContent.trim() : "") + ":" + colCount;
-                    const targetScroll = todayX !== null ? Math.max(0, todayX - scrollBox.clientWidth + stepX * 4) : scrollBox.scrollWidth;
-                    if (card.dataset.hayakiCalYear !== yearKey) {
-                        card.dataset.hayakiCalYear = yearKey;
-                        requestAnimationFrame(() => {
-                            scrollBox.scrollLeft = targetScroll;
-                        });
-                    }
-                }
-
-                function updateSvgMetrics(svg) {
-                    const vb = svg.viewBox && svg.viewBox.baseVal;
-                    const rect = svg.getBoundingClientRect();
-                    if (vb && vb.width > 0 && rect.width > 0) {
-                        svg.style.setProperty("--hayaki-svg-scale", (vb.width / rect.width).toFixed(3));
-                    }
-                    const bars = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect");
-                    for (const bar of bars) {
-                        const h = parseFloat(bar.getAttribute("height") || "0");
-                        if (h > 0 && h < 2) {
-                            const y = parseFloat(bar.getAttribute("y") || "0");
-                            bar.setAttribute("y", String(y - (2 - h)));
-                            bar.setAttribute("height", "2");
-                        }
-                    }
-                    const xTicks = [...svg.querySelectorAll(".x-ticks .tick")];
-                    let lastRight = -Infinity;
-                    for (const tick of xTicks) {
-                        tick.style.display = "";
-                        const box = tick.getBoundingClientRect();
-                        if (box.width === 0) continue;
-                        if (box.left < lastRight + 4) {
-                            tick.style.display = "none";
-                        } else {
-                            lastRight = box.right;
-                        }
-                    }
-                }
-
-                function enhanceToday(card) {
-                    const lines = [...card.querySelectorAll(".legend > div")];
-                    for (let i = 1; i < lines.length; i++) {
-                        const line = lines[i];
-                        const raw = line.textContent || "";
-                        if (line.dataset.hayakiFormatted === raw) continue;
-                        line.dataset.hayakiFormatted = raw;
-                        line.textContent = "";
-                        const parts = raw.split(/(\d+(?:[.,/]\d+)*%?)/g);
-                        for (const part of parts) {
-                            if (!part) continue;
-                            if (/^\d+(?:[.,/]\d+)*%?$/.test(part)) {
-                                const span = document.createElement("span");
-                                span.className = "hayaki-figure";
-                                span.textContent = part;
-                                line.appendChild(span);
-                            } else {
-                                line.appendChild(document.createTextNode(part));
-                            }
-                        }
-                    }
-                }
-
-                function watchCard(card, name) {
-                    if (card.dataset.hayakiWatched) return;
-                    card.dataset.hayakiWatched = "1";
-                    let updating = false;
-                    const refresh = () => {
-                        if (updating) return;
-                        updating = true;
-                        try {
-                            const svg = card.querySelector("svg");
-                            if (name === "today") {
-                                enhanceToday(card);
-                            } else if (name === "calendar") {
-                                enhanceCalendar(card);
-                            } else if (svg) {
-                                updateSvgMetrics(svg);
-                            }
-                            if (name === "future-due") markFutureDueBacklog(card);
-                        } finally {
-                            updating = false;
-                        }
-                    };
-                    const cardObserver = new MutationObserver(refresh);
-                    cardObserver.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] });
-                    refresh();
-                }
-
-                function run() {
-                    const headings = document.querySelectorAll(".graphs-container h1");
-                    for (const h1 of headings) {
-                        const name = titles[h1.textContent.trim()];
-                        if (!name) continue;
-                        const card = h1.closest(".container");
-                        if (!card) continue;
-                        card.dataset.hayakiGraph = name;
-                        found.add(name);
-                        watchCard(card, name);
-                    }
-                    if (!disconnected && found.size >= totalExpected) {
-                        disconnected = true;
-                        observer.disconnect();
-                    }
-                }
-
-                observer.observe(document.body, { childList: true, subtree: true });
-                setTimeout(() => {
-                    if (!disconnected) {
-                        disconnected = true;
-                        observer.disconnect();
-                    }
-                }, 10000);
-                window.addEventListener("resize", () => {
-                    document.querySelectorAll(".graphs-container .container:not([data-hayaki-graph='calendar']) svg").forEach(updateSvgMetrics);
-                });
-
-                // W-05: touch/drag tooltip positioning (12dp above finger, clamped 8dp inside window)
-                // and active bar dimming (other bars 45%), dismissing on scroll, outside tap, or dialog.
-                if (!window.hayakiChartTouchInstalled) {
-                    window.hayakiChartTouchInstalled = true;
-                    let activeTarget = null;
-                    let activeSvg = null;
-                    let lastClientX = 0;
-                    let lastClientY = 0;
-
-                    function clearActiveBars() {
-                        if (!activeSvg) return;
-                        delete activeSvg.dataset.hayakiActiveBar;
-                        activeSvg.querySelectorAll("[data-hayaki-active]").forEach((el) => delete el.dataset.hayakiActive);
-                        activeSvg = null;
-                    }
-
-                    function highlightBar(target) {
-                        clearActiveBars();
-                        const svg = target && target.closest("svg");
-                        if (!svg) return;
-                        const hoverCols = target.closest("g.hover-columns");
-                        if (hoverCols) {
-                            const cols = [...hoverCols.querySelectorAll("rect")];
-                            const idx = cols.indexOf(target);
-                            if (idx >= 0) {
-                                activeSvg = svg;
-                                svg.dataset.hayakiActiveBar = "true";
-                                const groups = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4)");
-                                groups.forEach((g) => {
-                                    const bar = g.querySelectorAll("rect")[idx];
-                                    if (bar) bar.dataset.hayakiActive = "true";
-                                });
-                            }
-                        }
-                    }
-
-                    function positionTooltip(clientX, clientY) {
-                        const tip = document.querySelector(".tooltip");
-                        if (!tip) return;
-                        const w = tip.offsetWidth || 160;
-                        const h = tip.offsetHeight || 40;
-                        const left = Math.min(Math.max(8, clientX - w / 2), Math.max(8, window.innerWidth - w - 8));
-                        const top = Math.max(8, clientY - h - 12);
-                        tip.style.setProperty("--hayaki-tip-x", Math.round(left) + "px");
-                        tip.style.setProperty("--hayaki-tip-y", Math.round(top) + "px");
-                    }
-
-                    function dismissTooltip() {
-                        if (activeTarget) {
-                            activeTarget.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
-                            activeTarget = null;
-                        }
-                        const tip = document.querySelector(".tooltip");
-                        if (tip) tip.style.opacity = "0";
-                        clearActiveBars();
-                    }
-
-                    function hitChartTarget(clientX, clientY) {
-                        const el = document.elementFromPoint(clientX, clientY);
-                        if (!el) return null;
-                        return el.closest(".graphs-container g.hover-columns rect, .graphs-container [data-hayaki-graph='calendar'] g.days rect");
-                    }
-
-                    function activateTarget(target, clientX, clientY) {
-                        lastClientX = clientX;
-                        lastClientY = clientY;
-                        if (target !== activeTarget) {
-                            if (activeTarget) {
-                                activeTarget.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
-                            }
-                            activeTarget = target;
-                            highlightBar(target);
-                            target.dispatchEvent(new MouseEvent("mousemove", {
-                                bubbles: true,
-                                clientX,
-                                clientY,
-                            }));
-                            requestAnimationFrame(() => {
-                                const tip = document.querySelector(".tooltip");
-                                if (tip && target.dataset.hayakiDayTip) {
-                                    tip.textContent = target.dataset.hayakiDayTip;
-                                }
-                                positionTooltip(lastClientX, lastClientY);
-                            });
-                        } else {
-                            positionTooltip(clientX, clientY);
-                        }
-                    }
-
-                    document.addEventListener("pointerdown", (e) => {
-                        const target = hitChartTarget(e.clientX, e.clientY);
-                        if (target) {
-                            activateTarget(target, e.clientX, e.clientY);
-                        } else {
-                            dismissTooltip();
-                        }
-                    }, { passive: true });
-
-                    document.addEventListener("pointermove", (e) => {
-                        if (e.pointerType === "mouse" && !e.buttons) {
-                            const target = hitChartTarget(e.clientX, e.clientY);
-                            if (target) activateTarget(target, e.clientX, e.clientY);
-                            else if (activeTarget) dismissTooltip();
-                            return;
-                        }
-                        if (!activeTarget) return;
-                        const target = hitChartTarget(e.clientX, e.clientY);
-                        if (target) activateTarget(target, e.clientX, e.clientY);
-                    }, { passive: true });
-
-                    document.addEventListener("touchmove", (e) => {
-                        if (!activeTarget || !e.touches || !e.touches.length) return;
-                        const t = e.touches[0];
-                        const target = hitChartTarget(t.clientX, t.clientY);
-                        if (target) activateTarget(target, t.clientX, t.clientY);
-                    }, { passive: true });
-
-                    window.addEventListener("scroll", dismissTooltip, { passive: true, capture: true });
-                    document.addEventListener("shown.bs.modal", dismissTooltip);
-                    window.addEventListener("blur", dismissTooltip);
-                }
-                run();
-            })($titlesJson, ${JSONObject.quote(reviewCountTemplate)});
-            """.trimIndent(),
-            null,
-        )
+        webView.evaluateJavascript(buildMarkGraphsScript(TR), null)
     }
 
     /**
@@ -715,13 +299,15 @@ class Statistics :
     }
 
     private fun submitSearch() {
-        val trimmed = searchDraft.trim()
-        customSearch = trimmed.ifEmpty { null }
+        val nextSearch = searchDraft.trim().ifEmpty { null }
         closeSearch()
+        if (nextSearch == customSearch) return
+        customSearch = nextSearch
         applyScope(redraw = true)
     }
 
     private fun clearSearch() {
+        if (customSearch == null) return
         customSearch = null
         searchDraft = ""
         applyScope(redraw = true)
@@ -736,28 +322,7 @@ class Statistics :
 
     private fun setChartsReloading(reloading: Boolean) {
         if (view == null) return
-        val script =
-            if (reloading) {
-                """
-                (function () {
-                    const container = document.querySelector(".graphs-container");
-                    if (!container) return;
-                    container.querySelectorAll(".graph svg").forEach((svg) => {
-                        const h = svg.getBoundingClientRect().height;
-                        if (h > 0) svg.style.minHeight = Math.round(h) + "px";
-                    });
-                    container.dataset.hayakiReloading = "true";
-                })();
-                """.trimIndent()
-            } else {
-                """
-                (function () {
-                    const container = document.querySelector(".graphs-container");
-                    if (container) delete container.dataset.hayakiReloading;
-                })();
-                """.trimIndent()
-            }
-        webViewLayout.evaluateJavascript(script)
+        webViewLayout.evaluateJavascript(buildChartsReloadingScript(reloading))
     }
 
     private fun applyPeriod(
@@ -795,12 +360,14 @@ class Statistics :
     }
 
     private fun onDeckSelected(deck: SelectableDeck?) {
-        scope =
+        val nextScope =
             when (deck) {
                 null -> return
                 is SelectableDeck.AllDecks -> null
                 is SelectableDeck.Deck -> deck.name
             }
+        if (nextScope == scope) return
+        scope = nextScope
         applyScope(redraw = true)
     }
 
@@ -822,13 +389,17 @@ class Statistics :
      * what it shows, as [handlePostRequest] answers its first request with the graphs of [scope].
      */
     private fun applyScope(redraw: Boolean) {
-        if (redraw) setChartsReloading(true)
         val deck = scope
         val query = customSearch
         launchCatchingTask {
             val search = effectiveSearchFor(deck, query)
             // another Deck or search may have been chosen, or the screen left, in the meantime
-            if (deck == scope && query == customSearch && view != null) showStatisticsOf(search, redraw)
+            if (deck != scope || query != customSearch || view == null) return@launchCatchingTask
+            val changed = search != lastAppliedSearch
+            lastAppliedSearch = search
+            val shouldRedraw = redraw && changed
+            if (shouldRedraw) setChartsReloading(true)
+            showStatisticsOf(search, shouldRedraw)
         }
     }
 
@@ -882,6 +453,535 @@ class Statistics :
         private const val CURRENT_DECK_SEARCH = "deck:current"
 
         private val DECK_FILTER_PATTERN = Regex("""(?:^|\s)-?deck:""", RegexOption.IGNORE_CASE)
+        private val REVIEW_COUNT_PLACEHOLDER_PATTERN = Regex("""987[\s.,\u00a0\u202f]?654""")
+
+        @VisibleForTesting
+        internal fun formatReviewCountTemplates(tr: GeneratedTranslations = TR): Pair<String, String> {
+            val one = tr.statisticsReviews(1).replaceFirst("1", "{n}")
+            val many = tr.statisticsReviews(987654).replace(REVIEW_COUNT_PLACEHOLDER_PATTERN, "{n}")
+            return one to many
+        }
+
+        @VisibleForTesting
+        internal fun buildChartsReloadingScript(reloading: Boolean): String =
+            if (reloading) {
+                """
+                (function () {
+                    const container = document.querySelector(".graphs-container");
+                    if (!container) return;
+                    container.querySelectorAll(".graph svg").forEach((svg) => {
+                        const h = svg.getBoundingClientRect().height;
+                        if (h > 0) svg.style.minHeight = Math.round(h) + "px";
+                    });
+                    container.dataset.hayakiReloading = "true";
+                })();
+                """.trimIndent()
+            } else {
+                """
+                (function () {
+                    const container = document.querySelector(".graphs-container");
+                    if (!container) return;
+                    delete container.dataset.hayakiReloading;
+                    container.querySelectorAll(".graph svg").forEach((svg) => {
+                        svg.style.minHeight = "";
+                    });
+                })();
+                """.trimIndent()
+            }
+
+        @VisibleForTesting
+        internal fun buildMarkGraphsScript(tr: GeneratedTranslations = TR): String {
+            val titlesJson = JSONObject(graphTitleMap(tr)).toString()
+            val (reviewCountOneTemplate, reviewCountManyTemplate) = formatReviewCountTemplates(tr)
+            return """
+                (function (titles, reviewCountOneTemplate, reviewCountManyTemplate) {
+                    const totalExpected = Object.keys(titles).length;
+                    const found = new Set();
+                    let disconnected = false;
+                    const observer = new MutationObserver(run);
+
+                    function parseTranslateX(el) {
+                        const m = /translate\(\s*([+-]?[\d.]+)/.exec(el.getAttribute("transform") || "");
+                        return m ? parseFloat(m[1]) : NaN;
+                    }
+
+                    function markFutureDueBacklog(card) {
+                        const svg = card.querySelector("svg");
+                        if (!svg) return;
+                        const bars = svg.querySelectorAll(".bars rect");
+                        let hasDatumX0 = false;
+                        for (const rect of bars) {
+                            const d = rect.__data__;
+                            if (d && typeof d.x0 === "number") {
+                                hasDatumX0 = true;
+                                if (d.x0 < 0) rect.dataset.hayakiBacklog = "true";
+                                else delete rect.dataset.hayakiBacklog;
+                            }
+                        }
+                        if (hasDatumX0) return;
+                        const ticks = [...svg.querySelectorAll(".x-ticks .tick")].map((t) => {
+                            const raw = (t.textContent || "").replace(/\u2212/g, "-").replace(/[^\d.-]/g, "");
+                            return { val: parseFloat(raw), x: parseTranslateX(t) };
+                        }).filter((t) => Number.isFinite(t.val) && Number.isFinite(t.x));
+                        let zeroX = null;
+                        const zeroTick = ticks.find((t) => t.val === 0);
+                        if (zeroTick) {
+                            zeroX = zeroTick.x;
+                        } else if (ticks.length >= 2 && ticks.some((t) => t.val < 0)) {
+                            const a = ticks[0];
+                            const b = ticks[ticks.length - 1];
+                            if (b.val !== a.val) zeroX = a.x - (a.val * (b.x - a.x)) / (b.val - a.val);
+                        }
+                        for (const rect of bars) {
+                            if (zeroX === null) {
+                                delete rect.dataset.hayakiBacklog;
+                                continue;
+                            }
+                            const x = parseFloat(rect.getAttribute("x") || "0");
+                            const w = parseFloat(rect.getAttribute("width") || "0");
+                            if (x + w * 0.5 < zeroX - 0.5) {
+                                rect.dataset.hayakiBacklog = "true";
+                            } else {
+                                delete rect.dataset.hayakiBacklog;
+                            }
+                        }
+                    }
+
+                    function enhanceCalendar(card) {
+                        const svg = card.querySelector("svg");
+                        if (!svg) return;
+                        const daysGroup = svg.querySelector("g.days");
+                        const rects = daysGroup ? [...daysGroup.querySelectorAll("rect")] : [];
+                        if (!rects.length) return;
+
+                        let wrap = card.querySelector(".hayaki-cal-wrap");
+                        let weekdaysCol;
+                        let scrollBox;
+                        if (!wrap) {
+                            wrap = document.createElement("div");
+                            wrap.className = "hayaki-cal-wrap";
+                            weekdaysCol = document.createElement("div");
+                            weekdaysCol.className = "hayaki-cal-weekdays";
+                            scrollBox = document.createElement("div");
+                            scrollBox.className = "hayaki-cal-scroll";
+                            svg.parentNode.insertBefore(wrap, svg);
+                            wrap.appendChild(weekdaysCol);
+                            wrap.appendChild(scrollBox);
+                            scrollBox.appendChild(svg);
+                        } else {
+                            weekdaysCol = wrap.querySelector(".hayaki-cal-weekdays");
+                            scrollBox = wrap.querySelector(".hayaki-cal-scroll");
+                        }
+
+                        const weekdayTexts = [...svg.querySelectorAll("g.weekdays text")];
+                        if (weekdayTexts.length) {
+                            weekdaysCol.innerHTML = "";
+                            weekdayTexts.forEach((wt) => {
+                                const label = document.createElement("div");
+                                label.className = "hayaki-cal-weekday";
+                                label.textContent = wt.textContent || "";
+                                label.addEventListener("click", () => {
+                                    wt.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+                                });
+                                weekdaysCol.appendChild(label);
+                            });
+                        }
+
+                        const now = new Date();
+                        const todayY = now.getFullYear();
+                        const todayM = now.getMonth();
+                        const todayD = now.getDate();
+                        const cellW = 12;
+                        const cellH = 14;
+                        const gap = 2;
+                        const stepX = cellW + gap;
+                        const stepY = cellH + gap;
+                        const topPad = 22;
+
+                        let maxCount = 0;
+                        let maxWeek = 0;
+                        let minWeek = Infinity;
+                        for (const r of rects) {
+                            const d = r.__data__;
+                            if (!d) continue;
+                            if (d.count > maxCount) maxCount = d.count;
+                            if (d.weekNumber > maxWeek) maxWeek = d.weekNumber;
+                            if (d.weekNumber < minWeek) minWeek = d.weekNumber;
+                        }
+                        if (!Number.isFinite(minWeek)) minWeek = 0;
+                        const colCount = Math.max(1, maxWeek - minWeek + 1);
+                        const totalW = colCount * stepX + 4;
+                        const totalH = topPad + 7 * stepY + 4;
+
+                        svg.setAttribute("viewBox", "0 0 " + totalW + " " + totalH);
+                        svg.setAttribute("width", String(totalW));
+                        svg.setAttribute("height", String(totalH));
+                        svg.style.width = totalW + "px";
+                        svg.style.height = totalH + "px";
+
+                        const monthPositions = new Map();
+                        const locale = document.documentElement.lang || undefined;
+                        const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+                        const dayFmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+                        let todayX = null;
+
+                        for (const r of rects) {
+                            const d = r.__data__;
+                            if (!d) continue;
+                            const col = d.weekNumber - minWeek;
+                            const x = col * stepX + 2;
+                            const y = topPad + d.weekDay * stepY;
+                            r.setAttribute("x", String(x));
+                            r.setAttribute("y", String(y));
+                            r.setAttribute("width", String(cellW));
+                            r.setAttribute("height", String(cellH));
+                            r.setAttribute("rx", "2");
+                            r.setAttribute("ry", "2");
+
+                            let level = 0;
+                            if (d.count > 0 && maxCount > 0) {
+                                const ratio = d.count / maxCount;
+                                level = ratio <= 0.2 ? 1 : ratio <= 0.4 ? 2 : ratio <= 0.6 ? 3 : ratio <= 0.8 ? 4 : 5;
+                            }
+                            r.dataset.hayakiLevel = String(level);
+
+                            if (d.date instanceof Date) {
+                                const mKey = d.date.getFullYear() + "-" + d.date.getMonth();
+                                if (!monthPositions.has(mKey)) {
+                                    monthPositions.set(mKey, { x, label: monthFmt.format(d.date) });
+                                }
+                                if (d.date.getFullYear() === todayY && d.date.getMonth() === todayM && d.date.getDate() === todayD) {
+                                    r.dataset.hayakiToday = "true";
+                                    todayX = x;
+                                } else {
+                                    delete r.dataset.hayakiToday;
+                                }
+                                const tpl = d.count === 1 ? reviewCountOneTemplate : reviewCountManyTemplate;
+                                const countText = tpl.replace("{n}", String(d.count));
+                                r.dataset.hayakiDayTip = dayFmt.format(d.date) + " · " + countText;
+                            }
+                        }
+
+                        let monthsGroup = svg.querySelector("g.hayaki-cal-months");
+                        if (!monthsGroup) {
+                            monthsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                            monthsGroup.setAttribute("class", "hayaki-cal-months");
+                            svg.insertBefore(monthsGroup, daysGroup);
+                        }
+                        monthsGroup.innerHTML = "";
+                        let lastLabelX = -100;
+                        for (const { x, label } of monthPositions.values()) {
+                            if (x - lastLabelX < 28) continue;
+                            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                            text.setAttribute("x", String(x));
+                            text.setAttribute("y", "14");
+                            text.textContent = label;
+                            monthsGroup.appendChild(text);
+                            lastLabelX = x;
+                        }
+
+                        const yearSpan = card.querySelector(".graph > div:has(> span > button) > span:not(:has(> button))");
+                        const yearKey = (yearSpan && yearSpan.textContent ? yearSpan.textContent.trim() : "") + ":" + colCount;
+                        if (card.dataset.hayakiCalYear !== yearKey) {
+                            card.dataset.hayakiCalYear = yearKey;
+                            requestAnimationFrame(() => {
+                                const maxScroll = Math.max(0, scrollBox.scrollWidth - scrollBox.clientWidth);
+                                const rawScroll =
+                                    todayX !== null
+                                        ? Math.min(maxScroll, Math.max(0, todayX - scrollBox.clientWidth + stepX * 4))
+                                        : maxScroll;
+                                const isRtl = getComputedStyle(scrollBox).direction === "rtl";
+                                scrollBox.scrollLeft = isRtl ? -(maxScroll - rawScroll) : rawScroll;
+                            });
+                        }
+                    }
+
+                    function updateSvgMetrics(svg) {
+                        const vb = svg.viewBox && svg.viewBox.baseVal;
+                        const rect = svg.getBoundingClientRect();
+                        if (vb && vb.width > 0 && rect.width > 0) {
+                            svg.style.setProperty("--hayaki-svg-scale", (vb.width / rect.width).toFixed(3));
+                        }
+                        const bars = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect");
+                        for (const bar of bars) {
+                            const h = parseFloat(bar.getAttribute("height") || "0");
+                            if (h > 0 && h < 2) {
+                                const y = parseFloat(bar.getAttribute("y") || "0");
+                                bar.setAttribute("y", String(y - (2 - h)));
+                                bar.setAttribute("height", "2");
+                            }
+                        }
+                        const xTicks = [...svg.querySelectorAll(".x-ticks .tick")];
+                        let lastRight = -Infinity;
+                        for (const tick of xTicks) {
+                            tick.style.display = "";
+                            const box = tick.getBoundingClientRect();
+                            if (box.width === 0) continue;
+                            if (box.left < lastRight + 4) {
+                                tick.style.display = "none";
+                            } else {
+                                lastRight = box.right;
+                            }
+                        }
+                    }
+
+                    function enhanceToday(card) {
+                        const lines = [...card.querySelectorAll(".legend > div")];
+                        for (let i = 1; i < lines.length; i++) {
+                            const line = lines[i];
+                            let src = line.querySelector(":scope > .hayaki-today-src");
+                            let out = line.querySelector(":scope > .hayaki-today-out");
+                            if (!src) {
+                                src = document.createElement("span");
+                                src.className = "hayaki-today-src";
+                                src.hidden = true;
+                                while (line.firstChild) {
+                                    src.appendChild(line.firstChild);
+                                }
+                                out = document.createElement("span");
+                                out.className = "hayaki-today-out";
+                                line.appendChild(src);
+                                line.appendChild(out);
+                            } else if (!out) {
+                                out = document.createElement("span");
+                                out.className = "hayaki-today-out";
+                                line.appendChild(out);
+                            }
+                            const raw = src.textContent || "";
+                            if (line.dataset.hayakiFormatted === raw) continue;
+                            line.dataset.hayakiFormatted = raw;
+                            out.textContent = "";
+                            const parts = raw.split(/(\d+(?:[.,/]\d+)*%?)/g);
+                            for (const part of parts) {
+                                if (!part) continue;
+                                if (/^\d+(?:[.,/]\d+)*%?$/.test(part)) {
+                                    const span = document.createElement("span");
+                                    span.className = "hayaki-figure";
+                                    span.textContent = part;
+                                    out.appendChild(span);
+                                } else {
+                                    out.appendChild(document.createTextNode(part));
+                                }
+                            }
+                        }
+                    }
+
+                    function watchCard(card, name) {
+                        if (card.dataset.hayakiWatched) return;
+                        card.dataset.hayakiWatched = "1";
+                        let updating = false;
+                        const refresh = () => {
+                            if (updating) return;
+                            updating = true;
+                            try {
+                                const svg = card.querySelector("svg");
+                                if (name === "today") {
+                                    enhanceToday(card);
+                                } else if (name === "calendar") {
+                                    enhanceCalendar(card);
+                                } else if (svg) {
+                                    updateSvgMetrics(svg);
+                                }
+                                if (name === "future-due") markFutureDueBacklog(card);
+                            } finally {
+                                updating = false;
+                            }
+                        };
+                        const cardObserver = new MutationObserver(refresh);
+                        const opts =
+                            name === "today"
+                                ? { childList: true, subtree: true, characterData: true }
+                                : { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] };
+                        cardObserver.observe(card, opts);
+                        refresh();
+                    }
+
+                    function run() {
+                        const headings = document.querySelectorAll(".graphs-container h1");
+                        for (const h1 of headings) {
+                            const name = titles[h1.textContent.trim()];
+                            if (!name) continue;
+                            const card = h1.closest(".container");
+                            if (!card) continue;
+                            card.dataset.hayakiGraph = name;
+                            found.add(name);
+                            watchCard(card, name);
+                        }
+                        if (!disconnected && found.size >= totalExpected) {
+                            disconnected = true;
+                            observer.disconnect();
+                        }
+                    }
+
+                    observer.observe(document.body, { childList: true, subtree: true });
+                    setTimeout(() => {
+                        if (!disconnected) {
+                            disconnected = true;
+                            observer.disconnect();
+                        }
+                    }, 10000);
+                    window.addEventListener("resize", () => {
+                        document.querySelectorAll(".graphs-container .container:not([data-hayaki-graph='calendar']) svg").forEach(updateSvgMetrics);
+                    });
+
+                    // W-05: touch/drag tooltip positioning (12dp above finger, flipping below near top edge,
+                    // written to documentElement so Svelte's cssText flushes cannot wipe it) and active bar
+                    // dimming (other bars 45%), dismissing on scroll, outside tap, or dialog.
+                    if (!window.hayakiChartTouchInstalled) {
+                        window.hayakiChartTouchInstalled = true;
+                        let activeTarget = null;
+                        let activeSvg = null;
+                        let lastClientX = 0;
+                        let lastClientY = 0;
+                        let syncingTip = false;
+                        let observedTip = null;
+
+                        function clearActiveBars() {
+                            if (!activeSvg) return;
+                            delete activeSvg.dataset.hayakiActiveBar;
+                            activeSvg.querySelectorAll("[data-hayaki-active]").forEach((el) => delete el.dataset.hayakiActive);
+                            activeSvg = null;
+                        }
+
+                        function highlightBar(target) {
+                            clearActiveBars();
+                            const svg = target && target.closest("svg");
+                            if (!svg) return;
+                            const hoverCols = target.closest("g.hover-columns");
+                            if (hoverCols) {
+                                const cols = [...hoverCols.querySelectorAll("rect")];
+                                const idx = cols.indexOf(target);
+                                if (idx >= 0) {
+                                    activeSvg = svg;
+                                    svg.dataset.hayakiActiveBar = "true";
+                                    const groups = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4)");
+                                    groups.forEach((g) => {
+                                        const bar = g.querySelectorAll("rect")[idx];
+                                        if (bar) bar.dataset.hayakiActive = "true";
+                                    });
+                                }
+                            }
+                        }
+
+                        function positionTooltip(clientX, clientY) {
+                            const tip = document.querySelector(".tooltip");
+                            if (!tip) return;
+                            const w = tip.offsetWidth || 160;
+                            const h = tip.offsetHeight || 40;
+                            const left = Math.min(Math.max(8, clientX - w / 2), Math.max(8, window.innerWidth - w - 8));
+                            const above = clientY - h - 12;
+                            const top = above >= 8 ? above : Math.min(Math.max(8, window.innerHeight - h - 8), clientY + 24);
+                            document.documentElement.style.setProperty("--hayaki-tip-x", Math.round(left) + "px");
+                            document.documentElement.style.setProperty("--hayaki-tip-y", Math.round(top) + "px");
+                        }
+
+                        const tipObserver = new MutationObserver(() => {
+                            if (syncingTip || !activeTarget) return;
+                            syncTipContentAndPosition();
+                        });
+
+                        function observeTip(tip) {
+                            if (!tip || tip === observedTip) return;
+                            tipObserver.disconnect();
+                            observedTip = tip;
+                            tipObserver.observe(tip, {
+                                childList: true,
+                                subtree: true,
+                                characterData: true,
+                                attributes: true,
+                                attributeFilter: ["style", "class"],
+                            });
+                        }
+
+                        function syncTipContentAndPosition() {
+                            const tip = document.querySelector(".tooltip");
+                            if (!tip) return;
+                            observeTip(tip);
+                            const dayTip = activeTarget && activeTarget.dataset ? activeTarget.dataset.hayakiDayTip : "";
+                            if (dayTip && tip.textContent !== dayTip) {
+                                syncingTip = true;
+                                try {
+                                    tip.textContent = dayTip;
+                                } finally {
+                                    syncingTip = false;
+                                }
+                            }
+                            positionTooltip(lastClientX, lastClientY);
+                        }
+
+                        function dismissTooltip() {
+                            if (activeTarget) {
+                                const prev = activeTarget;
+                                activeTarget = null;
+                                prev.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+                            }
+                            const tip = document.querySelector(".tooltip");
+                            if (tip) tip.style.opacity = "0";
+                            clearActiveBars();
+                        }
+
+                        function hitChartTarget(clientX, clientY) {
+                            const el = document.elementFromPoint(clientX, clientY);
+                            if (!el) return null;
+                            return el.closest(".graphs-container g.hover-columns rect, .graphs-container [data-hayaki-graph='calendar'] g.days rect");
+                        }
+
+                        function activateTarget(target, clientX, clientY) {
+                            lastClientX = clientX;
+                            lastClientY = clientY;
+                            if (target !== activeTarget) {
+                                if (activeTarget) {
+                                    activeTarget.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+                                }
+                                activeTarget = target;
+                                highlightBar(target);
+                                target.dispatchEvent(new MouseEvent("mousemove", {
+                                    bubbles: true,
+                                    clientX,
+                                    clientY,
+                                }));
+                                requestAnimationFrame(syncTipContentAndPosition);
+                            } else {
+                                syncTipContentAndPosition();
+                            }
+                        }
+
+                        document.addEventListener("pointerdown", (e) => {
+                            const target = hitChartTarget(e.clientX, e.clientY);
+                            if (target) {
+                                activateTarget(target, e.clientX, e.clientY);
+                            } else {
+                                dismissTooltip();
+                            }
+                        }, { passive: true });
+
+                        document.addEventListener("pointermove", (e) => {
+                            if (e.pointerType === "mouse" && !e.buttons) {
+                                const target = hitChartTarget(e.clientX, e.clientY);
+                                if (target) activateTarget(target, e.clientX, e.clientY);
+                                else if (activeTarget) dismissTooltip();
+                                return;
+                            }
+                            if (!activeTarget) return;
+                            const target = hitChartTarget(e.clientX, e.clientY);
+                            if (target) activateTarget(target, e.clientX, e.clientY);
+                        }, { passive: true });
+
+                        document.addEventListener("touchmove", (e) => {
+                            if (!activeTarget || !e.touches || !e.touches.length) return;
+                            const t = e.touches[0];
+                            const target = hitChartTarget(t.clientX, t.clientY);
+                            if (target) activateTarget(target, t.clientX, t.clientY);
+                        }, { passive: true });
+
+                        window.addEventListener("scroll", dismissTooltip, { passive: true, capture: true });
+                        document.addEventListener("shown.bs.modal", dismissTooltip);
+                        window.addEventListener("blur", dismissTooltip);
+                    }
+                    run();
+                })($titlesJson, ${JSONObject.quote(reviewCountOneTemplate)}, ${JSONObject.quote(reviewCountManyTemplate)});
+                """.trimIndent()
+        }
 
         /**
          * Maps each Statistics card's translated heading to its `data-hayaki-graph` token.
@@ -928,7 +1028,7 @@ private fun StatisticsControlsRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(horizontal = foundation.spacing.screenMargin),
+            .padding(horizontal = foundation.spacing.screenMargin, vertical = 4.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         val maxChipWidth = (maxWidth - 8.dp) / 2
@@ -1060,7 +1160,8 @@ private fun StatisticsSearchChip(
             }
             Box(
                 Modifier
-                    .size(40.dp)
+                    .width(48.dp)
+                    .heightIn(min = 40.dp)
                     .clickable(clearInteractions, ripple(), role = Role.Button, onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {

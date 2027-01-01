@@ -101,7 +101,7 @@ class CsvImporter : PageFragment() {
         backCallback = ImportBackCallback().also { requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, it) }
         super.onCreate(savedInstanceState)
         canImport = false
-        unreadableError = null
+        updateUnreadableError(null)
         convertedFrom = requireArguments().getString(ARG_CONVERTED_FROM)?.let(TextEncoding::valueOf)
         return CsvImporterWebViewClient()
     }
@@ -130,20 +130,25 @@ class CsvImporter : PageFragment() {
                 val metadata = runCatching { CsvMetadata.parseFrom(result) }.getOrNull()
                 if (metadata != null && metadata.previewList.isEmpty()) {
                     canImport = false
-                    unreadableError = ""
+                    updateUnreadableError("")
                 } else {
                     canImport = true
-                    unreadableError = null
+                    updateUnreadableError(null)
                 }
             }
             result
         } catch (e: Throwable) {
             if (e !is BackendInterruptedException && (method == "getCsvMetadata" || method == "importCsv")) {
                 canImport = false
-                unreadableError = e.localizedMessage ?: e.message.orEmpty()
+                updateUnreadableError(e.localizedMessage ?: e.message.orEmpty())
             }
             throw e
         }
+    }
+
+    private fun updateUnreadableError(error: String?) {
+        unreadableError = error
+        setOverlayHidesWebView(error != null)
     }
 
     private fun triggerImport() {
