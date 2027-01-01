@@ -216,6 +216,17 @@ private fun Decks(
         remember(state.decks, state.studiedToday) {
             state.decks.any { it.hasCardsLeft } || state.studiedToday == 0
         }
+    // S-12: when the collection's selected deck is a hidden Default Deck on tablets, highlight the
+    // same visible deck the right pane opens with (first with cards left, else first) without mutating
+    // the collection's selection.
+    val fallbackSelectedDid =
+        remember(state.decks, highlightSelected) {
+            if (highlightSelected && state.decks.none { it.isSelected }) {
+                state.decks.firstOrNull { it.hasCardsLeft }?.did ?: state.decks.firstOrNull()?.did
+            } else {
+                null
+            }
+        }
     // converted before it is multiplied: Android enlarges a large size less than a small one
     val nameEm =
         with(density) {
@@ -293,7 +304,7 @@ private fun Decks(
                     actions = actions,
                     animate = animate,
                     rowOpacity = rowOpacity,
-                    highlightSelected = highlightSelected,
+                    highlightSelected = highlightSelected && (deck.isSelected || deck.did == fallbackSelectedDid),
                     isFirst = index == 0,
                     isLast = index == state.decks.lastIndex,
                     modifier =
@@ -382,7 +393,7 @@ private fun DeckRow(
     val interactions = remember { MutableInteractionSource() }
     val shape = segmentShape(isFirst, isLast)
     val rowBackground by animateColorAsState(
-        targetValue = if (highlightSelected && deck.isSelected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+        targetValue = if (highlightSelected) scheme.secondaryContainer else scheme.surfaceContainerLow,
         animationSpec = foundation.motion.state(),
         label = "deck row fill",
     )

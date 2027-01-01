@@ -11,7 +11,11 @@ import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Decks
+import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.libanki.Utils
 import com.ichi2.anki.libanki.mediaFolder
+import com.ichi2.anki.libanki.sched.DeckNode
+import com.ichi2.anki.libanki.sched.REPORT_LIMIT
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.progress.HasProgress
 import com.ichi2.anki.progress.ProgressManager
@@ -51,12 +55,18 @@ class StudyOptionsViewModel :
         field = MutableStateFlow<File?>(null)
     val mediaDir: File? get() = flowOfMediaDir.value
 
+    private var hasLoadedOnce = false
+    private var initialFallbackDeckId: DeckId? = null
+
     /**
      * Refreshes the deck statistics, deck name, description, and menu-state flags from
-     * the collection.
+     * the collection. When [preferVisibleDeck] is true (two-pane tablet layout, S-12) and
+     * the collection's selected deck is hidden from the due tree (e.g. an empty Default Deck),
+     * displays the first visible deck that has cards left (or the first visible deck) without
+     * mutating the collection's selected deck.
      */
-    suspend fun refreshData() {
-        withOpenColOrNull { updateStateFromCollection() }
+    suspend fun refreshData(preferVisibleDeck: Boolean = false) {
+        withOpenColOrNull { updateStateFromCollection(preferVisibleDeck) }
     }
 
     suspend fun rebuildCram(deckId: DeckId) {
@@ -83,7 +93,33 @@ class StudyOptionsViewModel :
     /**
      * See https://github.com/ankitects/anki/blob/b05c9d15986ab4e33daa2a47a947efb066bb69b6/qt/aqt/overview.py#L226-L272
      */
-    private fun Collection.updateStateFromCollection() {
+    private fun Collection.updateStateFromCollection(preferVisibleDeck: Boolean = false) {
+        val isInitialLoad = !hasLoadedOnce
+        hasLoadedOnce = true
+        val fallbackNode =
+            if (preferVisibleDeck) {
+                val fullTree = sched.deckDueTree()
+                if (fullTree.find(decks.selected()) != null) {
+                    initialFallbackDeckId = null
+                    null
+                } else if (isInitialLoad) {
+                    (
+                        fullTree.children.firstOrNull { it.newCount + it.lrnCount + it.revCount > 0 }
+                            ?: fullTree.children.firstOrNull()
+                    ).also { initialFallbackDeckId = it?.did }
+                } else {
+                    initialFallbackDeckId?.let { fullTree.find(it) }.also {
+                        if (it == null) initialFallbackDeckId = null
+                    }
+                }
+            } else {
+                initialFallbackDeckId = null
+                null
+            }
+        if (fallbackNode != null) {
+            updateStateFromVisibleNode(fallbackNode)
+            return
+        }
         val deck = decks.current()
         val study = currentDeckStudyState()
         val deckId = study.deckId
@@ -134,6 +170,71 @@ class StudyOptionsViewModel :
                         data = data,
                     )
                 study.availability == StudyAvailability.NoCardsAvailable ->
+                    StudyOptionsState.Congrats(
+                        deckId = deckId,
+                        deckName = deck.name,
+                        isDynamic = isDynamic,
+                        data = data,
+                    )
+                else ->
+                    StudyOptionsState.StudyOptions(
+                        deckId = deckId,
+                        deckName = deck.name,
+                        deckDescription = description,
+                        isDynamic = isDynamic,
+                        data = data,
+                    )
+            }
+    }
+
+    private fun Collection.updateStateFromVisibleNode(node: DeckNode) {
+        val deckId = node.did
+        val deck = decks.getLegacy(deckId) ?: decks.current()
+        val isDynamic = deck.isFiltered
+        val cardCount = decks.cardCount(deckId, includeSubdecks = true)
+        val idsSql = Utils.ids2str(decks.deckAndChildIds(deckId))
+        val totalNew =
+            db.queryScalar(
+                "SELECT count() FROM cards WHERE id IN (SELECT id FROM cards WHERE did IN $idsSql AND queue = ${QueueType.New.code} LIMIT ?)",
+                REPORT_LIMIT,
+            )
+        val haveBuried =
+            db.queryScalar(
+                "SELECT EXISTS(SELECT 1 FROM cards WHERE did IN $idsSql AND queue IN (${QueueType.SiblingBuried.code}, ${QueueType.ManuallyBuried.code}))",
+            ) != 0
+        val description =
+            if (isDynamic) {
+                null
+            } else if (deck.descriptionAsMarkdown) {
+                @Suppress("DEPRECATION")
+                renderMarkdown(deck.description, sanitize = true)
+            } else {
+                deck.description
+            }
+        val data =
+            DeckStudyData(
+                newCardsToday = node.newCount,
+                lrnCardsToday = node.lrnCount,
+                revCardsToday = node.revCount,
+                buriedNew = 0,
+                buriedLearning = 0,
+                buriedReview = 0,
+                totalNewCards = totalNew,
+                numberOfCardsInDeck = cardCount,
+            )
+        flowOfIsFilteredDeck.value = isDynamic
+        flowOfHaveBuried.value = haveBuried
+        flowOfSelectedDeckId.value = deckId
+        flowOfMediaDir.value = mediaFolder
+        flowOfState.value =
+            when {
+                !isDynamic && cardCount == 0 ->
+                    StudyOptionsState.Empty(
+                        deckId = deckId,
+                        deckName = deck.name,
+                        data = data,
+                    )
+                node.newCount + node.lrnCount + node.revCount == 0 ->
                     StudyOptionsState.Congrats(
                         deckId = deckId,
                         deckName = deck.name,

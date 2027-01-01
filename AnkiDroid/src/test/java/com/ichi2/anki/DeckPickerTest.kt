@@ -1232,6 +1232,18 @@ class DeckPickerTest : RobolectricTest() {
             .toInt()
 
     private fun scrollStudyTo(position: Int) {
+        val expandLabel = targetContext.getString(R.string.study_options_expand_description)
+        if (composeRule.onAllNodesWithText(expandLabel).fetchSemanticsNodes().isNotEmpty()) {
+            composeRule.onNodeWithText(expandLabel).performClick()
+            composeRule.waitForIdle()
+            // Reset to 0 before scrolling to the exact target offset.
+            val current = studyScrollPosition()
+            if (current != 0) {
+                composeRule.onNodeWithTag("study_options_scroll").performSemanticsAction(SemanticsActions.ScrollBy) {
+                    it(0f, -current.toFloat())
+                }
+            }
+        }
         val distance = (position - studyScrollPosition()).toFloat()
         composeRule.onNodeWithTag("study_options_scroll").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
         // The accessibility action schedules the scroll. Wait for its frame before saving the Fragment.
@@ -1263,35 +1275,47 @@ class DeckPickerTest : RobolectricTest() {
     }
 
     @Test
+    fun `tablet study options pane opens on first visible deck with cards when Default is hidden`() {
+        assumeTrue("We are running on a tablet", qualifiers!!.contains("xlarge"))
+        val emptyDeck = addDeck("Alpha Empty")
+        val dueDeck = addDeck("Beta Due")
+        col.setDeck(listOf(addBasicNote().firstCard().id), dueDeck)
+        assertEquals(DEFAULT_DECK_ID, col.decks.selected())
+        assertThat(col.sched.deckDueTree().find(DEFAULT_DECK_ID), nullValue())
+        assertThat(emptyDeck, notNullValue())
+
+        deckPicker {
+            advanceRobolectricLooperUntil { fragment?.viewModel?.selectedDeckId == dueDeck }
+            composeRule.onNodeWithTag("study_deck_title").assertTextEquals("Beta Due")
+            // Does not mutate the collection's selected deck behind the user's back.
+            assertEquals(DEFAULT_DECK_ID, col.decks.selected())
+        }
+    }
+
+    @Test
     fun `study options menu items are only displayed in fragmented mode`() {
+        addBasicNote()
         deckPickerEx {
             val isTablet = fragmented
             val menu = menu()
+            // S-12: on tablets the right pane owns its own 64dp bar, so StudyOptions items never
+            // appear in the left-pane DeckPicker menu in either layout.
+            assertThat(
+                "custom study must not appear in the Decks toolbar",
+                menu.findItem(R.id.action_custom_study),
+                nullValue(),
+            )
+            assertThat(
+                "deck options must not appear in the Decks toolbar",
+                menu.findItem(R.id.action_deck_or_study_options),
+                nullValue(),
+            )
             if (isTablet) {
-                // Ossifies the split-pane menu decision: the side panel fragment contributes
-                // its items to this activity's toolbar via its MenuProvider.
-                assertThat(
-                    "custom study should be displayed in fragmented mode",
-                    menu.findItem(R.id.action_custom_study),
-                    notNullValue(),
-                )
-                assertThat(
-                    "deck options should be displayed in fragmented mode",
-                    menu.findItem(R.id.action_deck_or_study_options),
-                    notNullValue(),
-                )
+                composeRule.onNodeWithContentDescription(TR.sentenceCase.customStudy).assertIsDisplayed()
+                composeRule.onNodeWithContentDescription(TR.sentenceCase.deckOptions).assertIsDisplayed()
             } else {
-                // No side panel fragment exists: its items must not appear.
-                assertThat(
-                    "custom study must not be displayed outside fragmented mode",
-                    menu.findItem(R.id.action_custom_study),
-                    nullValue(),
-                )
-                assertThat(
-                    "deck options must not be displayed outside fragmented mode",
-                    menu.findItem(R.id.action_deck_or_study_options),
-                    nullValue(),
-                )
+                composeRule.onNodeWithContentDescription(TR.sentenceCase.customStudy).assertDoesNotExist()
+                composeRule.onNodeWithContentDescription(TR.sentenceCase.deckOptions).assertDoesNotExist()
             }
         }
     }
@@ -1519,7 +1543,14 @@ class DeckPickerTest : RobolectricTest() {
             viewModel.reloadDeckCounts().join()
             advanceRobolectricLooper()
 
-            assertTrue(studyActionBinding.button.isVisible, "a new Card is left")
+            if (fragmented) {
+                // S-12: when the right StudyOptions pane is open on tablets, its docked action is
+                // the single filled CTA and the left pane's floating Study button stays hidden.
+                assertFalse(studyActionBinding.button.isVisible, "Study button stays hidden while the tablet pane is open")
+                composeRule.onNodeWithTag("studyoptions_start").assertIsDisplayed()
+            } else {
+                assertTrue(studyActionBinding.button.isVisible, "a new Card is left")
+            }
         }
 
     @Test

@@ -85,6 +85,8 @@ internal fun StudyOptionsScreen(
     onCustomStudy: () -> Unit,
     onHeadingHeightPx: (Int) -> Unit = {},
     startCustomActions: List<CustomAccessibilityAction> = emptyList(),
+    descriptionExpanded: Boolean = false,
+    onExpandDescription: (() -> Unit)? = null,
 ) {
     val paper = MaterialTheme.foundation
     Column(
@@ -163,6 +165,8 @@ internal fun StudyOptionsScreen(
                     DeckDescription(
                         html = description,
                         mediaDir = mediaDir,
+                        expanded = descriptionExpanded,
+                        onExpand = onExpandDescription,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
@@ -418,11 +422,14 @@ private fun StudyOptionsLoadingPlaceholder(inPane: Boolean) {
 private fun DeckDescription(
     html: String,
     mediaDir: File?,
+    expanded: Boolean = false,
+    onExpand: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val paper = MaterialTheme.foundation
     val scope = rememberCoroutineScope()
-    var expanded by remember(html) { mutableStateOf(false) }
+    var localExpanded by remember(html) { mutableStateOf(expanded) }
+    val isExpanded = if (onExpand != null) expanded else localExpanded
     var truncated by remember(html) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
         key(html, mediaDir) {
@@ -444,11 +451,11 @@ private fun DeckDescription(
                 update = { view ->
                     view.setTextColor(paper.colors.onBackground.toArgb())
                     view.setLinkTextColor(paper.colors.emphasis.toArgb())
-                    view.maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_MAX_LINES
-                    view.ellipsize = if (expanded) null else TextUtils.TruncateAt.END
+                    view.maxLines = if (isExpanded) Int.MAX_VALUE else DESCRIPTION_MAX_LINES
+                    view.ellipsize = if (isExpanded) null else TextUtils.TruncateAt.END
                     view.post {
                         val layout = view.layout
-                        if (!expanded && layout != null && layout.lineCount > 0) {
+                        if (!isExpanded && layout != null && layout.lineCount > 0) {
                             truncated =
                                 layout.lineCount > DESCRIPTION_MAX_LINES ||
                                 layout.getEllipsisCount(layout.lineCount - 1) > 0
@@ -457,10 +464,12 @@ private fun DeckDescription(
                 },
             )
         }
-        if (truncated && !expanded) {
+        if (truncated && !isExpanded) {
             TextAction(
                 label = stringResource(R.string.study_options_expand_description),
-                onClick = { expanded = true },
+                onClick = {
+                    if (onExpand != null) onExpand() else localExpanded = true
+                },
             )
         }
     }

@@ -141,7 +141,8 @@ class DeckPickerStartupTest : RobolectricTest() {
                 viewModel.updateDeckList().join()
                 assertFalse(CollectionManager.isOpenUnsafe(), "Startup must not have opened the collection yet")
 
-                assertTrue(activity.findViewById<ProgressBar>(R.id.progress_bar).isShown)
+                // S-11: no spinner on Decks during initial load; still placeholders replace the progress bar.
+                assertFalse(activity.findViewById<ProgressBar>(R.id.progress_bar).isShown)
                 compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).assertDoesNotExist()
 
                 releaseStartup.countDown()

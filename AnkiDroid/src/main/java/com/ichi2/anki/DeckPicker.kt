@@ -374,9 +374,6 @@ open class DeckPicker :
     /** Study button expands/collapses together with the bottom navigation bar's hide signal (S-08). */
     private val studyActionExpanded = mutableStateOf(true)
 
-    /** Ensures initial two-pane open avoids a hidden Default Deck without overriding later backend deletions. */
-    private var hasSelectedInitialTabletDeck = false
-
     private var launchStudyAllJob: Job? = null
 
     private var addNoteJob: Job? = null
@@ -773,7 +770,16 @@ open class DeckPicker :
 
         registerStudyOptionsStudyHandler { start ->
             Timber.d("Opening study screen from DeckPicker's study options panel")
-            openReviewer(start)
+            val targetDeck = start?.deckId
+            if (targetDeck != null && viewModel.focusedDeck != targetDeck) {
+                launchCatchingTask {
+                    withCol { if (decks.selected() != targetDeck) decks.select(targetDeck) }
+                    viewModel.focusedDeck = targetDeck
+                    openReviewer(start)
+                }
+            } else {
+                openReviewer(start)
+            }
         }
 
         registerStudyOptionsAddEditReminderHandler { did: DeckId ->
@@ -1264,23 +1270,7 @@ open class DeckPicker :
         viewModel.flowOfDisableShortcuts.collectInLifecycle(::disableDeckAndChildrenShortcuts)
         viewModel.onError.collectInLifecycle(::onError)
         viewModel.flowOfPromptUserToUpdateScheduler.collectInLifecycle(::onPromptUserToUpdateScheduler)
-        viewModel.flowOfDeckListScreen.collectInLifecycle { screenState ->
-            if (fragmented && !hasSelectedInitialTabletDeck && screenState != null && screenState.decks.isNotEmpty()) {
-                hasSelectedInitialTabletDeck = true
-                if (screenState.decks.none { it.isSelected }) {
-                    val preferred =
-                        screenState.decks.firstOrNull { it.newCount + it.lrnCount + it.revCount > 0 }
-                            ?: screenState.decks.first()
-                    launchCatchingTask {
-                        withCol { decks.select(preferred.did) }
-                        viewModel.focusedDeck = preferred.did
-                        viewModel.reloadDeckCounts()
-                        fragment?.refreshInterface()
-                    }
-                }
-            }
-            updateStudyActionVisibility()
-        }
+        viewModel.flowOfDeckListScreen.collectInLifecycle { updateStudyActionVisibility() }
         viewModel.flowOfOptionsMenuState.filterNotNull().collectInLifecycle(::onOptionsMenuUpdated)
         viewModel.flowOfDeckListInInitialState.filterNotNull().collectInLifecycle(::onCollectionStatusChanged)
         viewModel.flowOfCollectionHasNoCards.collectInLifecycle(::onStudyOptionsVisibilityChanged)

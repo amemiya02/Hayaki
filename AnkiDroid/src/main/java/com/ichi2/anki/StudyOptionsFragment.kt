@@ -21,24 +21,40 @@ import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
 import androidx.core.text.HtmlCompat
 import androidx.core.text.parseAsHtml
@@ -62,7 +78,6 @@ import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.preferences.ScreenTitleAction
-import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.progress.observeProgress
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.ui.toMenuGroups
@@ -71,7 +86,9 @@ import com.ichi2.anki.utils.ext.setFragmentResultListener
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.utils.showDialogFragment
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.barOverContent
 import com.ichi2.compose.ui.rememberScrolled
 import org.intellij.lang.annotations.Language
 import timber.log.Timber
@@ -101,6 +118,7 @@ class StudyOptionsFragment :
 
     private var scrollDeckId: DeckId? = null
     private var scrollState by mutableStateOf(ScrollState(0))
+    private var descriptionExpanded by mutableStateOf(false)
 
     private var fragmented = false
     private var hasResumedView = false
@@ -111,6 +129,7 @@ class StudyOptionsFragment :
         super.onCreate(savedInstanceState)
         scrollDeckId = savedInstanceState?.getLong(STATE_DISPLAYED_DECK_ID)?.takeIf { it != 0L }
         scrollState = ScrollState(savedInstanceState?.getInt(STATE_SCROLL_OFFSET) ?: 0)
+        descriptionExpanded = savedInstanceState?.getBoolean(STATE_DESCRIPTION_EXPANDED) ?: false
         // Subscribe once per fragment: returning from another panel can recreate its view.
         ChangeManager.subscribe(this)
         observeProgress(viewModel) { progress -> getString(progress.messageRes) }
@@ -164,6 +183,8 @@ class StudyOptionsFragment :
                             onCustomStudy = ::showCustomStudyContextMenu,
                             onHeadingHeightPx = { headingHeightPx = it },
                             startCustomActions = paneStartActions,
+                            descriptionExpanded = descriptionExpanded,
+                            onExpandDescription = { descriptionExpanded = true },
                         )
                     }
                 }
@@ -179,6 +200,7 @@ class StudyOptionsFragment :
     ) {
         var expanded by remember { mutableStateOf(false) }
         val scrolled by rememberScrolled(scrollState)
+        val foundation = MaterialTheme.foundation
         val menu = MenuBuilder(requireContext())
         onCreateMenu(menu, requireActivity().menuInflater)
         onPrepareMenu(menu)
@@ -189,25 +211,51 @@ class StudyOptionsFragment :
                 R.id.action_deck_or_study_options to R.drawable.symbol_tune,
             )
         val more = menu.children.filter { it.isVisible && it.itemId !in direct }.toList()
-        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
-            ScreenTitleBar(
-                title = state.deckNameOrNull()?.let(Decks::basename).orEmpty(),
-                onBack = null,
-                scrolled = scrolled,
-            ) {
-                for ((id, icon) in direct) {
-                    val item = menu.findItem(id)
-                    if (item?.isVisible == true) {
-                        ScreenTitleAction(icon, item.title.toString()) { onMenuItemSelected(item) }
-                    }
-                }
-                if (more.isNotEmpty()) {
-                    Box {
-                        ScreenTitleAction(
-                            CommonR.drawable.symbol_more_vert,
-                            stringResource(AppCompatR.string.abc_action_menu_overflow_description),
-                        ) { expanded = true }
-                        HayakiMenu(expanded, onDismiss = { expanded = false }, groups = more.toMenuGroups { onMenuItemSelected(it) })
+        val hasActions = direct.keys.any { menu.findItem(it)?.isVisible == true } || more.isNotEmpty()
+        Row(
+            modifier =
+                Modifier
+                    .barOverContent(scrolled)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp)
+                    .padding(
+                        start = foundation.spacing.screenMargin,
+                        end = if (hasActions) 4.dp else foundation.spacing.screenMargin,
+                    ).semantics { testTagsAsResourceId = true },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = state.deckNameOrNull()?.let(Decks::basename).orEmpty(),
+                style = foundation.type.summary,
+                color = foundation.colors.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).semantics { heading() }.testTag("study_deck_title"),
+            )
+            if (hasActions) {
+                CompositionLocalProvider(LocalContentColor provides foundation.colors.onBackgroundMuted) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        for ((id, icon) in direct) {
+                            val item = menu.findItem(id)
+                            if (item?.isVisible == true) {
+                                ScreenTitleAction(icon, item.title.toString()) { onMenuItemSelected(item) }
+                            }
+                        }
+                        if (more.isNotEmpty()) {
+                            Box {
+                                ScreenTitleAction(
+                                    CommonR.drawable.symbol_more_vert,
+                                    stringResource(AppCompatR.string.abc_action_menu_overflow_description),
+                                ) { expanded = true }
+                                HayakiMenu(
+                                    expanded = expanded,
+                                    onDismiss = { expanded = false },
+                                    groups = more.toMenuGroups { onMenuItemSelected(it) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -223,7 +271,10 @@ class StudyOptionsFragment :
         hasResumedView = false
         viewModel.flowOfState.collectInViewLifecycle(Lifecycle.State.STARTED) { state ->
             state.deckIdOrNull()?.let { deckId ->
-                if (scrollDeckId != deckId) scrollState = ScrollState(0)
+                if (scrollDeckId != deckId) {
+                    scrollState = ScrollState(0)
+                    descriptionExpanded = false
+                }
                 scrollDeckId = deckId
             }
             shownState = state
@@ -236,6 +287,7 @@ class StudyOptionsFragment :
         super.onSaveInstanceState(outState)
         scrollDeckId?.let { outState.putLong(STATE_DISPLAYED_DECK_ID, it) }
         outState.putInt(STATE_SCROLL_OFFSET, scrollState.value)
+        outState.putBoolean(STATE_DESCRIPTION_EXPANDED, descriptionExpanded)
     }
 
     /** Uses cheaper wrapping during a divider drag, then restores the view's original settings. */
@@ -410,7 +462,7 @@ class StudyOptionsFragment :
 
     fun refreshInterface() {
         Timber.d("Refreshing StudyOptionsFragment")
-        launchCatchingViewTask { viewModel.refreshData() }
+        launchCatchingViewTask { viewModel.refreshData(preferVisibleDeck = fragmented) }
     }
 
     private data class DescriptionLayoutSettings(
@@ -421,6 +473,7 @@ class StudyOptionsFragment :
     companion object {
         private const val STATE_DISPLAYED_DECK_ID = "studyOptionsDisplayedDeckId"
         private const val STATE_SCROLL_OFFSET = "studyOptionsScrollOffset"
+        private const val STATE_DESCRIPTION_EXPANDED = "studyOptionsDescriptionExpanded"
 
         /**
          * Identifier for a fragment result request to study(open the reviewer). Activities using
