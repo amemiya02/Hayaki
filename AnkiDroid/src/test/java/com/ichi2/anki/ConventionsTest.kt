@@ -156,12 +156,71 @@ class ConventionsTest {
                 ),
         )
 
+    /** The kit is `common/android/…/compose/ui`; `docs/redesign/kit.md` says which part is for what. */
     @Test
-    fun `there is one popup menu`() =
+    fun `menus, sheets, fields, choices and sliders come from the kit`() =
         checkCode(
-            Regex("""\bDropdownMenu\("""),
-            "Use HayakiMenu for the commands of a screen, and an action sheet for those of one thing.",
+            MATERIAL_CONTROL,
+            "Use HayakiMenu, FoundationSheet, HayakiTextField, Segments or HayakiSlider.",
+            allowed =
+                mapOf(
+                    // the kit's own, inside Material's
+                    "FoundationSheet.kt" to 1,
+                    "HayakiSlider.kt" to 1,
+                    // still to be moved to the kit, with their screens
+                    "BrowserChoiceSheet.kt" to 1,
+                    "BrowserSearchPage.kt" to 1,
+                    "NoteTypeDialogs.kt" to 1,
+                    // this TextField is the content of a Note's field, nothing on a screen
+                    "NoteService.kt" to 2,
+                ),
         )
+
+    @Test
+    fun `a control of Material's is found however it is written`() {
+        val material =
+            """
+            DropdownMenu(expanded, onDismiss) {
+            ExposedDropdownMenuBox(expanded, onChange) {
+            ModalBottomSheet(
+            OutlinedTextField(value, onValueChange)
+            TextField(state)
+            SingleChoiceSegmentedButtonRow {
+            SegmentedButton(selected, onClick, shape) { }
+            Slider(value, onValueChange)
+            RangeSlider(range, onRangeChange)
+            """
+        val kit =
+            """
+            HayakiMenu(items, onDismiss)
+            FoundationSheet(onDismiss) {
+            HayakiTextField(value, onValueChange)
+            BasicTextField(value, onValueChange)
+            LabelledSlider(label, value)
+            HayakiSlider(value, onValueChange)
+            // Slider(value)
+            """
+        assertEquals((2..10).map { "material:$it" }, SourceFile("material", material).find(MATERIAL_CONTROL).map { it.where })
+        assertEquals(emptyList(), SourceFile("kit", kit).find(MATERIAL_CONTROL).map { it.line })
+    }
+
+    /** Screens move as `ScreenTransitions` says, which is a cut when animations are off */
+    @Test
+    fun `no screen appears without saying where it came from`() {
+        checkCode(
+            SCREEN_CUT,
+            "Leave the transitions of a NavHost to ScreenHost.",
+            // ScreenHost itself
+            allowed = mapOf("FragmentDestinations.kt" to 1),
+        )
+        val planted =
+            """
+            NavHost(
+            enterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
+            """
+        assertEquals(listOf(2, 3, 4).map { "planted:$it" }, SourceFile("planted", planted).find(SCREEN_CUT).map { it.where })
+    }
 
     /** Material's own floating buttons keep the shadow the library gives them; this finds the ones we add. */
     @Test
@@ -320,6 +379,13 @@ class ConventionsTest {
                 .map { SourceFile(it, ROOT) }
                 .also { check(it.isNotEmpty()) { "No code under $ROOT" } }
         }
+
+        private val MATERIAL_CONTROL =
+            Regex(
+                """\b(DropdownMenu|ExposedDropdownMenu\w*|ModalBottomSheet|(Outlined)?(Secure)?TextField|\w*SegmentedButton(Row)?|""" +
+                    """(Range|Vertical)?Slider)\s*[({]""",
+            )
+        private val SCREEN_CUT = Regex("""\bNavHost\(|\b(enter|exit|popEnter|popExit)Transition\s*=\s*\{?\s*(Enter|Exit)Transition\.None""")
 
         private const val CJK = """[\u3000-\u30FF\u3400-\u9FFF\uFF00-\uFFEF]"""
 
