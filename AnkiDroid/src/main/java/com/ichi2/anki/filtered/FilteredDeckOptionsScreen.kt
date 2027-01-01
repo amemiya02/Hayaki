@@ -40,9 +40,9 @@ import com.ichi2.anki.R
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsRow
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
@@ -107,16 +107,18 @@ internal fun FilteredDeckOptionsScreen(
                         }
                     FilteredDeckTextField(state.name, onName, TR.deckConfigNamePrompt(), error = nameError)
 
-                    SettingsSectionTitle(TR.actionsFilter())
-                    SearchTermFields(
-                        term = state.filter1State,
-                        orderLabel = orderLabel,
-                        order = state.cardOptions.getOrNull(state.filter1State.index)?.label,
-                        onSearch = { onSearch(FilterIndex.First, it) },
-                        onSearchInBrowser = { onSearchInBrowser(FilterIndex.First) },
-                        onLimit = { onLimit(FilterIndex.First, it) },
-                        onChooseOrder = { orderFilter = FilterIndex.First },
-                    )
+                    Column {
+                        GroupHeading(TR.actionsFilter(), above = 16.dp, inset = 0.dp)
+                        SearchTermFields(
+                            term = state.filter1State,
+                            orderLabel = orderLabel,
+                            order = state.cardOptions.getOrNull(state.filter1State.index)?.label,
+                            onSearch = { onSearch(FilterIndex.First, it) },
+                            onSearchInBrowser = { onSearchInBrowser(FilterIndex.First) },
+                            onLimit = { onLimit(FilterIndex.First, it) },
+                            onChooseOrder = { orderFilter = FilterIndex.First },
+                        )
+                    }
                     SettingsSwitchRow(TR.decksEnableSecondFilter(), state.isSecondFilterEnabled, onSecondFilter)
                     if (state.isSecondFilterEnabled) {
                         state.filter2State?.let { second ->
@@ -131,8 +133,10 @@ internal fun FilteredDeckOptionsScreen(
                             )
                         }
                     }
-                    SettingsSectionTitle(TR.actionsOptions())
-                    SettingsSwitchRow(TR.decksRescheduleCardsBasedOnMyAnswers(), state.shouldReschedule, onReschedule)
+                    Column {
+                        GroupHeading(TR.actionsOptions(), above = 16.dp, inset = 0.dp)
+                        SettingsSwitchRow(TR.decksRescheduleCardsBasedOnMyAnswers(), state.shouldReschedule, onReschedule)
+                    }
                     if (!state.shouldReschedule) {
                         PreviewDelay(state.delayAgain, CommonString.filtered_option_delay_again) { onDelay(RescheduleDelay.Again, it) }
                         PreviewDelay(state.delayHard, CommonString.filtered_option_delay_hard) { onDelay(RescheduleDelay.Hard, it) }

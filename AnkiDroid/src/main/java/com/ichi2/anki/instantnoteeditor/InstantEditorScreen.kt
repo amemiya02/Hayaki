@@ -41,8 +41,8 @@ import com.ichi2.anki.R
 import com.ichi2.anki.instantnoteeditor.InstantNoteEditorActivity.EditMode
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsRow
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.PaperDialog
@@ -118,13 +118,15 @@ internal fun InstantEditorScreen(
         if (editFullText) {
             InstantEditorFields(state, onClozeText, onExtraField)
         } else {
-            state.fields.getOrNull(state.clozeFieldIndex)?.let { SettingsSectionTitle(it) }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                state.words.forEachIndexed { index, word ->
-                    InstantEditorWordChip(word, { onWord(index) }, { onWordLongPress(index) })
+            Column {
+                state.fields.getOrNull(state.clozeFieldIndex)?.let { GroupHeading(it, above = 8.dp, inset = 0.dp) }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    state.words.forEachIndexed { index, word ->
+                        InstantEditorWordChip(word, { onWord(index) }, { onWordLongPress(index) })
+                    }
                 }
             }
         }

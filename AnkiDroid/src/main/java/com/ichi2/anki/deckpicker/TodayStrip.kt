@@ -41,7 +41,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -236,7 +235,7 @@ internal fun TodayHeadline(state: DeckListScreenState) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val left = state.dueToday
     val minutes = state.minutesLeft.takeIf { left > 0 }
-    val style = foundation.type.lead.copy(fontFeatureSettings = "tnum", lineBreak = LineBreak.Heading)
+    val style = foundation.type.rowTitle.copy(fontFeatureSettings = "tnum")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(with(LocalDensity.current) { (style.fontSize * WORD_SPACE_EMS).toDp() })) {
         Text(
             text =

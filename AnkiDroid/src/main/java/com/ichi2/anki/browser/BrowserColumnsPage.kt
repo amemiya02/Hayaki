@@ -58,6 +58,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.anki.common.android.R as CommonR
 
 @Composable
@@ -255,13 +256,7 @@ private val browserColumnOrder =
 
 @Composable
 private fun BrowserColumnSection(label: String) {
-    val foundation = MaterialTheme.foundation
-    Text(
-        label,
-        Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
-        color = foundation.colors.onBackgroundMuted,
-        style = foundation.type.caption,
-    )
+    GroupHeading(label, inset = 0.dp)
     BrowserColumnRule()
 }
 

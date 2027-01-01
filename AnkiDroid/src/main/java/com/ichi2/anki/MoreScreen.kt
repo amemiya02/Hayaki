@@ -61,7 +61,6 @@ import androidx.compose.ui.zIndex
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.preferences.ScreenTitleBar
-import com.ichi2.anki.preferences.SegmentedGroupTitle
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsSearchEntry
@@ -70,6 +69,7 @@ import com.ichi2.anki.preferences.highlightSearchMatch
 import com.ichi2.anki.preferences.matchingSettings
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.utils.VersionUtils.pkgVersionName
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -201,11 +201,7 @@ private fun LazyListScope.section(
 ) {
     if (rows.isEmpty()) return
     item(key = section) {
-        val foundation = MaterialTheme.foundation
-        SegmentedGroupTitle(
-            stringResource(section.title),
-            Modifier.padding(horizontal = foundation.spacing.screenMargin).padding(top = 24.dp),
-        )
+        GroupHeading(stringResource(section.title), Modifier.padding(horizontal = MaterialTheme.foundation.spacing.screenMargin))
     }
     itemsIndexed(rows, key = { _, row -> row }) { index, row ->
         val context = LocalContext.current

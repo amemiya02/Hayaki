@@ -53,7 +53,6 @@ import androidx.fragment.app.Fragment
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.preferences.SegmentedGroup
-import com.ichi2.anki.preferences.SegmentedGroupTitle
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsSearchTarget
@@ -62,6 +61,7 @@ import com.ichi2.anki.preferences.settingsComposeView
 import com.ichi2.anki.preferences.settingsSearchTarget
 import com.ichi2.anki.utils.ext.sharedPrefs
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import kotlin.math.roundToInt
@@ -198,9 +198,7 @@ private fun ToolbarActionsPage(
                 )
                 for ((group, actions) in groups) {
                     // the space above the title is the group's too, so that a drop between two groups has a place
-                    Box(Modifier.fillMaxWidth().onGloballyPositioned { layout.headers[group] = it }.padding(top = 16.dp)) {
-                        SegmentedGroupTitle(stringResource(group.title))
-                    }
+                    GroupHeading(stringResource(group.title), Modifier.onGloballyPositioned { layout.headers[group] = it })
                     SegmentedGroup {
                         for (action in actions) {
                             row(key = action) { isFirst, isLast ->

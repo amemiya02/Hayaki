@@ -39,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.AnkiDroidTheme
@@ -88,7 +87,7 @@ fun ActionSheet(
                 Text(
                     title,
                     Modifier.padding(bottom = 16.dp).semantics { heading() },
-                    style = foundation.type.summary.copy(lineBreak = LineBreak.Heading),
+                    style = foundation.type.summary,
                     color = foundation.colors.onBackground,
                 )
             }
@@ -151,8 +150,7 @@ private fun SheetActionRow(
         Column(Modifier.weight(1f)) {
             Text(
                 action.label,
-                // in large text the last character is never alone on its line
-                style = foundation.type.rowTitle.copy(lineBreak = LineBreak.Heading),
+                style = foundation.type.rowTitle,
                 color = command ?: colors.onBackground,
             )
             if (action.detail != null) {

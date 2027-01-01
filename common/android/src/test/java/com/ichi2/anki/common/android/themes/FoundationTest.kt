@@ -15,22 +15,24 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Density
 import androidx.core.content.res.use
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.common.android.R
+import com.ichi2.compose.theme.HeadingLineBreak
 import com.ichi2.compose.theme.toAnkiDroidDimensions
 import com.ichi2.compose.theme.toFoundation
 import com.ichi2.compose.theme.toMaterialTypography
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import com.google.android.material.R as MaterialR
 
 /**
@@ -256,6 +258,7 @@ class FoundationTest {
                 "deckName" to type.deckName,
                 "deckNameNested" to type.deckNameNested,
                 "summary" to type.summary,
+                "groupHeading" to type.groupHeading,
                 "count" to type.count,
                 "studyTitle" to type.studyTitle,
                 "button" to type.button,
@@ -291,6 +294,25 @@ class FoundationTest {
                 if (expected == actual) emptyList() else listOf("$name: expected $expected, was $actual")
             }
         assertEquals(emptyList(), mismatches)
+    }
+
+    @Test
+    fun `a name breaks between phrases and running text fills its lines`() {
+        val type = appContext.toFoundation().type
+        val names =
+            mapOf(
+                "pageTitle" to type.pageTitle,
+                "dialogTitle" to type.dialogTitle,
+                "summary" to type.summary,
+                "groupHeading" to type.groupHeading,
+                "deckName" to type.deckName,
+                "deckNameNested" to type.deckNameNested,
+                "rowTitle" to type.rowTitle,
+            )
+        for ((role, style) in names) assertEquals(HeadingLineBreak, style.lineBreak, role)
+        for ((role, style) in mapOf("lead" to type.lead, "body" to type.body, "caption" to type.caption)) {
+            assertEquals(LineBreak.Paragraph, style.lineBreak, role)
+        }
     }
 
     @Test

@@ -63,9 +63,9 @@ import com.ichi2.anki.R
 import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.ui.internationalization.tr
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -447,7 +447,7 @@ internal fun ImageOcclusionActions(
             listOf(Triple(CommonString.edit_occlusions, R.drawable.symbol_draw, onEdit))
         }
     Column(Modifier.padding(bottom = 16.dp)) {
-        SettingsSectionTitle(tr().notetypesImage())
+        GroupHeading(tr().notetypesImage())
         SegmentedGroup {
             actions.forEach { (label, icon, onClick) ->
                 row(key = label) { isFirst, isLast ->

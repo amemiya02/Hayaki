@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -63,6 +64,7 @@ data class FoundationType(
     val deckName: TextStyle,
     val deckNameNested: TextStyle,
     val summary: TextStyle,
+    val groupHeading: TextStyle,
     val count: TextStyle,
     val studyTitle: TextStyle,
     val button: TextStyle,
@@ -84,6 +86,7 @@ data class FoundationType(
                 deckName,
                 deckNameNested,
                 summary,
+                groupHeading,
                 count,
                 studyTitle,
                 button,
@@ -283,30 +286,43 @@ fun Context.toFoundation(): Foundation {
             ),
         type =
             FoundationType(
-                screenTitle = textStyle(R.style.TextAppearance_Foundation_ScreenTitle),
-                pageTitle = textStyle(R.style.TextAppearance_Foundation_PageTitle),
-                dialogTitle = textStyle(R.style.TextAppearance_Foundation_DialogTitle),
-                deckName = textStyle(R.style.TextAppearance_Foundation_DeckName),
-                deckNameNested = textStyle(R.style.TextAppearance_Foundation_DeckNameNested),
-                summary = textStyle(R.style.TextAppearance_Foundation_Summary),
+                screenTitle = textStyle(R.style.TextAppearance_Foundation_ScreenTitle, HeadingLineBreak),
+                pageTitle = textStyle(R.style.TextAppearance_Foundation_PageTitle, HeadingLineBreak),
+                dialogTitle = textStyle(R.style.TextAppearance_Foundation_DialogTitle, HeadingLineBreak),
+                deckName = textStyle(R.style.TextAppearance_Foundation_DeckName, HeadingLineBreak),
+                deckNameNested = textStyle(R.style.TextAppearance_Foundation_DeckNameNested, HeadingLineBreak),
+                summary = textStyle(R.style.TextAppearance_Foundation_Summary, HeadingLineBreak),
+                groupHeading = textStyle(R.style.TextAppearance_Foundation_GroupHeading, HeadingLineBreak),
                 count = textStyle(R.style.TextAppearance_Foundation_Count),
                 studyTitle = textStyle(R.style.TextAppearance_Foundation_StudyTitle),
                 button = textStyle(R.style.TextAppearance_Foundation_Button),
-                rowTitle = textStyle(R.style.TextAppearance_Foundation_RowTitle),
-                lead = textStyle(R.style.TextAppearance_Foundation_Lead),
+                rowTitle = textStyle(R.style.TextAppearance_Foundation_RowTitle, HeadingLineBreak),
+                lead = textStyle(R.style.TextAppearance_Foundation_Lead, LineBreak.Paragraph),
                 answer = textStyle(R.style.TextAppearance_Foundation_Answer),
-                body = textStyle(R.style.TextAppearance_Foundation_Body),
+                body = textStyle(R.style.TextAppearance_Foundation_Body, LineBreak.Paragraph),
                 editorField = textStyle(R.style.TextAppearance_Foundation_EditorField),
                 studyCount = textStyle(R.style.TextAppearance_Foundation_StudyCount),
-                caption = textStyle(R.style.TextAppearance_Foundation_Caption),
+                caption = textStyle(R.style.TextAppearance_Foundation_Caption, LineBreak.Paragraph),
                 label = textStyle(R.style.TextAppearance_Foundation_Label),
             ),
     )
 }
 
-/** Reads a type role from its XML TextAppearance, drawn in the system sans-serif (ADR-0006). */
+/**
+ * How a title, a heading or a name takes more than one line: of like length, so that no character stands alone on the last
+ * one, and broken between phrases, so that no Japanese word is split. Before Android 13 only the first holds.
+ */
+val HeadingLineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase)
+
+/**
+ * Reads a type role from its XML TextAppearance, drawn in the system sans-serif (ADR-0006).
+ *
+ * @param lineBreak of its kind: [HeadingLineBreak] for what names something, [LineBreak.Paragraph] for running text. Labels,
+ * counts and buttons have one line.
+ */
 private fun Context.textStyle(
     @StyleRes style: Int,
+    lineBreak: LineBreak = LineBreak.Unspecified,
 ): TextStyle {
     var textStyle: TextStyle? = null
     withStyledAttributes(style, R.styleable.FoundationTextAppearance) {
@@ -326,6 +342,7 @@ private fun Context.textStyle(
                 // Half the extra line height above the text and half below, as on the web
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
                 letterSpacing = 0.sp,
+                lineBreak = lineBreak,
                 fontFeatureSettings = getString(R.styleable.FoundationTextAppearance_android_fontFeatureSettings),
             )
     }

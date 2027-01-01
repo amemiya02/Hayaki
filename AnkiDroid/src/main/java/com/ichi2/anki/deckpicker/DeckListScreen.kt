@@ -71,7 +71,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -190,7 +189,7 @@ private fun Decks(
     // converted before it is multiplied: Android enlarges a large size less than a small one
     val nameEm =
         with(density) {
-            foundation.type.rowName.fontSize
+            foundation.type.rowTitle.fontSize
                 .toDp()
         }
     val preferredNameWidth = nameEm * PREFERRED_NAME_EMS
@@ -489,7 +488,7 @@ private fun DeckMarker(
         }
     val lineHeight =
         with(LocalDensity.current) {
-            foundation.type.rowName.lineHeight
+            foundation.type.rowTitle.lineHeight
                 .toDp()
         }
     Box(
@@ -566,16 +565,9 @@ private fun DeckCounts(
     }
 }
 
-/** A Deck's name: its lines are of like length, so its last character is never alone, and Japanese words stay whole */
-private val FoundationType.rowName: TextStyle
-    get() =
-        rowTitle.copy(
-            lineBreak = LineBreak(LineBreak.Strategy.Balanced, LineBreak.Strictness.Strict, LineBreak.WordBreak.Phrase),
-        )
-
 /** The name of [deck], semibold when it is the current one */
 private fun FoundationType.nameOf(deck: DisplayDeckNode): TextStyle =
-    if (deck.isSelected) rowName.copy(fontWeight = FontWeight.SemiBold) else rowName
+    if (deck.isSelected) rowTitle.copy(fontWeight = FontWeight.SemiBold) else rowTitle
 
 /** Whether [name] is whole within [maxLines] lines of [width] pixels, with none of its words split */
 private fun TextMeasurer.fits(

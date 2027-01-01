@@ -51,10 +51,10 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.time.formatAsString
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.recorder.PlayerState
 import com.ichi2.anki.recorder.RecorderState
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import kotlin.time.Duration
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -144,9 +144,11 @@ internal fun AudioRecordingScreen(
                     }
                 }
                 if (state.fields.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SettingsSectionTitle(stringResource(CommonString.audio_recording_field_list))
-                        state.fields.forEach { Text(it, style = foundation.type.body, color = foundation.colors.onBackground) }
+                    Column(Modifier.fillMaxWidth()) {
+                        GroupHeading(stringResource(CommonString.audio_recording_field_list), above = 16.dp, inset = 0.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            state.fields.forEach { Text(it, style = foundation.type.body, color = foundation.colors.onBackground) }
+                        }
                     }
                 }
             }

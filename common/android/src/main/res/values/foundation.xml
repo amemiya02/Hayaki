@@ -12,7 +12,7 @@
   (MaterialTheme.foundation). Shapes and spacing are plain dimensions read by both; the type scale is a
   set of TextAppearance styles read by both.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Colour roles, as theme attributes -->
     <attr name="foundationBackground" format="color" />
     <attr name="foundationStudyCanvas" format="color" />
@@ -138,6 +138,10 @@
       lineHeight, roomy enough for Chinese and Japanese. Weights 600 and above are also marked bold,
       the only weight Android 7 and 8 can show.
 
+      A role that names something (a title, a heading, a row, a Deck) breaks its lines between phrases and, in
+      Compose, balances them, so that no Chinese or Japanese character stands alone on the last line and no
+      Japanese word is split. Running text fills its lines (Foundation.kt sets both for Compose).
+
       Every style sets the system sans-serif, which falls back to the system's CJK font in the
       interface language.
     -->
@@ -170,6 +174,8 @@
         <item name="android:textSize">32sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">40sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.ScreenTitle" parent="Base.TextAppearance.Foundation.ScreenTitle" />
 
@@ -178,6 +184,8 @@
         <item name="android:textSize">28sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">36sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.PageTitle" parent="Base.TextAppearance.Foundation.PageTitle" />
 
@@ -186,6 +194,8 @@
         <item name="android:textSize">24sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">32sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.DialogTitle" parent="Base.TextAppearance.Foundation.DialogTitle" />
 
@@ -194,6 +204,8 @@
         <item name="android:textSize">16sp</item>
         <item name="foundationTextWeight">500</item>
         <item name="lineHeight">24sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.DeckName" parent="Base.TextAppearance.Foundation.DeckName" />
 
@@ -202,16 +214,31 @@
         <item name="android:textSize">16sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">24sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.DeckNameNested" parent="Base.TextAppearance.Foundation.DeckNameNested" />
 
-    <!-- The line that says what is due today (title large) -->
+    <!-- The title of a top bar and the heading of a sheet (title large) -->
     <style name="Base.TextAppearance.Foundation.Summary" parent="TextAppearance.Foundation">
         <item name="android:textSize">22sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">28sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.Summary" parent="Base.TextAppearance.Foundation.Summary" />
+
+    <!-- The name of a group of rows, in muted ink (label large) -->
+    <style name="Base.TextAppearance.Foundation.GroupHeading" parent="TextAppearance.Foundation">
+        <item name="android:textSize">14sp</item>
+        <item name="foundationTextWeight">500</item>
+        <item name="lineHeight">20sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
+    </style>
+    <style name="TextAppearance.Foundation.GroupHeading" parent="Base.TextAppearance.Foundation.GroupHeading" />
 
     <!-- A new, learning or due count (label large) -->
     <style name="Base.TextAppearance.Foundation.Count" parent="TextAppearance.Foundation">
@@ -243,6 +270,8 @@
         <item name="android:textSize">16sp</item>
         <item name="foundationTextWeight">400</item>
         <item name="lineHeight">24sp</item>
+        <item name="android:lineBreakStyle" tools:targetApi="33">strict</item>
+        <item name="android:lineBreakWordStyle" tools:targetApi="33">phrase</item>
     </style>
     <style name="TextAppearance.Foundation.RowTitle" parent="Base.TextAppearance.Foundation.RowTitle" />
 

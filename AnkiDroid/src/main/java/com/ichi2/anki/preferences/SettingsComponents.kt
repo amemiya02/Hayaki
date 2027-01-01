@@ -59,6 +59,7 @@ import androidx.compose.ui.zIndex
 import com.ichi2.anki.R
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.GroupHeading
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -195,47 +196,19 @@ internal fun SettingsSection(
     rows: SegmentedGroupScope.() -> Unit,
 ) {
     Column {
-        if (title != null) SegmentedGroupTitle(title)
+        if (title != null) GroupHeading(title, above = 0.dp)
         SegmentedGroup(content = rows)
         if (caption != null) SegmentedGroupCaption(caption)
     }
 }
 
-@Composable
-internal fun SegmentedGroupTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    val foundation = MaterialTheme.foundation
-    Text(
-        title,
-        modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
-        style = foundation.type.label,
-        color = foundation.colors.onBackgroundMuted,
-    )
-}
-
+/** Explains the rows of the group above it, on the same line as their text */
 @Composable
 internal fun SegmentedGroupCaption(caption: AnnotatedString) {
     val foundation = MaterialTheme.foundation
     Text(
         caption,
         Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-        style = foundation.type.caption,
-        color = foundation.colors.onBackgroundMuted,
-    )
-}
-
-/** The title of a section of flat [SettingsRow]s */
-@Composable
-internal fun SettingsSectionTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    val foundation = MaterialTheme.foundation
-    Text(
-        title,
-        modifier.padding(top = 22.dp, bottom = 6.dp).semantics { heading() },
         style = foundation.type.caption,
         color = foundation.colors.onBackgroundMuted,
     )

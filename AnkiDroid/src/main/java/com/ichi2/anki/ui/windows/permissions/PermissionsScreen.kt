@@ -18,9 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.preferences.SettingsPage
-import com.ichi2.anki.preferences.SettingsSectionTitle
 import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 
 @Composable
 internal fun PermissionsScreen(
@@ -33,10 +33,10 @@ internal fun PermissionsScreen(
     val foundation = MaterialTheme.foundation
     SettingsPage(title, onBack) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
-            rows.groupBy { it.request.optional }.forEach { (optional, group) ->
+            rows.groupBy { it.request.optional }.entries.forEachIndexed { index, (optional, group) ->
                 if (showGroupLabels) {
                     val label = if (optional) CommonString.heading_optional_permissions else CommonString.heading_required_permissions
-                    SettingsSectionTitle(stringResource(label))
+                    GroupHeading(stringResource(label), above = if (index == 0) 8.dp else 24.dp, inset = 0.dp)
                 }
                 group.forEach { row ->
                     val request = row.request

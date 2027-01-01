@@ -62,6 +62,7 @@ import com.ichi2.anki.settings.enums.NightTheme
 import com.ichi2.anki.settings.enums.Theme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.toFoundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.themes.HayakiTheme
@@ -134,7 +135,7 @@ internal fun AppearanceSettingsScreen(
                         modifier
                     },
                 ) {
-                    SegmentedGroupTitle(stringResource(R.string.settings_appearance_mode))
+                    GroupHeading(stringResource(R.string.settings_appearance_mode), above = 0.dp)
                     AppearanceTiles(state, onAppearanceChange)
                 }
             }

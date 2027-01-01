@@ -39,11 +39,22 @@ class TypeScaleScreenshotTest : ComposeScreenshotTest() {
                 Text(paragraph, style = type.lead)
                 Text("$title 骨 直 Deck 1234", style = type.deckName)
                 Text("$title 骨 直 Deck 1234", style = type.deckNameNested)
+                Text(heading(language), style = type.summary)
+                Text(heading(language), style = type.groupHeading)
                 Text("12 · 34 · 567", style = type.count)
                 Text(paragraph, style = type.body)
                 Text(paragraph, style = type.caption)
                 Text(title, style = type.label)
             }
+        }
+
+    /** Takes more than one line, where no character may stand alone and no word may be split */
+    private fun heading(language: LanguageConfig) =
+        when (language) {
+            LanguageConfig.ENGLISH -> "Choose the note type that the selected notes should have from now on"
+            SIMPLIFIED_CHINESE -> "请选择所选笔记从现在起应当使用的笔记模板以及对应的字段和卡片模板"
+            JAPANESE -> "選択したノートに今後使用するノートタイプと対応するフィールドを選択してください"
+            ARABIC -> "اختر نوع الملاحظة الذي يجب أن تستخدمه الملاحظات المحددة من الآن فصاعدًا"
         }
 
     private fun sample(language: LanguageConfig) =

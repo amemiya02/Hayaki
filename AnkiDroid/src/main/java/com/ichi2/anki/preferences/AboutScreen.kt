@@ -30,6 +30,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 
@@ -214,7 +215,7 @@ private fun AboutGroupTitle(
     isSearchTarget: Boolean,
 ) {
     SettingsSearchTarget(isSearchTarget) { modifier, highlighted ->
-        SegmentedGroupTitle(title, modifier.aboutHighlight(highlighted))
+        GroupHeading(title, modifier.aboutHighlight(highlighted), above = 0.dp)
     }
 }
 

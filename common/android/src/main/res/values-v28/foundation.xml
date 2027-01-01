@@ -37,6 +37,11 @@
         <item name="android:lineHeight">28sp</item>
     </style>
 
+    <style name="TextAppearance.Foundation.GroupHeading" parent="Base.TextAppearance.Foundation.GroupHeading">
+        <item name="android:textFontWeight">500</item>
+        <item name="android:lineHeight">20sp</item>
+    </style>
+
     <style name="TextAppearance.Foundation.Count" parent="Base.TextAppearance.Foundation.Count">
         <item name="android:textFontWeight">500</item>
         <item name="android:lineHeight">20sp</item>

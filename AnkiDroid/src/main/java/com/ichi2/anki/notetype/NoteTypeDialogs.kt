@@ -48,6 +48,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -132,7 +133,7 @@ private fun NoteTypeGroup(
 ) {
     if (options.isEmpty()) return
     val paper = MaterialTheme.foundation
-    Text(name, Modifier.padding(top = 12.dp).semantics { heading() }, style = paper.type.label)
+    GroupHeading(name, above = 16.dp, inset = 0.dp)
     FlowRow(
         Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
