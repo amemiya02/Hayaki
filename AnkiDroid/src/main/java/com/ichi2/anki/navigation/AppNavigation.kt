@@ -8,13 +8,16 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResult
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -23,7 +26,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -92,6 +94,7 @@ internal class AppNavigation(
     private var controller: NavHostController? = null
     private val pending = ArrayDeque<(NavHostController) -> Unit>()
     private val destinations = FragmentDestinations(deckPicker.supportFragmentManager)
+    private val transitions = ScreenTransitions(deckPicker, ::changeOf)
     private val completedResults = mutableMapOf<String, ActivityResult>()
     private val forwardedResults = mutableSetOf<String>()
 
@@ -104,28 +107,27 @@ internal class AppNavigation(
     @Composable
     fun Content() {
         val navigation = rememberNavController()
-        NavHost(
-            navController = navigation,
-            startDestination = if (showWelcome) WELCOME else HOME,
-            modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
-            // Fragment-backed screens own their view lifecycle and system insets.
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
+        // Fragment-backed screens own their view lifecycle and system insets.
+        ScreenHost(
+            navigation,
+            start = if (showWelcome) WELCOME else HOME,
+            transitions,
+            Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
         ) {
-            composable(HOME) {
-                AndroidView(
-                    factory = {
-                        (home.parent as? ViewGroup)?.removeView(home)
-                        home.isNestedScrollingEnabled = true
-                        home
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+            composable(HOME) { entry ->
+                transitions.Page(this, entry) { modifier ->
+                    AndroidView(
+                        factory = {
+                            (home.parent as? ViewGroup)?.removeView(home)
+                            home.isNestedScrollingEnabled = true
+                            home
+                        },
+                        modifier = modifier.fillMaxSize(),
+                    )
+                }
             }
             composable(WELCOME) { entry ->
-                HostedScreen(entry, WelcomeFragment::class.java)
+                HostedScreen(navigation, entry, WelcomeFragment::class.java)
             }
             tabFragments.forEach { (tab, fragmentClass) ->
                 composable(tab.tag) { entry ->
@@ -138,12 +140,15 @@ internal class AppNavigation(
                         } else {
                             null
                         }
-                    HostedScreen(entry, fragmentClass, Modifier.padding(bottom = bottomClearance), arguments)
+                    HostedScreen(navigation, entry, fragmentClass, Modifier.padding(bottom = bottomClearance), arguments)
                 }
             }
             fragmentScreens.values.forEach { fragmentClass ->
                 composable(fragmentClass.name) { entry ->
-                    HostedScreen(entry, fragmentClass)
+                    HostedScreen(navigation, entry, fragmentClass)
+                    if (fragmentClass == FinishedFragment::class.java) {
+                        transitions.FinishedGate { (destinations.find(entry) as? FinishedFragment)?.awaitState() }
+                    }
                 }
             }
         }
@@ -153,25 +158,42 @@ internal class AppNavigation(
                 .value
                 ?.destination
                 ?.route
+        // the first screen has nothing to fade from
+        var isFirst by remember { mutableStateOf(true) }
         LaunchedEffect(route) {
+            if (route == null) return@LaunchedEffect
             if (route in tabRouteNames && !deckPicker.bottomNavigationEnabled && route != HOME) {
                 navigation.popBackStack(HOME, inclusive = false)
             } else {
                 deckPicker.updateTabChrome(NavigationItem.entries.find { it.tag == route })
                 if (route in tabRouteNames) deckPicker.onTabShown()
+                val bar = deckPicker.binding.bottomNavigation
+                if (isFirst) bar?.setCovered(route !in tabRouteNames) else bar?.fadeCovered(route !in tabRouteNames)
+                isFirst = false
             }
         }
-        LaunchedEffect(navigation) {
-            var previousEntries = emptyList<NavBackStackEntry>()
-            navigation.currentBackStack.collect { entries ->
-                val popped = previousEntries.filterNot { entry -> entries.any { it.id == entry.id } }
-                previousEntries = entries
-                popped.forEach(::onEntryPopped)
-            }
-        }
+        LaunchedEffect(navigation) { navigation.collectPopped(destinations, ::onEntryPopped) }
         SideEffect {
             controller = navigation
             while (pending.isNotEmpty()) pending.removeFirst()(navigation)
+        }
+    }
+
+    private fun changeOf(
+        from: NavBackStackEntry,
+        to: NavBackStackEntry,
+        isBack: Boolean,
+    ): ScreenChange {
+        val (old, new) = from.destination.route to to.destination.route
+        // a note shared from another app is written in a dialog over an empty page
+        val isForSharing = (if (isBack) from else to).arguments?.getBoolean(RETURN_TO_SHARING_APP) == true
+        return when {
+            isForSharing -> ScreenChange.CUT
+            old in tabRouteNames && new in tabRouteNames -> ScreenChange.BESIDE
+            isBack -> ScreenChange.BACK
+            new == STUDY -> ScreenChange.STUDY
+            old == STUDY && new == FINISHED -> ScreenChange.FINISHED
+            else -> ScreenChange.INTO
         }
     }
 
@@ -180,23 +202,36 @@ internal class AppNavigation(
      * Its view and back callbacks are active only while its destination is presented.
      */
     @Composable
-    private fun HostedScreen(
+    private fun AnimatedVisibilityScope.HostedScreen(
+        navigation: NavHostController,
         entry: NavBackStackEntry,
         fragmentClass: Class<out Fragment>,
         modifier: Modifier = Modifier,
         screenArguments: Bundle? = entry.arguments?.getBundle(SCREEN_ARGUMENTS),
     ) {
-        destinations.Content(entry, fragmentClass.name, screenArguments, modifier)
+        transitions.Page(this, entry) { moving ->
+            destinations.Content(
+                entry,
+                fragmentClass.name,
+                screenArguments,
+                isInFront = navigation.isInFront(entry),
+                pageInFront = {
+                    val current = navigation.currentBackStackEntry
+                    if (current?.destination?.route == HOME) home else destinations.findPage(current)
+                },
+                moving.then(modifier),
+            )
+        }
     }
 
     private fun onEntryPopped(entry: NavBackStackEntry) {
-        destinations.remove(entry)
+        val offered = completedResults.remove(entry.id)
         if (forwardedResults.remove(entry.id)) return
         if (entry.arguments?.getBoolean(RETURN_TO_SHARING_APP) == true) {
             deckPicker.moveTaskToBack(true)
         }
         val defaultResult = entry.arguments?.getInt(DEFAULT_RESULT, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
-        val result = completedResults.remove(entry.id) ?: ActivityResult(defaultResult, null)
+        val result = offered ?: ActivityResult(defaultResult, null)
         val requestCode = entry.arguments?.getInt(RESULT_REQUEST_CODE, NO_RESULT) ?: NO_RESULT
         if (requestCode != NO_RESULT) deckPicker.activityResultRegistry.dispatchResult(requestCode, result.resultCode, result.data)
     }
@@ -250,6 +285,7 @@ internal class AppNavigation(
             }
         val defaultResult = if (component == CardBrowser::class.java.name) Activity.RESULT_OK else Activity.RESULT_CANCELED
         navigateWhenReady { navigation ->
+            if (fragment == FinishedFragment::class.java) transitions.awaitFinished()
             val forward = intent.flags and Intent.FLAG_ACTIVITY_FORWARD_RESULT != 0
             val caller = navigation.currentBackStackEntry?.takeIf { forward && navigation.previousBackStackEntry != null }
             val outgoingRequest = caller?.arguments?.getInt(RESULT_REQUEST_CODE, NO_RESULT) ?: requestCode
@@ -284,11 +320,20 @@ internal class AppNavigation(
         navigation.popBackStack()
     }
 
+    /** What [source] returns if the person goes back without a further question */
+    fun offerResult(
+        source: Fragment,
+        result: ActivityResult,
+    ) {
+        completedResults[destinations.entryIdOf(source) ?: return] = result
+    }
+
     fun hasResultCaller(fragment: Fragment): Boolean =
         isCurrentScreen(fragment) &&
             (controller?.currentBackStackEntry?.arguments?.getInt(RESULT_REQUEST_CODE, NO_RESULT) ?: NO_RESULT) != NO_RESULT
 
-    private fun isCurrentScreen(fragment: Fragment): Boolean {
+    /** Whether [fragment] is, or is a part of, the current screen: not one that is leaving or covered */
+    fun isCurrentScreen(fragment: Fragment): Boolean {
         val root = currentFragment ?: return false
         return generateSequence(fragment) { it.parentFragment }.any { it === root }
     }
@@ -306,6 +351,8 @@ internal class AppNavigation(
         const val RESULT_REQUEST_CODE = "resultRequestCode"
         const val DEFAULT_RESULT = "defaultResultCode"
         const val RETURN_TO_SHARING_APP = "returnToSharingApp"
+        val STUDY: String = ReviewerFragment::class.java.name
+        val FINISHED: String = FinishedFragment::class.java.name
 
         val tabFragments =
             mapOf(
@@ -377,6 +424,18 @@ internal fun Fragment.finishScreen(
         host.finish()
     }
 }
+
+/** What this screen returns if the person leaves it with Back, which then needs no callback and can show where it leads */
+internal fun Fragment.offerScreenResult(
+    resultCode: Int,
+    data: Intent? = null,
+) {
+    val host = requireActivity()
+    if (host is DeckPicker) host.offerScreenResult(this, ActivityResult(resultCode, data)) else host.setResult(resultCode, data)
+}
+
+/** Whether this is the screen in front, and not one that is still leaving or about to be covered */
+internal fun Fragment.isScreenInFront(): Boolean = (activity as? DeckPicker)?.isScreenInFront(this) ?: true
 
 internal fun Fragment.hasScreenResultCaller(): Boolean {
     val host = requireActivity()

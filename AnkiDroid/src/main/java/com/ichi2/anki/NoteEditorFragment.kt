@@ -32,7 +32,7 @@ import android.view.ViewGroup.MarginLayoutParams
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
-import androidx.activity.addCallback
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -134,6 +134,7 @@ import com.ichi2.anki.multimedia.MultimediaUtils.createImageFile
 import com.ichi2.anki.multimedia.MultimediaViewModel
 import com.ichi2.anki.multimediacard.impl.MultimediaEditableNote
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.navigation.offerScreenResult
 import com.ichi2.anki.noteeditor.CustomToolbarButton
 import com.ichi2.anki.noteeditor.FieldState
 import com.ichi2.anki.noteeditor.FieldState.FieldChangeType
@@ -245,8 +246,33 @@ class NoteEditorFragment :
 
     /** Whether any change are saved. E.g. multimedia, new card added, field changed and saved. */
     private var changed = false
+        set(value) {
+            field = value
+            onDraftTouched()
+        }
     private var isTagsEdited = false
+        set(value) {
+            field = value
+            onDraftTouched()
+        }
     private var isFieldEdited = false
+        set(value) {
+            field = value
+            onDraftTouched()
+        }
+
+    /**
+     * Asks before a draft is thrown away. It is off while there is none, so that the Back gesture can show where it leads: then
+     * the result is offered beforehand.
+     */
+    private val askBeforeLeaving =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                Timber.i("NoteEditor:: onBackPressed()")
+                closeCardEditorWithCheck()
+            }
+        }
+    private val checkDraft = Runnable { if (view != null) mayHaveDraft(hasUnsavedChanges()) }
     private var addNoteJob = RunOnlyOnce(scope = lifecycleScope)
 
     /**
@@ -263,6 +289,10 @@ class NoteEditorFragment :
      * Flag which forces the calling activity to rebuild it's definition of current card from scratch
      */
     private var reloadRequired = false
+        set(value) {
+            field = value
+            onDraftTouched()
+        }
 
     private var fieldsLayoutContainer: LinearLayout? = null
     private var tagsDialogFactory: TagsDialogFactory? = null
@@ -307,10 +337,17 @@ class NoteEditorFragment :
 
     @get:VisibleForTesting
     var deckId: DeckId = 0
-        private set
+        private set(value) {
+            field = value
+            onDraftTouched()
+        }
 
     /** Local selection while adding; [Collection.addNote] remembers it after a successful save. */
     private var selectedNoteTypeId: NoteTypeId? = null
+        set(value) {
+            field = value
+            onDraftTouched()
+        }
 
     private val customViewIds = ArrayList<Int>()
 
@@ -656,14 +693,10 @@ class NoteEditorFragment :
             requireAnkiActivity().onCollectionLoadError()
             return
         }
-        // TODO this callback doesn't handle predictive back navigation!
-        // see #14678, added to temporarily fix for a bug
         if (parentFragment !is CardBrowserPaneFragment) {
-            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
-                Timber.i("NoteEditor:: onBackPressed()")
-                closeCardEditorWithCheck()
-            }
+            requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, askBeforeLeaving)
         }
+        onDraftTouched()
 
         if (!collectionHasLoaded()) return
         setupPresentation()
@@ -1904,6 +1937,22 @@ class NoteEditorFragment :
         updateTags()
     }
 
+    /** There is a draft until the editor has looked, which it does once the person, or the code that fills the fields, pauses */
+    private fun onDraftTouched() {
+        val view = view ?: return
+        mayHaveDraft(true)
+        view.removeCallbacks(checkDraft)
+        view.postDelayed(checkDraft, DRAFT_CHECK_DELAY)
+    }
+
+    private fun mayHaveDraft(mayHave: Boolean) {
+        val browser = parentFragment as? CardBrowserPaneFragment
+        browser?.editorMayHaveDraft = mayHave
+        // an activity of its own closes with an animation that only the editor knows
+        askBeforeLeaving.isEnabled = browser == null && (mayHave || activity !is DeckPicker)
+        if (!mayHave && browser == null && isAdded) offerScreenResult(result(), resultData())
+    }
+
     private fun closeCardEditorWithCheck() {
         if (hasUnsavedChanges()) {
             showDiscardChangesDialog()
@@ -1922,20 +1971,18 @@ class NoteEditorFragment :
         }
     }
 
-    private fun closeNoteEditor(intent: Intent = Intent()) {
-        val result: Int =
-            if (changed) {
-                Activity.RESULT_OK
-            } else {
-                RESULT_CANCELED
-            }
+    private fun closeNoteEditor(intent: Intent = Intent()) = closeNoteEditor(result(), resultData(intent))
+
+    private fun result(): Int = if (changed) Activity.RESULT_OK else RESULT_CANCELED
+
+    private fun resultData(intent: Intent = Intent()): Intent {
         if (reloadRequired) {
             intent.putExtra(EXTRA_RELOAD_REQUIRED, true)
         }
         if (changed) {
             intent.putExtra(EXTRA_NOTE_CHANGED, true)
         }
-        closeNoteEditor(result, intent)
+        return intent
     }
 
     private fun closeNoteEditor(
@@ -2998,6 +3045,9 @@ class NoteEditorFragment :
 
         /** The pause in typing after which the Engine checks the first field */
         private val FIRST_FIELD_CHECK_DELAY = 300.milliseconds
+
+        /** In milliseconds: comparing the fields is not free, and nobody types and goes back faster */
+        private const val DRAFT_CHECK_DELAY = 200L
 
         /** How long "Added to {Deck}" and its Undo stay */
         private const val ADDED_MESSAGE_MILLIS = 4000

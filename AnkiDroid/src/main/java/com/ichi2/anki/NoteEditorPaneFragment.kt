@@ -316,6 +316,12 @@ class NoteEditorPaneFragment :
     override val shortcuts: ShortcutGroup?
         get() = if (::noteEditorFragment.isInitialized) noteEditorFragment.shortcuts else null
 
+    override fun onDestroy() {
+        // Preview files are only needed while the editor is open.
+        if (isRemoving) CardTemplateNotetype.clearTempNoteTypeFiles()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         // Refresh the previewer when activity resumes, if needed

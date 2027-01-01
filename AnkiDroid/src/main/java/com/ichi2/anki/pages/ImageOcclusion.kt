@@ -69,6 +69,8 @@ class ImageOcclusion : PageFragment() {
         with(requireActivity()) {
             onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
                 DiscardChangesDialog.showDialog(this@with) {
+                    // while the page leaves, Back belongs to the one in front
+                    remove()
                     finishScreen()
                 }
             }

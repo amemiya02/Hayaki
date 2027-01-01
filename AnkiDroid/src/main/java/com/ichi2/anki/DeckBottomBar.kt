@@ -3,6 +3,8 @@
 package com.ichi2.anki
 
 import android.content.Context
+import android.view.MotionEvent
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -47,7 +49,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import androidx.core.view.isGone
 import com.ichi2.anki.BottomNavController.NavigationItem
+import com.ichi2.anki.common.android.Animations
+import com.ichi2.anki.navigation.steadily
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 import kotlin.math.ceil
@@ -64,9 +70,43 @@ internal class DeckBottomBar(
 
     val selectedItemId: Int get() = selectedTab.id
 
+    /** Whether a screen of its own stands in front of the tabs. Their pages keep the bar's place free, so it is not [View.GONE]. */
+    var isCovered = false
+        private set
+
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     }
+
+    fun setCovered(covered: Boolean) {
+        isCovered = covered
+        alpha = if (covered) 0f else 1f
+        if (!isGone) visibility = if (covered) INVISIBLE else VISIBLE
+    }
+
+    /** The bar fades with the page behind it, and never slides. It fades from where it is, if that was interrupted. */
+    suspend fun fadeCovered(covered: Boolean) {
+        isCovered = covered
+        if (!covered && !isGone) visibility = VISIBLE
+        val (from, to) = alpha to if (covered) 0f else 1f
+        if (from != to && isShown && Animations.areAnimationsEnabled(context)) {
+            val length = if (covered) FADE_OUT_MILLIS else FADE_IN_MILLIS
+            steadily(length) { alpha = lerp(from, to, it / length) }
+        }
+        setCovered(covered)
+    }
+
+    /** Whether something on the tab's own page, such as its search, has taken the bar's place */
+    fun setGone(gone: Boolean) {
+        visibility =
+            when {
+                gone -> GONE
+                isCovered -> INVISIBLE
+                else -> VISIBLE
+            }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean = !isCovered && super.dispatchTouchEvent(event)
 
     @Composable
     override fun Content() {
@@ -146,6 +186,9 @@ internal class DeckBottomBar(
 
 /** How long the indicator takes to grow behind a newly current destination */
 private const val INDICATOR_MILLIS = 200
+
+private const val FADE_OUT_MILLIS = 100
+private const val FADE_IN_MILLIS = 150
 
 /** Between a label and the edge of its tab */
 private val LABEL_MARGIN = 3.dp

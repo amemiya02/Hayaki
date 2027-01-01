@@ -83,6 +83,7 @@ import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.draganddrop.DropHelper
@@ -437,8 +438,8 @@ open class DeckPicker :
 
     /** Snackbars sit above the Study button or, while it is hidden, above the bottom bar */
     private fun snackbarAnchor(): View? =
-        studyActionBinding.button.takeIf { it.isShown }
-            ?: binding.bottomNavigation?.takeIf { it.isShown }
+        studyActionBinding.button.takeIf { it.isShown && currentScreenFragment == null }
+            ?: binding.bottomNavigation?.takeIf { it.isShown && !it.isCovered }
 
     private var syncMediaProgressJob: Job? = null
 
@@ -671,7 +672,7 @@ open class DeckPicker :
             disableDrawerSwipe()
             disableDrawerIndicator()
         }
-        setupBottomNavigation()
+        setupBottomNavigation(opensWelcome = awaitingWelcome)
         savedInstanceState?.getString(STATE_SELECTED_TAB)?.let { tag ->
             binding.bottomNavigation?.selectedTab = NavigationItem.entries.firstOrNull { it.tag == tag } ?: NavigationItem.HOME
         }
@@ -828,6 +829,13 @@ open class DeckPicker :
         result: ActivityResult,
     ) = appNavigation.finish(fragment, result)
 
+    internal fun offerScreenResult(
+        fragment: Fragment,
+        result: ActivityResult,
+    ) = appNavigation.offerResult(fragment, result)
+
+    internal fun isScreenInFront(fragment: Fragment): Boolean = appNavigation.isCurrentScreen(fragment)
+
     internal fun hasScreenResultCaller(fragment: Fragment): Boolean = appNavigation.hasResultCaller(fragment)
 
     override fun onWelcomeCompleted(nextAction: String?) {
@@ -953,7 +961,7 @@ open class DeckPicker :
         fun updateFabClearance() {
             val bar = binding.bottomNavigation
             val barHeight =
-                if (bar != null && bar.isShown && HideViewOnScrollBehavior.from(bar).isScrolledIn) {
+                if (bar != null && !bar.isGone && HideViewOnScrollBehavior.from(bar).isScrolledIn) {
                     (bar.height - bar.paddingBottom).takeIf { it > 0 } ?: resources.getDimensionPixelSize(R.dimen.bottom_bar_height)
                 } else {
                     0

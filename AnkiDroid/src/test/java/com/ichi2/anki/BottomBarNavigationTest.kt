@@ -73,7 +73,11 @@ class BottomBarNavigationTest : RobolectricTest() {
                 val shown = deckPicker.currentScreenFragment
                 assertThat("$tab opens its screen", shown, instanceOf(screen))
                 assertThat("$tab is on screen", shown!!.isVisible, equalTo(true))
-                assertThat("$tab hides Decks", deckPicker.binding.deckPickerContentWrapper!!.isShown, equalTo(false))
+                // Decks fade away below it
+                composeRule.waitUntil(10_000) {
+                    advanceRobolectricLooper()
+                    !deckPicker.binding.deckPickerContentWrapper!!.isShown
+                }
             }
         }
 

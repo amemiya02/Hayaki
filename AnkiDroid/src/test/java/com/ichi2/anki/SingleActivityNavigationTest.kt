@@ -3,15 +3,20 @@
 package com.ichi2.anki
 
 import android.Manifest
+import android.app.Activity
 import android.content.ContentProvider
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.database.MatrixCursor
 import android.os.Build
+import android.os.Looper
 import android.provider.OpenableColumns
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import androidx.activity.BackEventCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -49,18 +54,25 @@ import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.mediacheck.MediaCheckFragment
 import com.ichi2.anki.model.CardStateFilter
 import com.ichi2.anki.model.SelectableDeck
+import com.ichi2.anki.navigation.PageView
+import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.noteeditor.toIntent
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.pages.ImageOcclusion
 import com.ichi2.anki.pages.PageFragment
 import com.ichi2.anki.pages.PostRequestUri
 import com.ichi2.anki.previewer.PreviewerFragment
+import com.ichi2.anki.reviewreminders.ReviewReminderScope
+import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
+import com.ichi2.anki.study.FinishedFragment
+import com.ichi2.anki.study.StudyCompletionUi
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.ui.windows.reviewer.ReviewerFragment
 import com.ichi2.anki.ui.windows.reviewer.ReviewerViewModel
 import com.ichi2.anki.ui.windows.reviewer.StudyScreenRepository
 import com.ichi2.testutils.BackupManagerTestUtilities
 import com.ichi2.testutils.createTransientDirectory
+import com.ichi2.testutils.setSystemAnimationsEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +94,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertNull
@@ -920,5 +933,202 @@ class SingleActivityNavigationTest : RobolectricTest() {
         composeRule.onAllNodesWithText("Decks").onFirst().assertIsDisplayed()
         assertFalse(deckPicker.isFinishing)
         assertNull(shadowOf(deckPicker).nextStartedActivity)
+    }
+
+    /** Steps through a change of screen by hand: the clock stands still otherwise */
+    private fun inSteps(block: () -> Unit) {
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        block()
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+    }
+
+    private fun after(millis: Long) {
+        // what a frame finds out, such as the new current screen, has to reach the next one
+        repeat((millis / 16).toInt()) {
+            composeRule.mainClock.advanceTimeByFrame()
+            advanceRobolectricLooper()
+        }
+    }
+
+    private fun DeckPicker.openMediaCheck(): MediaCheckFragment {
+        startActivity(MediaCheckFragment.getIntent(this))
+        composeRule.waitUntil(10_000) { (currentScreenFragment as? MediaCheckFragment)?.view != null }
+        return currentScreenFragment as MediaCheckFragment
+    }
+
+    @Test
+    fun `a screen that is left is drawn until it has gone, but no longer the current one`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val mediaCheck = deckPicker.openMediaCheck()
+            inSteps {
+                deckPicker.onBackPressedDispatcher.onBackPressed()
+                after(100)
+                assertNull(deckPicker.currentScreenFragment)
+                assertTrue("still drawn", mediaCheck.view?.isAttachedToWindow == true)
+                assertFalse("its menu and keys are gone", mediaCheck.isResumed)
+
+                after(300)
+                assertNull(mediaCheck.view)
+                assertFalse(mediaCheck.isAdded)
+            }
+        }
+
+    @Test
+    fun `a screen that is covered is gone as soon as it is out of sight`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val decks = deckPicker.binding.deckPickerContentWrapper!!
+            inSteps {
+                deckPicker.startActivity(MediaCheckFragment.getIntent(deckPicker))
+                after(48)
+                assertTrue(deckPicker.currentScreenFragment is MediaCheckFragment)
+                assertTrue("still drawn", decks.isShown)
+                // NavHost would hold it for longer, in case the new page is slow
+                after(200)
+                assertFalse(decks.isShown)
+            }
+        }
+
+    @Test
+    fun `with animations removed a change of screen is a cut`() {
+        setSystemAnimationsEnabled(false)
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val mediaCheck = deckPicker.openMediaCheck()
+            inSteps {
+                deckPicker.onBackPressedDispatcher.onBackPressed()
+                after(64)
+                assertNull(mediaCheck.view)
+                assertTrue(deckPicker.binding.deckPickerContentWrapper!!.isShown)
+            }
+        }
+    }
+
+    @Test
+    fun `a result arrives once, when its screen is left`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val results = mutableListOf<Int>()
+            val launcher =
+                deckPicker.activityResultRegistry.register("test", ActivityResultContracts.StartActivityForResult()) {
+                    results += it.resultCode
+                }
+            launcher.launch(MediaCheckFragment.getIntent(deckPicker))
+            composeRule.waitUntil(10_000) { deckPicker.currentScreenFragment?.view != null }
+            val screen = deckPicker.currentScreenFragment!!
+            inSteps {
+                screen.finishScreen(Activity.RESULT_OK)
+                after(60)
+                assertEquals(listOf(Activity.RESULT_OK), results)
+                // as when a button of the page that leaves is tapped again
+                screen.finishScreen(Activity.RESULT_CANCELED)
+                after(400)
+            }
+            assertEquals(listOf(Activity.RESULT_OK), results)
+            assertNull(deckPicker.currentScreenFragment)
+        }
+
+    @Test
+    fun `a second change of screen before the first has ended leads to the last one`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val first = deckPicker.openMediaCheck()
+            inSteps {
+                deckPicker.onBackPressedDispatcher.onBackPressed()
+                after(60)
+                deckPicker.startActivity(MediaCheckFragment.getIntent(deckPicker))
+                after(60)
+                deckPicker.startActivity(ScheduleRemindersFragment.getIntent(deckPicker, ReviewReminderScope.Global))
+                after(60)
+            }
+            assertTrue(deckPicker.currentScreenFragment is ScheduleRemindersFragment)
+            assertTrue(deckPicker.currentScreenFragment!!.isResumed)
+            assertFalse(first.isAdded)
+            assertFalse(deckPicker.binding.deckPickerContentWrapper!!.isShown)
+
+            repeat(2) { deckPicker.onBackPressedDispatcher.onBackPressed() }
+            composeRule.waitUntil(10_000) { deckPicker.binding.deckPickerContentWrapper!!.isShown }
+            assertNull(deckPicker.currentScreenFragment)
+        }
+
+    @Test
+    fun `a screen that was leaving when the activity was recreated does not come back`() {
+        val controller = startDeckPicker()
+        controller.get().openMediaCheck()
+        inSteps {
+            controller.get().onBackPressedDispatcher.onBackPressed()
+            after(60)
+            controller.recreate()
+            advanceRobolectricLooper()
+        }
+        val deckPicker = controller.get()
+        composeRule.waitUntil(10_000) { deckPicker.binding.deckPickerContentWrapper!!.isShown }
+        assertNull(deckPicker.currentScreenFragment)
+        assertEquals(emptyList<Fragment>(), deckPicker.supportFragmentManager.fragments.filterIsInstance<MediaCheckFragment>())
+    }
+
+    @Test
+    fun `the Back gesture shows where it leads from a Note without changes, and can be let go`() =
+        withDeckPicker(deckCount = 1) { deckPicker ->
+            val note = addBasicNote("Saved text", "Answer")
+            val (pane, editor) =
+                deckPicker.openNoteEditor(NoteEditorDestination.EditSelection(note.cardIds(col), TransitionDirection.DEFAULT))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            val decks = deckPicker.binding.deckPickerContentWrapper!!
+
+            deckPicker.holdBackGesture()
+            assertTrue("Decks show behind the Note", decks.isShown)
+            assertEquals(pane, deckPicker.currentScreenFragment)
+            deckPicker.onBackPressedDispatcher.dispatchOnBackCancelled()
+            composeRule.waitForIdle()
+            advanceRobolectricLooper()
+            assertFalse("the Note is back in its place", decks.isShown)
+            assertTrue(pane.isResumed)
+
+            editor.getFieldForTest(0).setText("Unsaved text")
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            deckPicker.holdBackGesture()
+            assertFalse("a draft is asked about first", decks.isShown)
+            deckPicker.onBackPressedDispatcher.onBackPressed()
+            composeRule.onNodeWithText(deckPicker.getString(CommonString.discard)).performClick()
+            composeRule.waitUntil(10_000) { decks.isShown && deckPicker.currentScreenFragment == null }
+        }
+
+    private fun DeckPicker.holdBackGesture() {
+        onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 300f, 0f, BackEventCompat.EDGE_LEFT))
+        onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(200f, 300f, 0.5f, BackEventCompat.EDGE_LEFT))
+        composeRule.waitForIdle()
+        advanceRobolectricLooper()
+    }
+
+    @Test
+    fun `the study screen stays until the finished one has something to say`() =
+        withDeckPicker(deckCount = 1, withCards = true) { deckPicker ->
+            val reviewer = deckPicker.openReviewer()
+            // while Cards are left, the finished screen leads back to them
+            col.sched.suspendCards(col.findCards(""))
+            inSteps {
+                reviewer.finishScreen(ReviewerFragment.RESULT_NO_MORE_CARDS)
+                StudyCompletionUi.openFinishedScreen(deckPicker)
+                repeat(20) { if (deckPicker.currentScreenFragment !is FinishedFragment) after(16) }
+                assertTrue("shows ${deckPicker.currentScreenFragment}", deckPicker.currentScreenFragment is FinishedFragment)
+                assertTrue("no empty canvas between the two", reviewer.view?.isAttachedToWindow == true)
+                after(600)
+                assertNull(reviewer.view)
+            }
+            assertTrue(deckPicker.currentScreenFragment!!.isResumed)
+        }
+
+    @Test
+    fun `what is touched on a page that leaves is the page in front`() {
+        val front = View(targetContext).apply { isClickable = true }
+        val page = PageView(targetContext, View.generateViewId())
+        var touches = 0
+        front.setOnTouchListener { _, _ -> (++touches > 0) }
+        val down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 5f, 5f, 0)
+
+        page.dispatchTouchEvent(down)
+        assertEquals(0, touches)
+        page.handsOverTo = { front }
+        page.dispatchTouchEvent(down)
+        assertEquals(1, touches)
     }
 }

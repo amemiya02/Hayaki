@@ -69,6 +69,7 @@ import com.ichi2.anki.libanki.NoteId
 import com.ichi2.anki.model.CardStateFilter
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.navigation.hasScreenResultCaller
+import com.ichi2.anki.navigation.isScreenInFront
 import com.ichi2.anki.pages.PostRequestUri
 import com.ichi2.anki.preferences.reviewer.ViewerAction
 import com.ichi2.anki.preferences.reviewer.WhiteboardAction
@@ -291,15 +292,35 @@ class ReviewerFragment :
 
     override fun onStart() {
         super.onStart()
+        // not while it only shows through a Back gesture
+        if (isScreenInFront()) takeSystemBars()
+        shakeDetector?.start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (previousSystemBars == null) takeSystemBars()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // the screen in front is laid out with its own system bars, also while this one leaves
+        if (!isScreenInFront()) restoreSystemBars()
+    }
+
+    private fun takeSystemBars() {
         previousSystemBars = SystemBarState(window)
         applySystemBarVisibility()
-        shakeDetector?.start()
+    }
+
+    private fun restoreSystemBars() {
+        previousSystemBars?.restore()
+        previousSystemBars = null
     }
 
     override fun onStop() {
         super.onStop()
-        previousSystemBars?.restore()
-        previousSystemBars = null
+        restoreSystemBars()
         if (!requireActivity().isChangingConfigurations) {
             viewModel.stopAutoAdvance()
         }
@@ -344,7 +365,8 @@ class ReviewerFragment :
 
         val viewScope = viewLifecycleOwner.lifecycleScope
 
-        viewModel.finishResultFlow.filterNotNull().collectInViewLifecycle { result ->
+        // only in front: this page is still there, though paused, while it waits for the finished screen
+        viewModel.finishResultFlow.filterNotNull().collectInViewLifecycle(Lifecycle.State.RESUMED) { result ->
             val host = requireActivity()
             // The Deck Picker handles completion when it launched this screen for a result.
             val openFinishedScreen = result.code == RESULT_NO_MORE_CARDS && !hasScreenResultCaller()

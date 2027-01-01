@@ -15,9 +15,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
@@ -25,6 +27,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
+import com.ichi2.anki.MORE_LIST_TAG
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.settings.Prefs
@@ -52,6 +55,25 @@ class RemainingSettingsNavigationTest : RobolectricTest() {
         }
         ActivityScenario.launch<PreferencesActivity>(intent).use {
             compose.onNodeWithText(title).performScrollTo().assertIsOn()
+        }
+    }
+
+    @Test
+    fun backFromASettingsPageLeadsToTheListWhileScreensMove() {
+        ActivityScenario.launch<PreferencesActivity>(PreferencesActivity.getIntent(targetContext)).use { scenario ->
+            val row = hasText(targetContext.getString(CommonString.pref_cat_general)) and hasClickAction()
+            val general = compose.onNode(row)
+            val language = compose.onNodeWithText(targetContext.getString(CommonString.language))
+            compose.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(row)
+            general.performClick()
+            advanceRobolectricLooper()
+            language.assertIsDisplayed()
+
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            advanceRobolectricLooper()
+            compose.waitForIdle()
+            language.assertDoesNotExist()
+            general.assertIsDisplayed()
         }
     }
 

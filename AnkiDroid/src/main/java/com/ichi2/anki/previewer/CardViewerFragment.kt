@@ -34,6 +34,7 @@ import com.ichi2.anki.ViewerResourceHandler
 import com.ichi2.anki.compat.CompatHelper.Companion.resolveActivityCompat
 import com.ichi2.anki.dialogs.TtsVoicesDialogFragment
 import com.ichi2.anki.localizedErrorMessage
+import com.ichi2.anki.navigation.isScreenInFront
 import com.ichi2.anki.pages.PostRequestBridge
 import com.ichi2.anki.pages.PostRequestHandler
 import com.ichi2.anki.pages.PostRequestUri
@@ -186,6 +187,25 @@ abstract class CardViewerFragment(
         // A subclass may call requireActivity().finish() to abort setup so skip viewModel access here
         if (activity?.isFinishing == true) return
         viewModel.setSoundPlayerEnabled(true)
+    }
+
+    /** Whether it was paused because another screen is in front */
+    private var isSilenced = false
+
+    override fun onResume() {
+        super.onResume()
+        // it was about to be covered, and is the screen in front again
+        if (isSilenced) viewModel.setSoundPlayerEnabled(true)
+        isSilenced = false
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // a screen that is still leaving is silent, and no video covers the one in front
+        if (isScreenInFront() || activity?.isFinishing == true) return
+        cardChromeClient?.onHideCustomView()
+        viewModel.setSoundPlayerEnabled(false)
+        isSilenced = true
     }
 
     override fun onStop() {

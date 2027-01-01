@@ -4,7 +4,7 @@ package com.ichi2.anki
 
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat.Type.navigationBars
-import androidx.core.view.isVisible
+import androidx.core.view.isGone
 import androidx.fragment.app.Fragment
 import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.ichi2.anki.BottomNavController.NavigationItem
@@ -21,17 +21,19 @@ import com.ichi2.anki.common.annotations.NeedsTest
 @NeedsTest("tab switches show/hide correct fragments")
 @NeedsTest("back press returns to Home tab before exiting")
 context(deckPicker: DeckPicker)
-fun setupBottomNavigation() {
+fun setupBottomNavigation(opensWelcome: Boolean) {
     if (!deckPicker.bottomNavigationEnabled) return
 
     val binding = deckPicker.binding
     val bottomNav = checkNotNull(binding.bottomNavigation)
-    bottomNav.isVisible = true
+    bottomNav.setGone(false)
+    // Welcome has no tabs, and they would only flash before it
+    bottomNav.setCovered(opensWelcome)
     val scrollBehavior = HideViewOnScrollBehavior.from(bottomNav)
 
     fun updateFragmentBottomMargin() {
         val margin =
-            if (bottomNav.isVisible && scrollBehavior.isScrolledIn) {
+            if (!bottomNav.isGone && scrollBehavior.isScrolledIn) {
                 bottomNav.height
             } else {
                 ViewCompat.getRootWindowInsets(bottomNav)?.getInsets(navigationBars())?.bottom ?: 0
@@ -73,17 +75,13 @@ fun selectedBottomNavItem(): NavigationItem? {
     return bottomNav.selectedTab
 }
 
+/** @param tab null if a screen of its own stands in front of the tabs */
 internal fun DeckPicker.updateTabChrome(tab: NavigationItem?) {
     if (tab == NavigationItem.HOME) title = getString(R.string.app_name)
-    val bar = binding.bottomNavigation ?: return
-    binding.deckPickerContentWrapper?.isVisible = tab == NavigationItem.HOME
-    if (tab == null) {
-        bar.isVisible = false
-        return
-    }
-
-    bar.selectedTab = tab
-    setBrowserFullScreen(false)
+    if (tab == null) return
+    binding.bottomNavigation?.selectedTab = tab
+    // Browse itself says when its search or a selection takes the bar's place
+    if (tab != NavigationItem.BROWSER) setBrowserFullScreen(false)
 }
 
 /**
@@ -102,8 +100,8 @@ fun Fragment.updateBottomNavOnScroll(dy: Int) {
 internal fun DeckPicker.setBrowserFullScreen(fullScreen: Boolean) {
     if (!bottomNavigationEnabled) return
     val bar = binding.bottomNavigation ?: return
-    if (bar.isVisible == !fullScreen) return
-    bar.isVisible = !fullScreen
+    if (bar.isGone == fullScreen) return
+    bar.setGone(fullScreen)
     if (!fullScreen) HideViewOnScrollBehavior.from(bar).slideIn(bar)
     bottomNavContentClearance.intValue = if (fullScreen) 0 else bar.height
 }

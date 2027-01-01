@@ -10,7 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import androidx.activity.addCallback
+import androidx.activity.OnBackPressedCallback
 import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -72,6 +72,23 @@ class CardBrowserPaneFragment :
 
     private var editorPane: FragmentContainerView? = null
 
+    /** Ends a selection, or asks about a draft in the pane. Without either it is off, so that the Back gesture shows where it leads. */
+    private val askBeforeLeaving =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = navigateBack()
+        }
+
+    /** Whether the Note in the pane may have changes that are not saved */
+    internal var editorMayHaveDraft = false
+        set(value) {
+            field = value
+            updateBack()
+        }
+
+    private fun updateBack() {
+        askBeforeLeaving.isEnabled = editorMayHaveDraft || browserViewModel.isInMultiSelectMode
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ChangeManager.subscribe(this)
@@ -118,9 +135,9 @@ class CardBrowserPaneFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) { navigateBack() }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, askBeforeLeaving)
         // Instantiate the launch-specific model before the child resolves its ViewModel store.
-        browserViewModel
+        browserViewModel.flowOfMultiSelectModeChanged.collectInViewLifecycle { updateBack() }
         if (browser == null) {
             childFragmentManager.commit {
                 setReorderingAllowed(true)
@@ -141,15 +158,15 @@ class CardBrowserPaneFragment :
     }
 
     override fun onDestroy() {
-        if (isRemoving) browserViewModel.deleteSavedSelectionFile()
+        if (isRemoving) {
+            browserViewModel.deleteSavedSelectionFile()
+            CardTemplateNotetype.clearTempNoteTypeFiles()
+        }
         super.onDestroy()
     }
 
     internal fun navigateBack() {
-        fun close() {
-            CardTemplateNotetype.clearTempNoteTypeFiles()
-            finishScreen(Activity.RESULT_OK)
-        }
+        fun close() = finishScreen(Activity.RESULT_OK)
 
         when {
             browserViewModel.isInMultiSelectMode -> browserViewModel.endMultiSelectMode(SingleSelectCause.NavigateBack)

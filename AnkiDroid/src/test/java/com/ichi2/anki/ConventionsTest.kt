@@ -170,7 +170,6 @@ class ConventionsTest {
             // these follow Android's setting, but not the app's own switch yet
             allowed =
                 mapOf(
-                    "DeckBottomBar.kt" to 1,
                     "InsertFieldDialog.kt" to 1,
                     "PronunciationControls.kt" to 1,
                     "WhiteboardToolbar.kt" to 2,

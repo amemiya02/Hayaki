@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,6 +77,7 @@ import com.ichi2.compose.ui.pageBottomInset
 import com.ichi2.compose.ui.rememberScrolled
 import com.ichi2.compose.ui.scrollingPageEdges
 import com.ichi2.utils.VersionUtils.pkgVersionName
+import kotlinx.coroutines.flow.drop
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What the account card of More shows */
@@ -137,7 +139,8 @@ internal fun MoreScreen(
     searchBackHandler(query.isNotEmpty(), clearSearch)
     val results = remember(query, index) { index.matchingSettings(query) }
     val listState = rememberLazyListState()
-    LaunchedEffect(query) { listState.scrollToItem(0) }
+    // from the start with every other search, but where it was for who comes back from a page
+    LaunchedEffect(listState) { snapshotFlow { query }.drop(1).collect { listState.scrollToItem(0) } }
     val searchField: @Composable () -> Unit = {
         SearchField(
             query = query,

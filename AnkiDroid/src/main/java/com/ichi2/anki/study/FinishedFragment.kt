@@ -48,6 +48,8 @@ import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -165,6 +167,11 @@ class FinishedFragment :
                 -> openStudyOptionsAndFinish()
             }
         }
+    }
+
+    /** Returns once there is something to show */
+    internal suspend fun awaitState() {
+        viewModel.finishedState.filterNotNull().first()
     }
 
     private val finishedActions =

@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.addCallback
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,7 +38,7 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.undoAvailable
 import com.ichi2.anki.libanki.undoLabel
-import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.navigation.offerScreenResult
 import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
@@ -79,9 +78,8 @@ class StudyOptionsFlowFragment :
         if (childFragmentManager.findFragmentById(R.id.studyoptions_frame) == null) {
             childFragmentManager.commit { replace(R.id.studyoptions_frame, StudyOptionsFragment()) }
         }
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
-            finishScreen(Activity.RESULT_OK)
-        }
+        // what was done here counts also when the person goes back
+        offerScreenResult(Activity.RESULT_OK)
         childFragmentManager.setFragmentResultListener(REQUEST_KEY, viewLifecycleOwner) { _, bundle ->
             when (CustomStudyAction.fromBundle(bundle)) {
                 CustomStudyAction.CUSTOM_STUDY_SESSION, CustomStudyAction.EXTEND_STUDY_LIMITS ->
