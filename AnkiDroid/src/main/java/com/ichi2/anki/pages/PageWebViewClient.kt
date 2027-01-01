@@ -5,6 +5,7 @@ package com.ichi2.anki.pages
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.ValueCallback
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -27,6 +28,14 @@ import java.io.InputStream
  */
 open class PageWebViewClient : SafeWebViewClient() {
     val onPageFinishedCallbacks: MutableList<OnPageFinishedCallback> = mutableListOf()
+
+    /** Called when the page is ready to be shown after a successful load */
+    internal var onPageReadyCallback: (() -> Unit)? = null
+
+    /** Called when a main-frame load fails with an error */
+    internal var onPageErrorCallback: ((details: String) -> Unit)? = null
+
+    private var mainFrameFailed = false
 
     /** Whether [url] is one of our pages, served from [PostRequestBridge.BASE_URL] */
     private fun isInternalUrl(url: Uri): Boolean = url.scheme == BASE_URI.scheme && url.encodedAuthority == BASE_URI.encodedAuthority
@@ -101,6 +110,7 @@ open class PageWebViewClient : SafeWebViewClient() {
         url: String?,
         favicon: Bitmap?,
     ) {
+        mainFrameFailed = false
         super.onPageStarted(view, url, favicon)
         val page =
             url
@@ -119,6 +129,33 @@ open class PageWebViewClient : SafeWebViewClient() {
         }
     }
 
+    override fun onReceivedError(
+        view: WebView?,
+        request: WebResourceRequest?,
+        error: WebResourceError?,
+    ) {
+        super.onReceivedError(view, request, error)
+        if (request?.isForMainFrame != true) return
+        mainFrameFailed = true
+        val code = error?.errorCode
+        val description = error?.description?.toString().orEmpty()
+        onPageErrorCallback?.invoke("WebView error $code: $description (${request.url})")
+    }
+
+    override fun onReceivedHttpError(
+        view: WebView?,
+        request: WebResourceRequest?,
+        errorResponse: WebResourceResponse?,
+    ) {
+        super.onReceivedHttpError(view, request, errorResponse)
+        if (request?.isForMainFrame != true) return
+        val status = errorResponse?.statusCode ?: return
+        if (status < 400) return
+        mainFrameFailed = true
+        val reason = errorResponse.reasonPhrase.orEmpty()
+        onPageErrorCallback?.invoke("HTTP $status $reason (${request.url})")
+    }
+
     /**
      * Shows the WebView after the page is loaded
      *
@@ -129,6 +166,7 @@ open class PageWebViewClient : SafeWebViewClient() {
         Timber.v("Displaying WebView")
         webView.isVisible = true
         (webView.parent as? SafeWebViewLayout)?.isVisible = true
+        onPageReadyCallback?.invoke()
     }
 
     override fun onPageFinished(
@@ -136,7 +174,7 @@ open class PageWebViewClient : SafeWebViewClient() {
         url: String?,
     ) {
         super.onPageFinished(view, url)
-        if (view == null) return
+        if (view == null || mainFrameFailed) return
         onPageFinishedCallbacks.map { callback -> callback.onPageFinished(view) }
         /* webView is invisible by default to avoid flashes while
          * the page is loaded, and can be made visible again after it finishes loading */

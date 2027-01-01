@@ -33,6 +33,7 @@ import com.ichi2.utils.TextEncoding
  * Anki page used to import text/csv files
  */
 class CsvImporter : PageFragment() {
+    override val edgeToEdgeBottom = false
     override val pagePath: String by lazy {
         val filePath = requireArguments().getString(ARG_FILE_PATH)
         "import-csv$filePath"

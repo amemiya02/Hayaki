@@ -86,6 +86,7 @@ html:root[data-hayaki-page] {
 html[data-hayaki-page] body {
     background-color: var(--hayaki-paper);
     color: var(--hayaki-ink);
+    padding-bottom: var(--hayaki-inset-bottom, 24px);
 }
 
 html[data-hayaki-page] svg [font-family="sans-serif"] {
@@ -571,6 +572,21 @@ html[data-hayaki-route="graphs"] .graphs-container {
     width: auto;
     margin: 4px 16px 0;
     gap: 12px;
+    transition: opacity 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+html[data-hayaki-route="graphs"] .spacer {
+    height: 0;
+}
+
+/* Keep old charts visible at 60% while a period or Deck reload is in flight */
+html[data-hayaki-route="graphs"]:has(.range-box .spin.loading) .graphs-container,
+html[data-hayaki-route="graphs"] .graphs-container[data-hayaki-reloading="true"] {
+    opacity: 0.6;
+}
+
+html[data-hayaki-route="graphs"] .graph svg {
+    min-height: 120px;
 }
 
 /* A card: Surface, 20dp corners, 16dp padding, flat (the One Shadow Rule), 16/24 500 heading */

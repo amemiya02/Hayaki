@@ -167,6 +167,11 @@ class Statistics :
         }
     }
 
+    @Composable
+    override fun LoadingPlaceholder() {
+        PagePlaceholderCards(cardHeights = listOf(200.dp, 200.dp, 200.dp))
+    }
+
     /** The PrintJob launched by this Fragment */
     // After killing the app, printManager.printJobs can still list active jobs
     private var pendingPrintJob: PrintJob? = null
@@ -640,18 +645,25 @@ class Statistics :
         bytes: ByteArray,
     ): ByteArray {
         if (uri.backendMethodName != "graphs") return super.handlePostRequest(uri, bytes)
-        val request = GraphsRequest.parseFrom(bytes)
-        if (request.search != CURRENT_DECK_SEARCH) return super.handlePostRequest(uri, bytes)
-        val effectiveSearch = effectiveSearchFor(scope, customSearch)
-        val targetDays = if (period == StatisticsPeriod.ALL) 0 else request.days
-        return super.handlePostRequest(
-            uri,
-            request
-                .copy {
-                    search = effectiveSearch
-                    days = targetDays
-                }.toByteArray(),
-        )
+        return try {
+            val request = GraphsRequest.parseFrom(bytes)
+            if (request.search != CURRENT_DECK_SEARCH) {
+                super.handlePostRequest(uri, bytes)
+            } else {
+                val effectiveSearch = effectiveSearchFor(scope, customSearch)
+                val targetDays = if (period == StatisticsPeriod.ALL) 0 else request.days
+                super.handlePostRequest(
+                    uri,
+                    request
+                        .copy {
+                            search = effectiveSearch
+                            days = targetDays
+                        }.toByteArray(),
+                )
+            }
+        } finally {
+            view?.post { setChartsReloading(false) }
+        }
     }
 
     override fun onPageScrolled(
@@ -718,7 +730,34 @@ class Statistics :
     private fun onPeriodSelected(selected: StatisticsPeriod) {
         if (period == selected) return
         period = selected
+        setChartsReloading(true)
         applyPeriod(selected)
+    }
+
+    private fun setChartsReloading(reloading: Boolean) {
+        if (view == null) return
+        val script =
+            if (reloading) {
+                """
+                (function () {
+                    const container = document.querySelector(".graphs-container");
+                    if (!container) return;
+                    container.querySelectorAll(".graph svg").forEach((svg) => {
+                        const h = svg.getBoundingClientRect().height;
+                        if (h > 0) svg.style.minHeight = Math.round(h) + "px";
+                    });
+                    container.dataset.hayakiReloading = "true";
+                })();
+                """.trimIndent()
+            } else {
+                """
+                (function () {
+                    const container = document.querySelector(".graphs-container");
+                    if (container) delete container.dataset.hayakiReloading;
+                })();
+                """.trimIndent()
+            }
+        webViewLayout.evaluateJavascript(script)
     }
 
     private fun applyPeriod(
@@ -783,6 +822,7 @@ class Statistics :
      * what it shows, as [handlePostRequest] answers its first request with the graphs of [scope].
      */
     private fun applyScope(redraw: Boolean) {
+        if (redraw) setChartsReloading(true)
         val deck = scope
         val query = customSearch
         launchCatchingTask {

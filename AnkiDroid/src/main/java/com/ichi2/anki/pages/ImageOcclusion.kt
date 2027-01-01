@@ -40,6 +40,7 @@ import com.ichi2.anki.utils.ext.collectInLifecycle
  * @see ImageOcclusion.getIntent
  */
 class ImageOcclusion : PageFragment() {
+    override val edgeToEdgeBottom = false
     private val viewModel: ImageOcclusionViewModel by viewModels()
     override val selectDeck: (() -> Unit)?
         get() =
