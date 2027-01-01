@@ -11,13 +11,20 @@ import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.ActionMenuView
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,12 +39,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -46,6 +59,7 @@ import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
+import com.ichi2.anki.browser.flag
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.anki.utils.ext.setIconRes
@@ -53,6 +67,7 @@ import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import kotlinx.coroutines.launch
@@ -74,6 +89,8 @@ class ReviewerMenuView(
 
     /** Set it before the icon of the Flag command, which draws the menu again */
     internal var cardFlag = Flag.NONE
+
+    private var flagDisplayNames by mutableStateOf<Map<Flag, String>>(emptyMap())
 
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -162,7 +179,19 @@ class ReviewerMenuView(
                 onDismissRequest = dialog::dismiss,
             ) {
                 Column {
+                    val flagMenuItem = available.find { it.itemId == R.id.action_flag }
+                    if (flagMenuItem != null && flagMenuItem.subMenu != null) {
+                        FlagSwatchRow(
+                            currentFlag = cardFlag,
+                            flagNames = flagDisplayNames,
+                            onSelect = { flag ->
+                                dialog.dismiss()
+                                flagMenuItem.subMenu?.findItem(flag.id)?.let { onMenuItemClickListener?.onMenuItemClick(it) }
+                            },
+                        )
+                    }
                     for (item in available) {
+                        if (item === flagMenuItem && flagMenuItem.subMenu != null) continue
                         MenuRow(item, menuVersion) {
                             val submenu = item.subMenu
                             if (submenu == null) {
@@ -182,17 +211,36 @@ class ReviewerMenuView(
     /** The Flag an item stands for: its own, or for the command that opens them the Card's */
     private fun MenuItem.flag(): Flag = if (itemId == R.id.action_flag) cardFlag else Flag.entries.find { it.id == itemId } ?: Flag.NONE
 
-    private fun groups(menu: Menu) =
-        menu.toMenuGroups(
-            // without the padding that an icon gets for the bar, which would make it smaller than the others here
-            image = { item ->
-                val icon = item.icon
-                val drawing = (icon as? InsetDrawable)?.drawable ?: icon
-                drawing?.toBitmap()?.asImageBitmap()
-            },
-            ownColours = { it.flag() != Flag.NONE },
-            onSelect = ::select,
-        )
+    private fun groups(menu: Menu): List<List<MenuEntry>> {
+        val imageOf: (MenuItem) -> androidx.compose.ui.graphics.ImageBitmap? = { item ->
+            val icon = item.icon
+            val drawing = (icon as? InsetDrawable)?.drawable ?: icon
+            drawing?.toBitmap()?.asImageBitmap()
+        }
+        val ownColours: (MenuItem) -> Boolean = { it.flag() != Flag.NONE }
+        if (menu !== overflowMenu) {
+            return menu.toMenuGroups(image = imageOf, ownColours = ownColours, onSelect = ::select)
+        }
+        val visible = menu.children.filter(MenuItem::isVisible).toList()
+        val byAction = visible.associateBy { ViewerAction.fromId(it.itemId) }
+        val groupedActions = groupReviewerActions(visible.map { ViewerAction.fromId(it.itemId) })
+        return groupedActions
+            .map { actionGroup ->
+                actionGroup.mapNotNull { action ->
+                    val item = byAction[action] ?: return@mapNotNull null
+                    MenuEntry(
+                        label = item.title.toString(),
+                        image = imageOf(item),
+                        iconTint = if (ownColours(item)) Color.Unspecified else null,
+                        checked = if (item.isCheckable || item.isChecked) item.isChecked else null,
+                        enabled = item.isEnabled,
+                        destructive = item.itemId == R.id.action_delete,
+                        submenu = item.subMenu?.toMenuGroups(image = imageOf, ownColours = ownColours, onSelect = ::select),
+                        onClick = { select(item) },
+                    )
+                }
+            }.filter { it.isNotEmpty() }
+    }
 
     private fun select(item: MenuItem) {
         openedMenu = item.subMenu
@@ -239,8 +287,10 @@ class ReviewerMenuView(
     }
 
     suspend fun setFlagTitles() {
+        val names = Flag.queryDisplayNames(context)
+        flagDisplayNames = names
         val submenu = findItem(R.id.action_flag)?.subMenu ?: return
-        for ((flag, name) in Flag.queryDisplayNames(context)) {
+        for ((flag, name) in names) {
             submenu.findItem(flag.id)?.title = name
         }
         menuVersion++
@@ -265,3 +315,157 @@ class ReviewerMenuView(
         }
     }
 }
+
+/** Category used to separate consecutive runs in the study overflow menu without reordering user actions. */
+internal enum class ReviewerActionGroup { CARD, NOTE, SCREEN }
+
+internal fun ViewerAction.menuGroup(): ReviewerActionGroup =
+    when (this) {
+        ViewerAction.EDIT,
+        ViewerAction.ADD_NOTE,
+        ViewerAction.TAG,
+        -> ReviewerActionGroup.NOTE
+
+        ViewerAction.TOGGLE_WHITEBOARD,
+        ViewerAction.TOGGLE_AUTO_ADVANCE,
+        ViewerAction.RECORD_VOICE,
+        ViewerAction.BROWSE,
+        ViewerAction.STATISTICS,
+        ViewerAction.DECK_OPTIONS,
+        ViewerAction.USER_ACTION_1,
+        ViewerAction.USER_ACTION_2,
+        ViewerAction.USER_ACTION_3,
+        ViewerAction.USER_ACTION_4,
+        ViewerAction.USER_ACTION_5,
+        ViewerAction.USER_ACTION_6,
+        ViewerAction.USER_ACTION_7,
+        ViewerAction.USER_ACTION_8,
+        ViewerAction.USER_ACTION_9,
+        -> ReviewerActionGroup.SCREEN
+
+        else -> ReviewerActionGroup.CARD
+    }
+
+/**
+ * Splits [actions] into consecutive runs by [ReviewerActionGroup] without changing the user's own
+ * order, and puts [ViewerAction.DELETE] alone in the last group when present.
+ */
+internal fun groupReviewerActions(actions: List<ViewerAction>): List<List<ViewerAction>> {
+    val (destructive, nonDestructive) = actions.partition { it == ViewerAction.DELETE }
+    val groups = mutableListOf<MutableList<ViewerAction>>()
+    var currentKind: ReviewerActionGroup? = null
+    for (action in nonDestructive) {
+        val kind = action.menuGroup()
+        if (groups.isEmpty() || kind != currentKind) {
+            groups += mutableListOf(action)
+            currentKind = kind
+        } else {
+            groups.last() += action
+        }
+    }
+    if (destructive.isNotEmpty()) groups += destructive.toMutableList()
+    return groups
+}
+
+/**
+ * Eight Flag swatches (none, then the seven colours): 32dp circles on a 40dp pitch, wrapping to
+ * two rows of four from 130% text or when narrower than 320dp. The active Flag wears a 2dp Ink
+ * ring and a check.
+ */
+@Composable
+internal fun FlagSwatchRow(
+    currentFlag: Flag,
+    flagNames: Map<Flag, String>,
+    onSelect: (Flag) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val allFlags = Flag.entries
+    BoxWithConstraints(modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+        val twoRows = density.fontScale >= FLAG_TWO_ROWS_SCALE || maxWidth < FLAG_PITCH * allFlags.size
+        val rows = if (twoRows) allFlags.chunked(4) else listOf(allFlags)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (rowFlags in rows) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (flag in rowFlags) {
+                        FlagSwatch(
+                            flag = flag,
+                            name = flagNames[flag] ?: flag.name,
+                            isCurrent = flag == currentFlag,
+                            onClick = { onSelect(flag) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FlagSwatch(
+    flag: Flag,
+    name: String,
+    isCurrent: Boolean,
+    onClick: () -> Unit,
+) {
+    val foundation = MaterialTheme.foundation
+    val ink = foundation.colors.onBackground
+    val fill =
+        if (flag == Flag.NONE) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            foundation.colors.flag(flag)
+        }
+    val checkTint = if (fill.luminance() > 0.5f) ink else foundation.colors.onPrimary
+    Box(
+        modifier =
+            Modifier
+                .size(FLAG_PITCH)
+                .clip(CircleShape)
+                .clickable(role = Role.RadioButton, onClick = onClick)
+                .semantics {
+                    contentDescription = name
+                    selected = isCurrent
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(FLAG_CIRCLE)
+                    .clip(CircleShape)
+                    .background(fill)
+                    .then(
+                        when {
+                            isCurrent -> Modifier.border(2.dp, ink, CircleShape)
+                            flag == Flag.NONE -> Modifier.border(foundation.shapes.hairline, foundation.colors.outline, CircleShape)
+                            else -> Modifier
+                        },
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isCurrent) {
+                Icon(
+                    painter = painterResource(CommonR.drawable.symbol_check),
+                    contentDescription = null,
+                    tint = checkTint,
+                    modifier = Modifier.size(16.dp),
+                )
+            } else if (flag == Flag.NONE) {
+                Icon(
+                    painter = painterResource(CommonR.drawable.symbol_close),
+                    contentDescription = null,
+                    tint = foundation.colors.onBackgroundMuted,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+private val FLAG_CIRCLE = 32.dp
+private val FLAG_PITCH = 40.dp
+private const val FLAG_TWO_ROWS_SCALE = 1.3f

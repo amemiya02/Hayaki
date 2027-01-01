@@ -12,7 +12,10 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,9 +26,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.google.android.material.color.MaterialColors
+import com.ichi2.anki.Flag
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.previewer.CardViewerActivity
 import com.ichi2.anki.ui.windows.reviewer.ReviewerFragment
+import com.ichi2.compose.theme.AnkiDroidTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,6 +111,64 @@ class ReviewerMenuViewTest : RobolectricTest() {
 
     private fun View.descendants(): Sequence<View> =
         sequenceOf(this) + ((this as? ViewGroup)?.children?.flatMap { it.descendants() } ?: emptySequence())
+
+    @Test
+    fun `overflow menu groups consecutive actions by kind without reordering them and puts Delete last`() {
+        val actions =
+            listOf(
+                ViewerAction.REDO,
+                ViewerAction.MARK,
+                ViewerAction.EDIT,
+                ViewerAction.DELETE,
+                ViewerAction.BURY_MENU,
+                ViewerAction.TOGGLE_WHITEBOARD,
+                ViewerAction.DECK_OPTIONS,
+            )
+
+        val groups = groupReviewerActions(actions)
+
+        assertEquals(
+            listOf(
+                listOf(ViewerAction.REDO, ViewerAction.MARK),
+                listOf(ViewerAction.EDIT),
+                listOf(ViewerAction.BURY_MENU),
+                listOf(ViewerAction.TOGGLE_WHITEBOARD, ViewerAction.DECK_OPTIONS),
+                listOf(ViewerAction.DELETE),
+            ),
+            groups,
+        )
+    }
+
+    @Test
+    fun `FlagSwatchRow exposes each Flag name and selection state to TalkBack and selects on tap`() {
+        var picked: Flag? = null
+        val names = Flag.entries.associateWith { "Flag ${it.name}" }
+        addBasicNote()
+        ActivityScenario.launch<CardViewerActivity>(ReviewerFragment.getIntent(targetContext)).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContentView(
+                    ComposeView(activity).apply {
+                        setContent {
+                            AnkiDroidTheme {
+                                FlagSwatchRow(
+                                    currentFlag = Flag.RED,
+                                    flagNames = names,
+                                    onSelect = { picked = it },
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+            compose.onNodeWithContentDescription("Flag RED").assertIsDisplayed().assertIsSelected()
+            compose
+                .onNodeWithContentDescription("Flag GREEN")
+                .assertIsDisplayed()
+                .assertIsNotSelected()
+                .performClick()
+            assertEquals(Flag.GREEN, picked)
+        }
+    }
 
     /** The colour, without alpha, of the icon's most opaque pixel: every painted pixel shares its tint */
     private fun Bitmap.opaqueColour(): Int {

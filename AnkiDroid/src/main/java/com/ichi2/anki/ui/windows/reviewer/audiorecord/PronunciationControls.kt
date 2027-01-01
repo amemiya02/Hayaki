@@ -4,7 +4,6 @@ package com.ichi2.anki.ui.windows.reviewer.audiorecord
 
 import android.text.format.DateUtils
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -111,15 +110,16 @@ internal fun PronunciationControls(
             }
         } else if (playbackVisible) {
             val rotation = remember { Animatable(0f) }
+            val replaySpec = paper.motion.timed<Float>(400)
             LaunchedEffect(replayCount) {
                 if (replayCount > 0) {
                     rotation.snapTo(0f)
-                    rotation.animateTo(-360f, tween(400))
+                    rotation.animateTo(-360f, replaySpec)
                 }
             }
             IconButton(onClick = onPlay) {
                 Icon(
-                    painterResource(if (playing) R.drawable.symbol_replay else R.drawable.symbol_play_arrow),
+                    painterResource(if (playing) R.drawable.symbol_replay else R.drawable.symbol_play_arrow_filled),
                     stringResource(if (playing) CommonString.replay_voice else CommonString.play_recording),
                     Modifier.rotate(rotation.value),
                     tint = paper.colors.onBackground,
