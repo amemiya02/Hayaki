@@ -41,7 +41,7 @@ class CardBrowserDeckSelectionTest : RobolectricTest() {
         choose("Default")
         choose("Japanese")
         choose("Chinese")
-        composeRule.onNodeWithText("Done").performClick()
+        composeRule.onNodeWithText("Confirm").performClick()
 
         waitForResult("Ginkgo")
         waitForResult("Lotus")
@@ -50,7 +50,7 @@ class CardBrowserDeckSelectionTest : RobolectricTest() {
         composeRule.onNode(deckChip).performScrollTo().performClick()
         composeRule.onNodeWithText("Japanese").assertIsOn().performClick()
         composeRule.onNodeWithText("Chinese").assertIsOn().performClick()
-        composeRule.onNodeWithText("Done").performClick()
+        composeRule.onNodeWithText("Confirm").performClick()
         waitForResult("Pine")
     }
 

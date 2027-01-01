@@ -7,8 +7,11 @@ import android.os.Looper
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.Lifecycle
@@ -133,8 +137,10 @@ class CardBrowserFragmentTest : RobolectricTest() {
         getBrowserWithNotes(noteCount = 1)
 
         composeRule.onNodeWithText("sorted by Created").assertIsDisplayed().performClick()
+        composeRule
+            .onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
+            .performScrollToNode(hasText("No sorting"))
         composeRule.onNodeWithText("No sorting").performClick()
-        composeRule.onNodeWithText("Done").performClick()
         composeRule.waitUntilDoesNotExist(hasText("sorted by Created"), 10_000)
     }
 

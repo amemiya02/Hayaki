@@ -66,7 +66,7 @@ class SearchScreenRecreationAfterSubmitTest : RobolectricTest() {
                 scenario.moveToState(Lifecycle.State.CREATED)
                 scenario.moveToState(Lifecycle.State.RESUMED)
             }
-            composeRule.onNodeWithText("Done").assertIsDisplayed()
+            composeRule.onNodeWithText("Confirm").assertIsDisplayed()
             composeRule.onNode(hasText("Chosen") and isToggleable()).assertIsDisplayed()
         }
     }

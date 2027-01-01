@@ -331,7 +331,7 @@ class MultimediaImageFragmentExternalEditorTest : RobolectricTest(loadBackend = 
                 controller.get().fragment!!.childFragmentManager.findFragmentById(
                     R.id.multimedia_editor_container,
                 ) as MultimediaImageFragment
-            val done = composeRule.onNodeWithText(targetContext.getString(CommonString.multimedia_editor_field_editing_done))
+            val done = composeRule.onNodeWithText(targetContext.getString(CommonString.save))
             done.assertIsEnabled()
             with(fragment) {
                 selectImage()

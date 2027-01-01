@@ -4,14 +4,15 @@ package com.ichi2.anki.browser.search
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.browser.SearchHistory
 import com.ichi2.anki.browser.SearchHistory.SearchHistoryEntry
@@ -43,14 +44,18 @@ class StandardSearchFragmentTest : RobolectricTest() {
     }
 
     @Test
-    fun `See more reveals searches older than the five most recent`() {
+    fun `at most five recent searches are shown and entries can be removed`() {
         seedHistory(6)
         openSearch()
 
+        composeRule.onNodeWithText("query-5").assertIsDisplayed()
         composeRule.onNodeWithText("query-0").assertDoesNotExist()
-        composeRule.onNodeWithText("See more").performClick()
-        composeRule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("query-0"))
-        composeRule.onNodeWithText("query-0").assertIsDisplayed()
+        composeRule
+            .onAllNodesWithContentDescription(targetContext.getString(R.string.browse_history_remove))
+            .onFirst()
+            .performClick()
+        composeRule.waitUntilDoesNotExist(hasText("query-5"), 10_000)
+        composeRule.onNodeWithText("query-4").assertIsDisplayed()
     }
 
     private fun seedHistory(count: Int) {
