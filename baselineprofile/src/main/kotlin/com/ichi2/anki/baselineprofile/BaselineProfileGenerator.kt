@@ -42,10 +42,10 @@ import org.junit.runners.MethodSorters
  * ```
  * ./gradlew :AnkiDroid:generateBaselineProfile
  * ```
- * The generated profile is committed to
- * `AnkiDroid/src/main/baselineProfiles/baseline-prof.txt` by the
- * [androidx.baselineprofile] plugin and is automatically embedded in subsequent
- * app builds.
+ * The generated profiles are committed to
+ * `AnkiDroid/src/main/generated/baselineProfiles/baseline-prof.txt` (and
+ * `startup-prof.txt`) by the [androidx.baselineprofile] plugin and are
+ * automatically embedded in subsequent app builds.
  */
 @LargeTest
 @RunWith(AndroidJUnit4::class)

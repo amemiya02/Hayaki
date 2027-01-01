@@ -46,7 +46,7 @@ keeper {
 }
 
 baselineProfile {
-    // Write generated profiles to `src/main/baselineProfiles/` instead of the
+    // Write generated profiles to `src/main/generated/baselineProfiles/` instead of the
     // default per-variant `src/playRelease/generated/baselineProfiles/`. This
     // ensures the profile is consumed by ALL variants (play, full) and
     // ALL buildTypes (release, benchmark), not just `playRelease`.
