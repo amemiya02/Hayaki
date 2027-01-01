@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModelProvider
 import anki.collection.OpChanges
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.browser.BrowserEmptyEditorPaneFragment
 import com.ichi2.anki.browser.BrowserRowCollection
 import com.ichi2.anki.browser.BrowserSearchFeedbackMode
 import com.ichi2.anki.browser.CardBrowserFragment
@@ -179,6 +180,9 @@ open class CardBrowser :
                     replace(R.id.card_browser_frame, fragment)
                 }
             }
+        if (fragmented && supportFragmentManager.findFragmentById(R.id.note_editor_frame) == null) {
+            showEmptyEditorPane()
+        }
 
         startLoadingCollection()
 
@@ -284,6 +288,12 @@ open class CardBrowser :
         invalidateOptionsMenu()
     }
 
+    private fun showEmptyEditorPane() {
+        supportFragmentManager.commit {
+            replace(R.id.note_editor_frame, BrowserEmptyEditorPaneFragment())
+        }
+    }
+
     /**
      * Retrieves the `NoteEditor` fragment if it is present in the fragment container
      */
@@ -319,7 +329,10 @@ open class CardBrowser :
                         navigate(command.destination)
                     }
                     NoteEditorCommand.HidePane -> {
-                        binding?.noteEditorFrame?.isVisible = false
+                        binding?.noteEditorFrame?.isVisible = true
+                        if (supportFragmentManager.findFragmentById(R.id.note_editor_frame) !is BrowserEmptyEditorPaneFragment) {
+                            showEmptyEditorPane()
+                        }
                         invalidateOptionsMenu()
                     }
                 }

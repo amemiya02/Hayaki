@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -62,9 +60,11 @@ import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.ui.internationalization.tr
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
+import com.ichi2.compose.ui.PrimaryButton
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -85,7 +85,7 @@ internal fun NoteEditorAppBar(
     canSave: Boolean,
     showPreview: Boolean,
     menuActions: List<NoteEditorMenuAction>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onSave: () -> Unit,
     onPreview: () -> Unit,
 ) {
@@ -98,23 +98,25 @@ internal fun NoteEditorAppBar(
             Modifier
                 .fillMaxWidth()
                 .background(foundation.colors.background)
-                .padding(horizontal = 4.dp)
+                .padding(start = if (onBack == null) foundation.spacing.screenMargin else 4.dp, end = 4.dp)
                 .heightIn(min = minHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        EditorIconButton(
-            icon = if (adding) CommonR.drawable.symbol_close else CommonR.drawable.symbol_arrow_back,
-            label = stringResource(if (adding) CommonString.close else AppCompatR.string.abc_action_bar_up_description),
-            onClick = onBack,
-            tint = foundation.colors.onBackground,
-        )
+        if (onBack != null) {
+            EditorIconButton(
+                icon = if (adding) CommonR.drawable.symbol_close else CommonR.drawable.symbol_arrow_back,
+                label = stringResource(if (adding) CommonString.close else AppCompatR.string.abc_action_bar_up_description),
+                onClick = onBack,
+                tint = foundation.colors.onBackground,
+            )
+        }
         Text(
             text = stringResource(if (adding) CommonString.menu_add else CommonString.cardeditor_title_edit_card),
             modifier = Modifier.weight(1f).semantics { heading() },
             color = foundation.colors.onBackground,
             style = foundation.type.summary,
-            maxLines = 2,
+            maxLines = if (showSave) 1 else 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (showPreview) {
@@ -122,33 +124,21 @@ internal fun NoteEditorAppBar(
                 icon = R.drawable.symbol_visibility,
                 label = stringResource(CommonString.card_editor_preview_card),
                 onClick = onPreview,
-                tint = foundation.colors.onBackground,
             )
         }
         if (showSave) {
-            Button(
+            PrimaryButton(
+                label = stringResource(if (adding) CommonString.menu_add else CommonString.save),
                 onClick = onSave,
+                size = ButtonSize.Small,
                 enabled = canSave,
-                shape = foundation.shapes.button,
-                colors =
-                    ButtonDefaults.buttonColors(
-                        disabledContainerColor = foundation.colors.progressTrack,
-                        disabledContentColor = foundation.colors.onBackgroundMuted,
-                    ),
-            ) {
-                Text(
-                    text = stringResource(if (adding) CommonString.menu_add else CommonString.save),
-                    style = foundation.type.button,
-                    maxLines = 1,
-                )
-            }
+            )
         }
         Box {
             EditorIconButton(
                 icon = CommonR.drawable.symbol_more_vert,
                 label = stringResource(AppCompatR.string.abc_action_menu_overflow_description),
                 onClick = { menuOpen = true },
-                tint = foundation.colors.onBackground,
             )
             HayakiMenu(
                 expanded = menuOpen,

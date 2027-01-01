@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.compose.ui.platform.ComposeView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentContainerView
 import com.ichi2.anki.common.utils.android.getColorFromAttr
 import com.ichi2.anki.ui.ResizablePaneLayout
@@ -27,8 +28,13 @@ internal class NoteFieldsLayout(
     val root: View get() = rootLayout
     val noteEditorLayout = ScrollView(context).apply { id = R.id.note_editor_layout }
 
-    /** The chips and the list of fields below them, which alone scrolls */
+    /** The optional pane bar, the chips and the list of fields below them, which alone scrolls */
     val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    val editorAppBar =
+        ComposeView(context).apply {
+            id = R.id.editor_app_bar
+            isVisible = false
+        }
     val editorSelectors = ComposeView(context).apply { id = R.id.editor_selectors }
     val editorImage = ComposeView(context).apply { id = View.generateViewId() }
     val editorDetails = ComposeView(context).apply { id = R.id.editor_details }
@@ -56,6 +62,7 @@ internal class NoteFieldsLayout(
         // in the margin, beside the cards
         noteEditorLayout.scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY
         noteEditorLayout.addView(column, MATCH_PARENT, WRAP_CONTENT)
+        content.addView(editorAppBar, MATCH_PARENT, WRAP_CONTENT)
         content.addView(editorSelectors, MATCH_PARENT, WRAP_CONTENT)
         content.addView(noteEditorLayout, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         rootLayout.addView(content, CoordinatorLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))

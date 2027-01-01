@@ -11,6 +11,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,6 +52,9 @@ import com.ichi2.anki.ui.ResizablePaneLayout
 import com.ichi2.anki.ui.ResizablePaneManager
 import com.ichi2.anki.ui.ResizingDivider
 import com.ichi2.anki.utils.ext.collectInViewLifecycle
+import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.PageHead
 
 /** A standalone Browse destination, with a live Note Editor beside it on tablets. */
 class CardBrowserPaneFragment :
@@ -144,6 +157,9 @@ class CardBrowserPaneFragment :
                 add(R.id.card_browser_frame, CardBrowserFragment())
             }
         }
+        if (useEditorPane && childFragmentManager.findFragmentById(R.id.note_editor_frame) == null) {
+            showEmptyEditorPane()
+        }
         browserViewModel.flowOfNoteEditorCommand.collectInViewLifecycle(block = ::handleEditorCommand)
     }
 
@@ -199,7 +215,20 @@ class CardBrowserPaneFragment :
                 }
             }
             is NoteEditorCommand.LaunchActivity -> navigate(command.destination)
-            NoteEditorCommand.HidePane -> editorPane?.isVisible = false
+            NoteEditorCommand.HidePane -> {
+                editorMayHaveDraft = false
+                editorPane?.isVisible = true
+                if (childFragmentManager.findFragmentById(R.id.note_editor_frame) !is BrowserEmptyEditorPaneFragment) {
+                    showEmptyEditorPane()
+                }
+            }
+        }
+    }
+
+    private fun showEmptyEditorPane() {
+        childFragmentManager.commit {
+            setReorderingAllowed(true)
+            replace(R.id.note_editor_frame, BrowserEmptyEditorPaneFragment())
         }
     }
 
@@ -245,4 +274,33 @@ class CardBrowserPaneFragment :
 
         internal fun arguments(intent: Intent): Bundle = Bundle().apply { putParcelable(ARG_LAUNCH, intent) }
     }
+}
+
+/** Shown in the tablet edit pane while no Note is open. */
+internal class BrowserEmptyEditorPaneFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
+    ): View =
+        ComposeView(inflater.context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AnkiDroidTheme {
+                    val foundation = MaterialTheme.foundation
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(foundation.colors.background)
+                            .padding(horizontal = foundation.spacing.screenMargin)
+                            .padding(top = 64.dp),
+                    ) {
+                        PageHead(
+                            icon = R.drawable.symbol_edit_note,
+                            title = stringResource(R.string.browse_pane_empty_title),
+                        )
+                    }
+                }
+            }
+        }
 }

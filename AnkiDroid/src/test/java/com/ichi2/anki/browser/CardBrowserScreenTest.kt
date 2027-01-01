@@ -9,6 +9,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -41,6 +43,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -221,6 +224,41 @@ class CardBrowserScreenTest : RobolectricTest() {
         val editor = onView(withText("Flower in the second row"))
         advanceRobolectricLooperUntil { runCatching { editor.check(matches(isDisplayed())) }.isSuccess }
         composeRule.onNodeWithText("Ginkgo").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xlarge-land")
+    fun `the tablet edit pane shows Save, enables it after an edit, and stores the change`() {
+        val note = addBasicNote("Ginkgo", "Tree in the first row")
+        getBrowserWithNotes(noteCount = 0)
+
+        waitForText("Ginkgo")
+        onView(withText("Tree in the first row")).check(matches(isDisplayed()))
+        val save = composeRule.onNode(hasText("Save") and hasClickAction())
+        save.assertIsDisplayed().assertIsNotEnabled()
+        composeRule.onNodeWithText("Edit note").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Preview").assertIsDisplayed()
+
+        onView(withText("Tree in the first row")).perform(replaceText("Saved from tablet pane"))
+        advanceRobolectricLooper()
+        save.assertIsEnabled().performClick()
+        advanceRobolectricLooperUntil { col.getNote(note.id).fields[1] == "Saved from tablet pane" }
+        save.assertIsNotEnabled()
+
+        // The pane's overflow omits "Add note", which the list's bar already has.
+        composeRule
+            .onNodeWithContentDescription(
+                targetContext.getString(androidx.appcompat.R.string.abc_action_menu_overflow_description),
+            ).performClick()
+        composeRule.onNodeWithText("Copy note").assertIsDisplayed()
+        composeRule.onNodeWithText("Add note").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xlarge-land")
+    fun `the tablet edit pane prompts to choose a Note when none is open`() {
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("Choose a Note to edit it here")
     }
 
     @Test

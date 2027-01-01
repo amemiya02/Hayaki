@@ -272,7 +272,14 @@ class NoteEditorFragment :
                 closeCardEditorWithCheck()
             }
         }
-    private val checkDraft = Runnable { if (view != null) mayHaveDraft(hasUnsavedChanges()) }
+    private val checkDraft =
+        Runnable {
+            if (view != null) {
+                val dirty = hasUnsavedChanges()
+                hasUnsavedDraft = dirty
+                mayHaveDraft(dirty)
+            }
+        }
     private var addNoteJob = RunOnlyOnce(scope = lifecycleScope)
 
     /**
@@ -307,6 +314,7 @@ class NoteEditorFragment :
     private var showCardDeckLabel by mutableStateOf(false)
     private var showSave by mutableStateOf(true)
     private var hasFirstField by mutableStateOf(false)
+    private var hasUnsavedDraft by mutableStateOf(false)
     private var canCopyNote by mutableStateOf(false)
     private var capitalizeSentences by mutableStateOf(true)
     private var displayTags by mutableStateOf<List<String>>(emptyList())
@@ -696,15 +704,16 @@ class NoteEditorFragment :
         if (parentFragment !is CardBrowserPaneFragment) {
             requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, askBeforeLeaving)
         }
-        onDraftTouched()
+        val initialDirty = hasUnsavedChanges()
+        hasUnsavedDraft = initialDirty
+        mayHaveDraft(initialDirty)
 
         if (!collectionHasLoaded()) return
         setupPresentation()
         // The dialog's arguments survive recreation. Reconnect it to the new editor view.
         (parentFragmentManager.findFragmentByTag(MultimediaBottomSheet.TAG) as? MultimediaBottomSheet)
             ?.let { multimediaController.handleActions(it.fieldIndex) }
-        // The split Browser's controls live in its existing app bar.
-        if (!inNoteEditorActivity) {
+        if (!inNoteEditorActivity && !inCardBrowserActivity) {
             (requireActivity() as MenuHost).addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
         }
     }
@@ -781,22 +790,27 @@ class NoteEditorFragment :
                 }
             }
         }
-        noteEditorHost?.let { activity ->
-            activity.binding.editorAppBar.apply {
-                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(viewLifecycleOwner))
-                setContent {
-                    AnkiDroidTheme {
-                        NoteEditorAppBar(
-                            adding = addNote,
-                            showSave = showSave,
-                            canSave = !addNote || hasFirstField,
-                            showPreview = showSave && !activity.isPreviewerVisible,
-                            menuActions = appBarMenuActions(),
-                            onBack = ::closeCardEditorWithCheck,
-                            onSave = { performEditorAction(R.id.action_save) },
-                            onPreview = { performEditorAction(R.id.action_preview) },
-                        )
-                    }
+        val paneBar = binding.editorAppBar.takeIf { inCardBrowserActivity }?.also { it.isVisible = true }
+        val appBar = noteEditorHost?.binding?.editorAppBar ?: paneBar
+        appBar?.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(viewLifecycleOwner))
+            setContent {
+                AnkiDroidTheme {
+                    NoteEditorAppBar(
+                        adding = addNote,
+                        showSave = showSave,
+                        canSave =
+                            when {
+                                addNote -> hasFirstField
+                                inCardBrowserActivity -> hasUnsavedDraft
+                                else -> true
+                            },
+                        showPreview = showSave && noteEditorHost?.isPreviewerVisible != true,
+                        menuActions = appBarMenuActions(),
+                        onBack = if (inCardBrowserActivity) null else ::closeCardEditorWithCheck,
+                        onSave = { performEditorAction(R.id.action_save) },
+                        onPreview = { performEditorAction(R.id.action_preview) },
+                    )
                 }
             }
         }
@@ -805,7 +819,9 @@ class NoteEditorFragment :
     private fun appBarMenuActions() =
         buildList {
             if (!addNote) {
-                add(appBarAction(CommonString.menu_add_note, R.id.action_add_note_from_note_editor))
+                if (!inCardBrowserActivity) {
+                    add(appBarAction(CommonString.menu_add_note, R.id.action_add_note_from_note_editor))
+                }
                 add(appBarAction(CommonString.note_editor_copy_note, R.id.action_copy_note, enabled = canCopyNote))
             }
             add(appBarAction(CommonString.menu_font_size, R.id.action_font_size))
@@ -1364,7 +1380,7 @@ class NoteEditorFragment :
 
     @VisibleForTesting
     fun hasUnsavedChanges(): Boolean {
-        if (!collectionHasLoaded()) {
+        if (!collectionHasLoaded() || editFields == null) {
             return false
         }
 
@@ -1373,7 +1389,7 @@ class NoteEditorFragment :
             if (!addNote) {
                 fun normalizeNewlines(s: String) =
                     convertToHtmlNewline(s, replaceNewlines = true)
-                        .replace("<br(\\s*/*)>".toRegex(), "<br>")
+                        .replace(BR_TAG_REGEX, "<br>")
 
                 val currentStrings = editFields!!.map { it.text?.toString() ?: "" }
                 val originalStrings = editorNote!!.fields.toList()
@@ -1387,7 +1403,7 @@ class NoteEditorFragment :
         // changed note type?
         if (!addNote && currentEditedCard != null) {
             val newNoteType = currentlySelectedNotetype
-            val oldNoteType = currentEditedCard!!.noteType(getColUnsafe)
+            val oldNoteType = currentEditedCard!!.note?.notetype ?: currentEditedCard!!.noteType(getColUnsafe)
             if (newNoteType != oldNoteType) {
                 return true
             }
@@ -1434,6 +1450,9 @@ class NoteEditorFragment :
         isTagsEdited = false
         setNote(card.note(getColUnsafe), FieldChangeType.refresh(shouldReplaceNewlines()))
         isFieldEdited = false
+        view?.removeCallbacks(checkDraft)
+        hasUnsavedDraft = false
+        mayHaveDraft(false)
         updateFieldPresentation()
     }
 
@@ -1604,6 +1623,11 @@ class NoteEditorFragment :
     private fun closeNoteEditorAfterSave() {
         isFieldEdited = false
         isTagsEdited = false
+        if (inCardBrowserActivity) {
+            view?.removeCallbacks(checkDraft)
+            hasUnsavedDraft = false
+            mayHaveDraft(false)
+        }
         closeNoteEditor()
     }
 
@@ -1941,6 +1965,9 @@ class NoteEditorFragment :
     private fun onDraftTouched() {
         val view = view ?: return
         mayHaveDraft(true)
+        if (!addNote && inCardBrowserActivity && collectionHasLoaded() && editFields != null) {
+            hasUnsavedDraft = hasUnsavedChanges()
+        }
         view.removeCallbacks(checkDraft)
         view.postDelayed(checkDraft, DRAFT_CHECK_DELAY)
     }
@@ -3050,6 +3077,7 @@ class NoteEditorFragment :
 
         /** In milliseconds: comparing the fields is not free, and nobody types and goes back faster */
         private const val DRAFT_CHECK_DELAY = 200L
+        private val BR_TAG_REGEX = Regex("<br(\\s*/*)>")
 
         /** How long "Added to {Deck}" and its Undo stay */
         private const val ADDED_MESSAGE_MILLIS = 4000
