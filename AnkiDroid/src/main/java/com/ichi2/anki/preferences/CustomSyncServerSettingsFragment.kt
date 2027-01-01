@@ -12,8 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +41,7 @@ import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.usesAnkiWeb
 import com.ichi2.anki.utils.openUrl
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -100,28 +99,15 @@ class CustomSyncServerSettingsFragment : Fragment() {
             onBack = requireActivity().onBackPressedDispatcher::onBackPressed,
             onContinue = { requestSwitch(false) },
         ) {
-            OutlinedTextField(
+            HayakiTextField(
                 value = address,
                 onValueChange = { address = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(CommonString.paper_sync_server_address)) },
-                supportingText = {
-                    Text(
-                        stringResource(
-                            if (address.isNotBlank() && !valid) {
-                                CommonString.paper_sync_invalid_address
-                            } else {
-                                CommonString.paper_sync_address_hint
-                            },
-                        ),
-                    )
-                },
-                isError = address.isNotBlank() && !valid,
-                textStyle = foundation.type.body,
-                shape = foundation.shapes.extraSmall,
+                label = stringResource(CommonString.paper_sync_server_address),
+                supportingText = stringResource(CommonString.paper_sync_address_hint),
+                error = if (address.isNotBlank() && !valid) stringResource(CommonString.paper_sync_invalid_address) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { requestSwitch(false) }),
-                singleLine = true,
             )
             SegmentedGroup {
                 row { isFirst, isLast ->

@@ -3,15 +3,9 @@
 
 package com.ichi2.compose.ui.dialogs
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,19 +16,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import com.ichi2.anki.common.android.R
-import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.compose.ui.preview.DialogPreviews
 
@@ -44,7 +33,7 @@ import com.ichi2.compose.ui.preview.DialogPreviews
  *
  * @param onConfirm called with the text, but only while it is valid
  * @param initialText initial value shown in the field
- * @param initialSelection initial cursor position or selected range; defaults to the end of [initialText]
+ * @param initialSelection by default all of a single line, so that typing replaces it, and the end of a longer text
  * @param errorMessageFor error to show for the current input, null when valid
  * @param helperText shown when no error is displayed; an empty string reserves feedback space
  * @param description optional context below the title
@@ -61,7 +50,7 @@ fun TextInputDialog(
     onDismissRequest: () -> Unit,
     dismissText: String = stringResource(R.string.dialog_cancel),
     initialText: String = "",
-    initialSelection: TextRange = TextRange(initialText.length),
+    initialSelection: TextRange? = null,
     maxLengthCounter: Int? = null,
     lengthOf: (String) -> Int = { it.length },
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
@@ -76,14 +65,13 @@ fun TextInputDialog(
     onTextChanged: (String) -> Unit = {},
 ) {
     var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(initialText, selection = initialSelection))
+        val end = initialText.length
+        mutableStateOf(TextFieldValue(initialText, initialSelection ?: TextRange(if (singleLine) 0 else end, end)))
     }
     var hasUserEdited by rememberSaveable { mutableStateOf(false) }
     var submissionAttempted by rememberSaveable { mutableStateOf(false) }
     val errorMessage = if (validateOnInput || submissionAttempted) errorMessageFor(input.text) else null
     val displayedError = errorMessage?.takeIf { hasUserEdited || submissionAttempted }
-    val supportingMessage = displayedError ?: helperText
-    val hasSupportingText = maxLengthCounter != null || supportingMessage != null || !validateOnInput
     val focusRequester = remember { FocusRequester() }
 
     fun confirmIfValid() {
@@ -91,8 +79,6 @@ fun TextInputDialog(
         submissionAttempted = true
         if (errorMessageFor(input.text) == null) onConfirm(input.text)
     }
-    val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
     PaperDialog(
         title = title,
         onDismissRequest = onDismissRequest,
@@ -101,20 +87,14 @@ fun TextInputDialog(
                 DialogAction(dismissText, onDismissRequest),
                 DialogAction(
                     confirmText,
-                    ::confirmIfValid,
+                    { confirmIfValid() },
                     DialogActionStyle.Filled,
                     enabled = enabled && (!validateOnInput || errorMessage == null),
                 ),
             ),
     ) {
         if (description != null) DialogBody(description)
-        Text(
-            label,
-            Modifier.testTag("text_input_label").semantics { hideFromAccessibility() },
-            style = foundation.type.caption,
-            color = colors.onBackgroundMuted,
-        )
-        OutlinedTextField(
+        HayakiTextField(
             value = input,
             onValueChange = { proposed ->
                 if (input.text != proposed.text) {
@@ -126,35 +106,12 @@ fun TextInputDialog(
                     input = proposed
                 }
             },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).semantics { text = AnnotatedString(label) },
-            textStyle = foundation.type.deckNameNested,
-            shape = foundation.shapes.extraSmall,
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.onBackground,
-                    unfocusedBorderColor = colors.onBackgroundMuted,
-                    cursorColor = colors.onBackground,
-                    errorBorderColor = MaterialTheme.colorScheme.error,
-                    errorSupportingTextColor = MaterialTheme.colorScheme.error,
-                    unfocusedSupportingTextColor = colors.onBackgroundMuted,
-                    focusedSupportingTextColor = colors.onBackgroundMuted,
-                ),
-            isError = displayedError != null,
-            supportingText =
-                if (!hasSupportingText) {
-                    null
-                } else {
-                    {
-                        Row(Modifier.fillMaxWidth()) {
-                            if (supportingMessage != null || !validateOnInput) {
-                                Text(supportingMessage.orEmpty(), Modifier.weight(1f))
-                            } else {
-                                Spacer(Modifier.weight(1f))
-                            }
-                            if (maxLengthCounter != null) Text("${lengthOf(input.text)}/$maxLengthCounter")
-                        }
-                    }
-                },
+            label = label,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            error = displayedError,
+            // an error that comes with the confirmation finds its room
+            supportingText = helperText ?: if (validateOnInput) null else "",
+            counter = maxLengthCounter?.let { "${lengthOf(input.text)}/$it" },
             singleLine = singleLine,
             keyboardOptions =
                 KeyboardOptions(

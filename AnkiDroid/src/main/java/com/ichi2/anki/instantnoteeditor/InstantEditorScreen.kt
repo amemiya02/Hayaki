@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.PaperDialog
@@ -156,11 +156,12 @@ private fun InstantEditorFields(
             if (index == state.clozeFieldIndex) {
                 InstantEditorClozeField(name, state.clozeText, state.nextClozeNumber, onClozeText)
             } else {
-                OutlinedTextField(
+                HayakiTextField(
                     value = state.extraValues[index],
                     onValueChange = { onExtraField(index, it) },
-                    label = { Text(name) },
+                    label = name,
                     modifier = Modifier.fillMaxWidth(),
+                    singleLine = false,
                 )
             }
         }
@@ -178,14 +179,15 @@ private fun InstantEditorClozeField(
     LaunchedEffect(text) {
         if (value.text != text) value = TextFieldValue(text)
     }
-    OutlinedTextField(
+    HayakiTextField(
         value,
         onValueChange = {
             value = it
             onText(it.text)
         },
-        label = { Text(name) },
+        label = name,
         modifier = Modifier.fillMaxWidth(),
+        singleLine = false,
     )
     TextButton(
         modifier = Modifier.heightIn(min = MaterialTheme.foundation.spacing.touchTarget),

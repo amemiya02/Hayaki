@@ -23,7 +23,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,6 +48,8 @@ import com.ichi2.anki.R
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.HayakiTextField
+import com.ichi2.compose.ui.SearchField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -94,13 +95,11 @@ internal fun AddNoteTypeSheet(
             choice = options.indexOf(item)
             name = suggestedName(item.name, names)
         }
-        OutlinedTextField(
+        HayakiTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(TR.deckConfigNamePrompt()) },
-            singleLine = true,
-            isError = duplicate,
-            supportingText = if (duplicate) ({ Text(stringResource(CommonString.error_name_exists)) }) else null,
+            label = TR.deckConfigNamePrompt(),
+            error = if (duplicate) stringResource(CommonString.error_name_exists) else null,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
@@ -317,12 +316,11 @@ internal fun FieldKeyboardDialog(
         onDismissRequest = onDismiss,
         actions = listOf(DialogAction(stringResource(CommonString.dialog_cancel), onDismiss)),
     ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            label = { Text(stringResource(AppCompatR.string.abc_search_hint)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+        SearchField(
+            query,
+            { query = it },
+            prompt = stringResource(AppCompatR.string.abc_search_hint),
+            container = MaterialTheme.colorScheme.surfaceContainerLow,
         )
         LazyColumn(Modifier.heightIn(max = 320.dp).selectableGroup()) {
             if (query.isBlank()) {

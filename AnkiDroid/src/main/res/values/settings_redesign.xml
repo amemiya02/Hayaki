@@ -2,7 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="settings_search">Search settings</string>
-    <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty">No matching settings</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_studying">Reviewer</string>

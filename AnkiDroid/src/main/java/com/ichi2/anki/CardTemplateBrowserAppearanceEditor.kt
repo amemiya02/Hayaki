@@ -25,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +49,7 @@ import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import org.jetbrains.annotations.Contract
@@ -220,22 +220,24 @@ private fun BrowserAppearance(
                 style = paper.type.body,
                 color = paper.colors.onBackgroundMuted,
             )
-            OutlinedTextField(
+            HayakiTextField(
                 value = question,
                 onValueChange = { question = it },
-                label = { Text(stringResource(CommonString.card_template_browser_appearance_question_format)) },
+                label = stringResource(CommonString.card_template_browser_appearance_question_format),
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = paper.type.body.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                singleLine = false,
                 minLines = 3,
             )
-            OutlinedTextField(
+            HayakiTextField(
                 value = answer,
                 onValueChange = { answer = it },
-                label = { Text(stringResource(CommonString.card_template_browser_appearance_answer_format)) },
+                label = stringResource(CommonString.card_template_browser_appearance_answer_format),
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = paper.type.body.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                singleLine = false,
                 minLines = 3,
             )
             Text(

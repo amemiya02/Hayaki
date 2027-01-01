@@ -52,6 +52,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import com.ichi2.anki.common.android.R as CommonR
 
 /** More holds everything that the old More, Settings' first level and the Decks overflow led to. */
 @RunWith(AndroidJUnit4::class)
@@ -323,7 +324,7 @@ class MoreTest : RobolectricTest() {
     }
 
     private fun clearSearch() {
-        val clear = hasContentDescription(targetContext.getString(R.string.settings_search_clear))
+        val clear = hasContentDescription(targetContext.getString(CommonR.string.search_field_clear))
         compose.onNodeWithTag(MORE_LIST_TAG).performScrollToNode(clear)
         compose.onNode(clear).performClick()
         compose.waitForIdle()

@@ -20,8 +20,6 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +47,7 @@ import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.settings.enums.Theme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.widgetBorder
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.compose.ui.preview.AnkiDroidThemeProvider
 import com.ichi2.compose.ui.segment
@@ -202,11 +201,11 @@ private fun RowScope.StepperInputField(
         controlBorder?.let {
             if (isError) BorderStroke(it.width, MaterialTheme.colorScheme.error) else it
         }
-    val inputContainerColor = if (controlBorder != null) MaterialTheme.colorScheme.surface else Color.Transparent
 
     val foundation = MaterialTheme.foundation
-    OutlinedTextField(
+    HayakiTextField(
         value = textValue,
+        label = null,
         onValueChange = { input ->
             val digits = input.filter { it.isDigit() }
             val noLeadingZeros =
@@ -241,22 +240,8 @@ private fun RowScope.StepperInputField(
                         commitOrRevert()
                     }
                 },
-        suffix = {
-            Text(
-                text = suffixText,
-                style = foundation.type.caption,
-                color = preferenceCardContentColor(),
-            )
-        },
-        shape = foundation.shapes.medium,
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = inputContainerColor,
-                unfocusedContainerColor = inputContainerColor,
-                errorContainerColor = inputContainerColor,
-            ),
+        suffix = suffixText,
         textStyle = foundation.type.studyTitle,
-        singleLine = true,
         isError = isError,
         keyboardOptions =
             KeyboardOptions(

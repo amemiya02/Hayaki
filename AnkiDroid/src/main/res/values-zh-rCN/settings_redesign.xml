@@ -2,7 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="settings_search">搜索设置</string>
-    <string name="settings_search_clear">清除搜索</string>
     <string name="settings_search_empty">没有匹配的设置</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_studying">复习界面</string>

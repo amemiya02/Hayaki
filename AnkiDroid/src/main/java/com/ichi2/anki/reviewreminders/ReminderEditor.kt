@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +58,7 @@ import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsDivider
 import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogTitle
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -223,11 +223,11 @@ private fun ReminderThreshold(
                     contentDescription = stringResource(R.string.review_reminder_decrease),
                 )
             }
-            OutlinedTextField(
+            HayakiTextField(
                 value = input,
                 onValueChange = onChange,
+                label = null,
                 modifier = Modifier.widthIn(min = 74.dp, max = 126.dp).semantics { contentDescription = countLabel },
-                singleLine = true,
                 textStyle = paper.type.body.copy(textAlign = TextAlign.Center),
                 isError = value == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

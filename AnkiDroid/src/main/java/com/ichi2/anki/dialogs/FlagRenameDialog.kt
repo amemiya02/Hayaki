@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -33,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
@@ -70,11 +70,10 @@ class FlagRenameDialog : DialogFragment() {
                                 }
                             }
                         } else {
-                            OutlinedTextField(
+                            HayakiTextField(
                                 value = draft.orEmpty(),
                                 onValueChange = { draft = it },
-                                label = { Text(name) },
-                                singleLine = true,
+                                label = name,
                                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                             )
                             androidx.compose.runtime.LaunchedEffect(focus) { focus.requestFocus() }

@@ -2,7 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="settings_search">البحث في الإعدادات</string>
-    <string name="settings_search_clear">مسح البحث</string>
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
     <string name="settings_appearance">المظهر</string>
     <string name="settings_studying">شاشة المراجعة</string>

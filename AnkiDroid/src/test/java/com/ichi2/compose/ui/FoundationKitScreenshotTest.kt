@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.isDialog
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CheckAccessibility
+import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.ComposeScreenshotTest
 import com.ichi2.anki.Flag
@@ -101,6 +103,32 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
             }
             PrimaryButton(stringResource(CommonString.button_sync), {}, Modifier.fillMaxWidth(), size = ButtonSize.Large)
             DockedAction(stringResource(CommonString.show_answer), {})
+        }
+
+    @Test
+    fun text_fields() =
+        kit("text_fields") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val label = stringResource(CommonString.paper_dialog_deck_name)
+                val text = stringResource(R.string.settings_appearance)
+                val wide = Modifier.fillMaxWidth()
+                val hint = stringResource(CommonString.paper_sync_address_hint)
+                HayakiTextField("", {}, label, wide)
+                HayakiTextField(text, {}, label, wide, supportingText = hint, counter = "3/50")
+                HayakiTextField(text, {}, label, wide, error = stringResource(CommonString.error_name_exists))
+                HayakiTextField(text, {}, label, wide, enabled = false)
+                HayakiTextField("20", {}, label, wide, suffix = pluralStringResource(CommonPlurals.set_due_date_label_suffix, 20))
+                HayakiTextField("$text\n$text", {}, label, wide, singleLine = false)
+            }
+        }
+
+    @Test
+    fun search_fields() =
+        kit("search_fields") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SearchField("", {}, stringResource(R.string.settings_search))
+                SearchField(stringResource(R.string.settings_appearance), {}, stringResource(R.string.settings_search), onBack = {})
+            }
         }
 
     @Test

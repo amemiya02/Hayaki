@@ -2,7 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="settings_search">設定を検索</string>
-    <string name="settings_search_clear">検索をクリア</string>
     <string name="settings_search_empty">一致する設定がありません</string>
     <string name="settings_appearance">外観</string>
     <string name="settings_studying">学習画面</string>

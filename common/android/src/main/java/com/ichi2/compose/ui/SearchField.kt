@@ -38,12 +38,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.foundation
+import androidx.appcompat.R as AppCompatR
 
 /**
  * The one search field: round, with no outline until it has the focus.
  *
  * @param prompt what is searched, shown while the field is empty and read out as its name
  * @param container another surface where the field lies on Raised itself
+ * @param onBack where the search has the place of a top bar: Back stands in place of the symbol
  */
 @Composable
 fun SearchField(
@@ -53,6 +55,7 @@ fun SearchField(
     modifier: Modifier = Modifier,
     container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onSearch: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
@@ -77,11 +80,23 @@ fun SearchField(
                     .heightIn(min = 56.dp)
                     .background(container, CircleShape)
                     .border(FOCUS_RING, colors.emphasis.copy(alpha = ring), CircleShape)
-                    .padding(start = 16.dp, end = if (query.isEmpty()) 16.dp else 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(start = if (onBack == null) 16.dp else 4.dp, end = if (query.isEmpty()) 16.dp else 4.dp),
+                // the target of Back already holds 12dp of the space after its symbol
+                horizontalArrangement = Arrangement.spacedBy(if (onBack == null) 16.dp else 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(R.drawable.symbol_search), contentDescription = null, Modifier.size(24.dp), colors.onBackgroundMuted)
+                if (onBack == null) {
+                    Icon(painterResource(R.drawable.symbol_search), null, Modifier.size(24.dp), colors.onBackgroundMuted)
+                } else {
+                    IconButton(onBack) {
+                        Icon(
+                            painterResource(R.drawable.symbol_arrow_back),
+                            stringResource(AppCompatR.string.abc_action_bar_up_description),
+                            Modifier.size(24.dp),
+                            colors.onBackground,
+                        )
+                    }
+                }
                 Box(Modifier.weight(1f).padding(vertical = 8.dp)) {
                     if (query.isEmpty()) {
                         Text(
@@ -99,7 +114,7 @@ fun SearchField(
                         Icon(
                             painterResource(R.drawable.symbol_close),
                             stringResource(R.string.search_field_clear),
-                            Modifier.size(24.dp),
+                            Modifier.size(20.dp),
                             colors.onBackgroundMuted,
                         )
                     }

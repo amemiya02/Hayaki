@@ -6,8 +6,6 @@ import android.app.Dialog
 import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +29,7 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.ext.dismissAllDialogFragments
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -86,12 +85,13 @@ class EditDeckDescriptionDialog : DialogFragment() {
         ) {
             val focus = remember { FocusRequester() }
             val keyboard = LocalSoftwareKeyboardController.current
-            OutlinedTextField(
+            HayakiTextField(
                 value = description,
                 onValueChange = { viewModel.description = it },
-                label = { Text(getString(CommonString.deck_description_field_hint)) },
+                label = getString(CommonString.deck_description_field_hint),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 enabled = ready,
+                singleLine = false,
                 minLines = 3,
             )
             DialogChoiceRow(

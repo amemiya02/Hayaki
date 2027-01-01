@@ -19,7 +19,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +42,7 @@ import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
@@ -265,16 +265,14 @@ private fun FilteredDeckTextField(
     suffix: String? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
-    OutlinedTextField(
+    HayakiTextField(
         value = value,
         onValueChange = onValue,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(label) },
-        singleLine = true,
+        label = label,
         keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-        isError = error != null,
-        supportingText = error?.let { { Text(it) } },
-        suffix = suffix?.let { { Text(it) } },
+        error = error,
+        suffix = suffix,
         trailingIcon = trailingIcon,
     )
 }

@@ -14,10 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +31,7 @@ import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -65,13 +64,12 @@ internal fun TtsVoicesScreen(
                         Modifier.padding(top = 8.dp, bottom = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        OutlinedTextField(
+                        HayakiTextField(
                             state.text,
                             onText,
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.tts_voices_sample_text)) },
+                            label = stringResource(R.string.tts_voices_sample_text),
                             leadingIcon = { Icon(painterResource(CommonR.drawable.symbol_mic), null) },
-                            singleLine = true,
                         )
                         SettingsRow(stringResource(CommonString.settings), icon = R.drawable.symbol_settings, onClick = onSettings)
                         SettingsSwitchRow(

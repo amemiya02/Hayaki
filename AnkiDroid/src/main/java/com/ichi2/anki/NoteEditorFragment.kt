@@ -39,8 +39,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.CheckResult
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -177,6 +175,7 @@ import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.utils.insetsOf
 import com.ichi2.anki.utils.openUrl
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -2659,44 +2658,40 @@ class NoteEditorFragment :
                     },
             ) {
                 DialogBody(getString(CommonString.toolbar_item_explain_edit_or_remove))
-                OutlinedTextField(
+                HayakiTextField(
                     value = icon,
                     onValueChange = {
                         icon = it
                         edited = true
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(getString(CommonString.note_editor_toolbar_icon)) },
-                    isError = edited && needsIcon,
-                    supportingText =
-                        if (edited && needsIcon) {
-                            { Text(getString(CommonString.note_editor_toolbar_icon_requirement_error)) }
-                        } else {
-                            null
-                        },
+                    label = getString(CommonString.note_editor_toolbar_icon),
+                    singleLine = false,
+                    error = if (edited && needsIcon) getString(CommonString.note_editor_toolbar_icon_requirement_error) else null,
                 )
-                OutlinedTextField(
+                HayakiTextField(
                     value = prefix,
                     onValueChange = {
                         prefix = it
                         edited = true
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(getString(CommonString.before_text)) },
+                    label = getString(CommonString.before_text),
+                    singleLine = false,
                     isError = edited && !hasHtml && currentButton == null,
                 )
-                OutlinedTextField(
+                HayakiTextField(
                     value = suffix,
                     onValueChange = {
                         suffix = it
                         edited = true
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(getString(CommonString.after_text)) },
-                    isError = edited && !hasHtml && currentButton == null,
-                    supportingText =
+                    label = getString(CommonString.after_text),
+                    singleLine = false,
+                    error =
                         if (edited && !hasHtml && currentButton == null) {
-                            { Text(getString(CommonString.before_after_text_requirement_error)) }
+                            getString(CommonString.before_after_text_requirement_error)
                         } else {
                             null
                         },

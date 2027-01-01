@@ -64,12 +64,12 @@ import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsSearchEntry
-import com.ichi2.anki.preferences.SettingsSearchField
 import com.ichi2.anki.preferences.highlightSearchMatch
 import com.ichi2.anki.preferences.matchingSettings
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.SearchField
 import com.ichi2.utils.VersionUtils.pkgVersionName
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -134,12 +134,13 @@ internal fun MoreScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(query) { listState.scrollToItem(0) }
     val searchField: @Composable () -> Unit = {
-        SettingsSearchField(
+        SearchField(
             query = query,
-            onChange = {
+            onQueryChange = {
                 if (query.isBlank() && it.isNotBlank()) onSearchStart()
                 query = it
             },
+            prompt = stringResource(R.string.settings_search),
             modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
         )
     }

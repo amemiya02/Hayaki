@@ -8,8 +8,6 @@ import android.os.Bundle
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.analytics.AnalyticsDialogFragment
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
@@ -59,10 +60,13 @@ open class IntegerDialog : AnalyticsDialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val args = requireArguments()
         return createPaperDialog(requireContext()) {
-            var input by rememberSaveable { mutableStateOf(args.getString("defaultValue").orEmpty()) }
+            var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+                val initial = args.getString("defaultValue").orEmpty()
+                mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length)))
+            }
             val keyboard = LocalSoftwareKeyboardController.current
             val focus = remember { FocusRequester() }
-            val value = input.toIntOrNull()
+            val value = input.text.toIntOrNull()
             val applyValue: () -> Unit = {
                 if (value != null) {
                     consumer?.accept(value)
@@ -79,12 +83,14 @@ open class IntegerDialog : AnalyticsDialogFragment() {
                     ),
             ) {
                 args.getString("content")?.let { DialogBody(it) }
-                OutlinedTextField(
+                HayakiTextField(
                     value = input,
-                    onValueChange = { input = it.filter(Char::isDigit).take(args.getInt("digits")) },
+                    onValueChange = { proposed ->
+                        val digits = proposed.text.filter(Char::isDigit).take(args.getInt("digits"))
+                        input = if (digits == proposed.text) proposed else TextFieldValue(digits, TextRange(digits.length))
+                    },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    label = args.getString("prompt")?.let { { Text(it) } },
-                    singleLine = true,
+                    label = args.getString("prompt"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { applyValue() }),
                 )

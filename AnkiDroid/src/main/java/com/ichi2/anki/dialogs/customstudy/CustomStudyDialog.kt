@@ -15,7 +15,6 @@ import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,8 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,6 +75,7 @@ import com.ichi2.anki.utils.ext.dismissAllDialogFragments
 import com.ichi2.anki.utils.ext.getIntOrNull
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.withProgress
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ActionSheet
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -410,13 +408,13 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                         updateInput(TextFieldValue(updated, selection = TextRange(updated.length)))
                     }) { Text("−") }
                 }
-                OutlinedTextField(
+                HayakiTextField(
                     value = input,
                     onValueChange = { edited ->
                         val proposed = edited.text
                         val digits = if (extends) proposed.removePrefix("-") else proposed
-                        if (!digits.all { it in '0'..'9' }) return@OutlinedTextField
-                        if (days && digits.length > 1 && digits.startsWith('0')) return@OutlinedTextField
+                        if (!digits.all { it in '0'..'9' }) return@HayakiTextField
+                        if (days && digits.length > 1 && digits.startsWith('0')) return@HayakiTextField
                         if (days && digits.length > 5) {
                             // Keep digits outside the edited range when a paste exceeds the field limit.
                             val prefix = input.text.commonPrefixWith(proposed)
@@ -432,32 +430,18 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                             updateInput(edited)
                         }
                     },
-                    label = { Text(text2) },
-                    supportingText = { if (validationError != null) Text(validationError) },
-                    suffix =
-                        if (days) {
-                            (
-                                {
-                                    Text(
-                                        resources.getQuantityString(CommonPlurals.set_due_date_label_suffix, value ?: 1),
-                                    )
-                                }
-                            )
-                        } else {
-                            null
-                        },
-                    isError = validationError != null,
-                    singleLine = true,
+                    label = text2,
+                    // keeps the room for what is wrong
+                    supportingText = "",
+                    error = validationError,
+                    suffix = if (days) resources.getQuantityString(CommonPlurals.set_due_date_label_suffix, value ?: 1) else null,
                     keyboardOptions =
                         KeyboardOptions(
                             keyboardType = if (extends) KeyboardType.Decimal else KeyboardType.Number,
                             imeAction = ImeAction.Done,
                         ),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier =
-                        Modifier.weight(1f).focusRequester(focus).semantics {
-                            if (validationError != null) error(validationError)
-                        },
+                    modifier = Modifier.weight(1f).focusRequester(focus),
                 )
                 if (extends) {
                     TextButton(onClick = {

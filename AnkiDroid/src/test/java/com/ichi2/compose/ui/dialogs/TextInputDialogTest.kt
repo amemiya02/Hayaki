@@ -13,12 +13,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -71,7 +69,7 @@ class TextInputDialogTest : RobolectricTest(loadBackend = false) {
         field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("History")))
         field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(1, 3)))
         field.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
-        compose.onNodeWithTag("text_input_label", useUnmergedTree = true).assertTextEquals("Tag name")
+        compose.onNodeWithText("Tag name", useUnmergedTree = true).assertIsDisplayed()
 
         field.performTextReplacement("")
 
@@ -195,6 +193,34 @@ class TextInputDialogTest : RobolectricTest(loadBackend = false) {
     }
 
     @Test
+    fun `Done confirms what the button would confirm`() {
+        val confirmed = mutableListOf<String>()
+        compose.setContent {
+            AnkiDroidTheme {
+                TextInputDialog(
+                    title = "Rename",
+                    label = "Name",
+                    confirmText = "Confirm",
+                    initialText = "Existing",
+                    errorMessageFor = { if (it.isBlank()) "Name required" else null },
+                    onConfirm = { confirmed += it },
+                    onDismissRequest = {},
+                )
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement("")
+        compose.onNodeWithText("Confirm").assertIsNotEnabled()
+        field.performImeAction()
+        assertEquals(emptyList(), confirmed)
+
+        field.performTextReplacement("New")
+        compose.onNodeWithText("Confirm").assertIsEnabled()
+        field.performImeAction()
+        assertEquals(listOf("New"), confirmed)
+    }
+
+    @Test
     fun `initial selection can place the cursor at the start`() {
         assertInitialSelection("Existing", TextRange.Zero)
     }
@@ -206,7 +232,7 @@ class TextInputDialogTest : RobolectricTest(loadBackend = false) {
     }
 
     @Test
-    fun `the cursor starts at the end of the profile name`() {
+    fun `the profile name is selected, so that typing replaces it`() {
         val name = "Work"
         compose.setContent {
             AnkiDroidTheme {
@@ -215,7 +241,7 @@ class TextInputDialogTest : RobolectricTest(loadBackend = false) {
         }
 
         val field = compose.onNode(hasSetTextAction())
-        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(name.length)))
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, name.length)))
     }
 
     @Test

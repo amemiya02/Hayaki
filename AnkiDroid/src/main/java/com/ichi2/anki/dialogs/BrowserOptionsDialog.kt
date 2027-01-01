@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import com.ichi2.anki.browser.CardBrowserViewModel
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
@@ -110,11 +110,11 @@ class BrowserOptionsDialog : DialogFragment() {
                     multiple = true,
                 )
                 if (showDefaultSearch) {
-                    OutlinedTextField(
+                    HayakiTextField(
                         value = search,
                         onValueChange = { search = it },
-                        label = { Text(TR.preferencesDefaultSearchText()) },
-                        placeholder = { Text(TR.preferencesDefaultSearchTextExample()) },
+                        label = TR.preferencesDefaultSearchText(),
+                        placeholder = TR.preferencesDefaultSearchTextExample(),
                         trailingIcon = {
                             if (search.isNotEmpty()) {
                                 IconButton(onClick = { search = "" }) {
@@ -125,7 +125,6 @@ class BrowserOptionsDialog : DialogFragment() {
                                 }
                             }
                         },
-                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

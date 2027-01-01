@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +52,7 @@ import com.ichi2.anki.libanki.withCollapsedWhitespace
 import com.ichi2.anki.model.CardStateFilter
 import com.ichi2.anki.utils.ext.requireParcelable
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
@@ -227,14 +227,13 @@ class TagsDialog : AnalyticsDialogFragment {
                     return@PaperDialog
                 }
                 if (searching) {
-                    OutlinedTextField(
+                    HayakiTextField(
                         value = query,
                         onValueChange = {
                             query = applyTagFilter(it)
                             state.filter(query)
                         },
-                        label = { Text(getString(if (isEditingTags) CommonString.add_new_filter_tags else CommonString.filter_tags)) },
-                        singleLine = true,
+                        label = getString(if (isEditingTags) CommonString.add_new_filter_tags else CommonString.filter_tags),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -341,12 +340,15 @@ class TagsDialog : AnalyticsDialogFragment {
     private fun createAddTagDialog(prefixTag: String?) {
         createPaperDialog(requireContext()) { dialog ->
             val tags by produceState<TagsList?>(null) { value = viewModel.tags.await() }
+            val prefix = remember { prefixTag?.let { applyTagFilter("$it ") }.orEmpty() }
             TextInputDialog(
                 title = getString(CommonString.add_tag),
                 label = TR.actionsName().dropLastWhile { it == ':' },
                 confirmText = getString(CommonString.menu_add),
                 onDismissRequest = dialog::dismiss,
-                initialText = prefixTag?.let { applyTagFilter("$it ") }.orEmpty(),
+                initialText = prefix,
+                // what is typed comes after the tag above it
+                initialSelection = TextRange(prefix.length),
                 capitalization = KeyboardCapitalization.None,
                 enabled = tags != null,
                 transformInput = { input ->

@@ -2,5 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="search_field_clear" comment="Screen reader: the button that empties a search field">検索をクリア</string>
+    <string name="text_field_clear" comment="Screen reader: the button that empties a text field">クリア</string>
     <string name="deck_picker_no_match" comment="The only row when a search for a Deck finds nothing">一致するデッキはありません</string>
 </resources>

@@ -12,9 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +55,7 @@ import com.ichi2.anki.syncServerDisplayName
 import com.ichi2.anki.usesAnkiWeb
 import com.ichi2.anki.utils.observeMessages
 import com.ichi2.anki.utils.showSnackbarAndAwaitDismissal
-import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
 import net.ankiweb.rsdroid.exceptions.BackendNetworkException
 import net.ankiweb.rsdroid.exceptions.BackendSyncException.BackendSyncAuthFailedException
@@ -100,7 +97,6 @@ class LoginFragment : Fragment() {
         val canSignIn by viewModel.loginButtonEnabled.collectAsStateWithLifecycle()
         val usernameError by viewModel.userNameError.collectAsStateWithLifecycle()
         val passwordError by viewModel.passwordError.collectAsStateWithLifecycle()
-        val foundation = MaterialTheme.foundation
         val keyboard = LocalSoftwareKeyboardController.current
 
         LaunchedEffect(username, password) { viewModel.onTextChanged(username.trim(), password) }
@@ -127,7 +123,7 @@ class LoginFragment : Fragment() {
                 onClick = flow::changeServer,
                 trailing = { SettingsChevron() },
             )
-            OutlinedTextField(
+            HayakiTextField(
                 value = username,
                 onValueChange = { username = it },
                 modifier =
@@ -140,19 +136,15 @@ class LoginFragment : Fragment() {
                             }
                             usernameWasFocused = usernameWasFocused || it.isFocused
                         },
-                label = { Text(stringResource(if (cloud) CommonString.sync_ankiweb_email else CommonString.paper_sync_username)) },
-                textStyle = foundation.type.body,
-                isError = usernameError != null,
-                supportingText = usernameError?.let { error -> { Text(error.toHumanReadableString(requireContext())) } },
+                label = stringResource(if (cloud) CommonString.sync_ankiweb_email else CommonString.paper_sync_username),
+                error = usernameError?.toHumanReadableString(requireContext()),
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType = if (cloud) KeyboardType.Email else KeyboardType.Text,
                         imeAction = ImeAction.Next,
                     ),
-                singleLine = true,
-                shape = foundation.shapes.extraSmall,
             )
-            OutlinedTextField(
+            HayakiTextField(
                 value = password,
                 onValueChange = { password = it },
                 modifier =
@@ -169,10 +161,8 @@ class LoginFragment : Fragment() {
                             if (it.type == KeyEventType.KeyDown) signIn()
                             true
                         },
-                label = { Text(stringResource(CommonString.password)) },
-                textStyle = foundation.type.body,
-                isError = passwordError != null,
-                supportingText = passwordError?.let { error -> { Text(error.toHumanReadableString(requireContext())) } },
+                label = stringResource(CommonString.password),
+                error = passwordError?.toHumanReadableString(requireContext()),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
@@ -187,8 +177,6 @@ class LoginFragment : Fragment() {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { signIn() }),
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                singleLine = true,
-                shape = foundation.shapes.button,
             )
         }
     }

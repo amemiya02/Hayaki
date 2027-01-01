@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,12 +32,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -49,7 +53,6 @@ import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
-import com.ichi2.compose.ui.dialogs.DialogDetail
 import com.ichi2.compose.ui.dialogs.DialogField
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.PaperDialog
@@ -286,7 +289,10 @@ private fun NumberEditor(
     onDismiss: () -> Unit,
 ) {
     val initial = preference.text
-    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val focus = remember { FocusRequester() }
+    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length)))
+    }
     val min = preference.min
     val max = preference.max
     val number = input.text.toIntOrNull()
@@ -303,21 +309,19 @@ private fun NumberEditor(
         val value = ((number ?: initial.toIntOrNull() ?: min).toLong() + amount).coerceIn(min.toLong(), max.toLong()).toString()
         input = TextFieldValue(value, TextRange(value.length))
     }
+
+    // no local function: a reference to one is equal to the last one, and would save the number that one knew
+    val save = {
+        onDismiss()
+        if (number != null && preference.callChangeListener(number)) preference.setValue(number)
+    }
     PaperDialog(
         title = title,
         onDismissRequest = onDismiss,
         actions =
             listOf(
                 DialogAction(stringResource(CommonString.dialog_cancel), onDismiss),
-                DialogAction(
-                    TR.actionsSave(),
-                    {
-                        onDismiss()
-                        if (number != null && preference.callChangeListener(number)) preference.setValue(number)
-                    },
-                    DialogActionStyle.Filled,
-                    enabled = validation == ValidationResult.VALID,
-                ),
+                DialogAction(TR.actionsSave(), save, DialogActionStyle.Filled, enabled = validation == ValidationResult.VALID),
             ),
     ) {
         DialogField(
@@ -326,9 +330,12 @@ private fun NumberEditor(
             onValueChange = { proposed ->
                 if (proposed.text.length <= preference.maxDigits && proposed.text.all(Char::isDigit)) input = proposed
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.focusRequester(focus),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (validation == ValidationResult.VALID) save() }),
+            error = error,
         )
-        if (error != null) DialogDetail(error)
+        LaunchedEffect(focus) { focus.requestFocus() }
         if (preference is IncrementerNumberRangePreferenceCompat) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 IconButton(onClick = { step(-1) }, enabled = number != null && number > min) {

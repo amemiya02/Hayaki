@@ -34,7 +34,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,6 +84,7 @@ import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
+import com.ichi2.compose.ui.SearchField
 import com.ichi2.compose.ui.segment
 import java.text.NumberFormat
 import androidx.appcompat.R as AppCompatR
@@ -492,21 +492,13 @@ private fun SearchBar(
 ) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ScreenTitleAction(CommonR.drawable.symbol_arrow_back, stringResource(AppCompatR.string.abc_action_bar_up_description), onBack)
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQuery,
-            modifier = Modifier.weight(1f).focusRequester(focus),
-            label = { Text(stringResource(AppCompatR.string.abc_search_hint)) },
-            singleLine = true,
-        )
-        ScreenTitleAction(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { onQuery("") }
-    }
+    SearchField(
+        query,
+        onQuery,
+        prompt = stringResource(AppCompatR.string.abc_search_hint),
+        Modifier.padding(horizontal = MaterialTheme.foundation.spacing.screenMargin, vertical = 4.dp).focusRequester(focus),
+        onBack = onBack,
+    )
     LaunchedEffect(Unit) {
         focus.requestFocus()
         keyboard?.show()
