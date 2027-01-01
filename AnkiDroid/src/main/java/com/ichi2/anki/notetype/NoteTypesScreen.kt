@@ -81,11 +81,11 @@ import com.ichi2.anki.R
 import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.preferences.SettingsChevron
-import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
+import com.ichi2.compose.ui.segment
 import java.text.NumberFormat
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR

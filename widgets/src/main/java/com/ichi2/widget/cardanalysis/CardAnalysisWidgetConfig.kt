@@ -185,6 +185,7 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
             title = getString(CommonString.select_deck_title),
             allowAll = false,
             skipEmptyDefault = true,
+            selectedDeckId = deck?.deckId,
         )
     }
 

@@ -217,7 +217,8 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
     private fun showDeckListSelection() {
         childFragmentManager.executePendingTransactions()
         if (deckSelection?.isActive == true || childFragmentManager.findFragmentByTag(DeckSelectionDialog.TAG) != null) return
-        deckSelection = startDeckSelection(asChild = true, requestKey = REQUEST_EXPORT_DECK)
+        val current = selectedDeck?.let { if (it is SelectableDeck.Deck) it.deckId else ALL_DECKS_ID }
+        deckSelection = startDeckSelection(asChild = true, requestKey = REQUEST_EXPORT_DECK, selectedDeckId = current)
     }
 
     @Composable

@@ -190,7 +190,7 @@ internal fun SettingsSlider(
     val range = valueRange.first.toFloat()..valueRange.last.toFloat()
     val span = range.endInclusive - range.start
     val valueLabel = label(current.roundToInt())
-    Column(modifier.segment(isFirst, isLast, highlighted).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)) {
+    Column(modifier.settingsSegment(isFirst, isLast, highlighted).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)) {
         Text(title, style = foundation.type.rowTitle, color = colors.onBackground)
         if (summary != null) Text(summary, style = foundation.type.body, color = colors.onBackgroundMuted)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

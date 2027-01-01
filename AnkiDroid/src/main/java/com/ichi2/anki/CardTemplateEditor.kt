@@ -556,11 +556,13 @@ class CardTemplateEditorFragment :
 
     private fun displayDeckOverrideDialog() {
         if (dynamicTemplates) return
+        val template = tempModel.getTemplate(ord)
         startDeckSelection(
             title = getString(CommonString.card_template_editor_deck_override),
-            templateEditorMessage = getString(CommonString.deck_override_explanation, tempModel.getTemplate(ord).name),
+            templateEditorMessage = getString(CommonString.deck_override_explanation, template.name),
             allowAll = false,
             allowFiltered = false,
+            selectedDeckId = template.jsonObject.optLong("did").takeIf { it != 0L },
         )
     }
 

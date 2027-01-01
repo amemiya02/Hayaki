@@ -74,7 +74,7 @@ data class DialogMark(
     val warning: Boolean = false,
 )
 
-private val LocalPaperDialogWindow = staticCompositionLocalOf { false }
+internal val LocalPaperDialogWindow = staticCompositionLocalOf { false }
 
 /**
  * Hosts the same dialog patterns in existing FragmentManager routes and Activity callbacks.
@@ -206,7 +206,7 @@ private fun PaperDialogCard(
                 ProvideTextStyle(foundation.type.body) { content() }
             }
             if (actions.isNotEmpty()) {
-                DialogActions(actions)
+                DialogActions(actions, Modifier.padding(top = 20.dp))
             }
         }
     }
@@ -264,7 +264,7 @@ fun DialogActions(
             -1
         }
     Layout(
-        modifier = modifier.fillMaxWidth().padding(top = 20.dp),
+        modifier = modifier.fillMaxWidth(),
         content = {
             actions.forEachIndexed { index, action ->
                 val modifier = if (index == safeAction) Modifier.focusProperties { canFocus = true }.focusRequester(focus) else Modifier

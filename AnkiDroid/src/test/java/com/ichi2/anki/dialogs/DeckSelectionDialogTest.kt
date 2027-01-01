@@ -3,26 +3,43 @@
 
 package com.ichi2.anki.dialogs
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.fragment.app.testing.FragmentScenario
 import androidx.fragment.app.testing.launchFragment
 import anki.decks.SetDeckCollapsedRequest
 import anki.decks.deckTreeNode
 import com.ichi2.anki.CollectionManager
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.dialogs.DeckSelectionDialog.Companion.REQUEST_SELECT_DECK
+import com.ichi2.anki.dialogs.DeckSelectionDialog.Companion.RESULT_SELECTED_DECK
+import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.sched.DeckNode
 import com.ichi2.anki.model.SelectableDeck
+import com.ichi2.anki.utils.ext.getParcelableCompat
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNotNull
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,10 +53,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertTrue
+import org.robolectric.annotation.Config
 import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h914dp")
 class DeckSelectionDialogTest : RobolectricTest() {
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -128,12 +146,12 @@ class DeckSelectionDialogTest : RobolectricTest() {
         holdingCollectionAccess { scheduler ->
             launchDeckSelectionDialog(decks).use {
                 search.performTextReplacement("Chosen")
-                compose.onNodeWithText("Parent::Chosen").assertDoesNotExist()
+                deck("Chosen").assertDoesNotExist()
 
                 scheduler.advanceUntilIdle()
                 advanceRobolectricLooper()
 
-                compose.onNodeWithText("Parent::Chosen").assertIsDisplayed()
+                deck("Chosen").assertIsDisplayed().assert(hasText("Parent"))
             }
         }
     }
@@ -158,53 +176,224 @@ class DeckSelectionDialogTest : RobolectricTest() {
     }
 
     @Test
-    fun `collapsing a search result keeps unrelated decks filtered out`() {
-        addDeck("Parent::Parent Child")
+    fun `a search shows where each match is, and leaves the tree as it was`() {
+        addDeck("Parent::Middle::Chosen")
         addDeck("Unrelated")
+        collapseDeck("Parent")
         launchDeckSelectionDialog(allDecks()).use {
             advanceRobolectricLooper()
-            search.performTextReplacement("Parent")
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Parent::Parent Child"))
-            deck("Parent::Parent Child").assertIsDisplayed()
+            search.performTextReplacement("Chosen")
+            deck("Chosen").assertIsDisplayed().assert(hasText("Parent › Middle"))
+            deck("Unrelated").assertDoesNotExist()
 
-            compose.onNodeWithContentDescription(getResourceString(CommonString.collapse)).performClick()
-
-            search.assertTextContains("Parent")
+            search.performTextReplacement("")
             deck("Parent").assertIsDisplayed()
-            compose.onNodeWithText("Parent::Parent Child").assertDoesNotExist()
-            compose.onNodeWithText("Unrelated").assertDoesNotExist()
+            deck("Middle").assertDoesNotExist()
         }
     }
 
     @Test
-    fun `multi selection stays open when the last search match is selected`() {
+    fun `a search without a match says so`() {
+        addDeck("Chosen")
+        launchDeckSelectionDialog(allDecks()).use {
+            advanceRobolectricLooper()
+            search.performTextReplacement("nothing")
+            compose.onNodeWithText(getResourceString(CommonString.deck_picker_no_match)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the whole collection comes first, and no row is without a name`() {
+        addDeck("Parent::Child")
+        setCollapsed("Parent", false)
+        addDeck("Single")
+        launchDeckSelectionDialog(listOf(SelectableDeck.AllDecks) + allDecks()).use {
+            advanceRobolectricLooper()
+            val names =
+                compose
+                    .onAllNodes(hasClickAction() and hasRole(Role.RadioButton))
+                    .fetchSemanticsNodes()
+                    .map { row -> row.config[SemanticsProperties.Text].joinToString() }
+            // the Engine leaves out the empty default Deck
+            assertEquals(listOf("All decks", "Parent", "Child", "Single"), names)
+        }
+    }
+
+    @Test
+    fun `a sub-Deck is one step further in than a Deck, and every Deck starts on one line`() {
+        addDeck("Parent::Child")
+        setCollapsed("Parent", false)
+        addDeck("Single")
+        launchDeckSelectionDialog(listOf(SelectableDeck.AllDecks) + allDecks()).use {
+            advanceRobolectricLooper()
+
+            fun start(name: String) = compose.onNodeWithText(name, useUnmergedTree = true).getUnclippedBoundsInRoot().left
+            assertEquals(start("All decks"), start("Parent"))
+            assertEquals(start("Single"), start("Parent"))
+            assertEquals(16.dp, start("Child") - start("Parent"))
+        }
+    }
+
+    @Test
+    fun `there is no empty gutter when no Deck can be opened`() {
+        addDeck("Single")
+        launchDeckSelectionDialog(allDecks()).use {
+            advanceRobolectricLooper()
+            val row = deck("Single").getUnclippedBoundsInRoot()
+            val name = compose.onNodeWithText("Single", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertEquals(16.dp, name.left - row.left)
+        }
+    }
+
+    @Test
+    fun `a Deck is opened and closed by its own button`() {
+        addDeck("Parent::Child")
+        setCollapsed("Parent", false)
+        launchDeckSelectionDialog(allDecks()).use {
+            advanceRobolectricLooper()
+            compose.onNodeWithContentDescription(getResourceString(CommonString.collapse)).performClick()
+            deck("Child").assertDoesNotExist()
+            compose.onNodeWithContentDescription(getResourceString(CommonString.expand)).performClick()
+            deck("Child").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `the current Deck is marked, and in view under a closed parent`() {
+        addDeck("Parent::Child")
+        collapseDeck("Parent")
+        launchDeckSelectionDialog(allDecks(), selectedDeckId = col.decks.idForName("Parent::Child")).use {
+            advanceRobolectricLooper()
+            deck("Child").assertIsDisplayed().assertIsSelected()
+            deck("Parent").assertIsNotSelected()
+        }
+    }
+
+    @Test
+    fun `a tap gives the Deck with its whole name and closes`() {
+        addDeck("Parent::Child")
+        setCollapsed("Parent", false)
+        launchDeckSelectionDialog(allDecks()).use { scenario ->
+            val results = scenario.results()
+            advanceRobolectricLooper()
+            deck("Child").performClick()
+            advanceRobolectricLooper()
+            assertEquals(listOf<SelectableDeck?>(SelectableDeck.Deck(col.decks.idForName("Parent::Child")!!, "Parent::Child")), results)
+            search.assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `the default can be restored where the caller explains it`() {
+        addDeck("Chosen")
+        launchDeckSelectionDialog(allDecks(), message = "Cards of this template go to one Deck").use { scenario ->
+            val results = scenario.results()
+            advanceRobolectricLooper()
+            compose.onNodeWithText("Cards of this template go to one Deck").assertIsDisplayed()
+            compose.onNodeWithText(getResourceString(CommonString.restore_default)).performClick()
+            advanceRobolectricLooper()
+            assertEquals(listOf<SelectableDeck?>(null), results)
+        }
+    }
+
+    @Test
+    fun `a long press offers a sub-Deck, but not of the whole collection`() {
+        addDeck("Parent")
+        launchDeckSelectionDialog(listOf(SelectableDeck.AllDecks) + allDecks()).use {
+            advanceRobolectricLooper()
+            compose.onNode(hasText("All decks") and hasClickAction()).assert(!hasLongPress())
+            deck("Parent").assert(hasLongPress()).performTouchInput { longClick() }
+            advanceRobolectricLooper()
+            compose.onNodeWithText(getResourceString(CommonString.create_subdeck)).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `several Decks are checked, then given at once`() {
+        addDeck("First")
+        addDeck("Second")
+        addDeck("Third")
+        launchDeckSelectionDialog(allDecks(), allowMultipleSelection = true, maxSelection = 2).use { scenario ->
+            val results = scenario.results()
+            advanceRobolectricLooper()
+            val confirm = compose.onNodeWithText(getResourceString(CommonString.dialog_confirm))
+            confirm.assertIsNotEnabled()
+
+            deck("Third").performClick().assertIsOn()
+            deck("First").performClick()
+            // as many as the caller has room for
+            deck("Second").assertIsNotEnabled()
+            deck("First").performClick().assertIsOff()
+            deck("Second").performClick().assertIsOn()
+            assertEquals(emptyList<SelectableDeck?>(), results)
+
+            confirm.performClick()
+            advanceRobolectricLooper()
+            assertEquals(listOf("Third", "Second"), results.map { (it as SelectableDeck.Deck).name })
+        }
+    }
+
+    @Test
+    fun `what is checked stays checked through a search`() {
         addDeck("Chosen")
         addDeck("Unrelated")
         launchDeckSelectionDialog(allDecks(), allowMultipleSelection = true).use {
+            advanceRobolectricLooper()
             search.performTextReplacement("Chosen")
             deck("Chosen").performClick()
             search.performTextReplacement("")
-            deck("Chosen").assertDoesNotExist()
-            compose.onNodeWithText("Unrelated").assertIsDisplayed()
+            deck("Chosen").assertIsOn()
+            deck("Unrelated").assertIsDisplayed().assertIsOff()
         }
     }
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    private fun hasLongPress() = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
+
+    /** What the caller is given, in order */
+    private fun FragmentScenario<DeckSelectionDialog>.results(): List<SelectableDeck?> =
+        mutableListOf<SelectableDeck?>().also { results ->
+            onFragment { dialog ->
+                dialog.parentFragmentManager.setFragmentResultListener(REQUEST_SELECT_DECK, dialog.requireActivity()) { _, result ->
+                    results += result.getParcelableCompat<SelectableDeck>(RESULT_SELECTED_DECK)
+                }
+            }
+        }
 
     private fun deck(name: String) = compose.onNode(hasText(name) and hasClickAction() and !hasSetTextAction())
 
     private fun allDecks() = col.decks.allNamesAndIds().map { SelectableDeck.Deck(it) }
 
-    private fun collapseDeck(name: String) {
+    private fun collapseDeck(name: String) = setCollapsed(name, true)
+
+    /** A new Deck is closed in the list */
+    private fun setCollapsed(
+        name: String,
+        collapsed: Boolean,
+    ) {
         val deckId = requireNotNull(col.decks.idForName(name))
-        col.decks.setCollapsed(deckId, true, SetDeckCollapsedRequest.Scope.REVIEWER)
+        col.decks.setCollapsed(deckId, collapsed, SetDeckCollapsedRequest.Scope.REVIEWER)
         val tree = col.sched.deckDueTree()
-        assertTrue(tree.find(deckId)!!.collapsed)
+        assertEquals(collapsed, tree.find(deckId)!!.collapsed)
     }
 
     private fun launchDeckSelectionDialog(
         decks: List<SelectableDeck>,
         allowMultipleSelection: Boolean = false,
+        maxSelection: Int = Int.MAX_VALUE,
+        selectedDeckId: DeckId? = null,
+        message: String? = null,
     ) = launchFragment<DeckSelectionDialog>(
-        fragmentArgs = DeckSelectionDialog.newInstance(decks = decks, allowMultipleSelection = allowMultipleSelection).arguments,
+        fragmentArgs =
+            DeckSelectionDialog
+                .newInstance(
+                    decks = decks,
+                    templateEditorMessage = message,
+                    allowMultipleSelection = allowMultipleSelection,
+                    maxSelection = maxSelection,
+                    selectedDeckId = selectedDeckId,
+                ).arguments,
         themeResId = CommonR.style.Theme_Light,
     )
 

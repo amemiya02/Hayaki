@@ -31,12 +31,12 @@ import com.ichi2.anki.multiprofile.ProfileId
 import com.ichi2.anki.multiprofile.ProfileName
 import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.SettingsPage
-import com.ichi2.anki.preferences.segment
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.MessageDialog
 import com.ichi2.compose.ui.preview.ThemePreviews
+import com.ichi2.compose.ui.segment
 import com.ichi2.anki.common.android.R as CommonR
 
 /**

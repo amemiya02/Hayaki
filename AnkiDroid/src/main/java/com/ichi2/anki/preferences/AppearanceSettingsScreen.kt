@@ -397,7 +397,7 @@ private fun NightThemeRow(
     val foundation = MaterialTheme.foundation
     BoxWithConstraints(
         modifier
-            .segment(isFirst = true, isLast = true, highlighted)
+            .settingsSegment(isFirst = true, isLast = true, highlighted)
             .heightIn(min = foundation.spacing.listRow)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart,

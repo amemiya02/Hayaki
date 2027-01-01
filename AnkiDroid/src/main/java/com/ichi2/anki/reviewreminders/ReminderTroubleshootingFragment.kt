@@ -54,10 +54,10 @@ import com.ichi2.anki.NotificationChannel
 import com.ichi2.anki.R
 import com.ichi2.anki.preferences.SettingsScrollPage
 import com.ichi2.anki.preferences.SettingsSection
-import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.utils.ext.onWindowFocusChanged
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.segment
 import com.ichi2.utils.Permissions
 import com.ichi2.utils.Permissions.attemptToEnableNotifications
 import com.ichi2.utils.Permissions.openAppNotificationsSettingsScreen

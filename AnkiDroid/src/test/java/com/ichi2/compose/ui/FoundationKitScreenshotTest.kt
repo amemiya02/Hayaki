@@ -9,15 +9,20 @@ import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,8 +43,15 @@ import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SegmentedSwitchRow
 import com.ichi2.anki.preferences.SettingsChevron
-import com.ichi2.anki.preferences.segment
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.dialogs.DialogAction
+import com.ichi2.compose.ui.dialogs.DialogActionStyle
+import com.ichi2.compose.ui.dialogs.DialogActions
+import com.ichi2.compose.ui.segment
+import com.ichi2.compose.ui.sheets.Choice
+import com.ichi2.compose.ui.sheets.ChoiceSheet
+import com.ichi2.compose.ui.sheets.PickerItem
+import com.ichi2.compose.ui.sheets.PickerSheet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Test
@@ -129,7 +141,7 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
             listOf(Flag.NONE, Flag.RED, Flag.BLUE).map {
                 MenuEntry(label, it.drawableRes, iconTint = colors.flag(it), selected = it == Flag.RED)
             }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.background(colors.background).fillMaxSize(), contentAlignment = Alignment.TopEnd) {
             Box(Modifier.size(48.dp)) {
                 HayakiMenu(
                     expanded = true,
@@ -157,6 +169,82 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
         menu("submenu") {
             composeRule.onNodeWithText(opensSubmenu).performClick()
         }
+
+    private fun sheet(
+        name: String,
+        content: @Composable () -> Unit,
+    ) = capture("kit_$name", node = isDialog()) {
+        // the sheet is a window of its own; this is the page under its scrim
+        Box(Modifier.background(MaterialTheme.foundation.colors.background).fillMaxSize())
+        content()
+    }
+
+    @Test
+    fun choice_sheet() =
+        sheet("choice_sheet") {
+            val colors = MaterialTheme.foundation.colors
+            val label = stringResource(R.string.settings_appearance)
+            val rows =
+                listOf(Flag.NONE, Flag.RED, Flag.BLUE).map { flag ->
+                    Choice(
+                        label,
+                        selected = flag == Flag.RED,
+                        mark = { Icon(painterResource(flag.drawableRes), null, Modifier.size(24.dp), colors.flag(flag)) },
+                        end = { Text("12") },
+                    ) {}
+                }
+            val last = Choice(stringResource(R.string.settings_studying), selected = false, detail = label) {}
+            ChoiceSheet(stringResource(R.string.settings_choose_image_summary), listOf(rows, listOf(last)), {}, subtitle = label)
+        }
+
+    @Test
+    fun several_choices_sheet() =
+        sheet("several_choices_sheet") {
+            val rows = List(4) { Choice(stringResource(R.string.settings_appearance), selected = it % 2 == 0) {} }
+            ChoiceSheet(stringResource(R.string.settings_studying), listOf(rows), {}, several = true)
+        }
+
+    private fun picker(
+        name: String,
+        several: Boolean,
+    ) = sheet(name) {
+        val deck = stringResource(R.string.settings_studying)
+        val child = stringResource(R.string.settings_theme_note)
+
+        fun checked(on: Boolean) = if (several) ToggleableState(on) else null
+        PickerSheet(
+            title = stringResource(CommonString.select_deck_title),
+            onDismiss = {},
+            query = "",
+            onQueryChange = {},
+            prompt = stringResource(CommonString.deck_picker_dialog_filter_decks),
+            items =
+                listOf(
+                    PickerItem(0, stringResource(R.string.settings_appearance), checked = checked(false), apart = true),
+                    PickerItem(1, deck, expanded = true, checked = checked(true)),
+                    PickerItem(2, child, level = 1, checked = checked(true)),
+                    PickerItem(3, deck, level = 1, expanded = false, checked = checked(false)),
+                    PickerItem(4, deck, checked = checked(false), enabled = !several),
+                ),
+            noMatch = "",
+            onChoose = {},
+            current = 2,
+            footer = {
+                DialogActions(
+                    listOf(
+                        DialogAction(stringResource(CommonString.dialog_cancel), {}),
+                        DialogAction(stringResource(CommonString.dialog_confirm), {}, DialogActionStyle.Filled),
+                    ),
+                )
+            },
+        )
+    }
+
+    @Test
+    fun picker_sheet() = picker("picker_sheet", several = false)
+
+    @Test
+    fun several_picker_sheet() = picker("several_picker_sheet", several = true)
 
     @Composable
     private fun Row(

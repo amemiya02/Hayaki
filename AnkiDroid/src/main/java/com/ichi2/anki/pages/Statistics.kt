@@ -34,6 +34,7 @@ import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.search.deckSearchNode
+import com.ichi2.anki.common.ALL_DECKS_ID
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.time.getTimestamp
 import com.ichi2.anki.dialogs.registerDeckSelectedHandler
@@ -75,7 +76,7 @@ class Statistics : PageFragment() {
                 }
             }
             AssistChip(
-                onClick = { startDeckSelection(allowAll = true, allowFiltered = false, skipEmptyDefault = true) },
+                onClick = ::chooseDeck,
                 label = {
                     val deck = scope
                     if (deck == null) {
@@ -192,6 +193,13 @@ class Statistics : PageFragment() {
                 printAdapter,
                 PrintAttributes.Builder().build(),
             )
+    }
+
+    private fun chooseDeck() {
+        launchCatchingTask {
+            val current = scope?.let { name -> withCol { decks.idForName(name) } } ?: ALL_DECKS_ID
+            startDeckSelection(allowAll = true, allowFiltered = false, skipEmptyDefault = true, selectedDeckId = current)
+        }
     }
 
     private fun onDeckSelected(deck: SelectableDeck?) {

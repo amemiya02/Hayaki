@@ -46,12 +46,12 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.preferences.SegmentedGroup
-import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.settings.enums.Theme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.widgetBorder
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.compose.ui.preview.AnkiDroidThemeProvider
+import com.ichi2.compose.ui.segment
 import com.ichi2.anki.common.android.R as CommonR
 
 /**

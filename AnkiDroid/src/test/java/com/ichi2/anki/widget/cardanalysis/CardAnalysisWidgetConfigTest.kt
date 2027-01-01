@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
@@ -130,8 +131,10 @@ class CardAnalysisWidgetConfigTest : RobolectricTest() {
             advanceUntilIdle()
             // no selection yet
             assertNull(preferences.getSelectedDeckIdFromPreferences(testWidgetId))
-            // cancel deck selection
-            compose.onNodeWithText(getResourceString(CommonString.dialog_cancel)).performClick()
+            // leave the deck selection
+            compose.onNodeWithText(getResourceString(CommonString.select_deck_title)).assertIsDisplayed()
+            pressBack()
+            compose.onNodeWithText(getResourceString(CommonString.select_deck_title)).assertDoesNotExist()
             // still no deck selected, so deck name should still be empty
             assertNull(preferences.getSelectedDeckIdFromPreferences(testWidgetId))
             // set configuration as done

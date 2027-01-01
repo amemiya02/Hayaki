@@ -51,16 +51,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.EmptyApplicationCategory
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
+import com.ichi2.compose.ui.segment
 import com.ichi2.testutils.EmptyApplication
 import com.ichi2.testutils.setSystemAnimationsEnabled
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Category(EmptyApplicationCategory::class)

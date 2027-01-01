@@ -153,6 +153,8 @@ class DeckPickerWidgetConfig : BaseAnkiActivity() {
             allowMultipleSelection = true,
             allowAll = false,
             skipEmptyDefault = true,
+            maxSelection = MAX_DECKS - selected.size,
+            exclude = selected.map { it.deckId },
         )
     }
 

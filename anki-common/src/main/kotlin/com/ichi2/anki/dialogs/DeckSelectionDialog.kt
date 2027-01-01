@@ -4,31 +4,15 @@ package com.ichi2.anki.dialogs
 
 import android.app.Dialog
 import android.os.Bundle
-import android.view.WindowManager
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.state.ToggleableState
+import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.setFragmentResultListener
@@ -53,12 +37,15 @@ import com.ichi2.anki.utils.ext.requireLongArray
 import com.ichi2.anki.utils.ext.setFragmentResultListener
 import com.ichi2.anki.withProgress
 import com.ichi2.compose.ui.dialogs.DialogAction
-import com.ichi2.compose.ui.dialogs.DialogBody
-import com.ichi2.compose.ui.dialogs.PaperDialog
+import com.ichi2.compose.ui.dialogs.DialogActionStyle
+import com.ichi2.compose.ui.dialogs.DialogActions
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.dialogs.createSheetDialog
+import com.ichi2.compose.ui.sheets.PickerItem
+import com.ichi2.compose.ui.sheets.PickerSheet
+import com.ichi2.compose.ui.sheets.sheetIsDialog
 import kotlinx.coroutines.Job
 import timber.log.Timber
-import com.ichi2.anki.common.android.R as CommonR
 
 /**
  * A fragment which allows the user to select one or multiple decks from a list of decks. It also
@@ -67,16 +54,21 @@ import com.ichi2.anki.common.android.R as CommonR
  * @see SelectableDeck
  */
 @NeedsTest("simulate 'don't keep activities'")
-@NeedsTest("Test the ordering of the dialog")
 @NeedsTest("test the ordering of decks in search page in the dialog")
 @NeedsTest("test syncing the status of collapsing deck with teh deckPicker")
 class DeckSelectionDialog : AnalyticsDialogFragment() {
-    private var paperTree: DeckNode? = null
-    private var removedDeckIds by mutableStateOf(longArrayOf())
+    private var tree by mutableStateOf<DeckNode?>(null)
+
+    /** Sub-Decks and Decks made here, which the caller could not list */
+    private var createdDeckIds by mutableStateOf(longArrayOf())
+
+    /** When several can be chosen: those that are, in the order they were */
+    private var checkedDeckIds by mutableStateOf(longArrayOf())
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putLongArray(STATE_REMOVED_DECK_IDS, removedDeckIds)
+        outState.putLongArray(STATE_CREATED_DECK_IDS, createdDeckIds)
+        outState.putLongArray(STATE_CHECKED_DECK_IDS, checkedDeckIds)
     }
 
     private val title: String
@@ -87,140 +79,136 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
         get() = requireArguments().getString(ARG_TEMPLATE_EDITOR_MESSAGE, null)
     private val allowMultipleSelection: Boolean
         get() = requireArguments().getBoolean(ARG_ALLOW_MULTIPLE_SELECTION, false)
+    private val maxSelection: Int
+        get() = requireArguments().getInt(ARG_MAX_SELECTION, Int.MAX_VALUE)
+    private val selectedDeckId: DeckId?
+        get() = requireArguments().getLong(ARG_SELECTED_DECK_ID, NO_DECK).takeIf { it != NO_DECK }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         isCancelable = true
-        removedDeckIds = savedInstanceState?.getLongArray(STATE_REMOVED_DECK_IDS) ?: longArrayOf()
-        return createPaperDialog(requireContext()) { DeckSelectionContent() }
+        createdDeckIds = savedInstanceState?.getLongArray(STATE_CREATED_DECK_IDS) ?: longArrayOf()
+        checkedDeckIds = savedInstanceState?.getLongArray(STATE_CHECKED_DECK_IDS) ?: longArrayOf()
+        // a sheet never opens from inside a dialog
+        return if (requireArguments().getBoolean(ARG_IN_DIALOG)) {
+            createPaperDialog(requireContext()) { DeckPicker() }
+        } else {
+            createSheetDialog(requireContext()) { DeckPicker() }
+        }
     }
 
     @Composable
-    private fun DeckSelectionContent() {
-        val root by produceState<DeckNode?>(null) {
-            value = withCol { sched.deckDueTree() }
-            paperTree = value
-        }
+    private fun DeckPicker() {
         var query by rememberSaveable { mutableStateOf("") }
-        var toggled by rememberSaveable { mutableStateOf(longArrayOf()) }
-        var searchCollapsed by rememberSaveable(query) { mutableStateOf(longArrayOf()) }
-        val filters = DeckFilters.create(query)
-        val allowed = getDeckIds().toSet() - removedDeckIds.toSet()
-        PaperDialog(
+        // the Decks which are open here and closed in the list of Decks, or the other way round; null until the tree is there
+        var toggled by rememberSaveable { mutableStateOf<LongArray?>(null) }
+        val allowed = (getDeckIds() + createdDeckIds).toSet()
+        LaunchedEffect(createdDeckIds) {
+            val read = withCol { sched.deckDueTree() }
+            if (toggled == null) toggled = read.closedAbove(selectedDeckId)
+            tree = read
+        }
+        PickerSheet(
             title = title,
-            onDismissRequest = ::dismiss,
-            actions =
-                buildList {
-                    add(DialogAction(getString(CommonString.dialog_cancel), ::dismiss))
-                    if (templateEditorMessage != null) {
-                        add(
-                            DialogAction(getString(CommonString.restore_default), {
-                                onDeckSelected(null)
-                                dismiss()
-                            }),
-                        )
-                    }
-                    add(DialogAction(TR.sentenceCase.createDeck, ::showDeckDialog))
-                },
-        ) {
-            templateEditorMessage?.let { DialogBody(it) }
-            OutlinedTextField(
-                query,
-                { query = it },
-                label = { Text(getString(CommonString.deck_picker_dialog_filter_decks)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            LazyColumn(Modifier.heightIn(max = 380.dp)) {
-                if (ALL_DECKS_ID in allowed && filters.accept(TR.sentenceCase.allDecks)) {
-                    item {
-                        PaperDeckRow(SelectableDeck.AllDecks, name = TR.sentenceCase.allDecks, depth = 0)
-                    }
-                }
-                val visible =
-                    root
-                        ?.let { tree ->
-                            allowed.mapNotNull(tree::find).filter { node ->
-                                filters.accept(node.fullDeckName) &&
-                                    generateSequence(node.parent?.get()) { it.parent?.get() }.none { parent ->
-                                        if (filters.isActive()) {
-                                            parent.did in searchCollapsed
-                                        } else {
-                                            parent.collapsed xor
-                                                (parent.did in toggled)
-                                        }
-                                    }
-                            }
-                        }.orEmpty()
-                items(visible, key = { it.did }) { node ->
-                    val deck = SelectableDeck.Deck(node.did, node.fullDeckName)
-                    val collapsed =
-                        if (filters.isActive()) node.did in searchCollapsed else node.collapsed xor (node.did in toggled)
-                    PaperDeckRow(
-                        deck,
-                        name = if (filters.isActive()) node.fullDeckName else deck.getDisplayName(requireContext()),
-                        depth = if (filters.isActive()) 0 else node.depth,
-                        collapsed = collapsed.takeIf { node.children.isNotEmpty() },
-                        onToggle = {
-                            if (filters.isActive()) {
-                                searchCollapsed = searchCollapsed.toggle(node.did)
-                            } else {
-                                toggled = toggled.toggle(node.did)
-                            }
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun PaperDeckRow(
-        deck: SelectableDeck,
-        name: String,
-        depth: Int,
-        collapsed: Boolean? = null,
-        onToggle: () -> Unit = {},
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = (depth.coerceIn(0, 4) * 12).dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (collapsed != null) {
-                IconButton(onClick = onToggle) {
-                    Icon(
-                        painterResource(if (collapsed) CommonR.drawable.symbol_chevron_right else CommonR.drawable.symbol_expand_more),
-                        getString(if (collapsed) CommonString.expand else CommonString.collapse),
-                    )
-                }
-            } else {
-                Box(Modifier.width(48.dp))
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 52.dp)
-                    .combinedClickable(
-                        role = Role.RadioButton,
-                        onClick = { selectDeckAndClose(deck) },
-                        onLongClick = if (deck is SelectableDeck.Deck) ({ showSubDeckDialog(deck) }) else null,
-                        onLongClickLabel = getString(CommonString.create_subdeck),
-                    ),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(name)
-            }
-        }
-    }
-
-    private fun LongArray.toggle(id: Long): LongArray = if (id in this) filterNot { it == id }.toLongArray() else this + id
-
-    override fun onResume() {
-        super.onResume()
-        // needed otherwise the keyboard can focus the Search field
-        dialog?.window?.clearFlags(
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM,
+            subtitle = templateEditorMessage,
+            onDismiss = ::dismiss,
+            query = query,
+            onQueryChange = { query = it },
+            prompt = getString(CommonString.deck_picker_dialog_filter_decks),
+            items = tree?.let { deckItems(it, allowed, DeckFilters.create(query), toggled ?: longArrayOf()) },
+            expected = allowed.size,
+            noMatch = getString(CommonString.deck_picker_no_match),
+            current = selectedDeckId,
+            onChoose = ::choose,
+            onExpand = { item -> toggled = (toggled ?: longArrayOf()).toggle(item.key as DeckId) },
+            onLongPress = { item -> (selectableDeck(item.key as DeckId) as? SelectableDeck.Deck)?.let(::showSubDeckDialog) },
+            longPressLabel = getString(CommonString.create_subdeck),
+            footer = { DialogActions(actions(inDialog = sheetIsDialog())) },
         )
     }
+
+    /** The rows: the whole collection first, then the tree, or what the filters find in it */
+    private fun deckItems(
+        root: DeckNode,
+        allowed: Set<DeckId>,
+        filters: DeckFilters,
+        toggled: LongArray,
+    ): List<PickerItem> {
+        fun checked(id: DeckId) = if (allowMultipleSelection) ToggleableState(id in checkedDeckIds) else null
+
+        fun enabled(id: DeckId) = !allowMultipleSelection || id in checkedDeckIds || checkedDeckIds.size < maxSelection
+
+        fun isOpen(deck: DeckNode) = !deck.collapsed xor (deck.did in toggled)
+        return buildList {
+            val allDecks = TR.sentenceCase.allDecks
+            if (ALL_DECKS_ID in allowed && filters.accept(allDecks)) {
+                add(PickerItem(ALL_DECKS_ID, allDecks, checked = checked(ALL_DECKS_ID), enabled = enabled(ALL_DECKS_ID), apart = true))
+            }
+
+            // the root has no name and is not a Deck: only what is below it is shown
+            fun addBelow(
+                parent: DeckNode,
+                level: Int,
+            ) {
+                for (deck in parent.children) {
+                    val isListed = deck.did in allowed
+                    if (isListed && filters.accept(deck.fullDeckName)) {
+                        val path = deck.fullDeckName.substringBeforeLast("::", missingDelimiterValue = "")
+                        add(
+                            PickerItem(
+                                key = deck.did,
+                                name = deck.lastDeckNameComponent,
+                                level = level,
+                                path = path.replace("::", " › ").takeIf { filters.isActive() && it.isNotEmpty() },
+                                expanded = isOpen(deck).takeIf { !filters.isActive() && deck.drop(1).any { it.did in allowed } },
+                                checked = checked(deck.did),
+                                enabled = enabled(deck.did),
+                            ),
+                        )
+                    }
+                    when {
+                        filters.isActive() -> addBelow(deck, level = 0)
+                        !isListed -> addBelow(deck, level)
+                        isOpen(deck) -> addBelow(deck, level + 1)
+                    }
+                }
+            }
+            addBelow(root, level = 0)
+        }
+    }
+
+    /** The closed Decks that hide [deckId] */
+    private fun DeckNode.closedAbove(deckId: DeckId?): LongArray =
+        generateSequence(deckId?.let(::find)?.parent?.get()) { it.parent?.get() }
+            .filter { !it.isSyntheticDeck && it.collapsed }
+            .map { it.did }
+            .toList()
+            .toLongArray()
+
+    private fun actions(inDialog: Boolean): List<DialogAction> =
+        buildList {
+            if (allowMultipleSelection || inDialog) add(DialogAction(getString(CommonString.dialog_cancel), ::dismiss))
+            if (templateEditorMessage != null) {
+                add(
+                    DialogAction(getString(CommonString.restore_default), {
+                        onDeckSelected(null)
+                        dismiss()
+                    }),
+                )
+            }
+            add(DialogAction(TR.sentenceCase.createDeck, ::showDeckDialog))
+            if (allowMultipleSelection) {
+                add(
+                    DialogAction(
+                        getString(CommonString.dialog_confirm),
+                        ::confirmSelection,
+                        DialogActionStyle.Filled,
+                        enabled = checkedDeckIds.isNotEmpty(),
+                    ),
+                )
+            }
+        }
+
+    private fun LongArray.toggle(id: Long): LongArray = if (id in this) filterNot { it == id }.toLongArray() else this + id
 
     private fun getDeckIds(): LongArray = requireArguments().requireLongArray(ARG_DECK_IDS)
 
@@ -253,7 +241,7 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
         createDeckDialog.showComposeDialog()
     }
 
-    /** Updates the list and simulates a click on the newly created deck */
+    /** Chooses the Deck that was just made, as a tap on it would */
     private fun onNewDeckCreated(id: DeckId) {
         // a deck/subdeck was created
         ChangeManager.notifySubscribers(
@@ -263,14 +251,19 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
             },
             initiator = this,
         )
-        launchCatchingTask {
-            val name = withCol { decks.name(id) }
-            val deck = SelectableDeck.Deck(id, name)
-            selectDeckAndClose(deck)
+        if (allowMultipleSelection) {
+            createdDeckIds += id
+            if (checkedDeckIds.size < maxSelection) checkedDeckIds += id
+        } else {
+            launchCatchingTask {
+                onDeckSelected(SelectableDeck.Deck.fromId(id))
+                dismiss()
+            }
         }
     }
 
     private fun onDeckSelected(deck: SelectableDeck?) {
+        Timber.d("selected deck '%s'", deck)
         val requestKey = requireArguments().getString(ARG_REQUEST_KEY) ?: REQUEST_SELECT_DECK
         parentFragmentManager.setFragmentResult(
             requestKey,
@@ -280,26 +273,24 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
         )
     }
 
-    /**
-     * Same action as pressing on the deck in the list. I.e. send the deck to listener and close the
-     * dialog. When multiple selection is enabled, the dialog stays open and removes the selected
-     * deck from the list.
-     */
-    private fun selectDeckAndClose(deck: SelectableDeck) {
-        Timber.d("selected deck '%s'", deck)
-        onDeckSelected(deck)
-        if (!allowMultipleSelection) {
+    private fun choose(item: PickerItem) {
+        val id = item.key as DeckId
+        if (allowMultipleSelection) {
+            checkedDeckIds = checkedDeckIds.toggle(id)
+        } else {
+            selectableDeck(id)?.let(::onDeckSelected)
             dismiss()
-            return
         }
-        removedDeckIds +=
-            when (deck) {
-                is SelectableDeck.Deck ->
-                    paperTree?.find(deck.deckId)?.map { it.did }?.toLongArray() ?: longArrayOf(deck.deckId)
-                SelectableDeck.AllDecks -> longArrayOf(ALL_DECKS_ID)
-            }
-        if (getDeckIds().all { it in removedDeckIds }) dismiss()
     }
+
+    /** Gives the caller every Deck that is checked, one result for each */
+    private fun confirmSelection() {
+        checkedDeckIds.toList().mapNotNull(::selectableDeck).forEach(::onDeckSelected)
+        dismiss()
+    }
+
+    private fun selectableDeck(id: DeckId): SelectableDeck? =
+        if (id == ALL_DECKS_ID) SelectableDeck.AllDecks else tree?.find(id)?.let { SelectableDeck.Deck(id, it.fullDeckName) }
 
     companion object {
         const val TAG = "DeckSelectionDialog"
@@ -313,9 +304,19 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
         private const val ARG_TEMPLATE_EDITOR_MESSAGE = "arg_template_editor_message"
         private const val ARG_DECK_IDS = "arg_deck_ids"
         private const val ARG_ALLOW_MULTIPLE_SELECTION = "arg_allow_multiple_selection"
-        private const val STATE_REMOVED_DECK_IDS = "removed_deck_ids"
+        private const val ARG_SELECTED_DECK_ID = "arg_selected_deck_id"
+        private const val ARG_MAX_SELECTION = "arg_max_selection"
+        private const val ARG_IN_DIALOG = "arg_in_dialog"
+        private const val STATE_CREATED_DECK_IDS = "created_deck_ids"
+        private const val STATE_CHECKED_DECK_IDS = "checked_deck_ids"
+        private const val NO_DECK = -1L
 
-        /** Creates a new instance of [DeckSelectionDialog]. */
+        /**
+         * Creates a new instance of [DeckSelectionDialog].
+         * @param selectedDeckId the Deck that is chosen now, [ALL_DECKS_ID] for the whole collection
+         * @param maxSelection how many can be chosen at most, with [allowMultipleSelection]
+         * @param inDialog whether it opens from inside a dialog: then it is one too
+         */
         fun newInstance(
             title: String? = null,
             templateEditorMessage: String? = null,
@@ -325,6 +326,9 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
             allowAll: Boolean = true,
             allowFiltered: Boolean = true,
             skipEmptyDefault: Boolean = false,
+            selectedDeckId: DeckId? = null,
+            maxSelection: Int = Int.MAX_VALUE,
+            inDialog: Boolean = false,
         ): DeckSelectionDialog =
             DeckSelectionDialog().apply {
                 arguments =
@@ -337,6 +341,9 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
                         putBoolean(ARG_ALLOW_ALL, allowAll)
                         putBoolean(ARG_ALLOW_FILTERED, allowFiltered)
                         putBoolean(ARG_SKIP_EMPTY_DEFAULT, skipEmptyDefault)
+                        putLong(ARG_SELECTED_DECK_ID, selectedDeckId ?: NO_DECK)
+                        putInt(ARG_MAX_SELECTION, maxSelection)
+                        putBoolean(ARG_IN_DIALOG, inDialog)
                     }
             }
     }
@@ -399,6 +406,8 @@ fun Fragment.registerChildDeckSelectedHandler(
  * @param allowAll shows 'All decks' option if true
  * @param allowFiltered shows filtered decks if true
  * @param skipEmptyDefault if true, hides the 'Default' deck if it has no cards or subdecks
+ * @param selectedDeckId the Deck that is chosen now, [ALL_DECKS_ID] for the whole collection: it is marked and in view
+ * @param inDialog whether the caller is a dialog itself. The Decks are then in a dialog too, and not in a sheet.
  */
 fun Fragment.startDeckSelection(
     title: String? = null,
@@ -409,6 +418,8 @@ fun Fragment.startDeckSelection(
     allowAll: Boolean = true,
     allowFiltered: Boolean = true,
     skipEmptyDefault: Boolean = false,
+    selectedDeckId: DeckId? = null,
+    inDialog: Boolean = this is DialogFragment,
 ): Job =
     launchCatchingTask {
         val decks =
@@ -434,6 +445,8 @@ fun Fragment.startDeckSelection(
                 allowAll = allowAll,
                 allowFiltered = allowFiltered,
                 skipEmptyDefault = skipEmptyDefault,
+                selectedDeckId = selectedDeckId,
+                inDialog = inDialog,
             )
         val targetManager = if (asChild) childFragmentManager else parentFragmentManager
         if (!targetManager.isStateSaved) {
@@ -452,6 +465,9 @@ fun Fragment.startDeckSelection(
  * @param allowAll shows 'All decks' option if true
  * @param allowFiltered shows filtered decks if true
  * @param skipEmptyDefault if true, hides the 'Default' deck if it has no cards or subdecks
+ * @param selectedDeckId the Deck that is chosen now: it is marked and in view
+ * @param maxSelection how many can be chosen at most, with [allowMultipleSelection]
+ * @param exclude Decks which are chosen already and are not offered again
  */
 fun FragmentActivity.startDeckSelection(
     title: String? = null,
@@ -461,6 +477,9 @@ fun FragmentActivity.startDeckSelection(
     allowAll: Boolean = true,
     allowFiltered: Boolean = true,
     skipEmptyDefault: Boolean = false,
+    selectedDeckId: DeckId? = null,
+    maxSelection: Int = Int.MAX_VALUE,
+    exclude: Collection<DeckId> = emptyList(),
 ) {
     launchCatchingTask {
         val decks =
@@ -470,7 +489,7 @@ fun FragmentActivity.startDeckSelection(
                         .fromCollection(
                             includeFiltered = allowFiltered,
                             skipEmptyDefault = skipEmptyDefault,
-                        ).toMutableList()
+                        ).filterTo(mutableListOf()) { it.deckId !in exclude }
                 if (allowAll) {
                     decks.add(0, SelectableDeck.AllDecks)
                 }
@@ -486,6 +505,8 @@ fun FragmentActivity.startDeckSelection(
                 allowAll = allowAll,
                 allowFiltered = allowFiltered,
                 skipEmptyDefault = skipEmptyDefault,
+                selectedDeckId = selectedDeckId,
+                maxSelection = maxSelection,
             )
         if (!supportFragmentManager.isStateSaved) {
             dialog.show(supportFragmentManager, DeckSelectionDialog.TAG)

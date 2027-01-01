@@ -15,7 +15,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -23,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.core.app.ActivityCompat
@@ -1560,8 +1564,11 @@ class CardBrowserTest : RobolectricTest() {
             composeRule.onNodeWithContentDescription(it).assertIsDisplayed()
         }
         composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithText("Find and replace").assertIsDisplayed()
-        composeRule.onNodeWithText("Preview").assertIsDisplayed()
+        val actions = composeRule.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()))
+        for (action in listOf("Find and replace", "Preview")) {
+            actions.performScrollToNode(hasText(action))
+            composeRule.onNodeWithText(action).assertIsDisplayed()
+        }
     }
 
     @Test

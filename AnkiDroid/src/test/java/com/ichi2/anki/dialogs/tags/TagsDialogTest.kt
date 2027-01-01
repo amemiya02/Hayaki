@@ -19,8 +19,8 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -396,8 +396,9 @@ class TagsDialogTest : RobolectricTest() {
     ) {
         FragmentScenario.launch(TagsDialog::class.java, args, CommonR.style.Theme_Light, factory).use { scenario ->
             scenario.moveToState(Lifecycle.State.RESUMED)
+            // the tags are read in the background
+            composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag("tag_list").fetchSemanticsNodes().isNotEmpty() }
             scenario.onFragment { tagsDialog: TagsDialog ->
-                composeRule.onNodeWithTag("tag_list").assertExists()
                 block(tagsDialog)
             }
         }

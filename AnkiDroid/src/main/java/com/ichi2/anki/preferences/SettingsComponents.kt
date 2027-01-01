@@ -3,7 +3,6 @@
 package com.ichi2.anki.preferences
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +49,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -77,9 +75,8 @@ import androidx.compose.ui.zIndex
 import com.ichi2.anki.R
 import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
-import com.ichi2.compose.theme.segmentShape
 import com.ichi2.compose.ui.GroupHeading
-import com.ichi2.compose.ui.focusRing
+import com.ichi2.compose.ui.segment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import com.ichi2.anki.common.android.R as CommonR
@@ -346,34 +343,18 @@ internal class SegmentedGroupScope {
 }
 
 /**
- * The surface of a row in a [SegmentedGroup]: a gap to the next one, and the group's corners at its ends. Everything in
- * the row is cut to these corners, and so is what a press, a pointer or the keyboard shows on it.
+ * The surface of a row in a [SegmentedGroup].
  *
  * @param highlighted a search led to this row: see [searchHighlight]
- * @param interactions those of the row's own click, for the ring that shows where the keyboard is
  */
 @Composable
-internal fun Modifier.segment(
+internal fun Modifier.settingsSegment(
     isFirst: Boolean,
     isLast: Boolean,
-    highlighted: Boolean = false,
+    highlighted: Boolean,
     selected: Boolean = false,
     interactions: InteractionSource? = null,
-): Modifier {
-    val scheme = MaterialTheme.colorScheme
-    val shape = remember(isFirst, isLast) { segmentShape(isFirst, isLast) }
-    val fill by animateColorAsState(
-        if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
-        MaterialTheme.foundation.motion.state(),
-        label = "row",
-    )
-    return padding(bottom = if (isLast) 0.dp else SEGMENT_GAP)
-        .fillMaxWidth()
-        .clip(shape)
-        .drawBehind { drawRect(fill) }
-        .searchHighlight(highlighted)
-        .then(if (interactions == null) Modifier else Modifier.focusRing(interactions, shape))
-}
+): Modifier = segment(isFirst, isLast, selected, interactions).searchHighlight(highlighted)
 
 /** Fills what a search led to with Soft Slate, and lets it go again once it was seen: [SettingsSearchTarget] says when */
 @Composable
@@ -452,7 +433,7 @@ internal fun SegmentedRow(
             Modifier.clickable(enabled = enabled, role = Role.Button, interactionSource = interactions, onClick = onClick)
         }
     SegmentedRowContent(
-        modifier = modifier.segment(isFirst, isLast, highlighted, selected, interactions).then(press),
+        modifier = modifier.settingsSegment(isFirst, isLast, highlighted, selected, interactions).then(press),
         title = title,
         summary = summary,
         value = value,
@@ -481,7 +462,7 @@ internal fun SegmentedSwitchRow(
     SegmentedRowContent(
         modifier =
             modifier
-                .segment(isFirst, isLast, highlighted, interactions = interactions)
+                .settingsSegment(isFirst, isLast, highlighted, interactions = interactions)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
@@ -686,8 +667,6 @@ private const val DISABLED_ICON_ALPHA = 0.6f
 private const val HIGHLIGHT_HOLD = 1_200L
 private const val HIGHLIGHT_FADE = 500
 
-/** The gap between the rows of a [SegmentedRow] list */
-private val SEGMENT_GAP = 2.dp
 
 private const val VALUE_BELOW_SCALE = 1.3f
 

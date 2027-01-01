@@ -87,7 +87,14 @@ class AddEditReminderDialog : DialogFragment() {
                 editing = mode is DialogMode.Edit,
                 onDraftChange = { viewModel.draft.value = it },
                 onTime = { ReviewReminderTimeDialog.newInstance(draft.time).show(childFragmentManager, "reminder_time") },
-                onDeck = { startDeckSelection(allowAll = true, allowFiltered = true, skipEmptyDefault = true) },
+                onDeck = {
+                    startDeckSelection(
+                        allowAll = true,
+                        allowFiltered = true,
+                        skipEmptyDefault = true,
+                        selectedDeckId = draft.deckId,
+                    )
+                },
                 onDismiss = ::dismiss,
                 onSave = ::saveReminder,
                 onDelete = ::confirmDelete,

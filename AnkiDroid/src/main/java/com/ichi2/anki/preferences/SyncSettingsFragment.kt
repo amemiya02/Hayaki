@@ -43,6 +43,7 @@ import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.syncServerAddress
 import com.ichi2.anki.usesAnkiWeb
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.segment
 import com.ichi2.preferences.NumberRangePreferenceCompat
 import com.ichi2.preferences.Preference
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation

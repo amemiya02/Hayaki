@@ -160,6 +160,8 @@ class InstantNoteEditorFragment : Fragment() {
                             allowAll = false,
                             allowFiltered = false,
                             skipEmptyDefault = true,
+                            selectedDeckId = viewModel.deckId,
+                            inDialog = true,
                         )
                     },
                     onSwitchEditMode = {

@@ -285,7 +285,7 @@ class StatisticsTest : RobolectricTest() {
         advanceUntilIdle()
         compose.onNode(hasSetTextAction()).performTextReplacement(name)
         advanceUntilIdle()
-        compose.onNode(hasText(name) and hasClickAction() and !hasSetTextAction()).performClick()
+        compose.onNode(hasText(Decks.basename(name)) and hasClickAction() and !hasSetTextAction()).performClick()
         advanceUntilIdle()
     }
 }

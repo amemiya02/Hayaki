@@ -42,7 +42,10 @@ import com.ichi2.anki.utils.ext.collectInLifecycle
 class ImageOcclusion : PageFragment() {
     private val viewModel: ImageOcclusionViewModel by viewModels()
     override val selectDeck: (() -> Unit)?
-        get() = if (viewModel.deckNameFlow == null) null else ({ startDeckSelection(allowAll = false, allowFiltered = false) })
+        get() =
+            viewModel.selectedDeckIdFlow?.let { deck ->
+                { startDeckSelection(allowAll = false, allowFiltered = false, selectedDeckId = deck.value) }
+            }
 
     override val save: () -> Unit = { webViewLayout.evaluateJavascript("anki.imageOcclusion.save()") }
 

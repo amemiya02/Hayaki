@@ -45,9 +45,9 @@ import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsSwitch
-import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.segment
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
 import com.ichi2.anki.common.android.R as CommonR
 

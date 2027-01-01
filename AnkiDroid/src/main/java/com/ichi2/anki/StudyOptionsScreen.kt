@@ -49,9 +49,9 @@ import com.ichi2.anki.common.android.themes.interfaceTypeface
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.preferences.SegmentedGroup
 import com.ichi2.anki.preferences.SegmentedGroupCaption
-import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.segment
 import com.ichi2.ui.CollectionMediaImageGetter
 import java.io.File
 

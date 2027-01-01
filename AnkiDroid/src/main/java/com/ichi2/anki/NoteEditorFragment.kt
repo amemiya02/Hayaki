@@ -794,7 +794,12 @@ class NoteEditorFragment :
     ) = NoteEditorMenuAction(getString(label), { performEditorAction(actionId) }, enabled, checked)
 
     private fun chooseDeck() {
-        startDeckSelection(allowAll = false, allowFiltered = false, requestKey = REQUEST_DECK_SELECTION_NOTE_EDITOR)
+        startDeckSelection(
+            allowAll = false,
+            allowFiltered = false,
+            requestKey = REQUEST_DECK_SELECTION_NOTE_EDITOR,
+            selectedDeckId = deckId,
+        )
     }
 
     private fun chooseNoteType() {
