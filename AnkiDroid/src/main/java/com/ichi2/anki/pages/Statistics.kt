@@ -426,6 +426,29 @@ class Statistics :
                     }
                 }
 
+                function enhanceToday(card) {
+                    const lines = [...card.querySelectorAll(".legend > div")];
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i];
+                        const raw = line.textContent || "";
+                        if (line.dataset.hayakiFormatted === raw) continue;
+                        line.dataset.hayakiFormatted = raw;
+                        line.textContent = "";
+                        const parts = raw.split(/(\d+(?:[.,/]\d+)*%?)/g);
+                        for (const part of parts) {
+                            if (!part) continue;
+                            if (/^\d+(?:[.,/]\d+)*%?$/.test(part)) {
+                                const span = document.createElement("span");
+                                span.className = "hayaki-figure";
+                                span.textContent = part;
+                                line.appendChild(span);
+                            } else {
+                                line.appendChild(document.createTextNode(part));
+                            }
+                        }
+                    }
+                }
+
                 function watchCard(card, name) {
                     if (card.dataset.hayakiWatched) return;
                     card.dataset.hayakiWatched = "1";
@@ -435,7 +458,9 @@ class Statistics :
                         updating = true;
                         try {
                             const svg = card.querySelector("svg");
-                            if (name === "calendar") {
+                            if (name === "today") {
+                                enhanceToday(card);
+                            } else if (name === "calendar") {
                                 enhanceCalendar(card);
                             } else if (svg) {
                                 updateSvgMetrics(svg);
