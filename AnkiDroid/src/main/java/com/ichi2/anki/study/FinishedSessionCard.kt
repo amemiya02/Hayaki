@@ -8,20 +8,15 @@ import android.icu.util.MeasureUnit
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -31,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ichi2.compose.theme.LocalHayakiSignals
@@ -42,7 +38,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import com.ichi2.anki.common.android.R as CommonR
 
 /** The session in figures, and the share each Rating has in it, in the signal colours */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
     val foundation = MaterialTheme.foundation
@@ -63,10 +58,9 @@ internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.foundation.shapes.group)
+                .clip(foundation.shapes.group)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         val figures =
             listOf(
@@ -85,37 +79,33 @@ internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
                 ),
             )
         if (LocalDensity.current.fontScale >= LARGE_TEXT) {
-            for (figure in figures) SessionFigure(figure)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (figure in figures) SessionFigure(figure)
+            }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (figure in figures) SessionFigure(figure, Modifier.weight(1f))
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (rating in ratings) {
-                if (rating.count > 0) {
-                    Box(Modifier.weight(rating.count.toFloat()).height(8.dp).background(rating.color, CircleShape))
-                }
-            }
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            for (rating in ratings) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(8.dp).background(color = rating.color, shape = CircleShape))
-                    Text(
-                        text = stringResource(CommonR.string.finished_rating_count, stringResource(rating.label), rating.count),
-                        style = foundation.type.caption.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Spacer(Modifier.height(16.dp))
+        SegmentedBar(
+            segments = ratings.map { BarSegment(it.count, it.color) },
+            animateFillOnce = true,
+        )
+        Spacer(Modifier.height(12.dp))
+        QueueLegend(
+            items =
+                ratings.map { rating ->
+                    LegendItem(
+                        label =
+                            AnnotatedString(
+                                stringResource(CommonR.string.finished_rating_count, stringResource(rating.label), rating.count),
+                            ),
+                        dotColor = rating.color,
+                        isZero = rating.count == 0,
                     )
-                }
-            }
-        }
+                },
+        )
     }
 }
 

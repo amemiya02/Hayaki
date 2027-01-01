@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.DeckPicker
@@ -51,15 +52,17 @@ class StudyAllTest : RobolectricTest() {
             val reviewer = awaitReviewer(host, geography)
             answerLastCard()
             finish(reviewer)
-            awaitFinished(host, next = "Continue with History · 1")
+            awaitFinished(host, next = "Continue · 1 card")
+            awaitText("History")
 
             addCardTo(geography, "Another capital")
-            tap("Continue with History · 1")
+            tap("History")
             val nextReviewer = awaitReviewer(host, history)
             answerLastCard()
             finish(nextReviewer)
-            awaitFinished(host, next = "Continue with Geography · 1")
-            tap("Continue with Geography · 1")
+            awaitFinished(host, next = "Continue · 1 card")
+            awaitText("Geography")
+            tap("Geography")
 
             awaitReviewer(host, geography).finishScreen()
             // Leaving a running review returns to Decks even when more Cards are available.
@@ -82,7 +85,7 @@ class StudyAllTest : RobolectricTest() {
             finish(reviewer)
 
             awaitFinished(host, next = "Study")
-            compose.onNodeWithText("Easy 1").assertIsDisplayed()
+            compose.onNodeWithText("Easy 1").performScrollTo().assertIsDisplayed()
             tap("Study")
             awaitReviewer(host, geography)
         }
@@ -100,7 +103,8 @@ class StudyAllTest : RobolectricTest() {
             val reviewer = awaitReviewer(host, geography)
             answerLastCard()
             finish(reviewer)
-            awaitFinished(host, next = "Continue with History · 1")
+            awaitFinished(host, next = "Continue · 1 card")
+            awaitText("History")
 
             host.onBackPressedDispatcher.onBackPressed()
 

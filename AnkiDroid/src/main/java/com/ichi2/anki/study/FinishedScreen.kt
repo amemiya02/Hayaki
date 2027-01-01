@@ -2,28 +2,36 @@
 
 package com.ichi2.anki.study
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,28 +45,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
-import com.ichi2.anki.ui.formatCount
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.compose.theme.Haptic
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
-import com.ichi2.compose.theme.segmentShape
-import com.ichi2.compose.ui.focusRing
+import com.ichi2.compose.theme.perform
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
+import com.ichi2.compose.ui.segment
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What the person can do once a Deck is finished */
@@ -83,8 +101,9 @@ interface FinishedActions {
 }
 
 /**
- * The end of a Deck (docs/redesign/ink-and-signal.md §6.3): when there is more to study, the session's figures, where
- * to go on, and what else the Deck offers.
+ * The end of a Deck (docs/redesign/ink-and-signal.md §6.3): when there is more to study, the
+ * session's figures, secondary actions, and the primary action docked in the exact box of the
+ * study screen's answer area.
  */
 @Composable
 fun FinishedScreen(
@@ -100,20 +119,21 @@ fun FinishedScreen(
         if (minutesLeft == 0) actions.onNextCardReady()
     }
     val canStudyNow = state.cardsReady > 0 || minutesLeft == 0
-    Box(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 820.dp).fillMaxSize()) {
-            IconButton(onClick = actions::onBack, modifier = Modifier.padding(4.dp)) {
-                Icon(
-                    painter = painterResource(CommonR.drawable.symbol_arrow_back),
-                    contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
-                    tint = foundation.colors.onBackground,
-                )
-            }
+    val scrollState = rememberScrollState()
+    val scrolled by rememberScrolled(scrollState)
+    Column(modifier.fillMaxSize().scrollingPageEdges()) {
+        ScreenTitleBar(
+            title = "",
+            onBack = actions::onBack,
+            scrolled = scrolled,
+        )
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier =
                     Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        .widthIn(max = FINISHED_MAX_WIDTH)
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
                         .padding(horizontal = foundation.spacing.screenMargin)
                         .padding(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -122,11 +142,11 @@ fun FinishedScreen(
                 if (sessionSummary != null && sessionSummary.reviewCount > 0) {
                     FinishedSessionCard(sessionSummary)
                 }
-                FinishedPrimaryButton(state, canStudyNow, actions)
                 FinishedSecondaryActions(state, actions)
                 if (state.deckDescription.isNotBlank()) AboutDeck(state.deckDescription)
             }
         }
+        FinishedDockedAction(state, canStudyNow, actions)
     }
 }
 
@@ -139,6 +159,7 @@ private fun FinishedHeadline(
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val spokenTitle = stringResource(CommonR.string.finished_title, state.deckName)
     Column {
         // a status, so neutral: the accent marks only actions (docs/redesign/ink-and-signal.md §4.1 rules 2 and 3)
         Box(
@@ -152,16 +173,33 @@ private fun FinishedHeadline(
             Icon(
                 painter = painterResource(CommonR.drawable.symbol_check),
                 contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp),
+                tint = foundation.colors.onBackgroundMuted,
+                modifier = Modifier.size(24.dp),
             )
         }
-        Text(
-            text = stringResource(CommonR.string.finished_title, state.deckName),
-            style = foundation.type.pageTitle,
-            color = foundation.colors.onBackground,
-            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-        )
+        Column(
+            modifier =
+                Modifier
+                    .padding(top = 16.dp)
+                    .semantics {
+                        heading()
+                        contentDescription = spokenTitle
+                    },
+        ) {
+            Text(
+                text = stringResource(R.string.finished_headline),
+                style = foundation.type.pageTitle,
+                color = foundation.colors.onBackground,
+            )
+            Text(
+                text = state.deckName,
+                style = foundation.type.studyTitle,
+                color = foundation.colors.onBackground,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         val next =
             when (val nextCards = state.nextCards) {
                 // the Study button says it
@@ -176,12 +214,12 @@ private fun FinishedHeadline(
                 state.reviewLimit?.let { limitText(CommonR.string.finished_review_limit, it) },
                 next,
             )
-        for (line in lines) {
+        lines.forEachIndexed { index, line ->
             Text(
                 text = line,
                 style = foundation.type.lead.copy(fontFeatureSettings = "tnum"),
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = if (index == 0) 8.dp else 4.dp),
             )
         }
     }
@@ -198,46 +236,110 @@ private fun limitText(
     return text + " · " + stringResource(CommonR.string.finished_limit_progress, limit.studied, limit.limit)
 }
 
-/** Study this Deck again if it has Cards, or go on with the next one, or return to the deck list */
+/**
+ * Primary action docked in the exact box of the study screen's answer area (64dp high, 16dp corners,
+ * 16dp side margins, 12dp top, 8dp bottom + navigation bar inset, max 640dp on tablet).
+ */
 @Composable
-private fun FinishedPrimaryButton(
+private fun FinishedDockedAction(
     state: FinishedState,
     canStudyNow: Boolean,
     actions: FinishedActions,
 ) {
     val foundation = MaterialTheme.foundation
+    val spacing = foundation.spacing
+    val view = LocalView.current
     val nextDeck = state.nextDeck
-    val label =
-        when {
-            canStudyNow -> stringResource(CommonR.string.study_action)
-            nextDeck != null ->
-                stringResource(CommonR.string.finished_continue, nextDeck.name) + " · " + LocalResources.current.formatCount(nextDeck.cards)
-            else -> stringResource(CommonR.string.finished_back)
-        }
-    Button(
-        onClick = {
-            when {
-                canStudyNow -> actions.onStudy(state.deckId)
-                nextDeck != null -> actions.onStudy(nextDeck.id)
-                else -> actions.onBack()
-            }
-        },
-        modifier = Modifier.fillMaxWidth().heightIn(min = foundation.spacing.primaryButton),
-        shape = CircleShape,
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = foundation.colors.primary,
-                contentColor = foundation.colors.onPrimary,
-            ),
-        elevation = null,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+    val isLargeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) Motion.PRESSED_BUTTON else 1f,
+        animationSpec = foundation.motion.press(),
+        label = "finished primary press",
+    )
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(start = spacing.screenMargin, top = 12.dp, end = spacing.screenMargin, bottom = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = foundation.type.button.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.Center)
+        Button(
+            onClick = {
+                view.perform(Haptic.MAIN_ACTION)
+                when {
+                    canStudyNow -> actions.onStudy(state.deckId)
+                    nextDeck != null -> actions.onStudy(nextDeck.id)
+                    else -> actions.onBack()
+                }
+            },
+            interactionSource = interactions,
+            modifier =
+                Modifier
+                    .widthIn(max = FINISHED_MAX_WIDTH)
+                    .fillMaxWidth()
+                    .heightIn(min = spacing.answerButton)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }.testTag(FINISHED_PRIMARY_ACTION_TAG),
+            shape = foundation.shapes.large,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = foundation.colors.primary,
+                    contentColor = foundation.colors.onPrimary,
+                ),
+            elevation = null,
+            border = if (focused) BorderStroke(2.dp, foundation.colors.onPrimary) else null,
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+        ) {
+            when {
+                canStudyNow ->
+                    Text(
+                        text = stringResource(CommonR.string.study_action),
+                        style = foundation.type.answer,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                nextDeck != null ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = pluralStringResource(R.plurals.finished_next_deck, nextDeck.cards, nextDeck.cards),
+                            style = foundation.type.caption.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+                            color = foundation.colors.onPrimary.copy(alpha = NEXT_DECK_SUBTITLE_ALPHA),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = nextDeck.name,
+                            style = foundation.type.answer,
+                            color = foundation.colors.onPrimary,
+                            textAlign = TextAlign.Center,
+                            maxLines = if (isLargeText) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                else ->
+                    Text(
+                        text = stringResource(CommonR.string.finished_back),
+                        style = foundation.type.answer,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+            }
+        }
     }
 }
 
 private class SecondaryAction(
     val title: String,
+    @DrawableRes val icon: Int,
     val value: String? = null,
     val opensScreen: Boolean = true,
     val onClick: () -> Unit,
@@ -253,6 +355,7 @@ private fun FinishedSecondaryActions(
         if (state.buriedCards > 0) {
             SecondaryAction(
                 title = TR.studyingUnbury(),
+                icon = R.drawable.symbol_visibility,
                 value = pluralStringResource(CommonR.plurals.finished_buried_cards, state.buriedCards, state.buriedCards),
                 opensScreen = false,
                 onClick = actions::onUnbury,
@@ -265,15 +368,43 @@ private fun FinishedSecondaryActions(
         buildList {
             // with only buried Cards left, Unbury is the way on
             if (state.reason == FinishedReason.Buried && unbury != null) add(unbury)
-            if (!state.isFiltered) add(SecondaryAction(with(context) { TR.sentenceCase.customStudy }, onClick = actions::onCustomStudy))
-            add(SecondaryAction(with(context) { TR.sentenceCase.deckOptions }, onClick = actions::onDeckOptions))
+            if (!state.isFiltered) {
+                add(
+                    SecondaryAction(
+                        title = with(context) { TR.sentenceCase.customStudy },
+                        icon = R.drawable.symbol_auto_stories,
+                        onClick = actions::onCustomStudy,
+                    ),
+                )
+            }
+            add(
+                SecondaryAction(
+                    title = with(context) { TR.sentenceCase.deckOptions },
+                    icon = R.drawable.symbol_tune,
+                    onClick = actions::onDeckOptions,
+                ),
+            )
             if (state.reason != FinishedReason.Buried && unbury != null) add(unbury)
             if (state.isFiltered) {
-                add(SecondaryAction(TR.actionsRebuild(), opensScreen = false, onClick = actions::onRebuild))
-                add(SecondaryAction(empty, opensScreen = false, onClick = actions::onEmpty))
+                add(
+                    SecondaryAction(
+                        title = TR.actionsRebuild(),
+                        icon = R.drawable.symbol_refresh,
+                        opensScreen = false,
+                        onClick = actions::onRebuild,
+                    ),
+                )
+                add(
+                    SecondaryAction(
+                        title = empty,
+                        icon = R.drawable.symbol_clear_all,
+                        opensScreen = false,
+                        onClick = actions::onEmpty,
+                    ),
+                )
             }
         }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column {
         rows.forEachIndexed { index, action ->
             SecondaryRow(action, isFirst = index == 0, isLast = index == rows.lastIndex)
         }
@@ -288,21 +419,23 @@ private fun SecondaryRow(
 ) {
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
-    val shape = segmentShape(isFirst, isLast)
     val interactions = remember { MutableInteractionSource() }
     Row(
         modifier =
             Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(scheme.surfaceContainerLow)
-                .focusRing(interactions, shape)
+                .segment(isFirst, isLast, interactions = interactions)
                 .heightIn(min = foundation.spacing.listRow)
                 .clickable(role = Role.Button, interactionSource = interactions, onClick = action.onClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Icon(
+            painter = painterResource(action.icon),
+            contentDescription = null,
+            tint = foundation.colors.onBackgroundMuted,
+            modifier = Modifier.size(24.dp),
+        )
         Text(action.title, Modifier.weight(1f), style = foundation.type.rowTitle, color = scheme.onSurface)
         if (action.value != null) {
             Text(action.value, style = foundation.type.body, color = scheme.onSurfaceVariant)
@@ -325,13 +458,7 @@ private fun AboutDeck(descriptionHtml: String) {
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable { mutableStateOf(false) }
     val interactions = remember { MutableInteractionSource() }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(foundation.shapes.group)
-            .background(scheme.surfaceContainerLow)
-            .focusRing(interactions, foundation.shapes.group),
-    ) {
+    Column(Modifier.segment(isFirst = true, isLast = true, interactions = interactions)) {
         Row(
             modifier =
                 Modifier
@@ -378,3 +505,8 @@ private fun AboutDeck(descriptionHtml: String) {
         }
     }
 }
+
+internal const val FINISHED_PRIMARY_ACTION_TAG = "finished_primary_action"
+private val FINISHED_MAX_WIDTH = 640.dp
+private const val NEXT_DECK_SUBTITLE_ALPHA = 0.8f
+private const val LARGE_TEXT_SCALE = 1.75f

@@ -116,7 +116,9 @@ class FinishedFragmentTest : RobolectricTest() {
                 val activity = scenario.withFragment { requireActivity() }
                 advanceUntilIdle()
 
-                composeRule.onNodeWithText("Default is done for today").assertIsDisplayed()
+                composeRule.onNodeWithContentDescription("Default is done for today").assertIsDisplayed()
+                composeRule.onNodeWithText("Done for today", useUnmergedTree = true).assertIsDisplayed()
+                composeRule.onNodeWithText("Default", useUnmergedTree = true).assertIsDisplayed()
                 composeRule.onNodeWithText("New day starts at", substring = true).assertIsDisplayed()
                 composeRule.onNodeWithText("Cards studied").assertDoesNotExist()
                 composeRule.onNodeWithText("Time spent").assertDoesNotExist()
@@ -139,7 +141,8 @@ class FinishedFragmentTest : RobolectricTest() {
                 advanceUntilIdle()
 
                 composeRule.onNodeWithText("Back to Decks").assertDoesNotExist()
-                clickText("Continue with Geography · 4")
+                composeRule.onNodeWithText("Continue · 4 cards", useUnmergedTree = true).assertIsDisplayed()
+                clickText("Geography")
                 advanceUntilIdle()
                 shadowOf(Looper.getMainLooper()).idle()
 
@@ -170,7 +173,8 @@ class FinishedFragmentTest : RobolectricTest() {
         showFinished(finished.copy(nextCards = NextCards.LaterToday(now + 90_000), nextDeck = NextDeck(2, "Geography", cards = 4)), actions)
 
         composeRule.onNodeWithText("Next card in 2 min").assertIsDisplayed()
-        composeRule.onNodeWithText("Continue with Geography · 4").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue · 4 cards", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Geography", useUnmergedTree = true).assertIsDisplayed()
 
         composeRule.mainClock.advanceTimeBy(31_000)
         composeRule.onNodeWithText("Next card in 1 min").assertIsDisplayed()
@@ -294,8 +298,8 @@ class FinishedFragmentTest : RobolectricTest() {
                     composeRule.onNodeWithText("Hard 0").assertExists()
                     composeRule.onNodeWithText("Good 3").assertExists()
                     composeRule.onNodeWithText("Easy 2").assertExists()
-                    val back = composeRule.onNodeWithText("Back to Decks").performScrollTo().assertIsDisplayed()
-                    assertTrue(back.fetchSemanticsNode().boundsInRoot.width < 820.dp.toPx(controller.get()))
+                    val back = composeRule.onNodeWithText("Back to Decks").assertIsDisplayed()
+                    assertTrue(back.fetchSemanticsNode().boundsInRoot.width <= 640.dp.toPx(controller.get()) + 1f)
                     back.performClick()
                     assertTrue(controller.get().isFinishing)
                 }
@@ -517,7 +521,8 @@ class FinishedFragmentTest : RobolectricTest() {
             deckPicker.openDeckOptions(screen)
             deckPicker.leaveScreen()
 
-            clickText("Continue with Geography · 4")
+            composeRule.onNodeWithText("Continue · 4 cards", useUnmergedTree = true).assertIsDisplayed()
+            clickText("Geography")
             waitUntil { deckPicker.currentScreenFragment is ReviewerFragment }
 
             deckPicker.leaveScreen()
@@ -607,5 +612,20 @@ class FinishedFragmentTest : RobolectricTest() {
         assertEquals(StudyOptionsActivity::class.java.name, shadowOf(activity).nextStartedActivity?.component?.className)
         assertNull(shadowOf(activity).nextStartedActivity, "study options should open once")
         assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `the docked primary action matches Show answer's 64dp height and 16dp side margins`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h914dp-420dpi")
+        showFinished(finished.copy(nextDeck = NextDeck(2, "Geography", cards = 16)), RecordedActions())
+
+        val button = composeRule.onNodeWithText("Geography", useUnmergedTree = true).assertIsDisplayed()
+        val bounds = button.fetchSemanticsNode().parent!!.boundsInRoot
+        val heightDp = bounds.height / targetContext.resources.displayMetrics.density
+        val leftDp = bounds.left / targetContext.resources.displayMetrics.density
+        val rightMarginDp = 411f - (bounds.right / targetContext.resources.displayMetrics.density)
+        assertTrue(heightDp in 63f..65f, "Expected 64dp height, got ${heightDp}dp")
+        assertTrue(leftDp in 15f..17f, "Expected 16dp start margin, got ${leftDp}dp")
+        assertTrue(rightMarginDp in 15f..17f, "Expected 16dp end margin, got ${rightMarginDp}dp")
     }
 }
