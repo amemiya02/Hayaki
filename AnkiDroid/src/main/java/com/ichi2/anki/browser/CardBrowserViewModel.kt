@@ -246,6 +246,9 @@ class CardBrowserViewModel(
     /** The search, mode and sort last shown from the top of the list */
     var shownList: Triple<SearchRequest, CardsOrNotes, SortChangeNotification?>? = null
 
+    /** Bounded cache of rendered rows that survives view destruction while Browse stays open */
+    internal val rowCache = BrowserRowCache()
+
     /**
      * Whether the current sort is reversed (descending).
      *

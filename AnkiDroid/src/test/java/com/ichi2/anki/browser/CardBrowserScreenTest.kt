@@ -662,6 +662,28 @@ class CardBrowserScreenTest : RobolectricTest() {
     }
 
     @Test
+    fun `returning to Browse shows cached row text on the very first frame`() {
+        addBasicNote("Ginkgo", "Tree in the first row")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        val fragment = browser.cardBrowserFragment
+        waitForText("Ginkgo")
+        waitForText("Tree in the first row · Default")
+
+        fragment.parentFragmentManager.commitNow { setMaxLifecycle(fragment, Lifecycle.State.CREATED) }
+        assertNull(fragment.view)
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            fragment.parentFragmentManager.commitNow { setMaxLifecycle(fragment, Lifecycle.State.RESUMED) }
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.onNodeWithText("Ginkgo").assertIsDisplayed()
+            composeRule.onNodeWithText("Tree in the first row · Default").assertIsDisplayed()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun `the list stays where it was after another screen has covered Browse`() {
         val browser = getBrowserWithNotes(noteCount = 60)
         val fragment = browser.cardBrowserFragment

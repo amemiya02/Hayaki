@@ -4,7 +4,6 @@ package com.ichi2.anki.browser
 
 import android.os.Handler
 import android.os.Looper
-import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -176,15 +175,10 @@ internal fun CardBrowserScreen(
     var menu by remember { mutableStateOf(false) }
     var showSelectionActions by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
-    val rowCache =
-        remember(results, columns, revision) {
-            object : LruCache<CardOrNoteId, BrowserResultRow>(256 * 1024) {
-                override fun sizeOf(
-                    key: CardOrNoteId,
-                    value: BrowserResultRow,
-                ): Int = value.size
-            }
-        }
+    val rowCache = vm.rowCache
+    remember(results, columns, results.mode) {
+        rowCache.updateScope(results, columns, results.mode)
+    }
     val listedTemplates = remember(results) { ListedTemplates() }
     val showTemplates by remember(listedTemplates) { derivedStateOf { listedTemplates.areSeveral } }
     val flagNames by produceState<Map<Flag, String>>(emptyMap(), host.flagNameRevision.collectAsState().value) {
@@ -254,16 +248,23 @@ internal fun CardBrowserScreen(
     }
 
     LaunchedEffect(vm) {
-        vm.flowOfCardStateChanged.collect { revision++ }
+        vm.flowOfCardStateChanged.collect {
+            rowCache.markStale()
+            revision++
+        }
     }
     // "in 6m" and "Today" age while Browse stays open and while the app is in the background
     var leftAt by remember { mutableLongStateOf(Long.MAX_VALUE) }
     LifecycleResumeEffect(Unit) {
-        if (TimeManager.time.intTimeMS() - leftAt > MILLIS_BEFORE_LABELS_AGE) revision++
+        if (TimeManager.time.intTimeMS() - leftAt > MILLIS_BEFORE_LABELS_AGE) {
+            rowCache.markStale()
+            revision++
+        }
         val handler = Handler(Looper.getMainLooper())
         val tick =
             object : Runnable {
                 override fun run() {
+                    rowCache.markStale()
                     revision++
                     handler.postDelayed(this, MILLIS_BEFORE_LABELS_AGE)
                 }
@@ -598,7 +599,7 @@ internal fun CardBrowserScreen(
                                         ) { index ->
                                             val id = stale.ids[index]
                                             BrowserResult(
-                                                row = rowCache.get(id),
+                                                row = rowCache.peek(id),
                                                 flagNames = flagNames,
                                                 isFirst = index == 0,
                                                 isLast = index == stale.ids.lastIndex,
@@ -621,12 +622,13 @@ internal fun CardBrowserScreen(
                                         key = { "${results.mode}:${results.ids[it].cardOrNoteId}" },
                                     ) { index ->
                                         val id = results.ids[index]
-                                        val row by produceState(rowCache.get(id), id, rowCache) {
+                                        val row by produceState(rowCache.peek(id), id, results, columns, revision) {
                                             value =
-                                                rowCache.get(id)
+                                                rowCache.getFresh(id)
                                                     ?: loadBrowserResultRow(id, results.mode, vm.showMediaFilenames, columns)?.also {
                                                         rowCache.put(id, it)
                                                     }
+                                                    ?: value
                                             value?.let { listedTemplates.add(it.template) }
                                         }
                                         BrowserResult(

@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.browser
 
+import android.util.LruCache
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
@@ -12,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -61,7 +63,9 @@ import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.Placeholder
 import com.ichi2.compose.ui.focusRing
+import com.ichi2.compose.ui.rememberPlaceholderVisible
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
 import java.time.DateTimeException
@@ -109,6 +113,73 @@ internal data class BrowserResultRow(
 ) {
     /** A rough size in bytes, for the cache of rows */
     val size: Int get() = (title.length + details.sumOf(String::length) + template.length) * 2 + 256
+}
+
+/**
+ * Bounded cache of loaded [BrowserResultRow]s kept in [CardBrowserViewModel] so returning to
+ * Browse shows cached text on the first frame, and invalidating a revision keeps old content on
+ * screen until the refreshed row finishes loading.
+ */
+internal class BrowserRowCache(
+    maxBytes: Int = MAX_BYTES,
+) {
+    private data class Entry(
+        val row: BrowserResultRow,
+        val revision: Int,
+    )
+
+    private val lru =
+        object : LruCache<CardOrNoteId, Entry>(maxBytes) {
+            override fun sizeOf(
+                key: CardOrNoteId,
+                value: Entry,
+            ): Int = value.row.size
+        }
+
+    private var lastResults: CardBrowserViewModel.RenderedResults? = null
+    private var lastColumns: BrowserColumnCollection? = null
+    private var lastMode: CardsOrNotes? = null
+    private var revision: Int = 0
+
+    val sizeBytes: Int get() = lru.size()
+    val maxSizeBytes: Int get() = lru.maxSize()
+
+    fun updateScope(
+        results: CardBrowserViewModel.RenderedResults,
+        columns: BrowserColumnCollection,
+        mode: CardsOrNotes,
+    ) {
+        if (lastColumns != null && (lastColumns != columns || lastMode != mode)) {
+            lru.evictAll()
+            revision++
+        } else if (lastResults != null && lastResults !== results) {
+            // Keep overlapping rows visible while forcing a fresh background read for the new result set.
+            revision++
+        }
+        lastResults = results
+        lastColumns = columns
+        lastMode = mode
+    }
+
+    /** Marks cached rows stale while keeping them readable via [peek] until refreshed. */
+    fun markStale() {
+        revision++
+    }
+
+    fun peek(id: CardOrNoteId): BrowserResultRow? = lru.get(id)?.row
+
+    fun getFresh(id: CardOrNoteId): BrowserResultRow? = lru.get(id)?.takeIf { it.revision == revision }?.row
+
+    fun put(
+        id: CardOrNoteId,
+        row: BrowserResultRow,
+    ) {
+        lru.put(id, Entry(row, revision))
+    }
+
+    companion object {
+        const val MAX_BYTES = 256 * 1024
+    }
 }
 
 /**
@@ -280,6 +351,7 @@ internal fun BrowserResult(
     val maxLines = if (truncated) 1 else Int.MAX_VALUE
     val interactions = remember { MutableInteractionSource() }
     val shape = segmentShape(isFirst, isLast)
+    val showPlaceholder = rememberPlaceholderVisible(loading = row == null)
     Box(
         modifier
             .fillMaxWidth()
@@ -338,7 +410,17 @@ internal fun BrowserResult(
                     )
                 }
             }
-            if (row != null) {
+            if (row == null) {
+                if (showPlaceholder) {
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Placeholder(120.dp, 12.dp)
+                        Placeholder(200.dp, 10.dp)
+                    }
+                }
+            } else {
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = row.title,
@@ -388,9 +470,9 @@ internal fun BrowserResult(
             Column(
                 Modifier
                     .matchParentSize()
-                    .padding(vertical = 10.dp)
+                    .padding(start = FLAG_STRIPE_START, top = FLAG_STRIPE_VERTICAL, bottom = FLAG_STRIPE_VERTICAL)
                     .wrapContentWidth(Alignment.Start)
-                    .clip(FLAG_STRIPE_SHAPE),
+                    .clip(CircleShape),
             ) {
                 row.flags.forEach { flag ->
                     Box(
@@ -415,9 +497,8 @@ private val SELECTION_COLUMN_WIDTH = 36.dp
 private val SEGMENT_GAP = 2.dp
 
 private val FLAG_STRIPE_WIDTH = 4.dp
-
-/** Flat against the row's edge, rounded towards its text */
-private val FLAG_STRIPE_SHAPE = RoundedCornerShape(topEnd = 2.dp, bottomEnd = 2.dp)
+private val FLAG_STRIPE_START = 6.dp
+private val FLAG_STRIPE_VERTICAL = 12.dp
 
 internal fun FoundationColors.flag(flag: Flag): Color =
     when (flag) {
