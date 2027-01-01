@@ -46,6 +46,7 @@ import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.storage.grantedStoragePermissions
 import com.ichi2.anki.common.utils.android.HandlerUtils
+import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.dialogs.help.HelpDialog
 import com.ichi2.anki.preferences.PreferencesActivity
 import com.ichi2.anki.utils.ext.showDialogFragment
@@ -114,7 +115,7 @@ abstract class NavigationDrawerActivity(
         drawer.addView(content, DrawerLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         if (hasNavigationDrawer) {
             val navigation = createNavigationView()
-            val width = resources.getDimensionPixelSize(R.dimen.nav_drawer_width)
+            val width = NAV_DRAWER_WIDTH_DP.dp.toPx(this)
             drawer.addView(navigation, DrawerLayout.LayoutParams(width, MATCH_PARENT).apply { gravity = GravityCompat.START })
         }
         setContentView(drawer)
@@ -210,7 +211,7 @@ abstract class NavigationDrawerActivity(
      */
     protected fun applyDrawerInsets(insets: WindowInsetsCompat) {
         val drawer = navigationView ?: return
-        val contentWidth = resources.getDimensionPixelSize(R.dimen.nav_drawer_width)
+        val contentWidth = NAV_DRAWER_WIDTH_DP.dp.toPx(this)
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         val rtl = drawer.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val start = if (rtl) bars.right else bars.left
@@ -488,6 +489,8 @@ abstract class NavigationDrawerActivity(
     }
 
     companion object {
+        private const val NAV_DRAWER_WIDTH_DP = 320
+
         // Intent request codes
         const val REQUEST_PREFERENCES_UPDATE = 100
         const val PREF_FULL_SCREEN_NAVIGATION_DRAWER = "gestureFullScreenNavigationDrawer"

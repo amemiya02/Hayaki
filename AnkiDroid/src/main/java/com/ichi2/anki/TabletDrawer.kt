@@ -12,15 +12,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,12 +32,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.children
@@ -43,7 +48,11 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 
-/** The existing tablet DrawerLayout hosts its navigation controls in Compose. */
+/**
+ * The existing tablet DrawerLayout hosts its navigation controls in Compose (S-12):
+ * 320dp drawer, 48dp brand mark, 56dp rows with 12dp side inset and round 28dp state shapes,
+ * chosen destination in `navIndicator`, groups separated by 8dp spacing (no divider lines).
+ */
 internal class TabletDrawer(
     context: Context,
 ) : AbstractComposeView(context) {
@@ -71,16 +80,26 @@ internal class TabletDrawer(
     override fun Content() {
         AnkiDroidTheme {
             val foundation = MaterialTheme.foundation
-            Column(Modifier.fillMaxSize().background(foundation.colors.background).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(foundation.colors.background)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp),
+            ) {
                 Image(
                     painterResource(R.mipmap.hayaki_mark),
                     contentDescription = null,
-                    modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp).size(72.dp).testTag("drawer-mark"),
+                    modifier =
+                        Modifier
+                            .padding(start = 24.dp, top = 24.dp, bottom = 12.dp)
+                            .size(48.dp)
+                            .testTag("drawer-mark"),
                 )
                 var previousGroup = 0
                 for (item in menu.children) {
                     if (previousGroup != 0 && previousGroup != item.groupId) {
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = foundation.colors.outline)
+                        Spacer(Modifier.height(8.dp))
                     }
                     previousGroup = item.groupId
                     val active = selectedId == item.itemId
@@ -93,22 +112,33 @@ internal class TabletDrawer(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .background(if (active) foundation.colors.progressTrack else foundation.colors.background)
+                            .padding(horizontal = 12.dp)
+                            .heightIn(min = 56.dp)
+                            .clip(CircleShape)
+                            .background(if (active) foundation.colors.navIndicator else Color.Transparent)
                             .then(action)
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item.icon?.let {
                             Icon(
                                 it.toBitmap().asImageBitmap(),
                                 contentDescription = null,
                                 Modifier.size(24.dp),
-                                tint = foundation.colors.onBackground,
+                                tint = if (active) foundation.colors.onBackground else foundation.colors.onBackgroundMuted,
                             )
                         }
-                        Text(item.title.toString(), style = foundation.type.rowTitle, color = foundation.colors.onBackground)
+                        Text(
+                            text = item.title.toString(),
+                            style =
+                                if (active) {
+                                    foundation.type.rowTitle.copy(fontWeight = FontWeight.Medium)
+                                } else {
+                                    foundation.type.rowTitle
+                                },
+                            color = foundation.colors.onBackground,
+                        )
                     }
                 }
             }

@@ -19,19 +19,31 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
+import androidx.appcompat.view.menu.MenuBuilder
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.core.os.BundleCompat
 import androidx.core.text.HtmlCompat
 import androidx.core.text.parseAsHtml
 import androidx.core.view.MenuProvider
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -46,17 +58,25 @@ import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.observability.ChangeManager
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.progress.observeProgress
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.anki.utils.ext.collectInViewLifecycle
 import com.ichi2.anki.utils.ext.setFragmentResultListener
 import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.utils.showDialogFragment
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.rememberScrolled
 import org.intellij.lang.annotations.Language
 import timber.log.Timber
+import androidx.appcompat.R as AppCompatR
+import com.ichi2.anki.common.android.R as CommonR
 
 /**
  * Displays an overview of a deck (title, counts, description) and allows studying or modification
@@ -111,8 +131,27 @@ class StudyOptionsFragment :
                 AnkiDroidTheme {
                     var headingHeightPx by remember(shownState.deckIdOrNull()) { mutableIntStateOf(0) }
                     val showTitleInBar = headingHeightPx > 0 && scrollState.value >= headingHeightPx
+                    val paneStartActions =
+                        if (fragmented) {
+                            buildList {
+                                if (!shownState.isFiltered()) {
+                                    add(
+                                        CustomAccessibilityAction(TR.sentenceCase.customStudy) {
+                                            showCustomStudyContextMenu()
+                                            true
+                                        },
+                                    )
+                                }
+                            }
+                        } else {
+                            emptyList()
+                        }
                     Column {
-                        flow?.Toolbar(this@StudyOptionsFragment, shownState, scrollState, showTitleInBar)
+                        if (flow != null) {
+                            flow.Toolbar(this@StudyOptionsFragment, shownState, scrollState, showTitleInBar)
+                        } else {
+                            PaneToolbar(shownState, scrollState)
+                        }
                         StudyOptionsScreen(
                             state = shownState,
                             scrollState = scrollState,
@@ -124,7 +163,51 @@ class StudyOptionsFragment :
                             },
                             onCustomStudy = ::showCustomStudyContextMenu,
                             onHeadingHeightPx = { headingHeightPx = it },
+                            startCustomActions = paneStartActions,
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Right-pane 64dp bar on tablets (S-12): Deck name (22/28 1-line) and the Deck's own actions. */
+    @Composable
+    private fun PaneToolbar(
+        state: StudyOptionsState,
+        scrollState: ScrollState,
+    ) {
+        var expanded by remember { mutableStateOf(false) }
+        val scrolled by rememberScrolled(scrollState)
+        val menu = MenuBuilder(requireContext())
+        onCreateMenu(menu, requireActivity().menuInflater)
+        onPrepareMenu(menu)
+        val direct =
+            mapOf(
+                R.id.action_custom_study to R.drawable.symbol_auto_stories,
+                R.id.action_schedule_reminders to R.drawable.symbol_notifications,
+                R.id.action_deck_or_study_options to R.drawable.symbol_tune,
+            )
+        val more = menu.children.filter { it.isVisible && it.itemId !in direct }.toList()
+        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+            ScreenTitleBar(
+                title = state.deckNameOrNull()?.let(Decks::basename).orEmpty(),
+                onBack = null,
+                scrolled = scrolled,
+            ) {
+                for ((id, icon) in direct) {
+                    val item = menu.findItem(id)
+                    if (item?.isVisible == true) {
+                        ScreenTitleAction(icon, item.title.toString()) { onMenuItemSelected(item) }
+                    }
+                }
+                if (more.isNotEmpty()) {
+                    Box {
+                        ScreenTitleAction(
+                            CommonR.drawable.symbol_more_vert,
+                            stringResource(AppCompatR.string.abc_action_menu_overflow_description),
+                        ) { expanded = true }
+                        HayakiMenu(expanded, onDismiss = { expanded = false }, groups = more.toMenuGroups { onMenuItemSelected(it) })
                     }
                 }
             }
@@ -136,7 +219,7 @@ class StudyOptionsFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        if (fragmented) requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        // S-12: on tablets the right pane owns its own bar, so its actions stay out of the left bar.
         hasResumedView = false
         viewModel.flowOfState.collectInViewLifecycle(Lifecycle.State.STARTED) { state ->
             state.deckIdOrNull()?.let { deckId ->

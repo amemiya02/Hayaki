@@ -27,7 +27,6 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.progress.ViewModelProgress
-import com.ichi2.testutils.ext.menu
 import com.ichi2.testutils.launchFragmentInContainer
 import com.ichi2.testutils.withFragment
 import kotlinx.coroutines.CoroutineScope
@@ -82,9 +81,7 @@ class StudyOptionsFragmentTest : RobolectricTest() {
             assertEquals("Default", assertIs<StudyOptionsState.Empty>(fragment!!.viewModel.state).deckName)
             assertNull(col.sched.deckDueTree().find(DEFAULT_DECK_ID))
             val undoStatus = col.undoStatus()
-            val menu = menu()
-            fragment!!.onPrepareMenu(menu)
-            updateMenuFromState(menu)
+            val menu = panelMenu()
             assertFalse(assertNotNull(menu.findItem(R.id.action_custom_study)).isVisible)
             assertTrue(assertNotNull(menu.findItem(R.id.action_deck_or_study_options)).isVisible)
             assertEquals(undoStatus, col.undoStatus())
@@ -416,8 +413,7 @@ class StudyOptionsFragmentTest : RobolectricTest() {
             shown,
             other,
             whileBehind = {
-                val menu = menu()
-                fragment!!.onPrepareMenu(menu)
+                val menu = panelMenu()
                 assertFalse(menu.findItem(R.id.action_rebuild).isVisible)
                 assertFalse(menu.findItem(R.id.action_empty).isVisible)
             },
@@ -523,7 +519,14 @@ class StudyOptionsFragmentTest : RobolectricTest() {
         }
     }
 
-    private fun DeckPicker.selectPanelItem(itemId: Int) = fragment!!.onMenuItemSelected(menu().findItem(itemId))
+    private fun DeckPicker.panelMenu(): MenuBuilder =
+        MenuBuilder(this).also {
+            val panel = assertNotNull(fragment)
+            panel.onCreateMenu(it, menuInflater)
+            panel.onPrepareMenu(it)
+        }
+
+    private fun DeckPicker.selectPanelItem(itemId: Int) = fragment!!.onMenuItemSelected(panelMenu().findItem(itemId))
 
     private fun TestScope.withStudyOptions(block: StudyOptionsFragment.() -> Unit) =
         launchFragmentInContainer<StudyOptionsFragment>().use { scenario ->

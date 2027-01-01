@@ -44,10 +44,10 @@ internal class DeckPickerLayout(
             LinearLayout(context).apply {
                 id = R.id.deck_picker_content_wrapper
                 orientation = LinearLayout.VERTICAL
-                addView(toolbarContainer, MATCH_PARENT, WRAP_CONTENT)
             }
         if (context.resources.getBoolean(R.bool.bottom_navigation_available)) {
             deckPickerContentWrapper = content
+            content.addView(toolbarContainer, MATCH_PARENT, WRAP_CONTENT)
             content.addView(deckPickerPane.root, MATCH_PARENT, MATCH_PARENT)
             root.addView(content, MATCH_PARENT, MATCH_PARENT)
             val bar =
@@ -71,6 +71,8 @@ internal class DeckPickerLayout(
             studyoptionsFragment = null
         } else {
             deckPickerContentWrapper = null
+            // S-12: left pane owns the Decks 64dp bar so it lines up with the right pane's own 64dp bar.
+            deckPickerPane.deckpickerView.addView(toolbarContainer, 0, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             val panes =
                 ResizablePaneLayout(context).apply {
                     id = R.id.deckpicker_xl_view

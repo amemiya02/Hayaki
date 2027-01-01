@@ -374,6 +374,9 @@ open class DeckPicker :
     /** Study button expands/collapses together with the bottom navigation bar's hide signal (S-08). */
     private val studyActionExpanded = mutableStateOf(true)
 
+    /** Ensures initial two-pane open avoids a hidden Default Deck without overriding later backend deletions. */
+    private var hasSelectedInitialTabletDeck = false
+
     private var launchStudyAllJob: Job? = null
 
     private var addNoteJob: Job? = null
@@ -950,8 +953,12 @@ open class DeckPicker :
     }
 
     private fun updateStudyActionVisibility() {
+        val studyOptionsPaneOpen = fragmented && binding.studyoptionsFragment?.isVisible == true && fragment != null
         studyActionBinding.button.isVisible =
-            viewModel.flowOfDeckListScreen.value?.offersStudy == true && !viewModel.isDeckSearchExpanded
+            !studyOptionsPaneOpen &&
+            viewModel.flowOfDeckListScreen.value?.offersStudy == true &&
+            !viewModel.isDeckSearchExpanded
+        activeSnackBar?.anchorView = snackbarAnchor()
     }
 
     private fun setupDeckPickerToolbar() {
@@ -1025,7 +1032,11 @@ open class DeckPicker :
         ViewCompat.setOnApplyWindowInsetsListener(drawerLayout) { _, insets ->
             val bars = insets.getInsets(systemBars() or displayCutout())
             val navigation = insets.getInsets(navigationBars() or displayCutout())
-            binding.toolbarContainer.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+            if (fragmented) {
+                binding.toolbarContainer.updatePadding(top = bars.top)
+            } else {
+                binding.toolbarContainer.updatePadding(left = bars.left, top = bars.top, right = bars.right)
+            }
             applyDrawerInsets(insets)
             binding.bottomNavigation?.updatePadding(left = navigation.left, right = navigation.right, bottom = navigation.bottom)
             systemBottom = navigation.bottom
@@ -1059,13 +1070,12 @@ open class DeckPicker :
             val studyoptionsView = binding.studyoptionsFragment ?: return
             ViewCompat.setOnApplyWindowInsetsListener(studyoptionsView) { _, insets ->
                 val bars = insets.getInsets(systemBars() or displayCutout())
-                // the toolbar clears the top and the deck list clears the side touching the divider:
-                // the panel's fragments apply the remaining insets themselves, so their scrolled content
-                // renders underneath the navigation bar
+                // S-12: right pane keeps the top status-bar inset so its own 64dp bar aligns with
+                // the left pane's 64dp bar; only the side touching the divider is already cleared.
                 val isRtl = studyoptionsView.isRtl()
                 insets.inset(
                     if (isRtl) 0 else bars.left,
-                    bars.top,
+                    0,
                     if (isRtl) bars.right else 0,
                     0,
                 )
@@ -1147,6 +1157,7 @@ open class DeckPicker :
         fun onStudyOptionsVisibilityChanged(collectionHasNoCards: Boolean) {
             invalidateOptionsMenu()
             binding.studyoptionsFrame?.isVisible = !collectionHasNoCards
+            updateStudyActionVisibility()
         }
 
         fun onFocusedDeckChanged(deckId: DeckId?) {
@@ -1253,7 +1264,23 @@ open class DeckPicker :
         viewModel.flowOfDisableShortcuts.collectInLifecycle(::disableDeckAndChildrenShortcuts)
         viewModel.onError.collectInLifecycle(::onError)
         viewModel.flowOfPromptUserToUpdateScheduler.collectInLifecycle(::onPromptUserToUpdateScheduler)
-        viewModel.flowOfDeckListScreen.collectInLifecycle { updateStudyActionVisibility() }
+        viewModel.flowOfDeckListScreen.collectInLifecycle { screenState ->
+            if (fragmented && !hasSelectedInitialTabletDeck && screenState != null && screenState.decks.isNotEmpty()) {
+                hasSelectedInitialTabletDeck = true
+                if (screenState.decks.none { it.isSelected }) {
+                    val preferred =
+                        screenState.decks.firstOrNull { it.newCount + it.lrnCount + it.revCount > 0 }
+                            ?: screenState.decks.first()
+                    launchCatchingTask {
+                        withCol { decks.select(preferred.did) }
+                        viewModel.focusedDeck = preferred.did
+                        viewModel.reloadDeckCounts()
+                        fragment?.refreshInterface()
+                    }
+                }
+            }
+            updateStudyActionVisibility()
+        }
         viewModel.flowOfOptionsMenuState.filterNotNull().collectInLifecycle(::onOptionsMenuUpdated)
         viewModel.flowOfDeckListInInitialState.filterNotNull().collectInLifecycle(::onCollectionStatusChanged)
         viewModel.flowOfCollectionHasNoCards.collectInLifecycle(::onStudyOptionsVisibilityChanged)
@@ -2544,6 +2571,7 @@ open class DeckPicker :
                 add(container, StudyOptionsFragment(), null)
             }
         }
+        updateStudyActionVisibility()
         return true
     }
 
