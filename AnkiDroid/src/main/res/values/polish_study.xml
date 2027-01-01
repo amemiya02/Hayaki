@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+~ Copyright (c) 2026 Hayaki contributors
+~
+~ This program is free software; you can redistribute it and/or modify it under
+~ the terms of the GNU General Public License as published by the Free Software
+~ Foundation; either version 3 of the License, or (at your option) any later
+~ version.
+-->
+<resources>
+    <string name="polish_study_type_answer_hint">Type the answer</string>
+    <string name="finished_headline">Done for today</string>
+    <plurals name="finished_next_deck">
+        <item quantity="one">Continue · %1$d card</item>
+        <item quantity="other">Continue · %1$d cards</item>
+    </plurals>
+    <plurals name="study_options_start_count">
+        <item quantity="one">Study now · %1$d card</item>
+        <item quantity="other">Study now · %1$d cards</item>
+    </plurals>
+    <plurals name="study_options_buried_plus">
+        <item quantity="other">+%1$d buried</item>
+    </plurals>
+    <string name="study_options_expand_description">Expand</string>
+    <plurals name="custom_study_cards_unit">
+        <item quantity="one">card</item>
+        <item quantity="other">cards</item>
+    </plurals>
+    <string name="sync_status_failed">Sync failed</string>
+    <string name="sync_status_done">Synced</string>
+    <string name="whiteboard_drag_handle">Move whiteboard toolbar</string>
+</resources>

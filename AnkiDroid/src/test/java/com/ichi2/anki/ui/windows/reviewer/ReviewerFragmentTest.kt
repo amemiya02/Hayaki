@@ -459,6 +459,34 @@ class ReviewerFragmentTest : RobolectricTest() {
     @Test
     fun `an answer typed in Japanese is compared`() = checkTypedAnswer("勉強する", composing = false)
 
+    @Test
+    fun `Enter while composing in Chinese or Japanese does not show the answer, and shows it once committed`() =
+        runTest {
+            targetContext.sharedPrefs().edit { putBoolean("useInputTag", false) }
+            addBasicWithTypingNote("question", "勉強")
+            withReviewer {
+                assertTrue(binding.typeAnswerContainer.isVisible)
+                val field = binding.typeAnswerEditText
+                assertEquals(getString(R.string.polish_study_type_answer_hint), field.hint?.toString())
+                val connection = field.createInputConnection()
+
+                // IME is actively composing Japanese kana: Enter must NOT submit.
+                connection.setComposingText("べんきょう", 1)
+                field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                advanceUntilIdle()
+                assertFalse(viewModel.showingAnswer.value, "Enter while composing must not reveal the answer")
+
+                // Once IME commits the text, Enter reveals the answer and folds the field away.
+                connection.commitText("勉強", 1)
+                field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                advanceUntilIdle()
+                assertTrue(viewModel.showingAnswer.value, "Enter after committing composition reveals the answer")
+                assertFalse(binding.typeAnswerContainer.isVisible, "Typed answer field folds away on reveal")
+            }
+        }
+
     /** Types [answer] with an input method as a person would, presses Done and reads the comparison */
     private fun checkTypedAnswer(
         answer: String,

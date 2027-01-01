@@ -2,21 +2,27 @@
 
 package com.ichi2.anki.ui.windows.reviewer
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.Spannable
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.widget.ActionMenuView
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,6 +58,7 @@ import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.android.AnkiShakeDetector
 import com.ichi2.anki.cardviewer.Gesture
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.annotations.NeedsTest
 import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.DeckOptionsDestination
@@ -173,6 +180,7 @@ class ReviewerFragment :
     private lateinit var tagsDialogFactory: TagsDialogFactory
     private var templateNavigationDialog: Dialog? = null
     private var timeboxDialog: Dialog? = null
+    private var typeAnswerFoldAnimator: ValueAnimator? = null
 
     private val jsApiDelegate =
         lazy {
@@ -488,19 +496,50 @@ class ReviewerFragment :
         templateNavigationDialog = null
         timeboxDialog?.dismiss()
         timeboxDialog = null
+        typeAnswerFoldAnimator?.cancel()
+        typeAnswerFoldAnimator = null
         super.onDestroyView()
     }
 
     private fun setupTypeAnswer() {
         binding.typeAnswerEditText.apply {
-            setOnEditorActionListener { _, actionId, _ ->
+            var enterStartedWhileComposing = false
+            setOnEditorActionListener { view, actionId, event ->
+                val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER || event?.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                if (isEnterKey) {
+                    if (view.isComposingImeText() || enterStartedWhileComposing) return@setOnEditorActionListener true
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        viewModel.onShowAnswer()
+                    }
+                    return@setOnEditorActionListener true
+                }
                 if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    if (enterStartedWhileComposing) return@setOnEditorActionListener true
                     viewModel.onShowAnswer()
                     return@setOnEditorActionListener true
                 }
                 false
             }
+            setOnKeyListener { view, keyCode, event ->
+                if (keyCode != KeyEvent.KEYCODE_ENTER && keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                    return@setOnKeyListener false
+                }
+                val composing = (view as? TextView)?.isComposingImeText() == true
+                when (event.action) {
+                    KeyEvent.ACTION_DOWN -> {
+                        enterStartedWhileComposing = composing
+                        if (!composing) viewModel.onShowAnswer()
+                        true
+                    }
+                    KeyEvent.ACTION_UP -> {
+                        enterStartedWhileComposing = false
+                        true
+                    }
+                    else -> false
+                }
+            }
             setOnFocusChangeListener { editTextView, hasFocus ->
+                binding.setTypeAnswerFocused(hasFocus)
                 val insetsController = WindowInsetsControllerCompat(window, editTextView)
                 if (hasFocus) {
                     insetsController.show(WindowInsetsCompat.Type.ime())
@@ -534,7 +573,7 @@ class ReviewerFragment :
 
         viewModel.typeAnswerFlow.collectInViewLifecycle { typeInAnswer ->
             if (typeInAnswer == null) {
-                binding.typeAnswerContainer.isVisible = false
+                hideTypeAnswerField()
                 return@collectInViewLifecycle
             }
 
@@ -547,7 +586,7 @@ class ReviewerFragment :
                 return@collectInViewLifecycle
             }
 
-            binding.typeAnswerContainer.isVisible = true
+            showTypeAnswerField()
             binding.typeAnswerEditText.apply {
                 if (syncTypeAnswerProperties(typeInAnswer)) {
                     context?.getSystemService<InputMethodManager>()?.restartInput(this)
@@ -571,6 +610,54 @@ class ReviewerFragment :
                 request.complete(typedAnswer)
             }
         }
+    }
+
+    private fun TextView.isComposingImeText(): Boolean {
+        val spannable = text as? Spannable ?: return false
+        return BaseInputConnection.getComposingSpanStart(spannable) >= 0
+    }
+
+    private fun showTypeAnswerField() {
+        typeAnswerFoldAnimator?.cancel()
+        typeAnswerFoldAnimator = null
+        val container = binding.typeAnswerContainer
+        container.alpha = 1f
+        container.updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+        container.isVisible = true
+    }
+
+    private fun hideTypeAnswerField() {
+        typeAnswerFoldAnimator?.cancel()
+        typeAnswerFoldAnimator = null
+        val container = binding.typeAnswerContainer
+        if (!container.isVisible) return
+        val startHeight = container.height
+        if (!Animations.areAnimationsEnabled(requireContext()) || startHeight <= 0) {
+            container.isVisible = false
+            container.alpha = 1f
+            container.updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+            return
+        }
+        typeAnswerFoldAnimator =
+            ValueAnimator.ofInt(startHeight, 0).apply {
+                duration = TYPE_ANSWER_FOLD_MILLIS
+                addUpdateListener { anim ->
+                    val current = anim.animatedValue as Int
+                    container.updateLayoutParams<ViewGroup.LayoutParams> { height = current }
+                    container.alpha = 1f - anim.animatedFraction
+                }
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            container.isVisible = false
+                            container.alpha = 1f
+                            container.updateLayoutParams<ViewGroup.LayoutParams> { height = ViewGroup.LayoutParams.WRAP_CONTENT }
+                            if (typeAnswerFoldAnimator === animation) typeAnswerFoldAnimator = null
+                        }
+                    },
+                )
+                start()
+            }
     }
 
     @NeedsTest("Whiteboard takes priority on key events")
@@ -1179,6 +1266,7 @@ class ReviewerFragment :
         const val RESULT_DEFAULT = 50
         const val RESULT_NO_MORE_CARDS = 52
         const val ARG_STUDY_START = "study_start"
+        private const val TYPE_ANSWER_FOLD_MILLIS = 90L
 
         fun getIntent(
             context: Context,

@@ -27,7 +27,6 @@ import androidx.fragment.app.FragmentContainerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.textfield.TextInputLayout
-import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.cardviewer.TypeAnswerWebViewLayout
 import com.ichi2.anki.preferences.reviewer.ReviewerMenuView
@@ -88,14 +87,25 @@ internal class ReviewerLayout(
             imageTintList = ColorStateList.valueOf(color(CommonR.attr.foundationEmphasis))
         }
     val bottomLayout = column(R.id.bottom_layout)
-    val typeAnswerContainer = card(R.id.type_answer_container).apply { visibility = GONE }
+    val typeAnswerContainer =
+        card(R.id.type_answer_container).apply {
+            visibility = GONE
+            setCardBackgroundColor(color(com.google.android.material.R.attr.colorSurfaceContainerLow))
+        }
     val typeAnswerEditText =
         TypeAnswerEditText(context, null).apply {
             id = R.id.type_answer_edit_text
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE
+            isSingleLine = true
+            hint = context.getString(R.string.polish_study_type_answer_hint)
+            setHintTextColor(color(CommonR.attr.foundationOnBackgroundMuted))
             setTextAppearance(CommonR.style.TextAppearance_Foundation_Lead)
             setTextColor(color(CommonR.attr.foundationOnBackground))
+            gravity = Gravity.CENTER_VERTICAL
+            background = null
+            minHeight = if (resources.configuration.fontScale >= LARGE_TYPE_ANSWER_SCALE) dp(72) else dp(56)
+            setPaddingRelative(dp(16), dp(8), dp(8), dp(8))
         }
     val checkPronunciationContainer =
         FragmentContainerView(context).apply {
@@ -242,6 +252,13 @@ internal class ReviewerLayout(
         cardIndicators.addView(markIcon, icon, icon)
     }
 
+    internal fun setTypeAnswerFocused(focused: Boolean) {
+        typeAnswerContainer.strokeWidth =
+            if (focused) dp(2) else resources.getDimensionPixelSize(CommonR.dimen.foundation_shape_hairline)
+        typeAnswerContainer.strokeColor =
+            if (focused) color(androidx.appcompat.R.attr.colorPrimary) else color(CommonR.attr.foundationOutline)
+    }
+
     private fun addAnswerControls() {
         val margin = resources.getDimensionPixelSize(CommonR.dimen.foundation_spacing_study_margin)
         mainLayout.addView(
@@ -263,10 +280,7 @@ internal class ReviewerLayout(
         val hintInk = ColorStateList.valueOf(color(CommonR.attr.foundationOnBackgroundMuted))
         val field =
             TextInputLayout(context).apply {
-                setPadding(0, dp(4), 0, 0)
-                hint = context.getString(CommonString.type_answer_hint)
-                defaultHintTextColor = hintInk
-                setHintTextAppearance(CommonR.style.TextAppearance_Foundation_Caption)
+                isHintEnabled = false
                 boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
                 boxBackgroundColor = Color.TRANSPARENT
                 boxStrokeWidth = 0
@@ -307,4 +321,8 @@ internal class ReviewerLayout(
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 
     private fun color(attr: Int) = MaterialColors.getColor(context, attr, "Reviewer")
+
+    private companion object {
+        const val LARGE_TYPE_ANSWER_SCALE = 1.75f
+    }
 }
