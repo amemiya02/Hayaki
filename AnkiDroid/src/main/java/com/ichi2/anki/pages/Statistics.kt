@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.getSystemService
+import anki.i18n.GeneratedTranslations
 import anki.stats.GraphsRequest
 import anki.stats.copy
 import com.ichi2.anki.CollectionManager.TR
@@ -190,7 +191,7 @@ class Statistics :
     override fun onCreateWebViewClient(savedInstanceState: Bundle?) =
         super.onCreateWebViewClient(savedInstanceState).apply {
             onPageFinishedCallbacks.add { webView ->
-                markAnswerButtons(webView)
+                markGraphs(webView)
                 applyScope(redraw = false)
                 if (period != StatisticsPeriod.YEAR) {
                     applyPeriod(period, webView)
@@ -199,28 +200,133 @@ class Statistics :
         }
 
     /**
-     * Marks the graph of the Rating buttons for the stylesheet, which draws it in the colours of the
-     * Ratings. Only its title tells it from the page's other graphs, and the page adds the graphs some
-     * time after it has loaded. Without the mark it keeps Anki's colours.
+     * Marks every Statistics card with `data-hayaki-graph` by its translated title so the
+     * stylesheet can apply Hayaki's chart colour language, keeps SVG axis labels scaled to
+     * `12dp * --hayaki-text-scale`, marks Future Due backlog bars, clamps non-zero bars to at least
+     * 2px, and hides colliding x-axis ticks. Cards without a match keep Anki's colours.
      */
-    private fun markAnswerButtons(webView: WebView) =
+    private fun markGraphs(webView: WebView) {
+        val titlesJson = JSONObject(graphTitleMap(TR)).toString()
         webView.evaluateJavascript(
             """
-            (function (title) {
-                const observer = new MutationObserver(mark);
-                function mark() {
-                    const headings = [...document.querySelectorAll(".graphs-container h1")];
-                    const heading = headings.find((h1) => h1.textContent.trim() === title);
-                    if (!heading) return;
-                    heading.closest(".container").dataset.hayakiGraph = "answer-buttons";
-                    observer.disconnect();
+            (function (titles) {
+                const totalExpected = Object.keys(titles).length;
+                const found = new Set();
+                let disconnected = false;
+                const observer = new MutationObserver(run);
+
+                function parseTranslateX(el) {
+                    const m = /translate\(\s*([+-]?[\d.]+)/.exec(el.getAttribute("transform") || "");
+                    return m ? parseFloat(m[1]) : NaN;
                 }
+
+                function markFutureDueBacklog(card) {
+                    const svg = card.querySelector("svg");
+                    if (!svg) return;
+                    const ticks = [...svg.querySelectorAll(".x-ticks .tick")].map((t) => {
+                        const raw = (t.textContent || "").replace(/[^\d.-]/g, "");
+                        return { val: parseFloat(raw), x: parseTranslateX(t) };
+                    }).filter((t) => Number.isFinite(t.val) && Number.isFinite(t.x));
+                    let zeroX = null;
+                    const zeroTick = ticks.find((t) => t.val === 0);
+                    if (zeroTick) {
+                        zeroX = zeroTick.x;
+                    } else if (ticks.length >= 2 && ticks.some((t) => t.val < 0)) {
+                        const a = ticks[0];
+                        const b = ticks[ticks.length - 1];
+                        if (b.val !== a.val) zeroX = a.x - (a.val * (b.x - a.x)) / (b.val - a.val);
+                    }
+                    const bars = svg.querySelectorAll(".bars rect");
+                    for (const rect of bars) {
+                        if (zeroX === null) {
+                            delete rect.dataset.hayakiBacklog;
+                            continue;
+                        }
+                        const x = parseFloat(rect.getAttribute("x") || "0");
+                        const w = parseFloat(rect.getAttribute("width") || "0");
+                        if (x + w * 0.5 < zeroX - 0.5) {
+                            rect.dataset.hayakiBacklog = "true";
+                        } else {
+                            delete rect.dataset.hayakiBacklog;
+                        }
+                    }
+                }
+
+                function updateSvgMetrics(svg) {
+                    const vb = svg.viewBox && svg.viewBox.baseVal;
+                    const rect = svg.getBoundingClientRect();
+                    if (vb && vb.width > 0 && rect.width > 0) {
+                        svg.style.setProperty("--hayaki-svg-scale", (vb.width / rect.width).toFixed(3));
+                    }
+                    const bars = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect");
+                    for (const bar of bars) {
+                        const h = parseFloat(bar.getAttribute("height") || "0");
+                        if (h > 0 && h < 2) {
+                            const y = parseFloat(bar.getAttribute("y") || "0");
+                            bar.setAttribute("y", String(y - (2 - h)));
+                            bar.setAttribute("height", "2");
+                        }
+                    }
+                    const xTicks = [...svg.querySelectorAll(".x-ticks .tick")];
+                    let lastRight = -Infinity;
+                    for (const tick of xTicks) {
+                        tick.style.display = "";
+                        const box = tick.getBoundingClientRect();
+                        if (box.width === 0) continue;
+                        if (box.left < lastRight + 4) {
+                            tick.style.display = "none";
+                        } else {
+                            lastRight = box.right;
+                        }
+                    }
+                }
+
+                function watchCard(card, name) {
+                    if (card.dataset.hayakiWatched) return;
+                    card.dataset.hayakiWatched = "1";
+                    const refresh = () => {
+                        const svg = card.querySelector("svg");
+                        if (svg && name !== "calendar") updateSvgMetrics(svg);
+                        if (name === "future-due") markFutureDueBacklog(card);
+                    };
+                    const cardObserver = new MutationObserver(refresh);
+                    cardObserver.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] });
+                    refresh();
+                }
+
+                function run() {
+                    const headings = document.querySelectorAll(".graphs-container h1");
+                    for (const h1 of headings) {
+                        const name = titles[h1.textContent.trim()];
+                        if (!name) continue;
+                        const card = h1.closest(".container");
+                        if (!card) continue;
+                        card.dataset.hayakiGraph = name;
+                        found.add(name);
+                        watchCard(card, name);
+                    }
+                    if (!disconnected && found.size >= totalExpected) {
+                        disconnected = true;
+                        observer.disconnect();
+                    }
+                }
+
                 observer.observe(document.body, { childList: true, subtree: true });
-                mark();
-            })(${JSONObject.quote(TR.statisticsAnswerButtonsTitle())});
+                setTimeout(() => {
+                    if (!disconnected) {
+                        disconnected = true;
+                        observer.disconnect();
+                    }
+                }, 10000);
+                window.addEventListener("resize", () => {
+                    document.querySelectorAll(".graphs-container .container:not([data-hayaki-graph='calendar']) svg").forEach(updateSvgMetrics);
+                });
+                run();
+            })($titlesJson);
             """.trimIndent(),
             null,
         )
+    }
 
     /**
      * The page opens on the current Deck, and names it again when only the time range is changed.
@@ -433,6 +539,29 @@ class Statistics :
         private const val CURRENT_DECK_SEARCH = "deck:current"
 
         private val DECK_FILTER_PATTERN = Regex("""(?:^|\s)-?deck:""", RegexOption.IGNORE_CASE)
+
+        /**
+         * Maps each Statistics card's translated heading to its `data-hayaki-graph` token.
+         * Order mirrors Anki's `routes/graphs/+page.svelte`.
+         */
+        @VisibleForTesting
+        internal fun graphTitleMap(tr: GeneratedTranslations = TR): Map<String, String> =
+            linkedMapOf(
+                tr.statisticsTodayTitle() to "today",
+                tr.statisticsFutureDueTitle() to "future-due",
+                tr.statisticsCalendarTitle() to "calendar",
+                tr.statisticsReviewsTitle() to "reviews",
+                tr.statisticsCountsTitle() to "card-counts",
+                tr.statisticsIntervalsTitle() to "intervals",
+                tr.statisticsCardStabilityTitle() to "stability",
+                tr.statisticsCardDifficultyTitle() to "difficulty",
+                tr.statisticsCardEaseTitle() to "ease",
+                tr.statisticsCardRetrievabilityTitle() to "retrievability",
+                tr.statisticsTrueRetentionTitle() to "true-retention",
+                tr.statisticsHoursTitle() to "hours",
+                tr.statisticsAnswerButtonsTitle() to "answer-buttons",
+                tr.statisticsAddedTitle() to "added",
+            )
     }
 }
 

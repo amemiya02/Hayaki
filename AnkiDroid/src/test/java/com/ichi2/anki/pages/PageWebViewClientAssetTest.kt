@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.pages
 
+import android.provider.Settings
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,8 +15,10 @@ import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
@@ -93,12 +96,87 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
                 assertNotNull(html.selectFirst("link[rel=stylesheet][href=/hayaki/anki-pages.css]"), path).remove()
                 val root = assertNotNull(html.selectFirst("html[data-hayaki-page]"), path)
                 assertEquals(path.removePrefix("/").substringBefore("/"), root.attr("data-hayaki-route"), path)
+                assertFalse(root.hasAttr("data-hayaki-motion"), path)
                 root.removeAttr("data-hayaki-page")
                 root.removeAttr("data-hayaki-route")
                 root.removeAttr("data-hayaki-text")
                 assertEquals(expected.outerHtml(), html.outerHtml(), path)
             }
         }
+
+    @Test
+    fun `pages receive data-hayaki-motion=none when animations are disabled`() {
+        val resolver = targetContext.contentResolver
+        val previous = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        try {
+            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+            withStatistics { view, client ->
+                val response = assertNotNull(client.shouldInterceptRequest(view, request(assertNotNull(view.url))))
+                val html = response.data.bufferedReader().use { Jsoup.parse(it.readText()) }
+                assertEquals("none", html.root().child(0).attr("data-hayaki-motion"))
+            }
+        } finally {
+            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, previous)
+        }
+    }
+
+    @Test
+    fun `stylesheet emits --hayaki-text-scale from fontScale capped at 1_6`() {
+        val cases = listOf(1.0f to "1.00", 1.3f to "1.30", 1.6f to "1.60", 2.0f to "1.60")
+        for ((fontScale, expected) in cases) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            withStatistics { view, client ->
+                val url = assertNotNull(view.url).toUri().buildUpon().path("/hayaki/anki-pages.css")
+                val response = assertNotNull(client.shouldInterceptRequest(view, request(url.toString())))
+                val css = response.data.bufferedReader().use { it.readText() }
+                assertContains(css, "--hayaki-text-scale: $expected;", message = "fontScale=$fontScale")
+            }
+        }
+    }
+
+    @Test
+    fun `bundled graphs page structure matches Statistics CSS and script selectors`() {
+        val bundle = readBundledSvelteKitBundle()
+        val requiredTokens =
+            listOf(
+                "range-box",
+                "range-box-pad",
+                "statisticsSearchText",
+                "graphs-container",
+                "class=\"bars\"",
+                "bars\${",
+                "x-ticks",
+                "y-ticks",
+                "y2-ticks",
+                "cumulative-overlay",
+                "hover-columns",
+                "class=\"tooltip",
+                "class=\"weekdays\"",
+                "class=\"days\"",
+                "counts-outer",
+                "counts-table",
+                "table-container",
+                "class=\"legend",
+                "help-badge",
+            )
+        for (token in requiredTokens) {
+            assertTrue(token in bundle, "Bundled SvelteKit graphs structure no longer contains '$token'")
+        }
+    }
+
+    private fun readBundledSvelteKitBundle(): String {
+        val assets = targetContext.assets
+        val dirs = listOf("backend/sveltekit/app/immutable/nodes", "backend/sveltekit/app/immutable/chunks")
+        return buildString {
+            for (dir in dirs) {
+                for (file in assets.list(dir).orEmpty()) {
+                    if (!file.endsWith(".mjs")) continue
+                    append(assets.open("$dir/$file").bufferedReader().use { it.readText() })
+                    append('\n')
+                }
+            }
+        }
+    }
 
     @Test
     fun `a page is told of large text`() {

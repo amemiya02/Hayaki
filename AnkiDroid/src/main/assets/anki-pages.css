@@ -2,10 +2,21 @@
 
 html:root[data-hayaki-page="light"] {
     color-scheme: light;
+    /* 67% over white Surface keeps both Learning Red (3.50:1) and Due Green (3.11:1) >= 3:1 */
+    --hayaki-signal-soft-mix: 67%;
 }
 
 html:root[data-hayaki-page="dark"] {
     color-scheme: dark;
+    /* 55% over Dark/Black Surface keeps both signals >= 3.93:1 while remaining clearly softer */
+    --hayaki-signal-soft-mix: 55%;
+}
+
+html[data-hayaki-motion="none"] *,
+html[data-hayaki-motion="none"] *::before,
+html[data-hayaki-motion="none"] *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
 }
 
 /* Map the bundled Anki and Bootstrap roles. This outranks their root rules even when a route
@@ -81,10 +92,63 @@ html[data-hayaki-page] svg [font-family="sans-serif"] {
     font-family: var(--hayaki-face);
 }
 
-/* Give half-opacity graph tick labels the palette’s readable muted ink. */
+/* Give half-opacity graph tick labels the palette’s readable muted ink at 12dp * text scale. */
 html:root[data-hayaki-page] svg .tick text {
     fill: var(--hayaki-muted);
     opacity: 1;
+    font-size: calc(12px * var(--hayaki-svg-scale, 1.73) * var(--hayaki-text-scale, 1));
+    font-variant-numeric: tabular-nums;
+}
+
+/* Grid and axes: Hairline 1px horizontal rules only; no vertical lines */
+html:root[data-hayaki-route="graphs"] svg .x-ticks .tick line,
+html:root[data-hayaki-route="graphs"] svg .y-ticks .domain,
+html:root[data-hayaki-route="graphs"] svg .y2-ticks .domain {
+    display: none;
+}
+
+html:root[data-hayaki-route="graphs"] svg .y-ticks .tick line,
+html:root[data-hayaki-route="graphs"] svg .y2-ticks .tick line,
+html:root[data-hayaki-route="graphs"] svg .x-ticks .domain {
+    stroke: var(--hayaki-rule);
+    stroke-width: 1px;
+    opacity: 1;
+}
+
+/* Cumulative line: Muted stroke with Muted at 10% fill */
+html:root[data-hayaki-route="graphs"] {
+    --hayaki-chart-accent: color-mix(in srgb, var(--hayaki-primary) 80%, var(--hayaki-container));
+    --area-fill: var(--hayaki-muted);
+    --area-fill-opacity: 0.1;
+    --area-stroke: var(--hayaki-muted);
+    --area-stroke-opacity: 1;
+}
+
+html[data-hayaki-route="graphs"] path.cumulative-overlay {
+    fill: var(--hayaki-muted);
+    fill-opacity: 0.1;
+    stroke: var(--hayaki-muted);
+    stroke-opacity: 1;
+    stroke-width: 1.5px;
+}
+
+html[data-hayaki-route="graphs"] .graph svg {
+    overflow: visible;
+    margin-bottom: 16px;
+}
+
+/* Rounded 2px bar tops, 200ms height transitions when motion is enabled, and 45% dimming on active bar */
+html[data-hayaki-route="graphs"] .graph svg :is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect {
+    rx: 2px;
+    ry: 2px;
+}
+
+html[data-hayaki-route="graphs"]:not([data-hayaki-motion="none"]) .graph svg :is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect {
+    transition: height 200ms cubic-bezier(.2, 0, 0, 1), y 200ms cubic-bezier(.2, 0, 0, 1), opacity 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+html[data-hayaki-route="graphs"] svg[data-hayaki-active-bar] :is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4) rect:not([data-hayaki-active="true"]) {
+    opacity: 0.45;
 }
 
 html[data-hayaki-page] .btn-primary {
@@ -576,6 +640,49 @@ html[data-hayaki-route="graphs"] .counts path {
 html[data-hayaki-route="graphs"] .counts-table td > span:first-child {
     color: var(--hayaki-kind) !important;
     print-color-adjust: exact;
+}
+
+/* Reviews and time: signal colours by card age/state */
+html[data-hayaki-route="graphs"] [data-hayaki-graph="reviews"] .bars0 rect {
+    fill: var(--hayaki-review);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="reviews"] .bars1 rect {
+    fill: color-mix(in srgb, var(--hayaki-review) var(--hayaki-signal-soft-mix), var(--hayaki-container));
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="reviews"] .bars2 rect {
+    fill: color-mix(in srgb, var(--hayaki-learning) var(--hayaki-signal-soft-mix), var(--hayaki-container));
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="reviews"] .bars3 rect {
+    fill: var(--hayaki-learning);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="reviews"] .bars4 rect {
+    fill: var(--hayaki-muted);
+}
+
+/* Future due: Due Green for upcoming reviews, Learning Red for backlog */
+html[data-hayaki-route="graphs"] [data-hayaki-graph="future-due"] .bars rect {
+    fill: var(--hayaki-review);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="future-due"] .bars rect[data-hayaki-backlog="true"] {
+    fill: var(--hayaki-learning);
+}
+
+/* Non-signal distributions share the Theme's accent at 80% over Surface */
+html[data-hayaki-route="graphs"] :is(
+    [data-hayaki-graph="intervals"],
+    [data-hayaki-graph="ease"],
+    [data-hayaki-graph="difficulty"],
+    [data-hayaki-graph="stability"],
+    [data-hayaki-graph="retrievability"],
+    [data-hayaki-graph="added"],
+    [data-hayaki-graph="hours"]
+) .bars rect {
+    fill: var(--hayaki-chart-accent);
 }
 
 /* Three groups of the four Ratings. Statistics.kt marks the graph by its title. */
