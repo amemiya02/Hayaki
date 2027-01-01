@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
@@ -103,7 +104,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             if (isWide) {
                 awaitVisible(hasTestTag("${testContext.packageName}:id/deck_name") and hasText("Geography")).performClick()
                 val startGeography = app.resources.getQuantityString(R.plurals.study_options_start_count, 3, 3)
-                awaitVisible(hasTestTag("studyoptions_start") and hasText(startGeography)).performClick()
+                awaitVisible(hasParent(hasTestTag("studyoptions_start")) and hasText(startGeography)).performClick()
             } else {
                 studyAction(left = 9).performClick()
             }
