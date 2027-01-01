@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.AbstractComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
@@ -57,10 +58,12 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.children
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.flag
 import com.ichi2.anki.common.preferences.sharedPrefs
+import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.anki.utils.ext.setIconRes
 import com.ichi2.compose.theme.AnkiDroidTheme
@@ -379,6 +382,7 @@ internal fun FlagSwatchRow(
     onSelect: (Flag) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val density = LocalDensity.current
     val allFlags = Flag.entries
     BoxWithConstraints(modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
@@ -393,7 +397,7 @@ internal fun FlagSwatchRow(
                     for (flag in rowFlags) {
                         FlagSwatch(
                             flag = flag,
-                            name = flagNames[flag] ?: flag.name,
+                            name = flagNames[flag]?.takeIf { it.isNotBlank() } ?: flag.localizedFallbackName(context),
                             isCurrent = flag == currentFlag,
                             onClick = { onSelect(flag) },
                         )
@@ -403,6 +407,18 @@ internal fun FlagSwatchRow(
         }
     }
 }
+
+private fun Flag.localizedFallbackName(context: Context): String =
+    when (this) {
+        Flag.NONE -> with(context) { TR.sentenceCase.noFlag }
+        Flag.RED -> TR.actionsFlagRed()
+        Flag.ORANGE -> TR.actionsFlagOrange()
+        Flag.GREEN -> TR.actionsFlagGreen()
+        Flag.BLUE -> TR.actionsFlagBlue()
+        Flag.PINK -> TR.actionsFlagPink()
+        Flag.TURQUOISE -> TR.actionsFlagTurquoise()
+        Flag.PURPLE -> TR.actionsFlagPurple()
+    }
 
 @Composable
 private fun FlagSwatch(

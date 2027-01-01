@@ -99,10 +99,7 @@ internal fun WhiteboardControls(
                     onLongClick = { onRemoveBrush(index) },
                 ) {
                     Canvas(Modifier.size(MAX_DOT_DIAMETER)) {
-                        val diameter =
-                            brush.width.dp
-                                .toPx()
-                                .coerceIn(MIN_DOT_DIAMETER.toPx(), size.minDimension)
+                        val diameter = brushDotDiameterPx(brush.width, MIN_DOT_DIAMETER.toPx(), size.minDimension)
                         val radius = diameter / 2f
                         drawCircle(brushColor, radius = radius)
                         if (needsOutline) {
@@ -267,6 +264,13 @@ private fun ToolIconButton(
         Icon(painterResource(icon), description, Modifier.size(24.dp))
     }
 }
+
+/** Brush widths are stored in pixels (1..60); clamp directly to the 4..24dp dot bounds without re-scaling by density. */
+internal fun brushDotDiameterPx(
+    brushWidthPx: Float,
+    minDiameterPx: Float,
+    maxDiameterPx: Float,
+): Float = brushWidthPx.coerceIn(minDiameterPx, maxDiameterPx)
 
 private fun contrastRatio(
     a: Color,

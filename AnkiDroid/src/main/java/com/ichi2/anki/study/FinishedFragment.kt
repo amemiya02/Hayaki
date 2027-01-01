@@ -62,6 +62,7 @@ class FinishedFragment :
     ChangeManager.Subscriber {
     private val viewModel by viewModels<CongratsViewModel>()
     private var openedStudyOptions = false
+    private var lastRequestedStudyDeckId: DeckId? = null
     private val sessionSummary: ReviewSessionSummary?
         get() =
             arguments?.let {
@@ -122,12 +123,20 @@ class FinishedFragment :
 
         viewModel.unburyState.collectInViewLifecycle(Lifecycle.State.CREATED) { state ->
             when (state) {
-                UnburyState.OpenStudy -> openStudyScreenAndFinish()
+                UnburyState.OpenStudy -> openStudyScreenAndFinish(useNextDeckStart = false)
                 UnburyState.SelectMode -> showUnburyModes()
             }
         }
 
-        viewModel.openStudy.collectInViewLifecycle { openStudyScreenAndFinish() }
+        viewModel.openStudy.collectInViewLifecycle {
+            val nextDeckId =
+                viewModel.finishedState.value
+                    ?.nextDeck
+                    ?.id
+            val isNextDeck = lastRequestedStudyDeckId != null && lastRequestedStudyDeckId == nextDeckId
+            lastRequestedStudyDeckId = null
+            openStudyScreenAndFinish(useNextDeckStart = isNextDeck)
+        }
 
         viewModel.deckOptionsDestination.collectInViewLifecycle { destination -> navigate(destination) }
 
@@ -178,7 +187,10 @@ class FinishedFragment :
         object : FinishedActions {
             override fun onBack() = finishScreen()
 
-            override fun onStudy(deckId: DeckId) = viewModel.onStudy(deckId)
+            override fun onStudy(deckId: DeckId) {
+                lastRequestedStudyDeckId = deckId
+                viewModel.onStudy(deckId)
+            }
 
             override fun onCustomStudy() = this@FinishedFragment.onCustomStudy()
 
@@ -216,9 +228,9 @@ class FinishedFragment :
     }
 
     /** Goes straight on to studying the selected Deck. The Deck Picker reopens the study screen itself. */
-    private fun openStudyScreenAndFinish() {
+    private fun openStudyScreenAndFinish(useNextDeckStart: Boolean) {
         Timber.i("opening the study screen")
-        val start = viewModel.finishedState.value?.nextDeckStart
+        val start = if (useNextDeckStart) viewModel.finishedState.value?.nextDeckStart else null
         if (hasScreenResultCaller()) {
             val data = start?.let { Intent().putExtra(EXTRA_STUDY_START, it) }
             finishScreen(RESULT_STUDY_SELECTED_DECK, data)

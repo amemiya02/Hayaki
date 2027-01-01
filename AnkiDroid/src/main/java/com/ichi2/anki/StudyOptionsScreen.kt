@@ -466,7 +466,7 @@ private fun DeckDescription(
         }
         if (truncated && !isExpanded) {
             TextAction(
-                label = stringResource(R.string.study_options_expand_description),
+                label = stringResource(CommonString.expand),
                 onClick = {
                     if (onExpand != null) onExpand() else localExpanded = true
                 },

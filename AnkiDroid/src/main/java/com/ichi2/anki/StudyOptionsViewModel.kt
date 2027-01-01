@@ -56,6 +56,7 @@ class StudyOptionsViewModel :
     val mediaDir: File? get() = flowOfMediaDir.value
 
     private var hasLoadedOnce = false
+    private var preferVisibleDeck = false
     private var initialFallbackDeckId: DeckId? = null
 
     /**
@@ -66,6 +67,7 @@ class StudyOptionsViewModel :
      * mutating the collection's selected deck.
      */
     suspend fun refreshData(preferVisibleDeck: Boolean = false) {
+        this.preferVisibleDeck = preferVisibleDeck
         withOpenColOrNull { updateStateFromCollection(preferVisibleDeck) }
     }
 
@@ -73,7 +75,7 @@ class StudyOptionsViewModel :
         Timber.d("doInBackground - RebuildCram")
         progressManager.withProgress(message = StudyOptionsProgress.REBUILDING_FILTERED_DECK) {
             undoableOp { sched.rebuildFilteredDeck(deckId) }
-            withCol { updateStateFromCollection() }
+            withCol { updateStateFromCollection(preferVisibleDeck) }
         }
     }
 
@@ -81,7 +83,7 @@ class StudyOptionsViewModel :
         Timber.d("doInBackgroundEmptyCram")
         progressManager.withProgress(message = StudyOptionsProgress.EMPTYING_FILTERED_DECK) {
             undoableOp { sched.emptyFilteredDeck(deckId) }
-            withCol { updateStateFromCollection() }
+            withCol { updateStateFromCollection(preferVisibleDeck) }
         }
     }
 

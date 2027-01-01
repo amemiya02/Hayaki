@@ -110,6 +110,8 @@ class WhiteboardToolbar : LinearLayout {
 
     override fun onTouchEvent(event: MotionEvent): Boolean = dragHandler.onTouchEvent(event) || super.onTouchEvent(event)
 
+    private enum class DragMode { NONE, HIDE, REPOSITION }
+
     private inner class DragHandler {
         var isHidden = false
             private set
@@ -118,9 +120,11 @@ class WhiteboardToolbar : LinearLayout {
         private var dragStartY = 0f
         private var initialTranslationX = 0f
         private var initialTranslationY = 0f
-        private var isDragging = false
+        private var downInHandle = false
+        private var dragMode = DragMode.NONE
         private val peekSize = 6.dp.toPx(context)
         private val handleSize = 32.dp.toPx(context)
+        private val handleHitZone = 40.dp.toPx(context)
         private val touchSlop by lazy { ViewConfiguration.get(context).scaledTouchSlop }
 
         private val maxTranslation: Float
@@ -133,6 +137,27 @@ class WhiteboardToolbar : LinearLayout {
                 }.coerceAtLeast(0).toFloat()
             }
 
+        private fun isPointInHandle(ev: MotionEvent): Boolean {
+            if (isHidden) return false
+            return when (currentAlignment) {
+                ToolbarAlignment.BOTTOM -> {
+                    val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+                    if (rtl) ev.x >= width - handleHitZone else ev.x <= handleHitZone
+                }
+                ToolbarAlignment.LEFT, ToolbarAlignment.RIGHT -> ev.y <= handleHitZone
+            }
+        }
+
+        private fun isPerpendicularHideSwipe(
+            dx: Float,
+            dy: Float,
+        ): Boolean =
+            when (currentAlignment) {
+                ToolbarAlignment.BOTTOM -> dy > 0f && abs(dy) > abs(dx)
+                ToolbarAlignment.LEFT -> dx < 0f && abs(dx) > abs(dy)
+                ToolbarAlignment.RIGHT -> dx > 0f && abs(dx) > abs(dy)
+            }
+
         fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -140,29 +165,33 @@ class WhiteboardToolbar : LinearLayout {
                     dragStartY = ev.rawY
                     initialTranslationX = translationX
                     initialTranslationY = translationY
-                    isDragging = false
+                    downInHandle = isPointInHandle(ev)
+                    dragMode = DragMode.NONE
                     // Let children handle the initial down event (e.g. clicks)
                     return false
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (isDragging) return true
+                    if (dragMode != DragMode.NONE) return true
                     val dx = ev.rawX - dragStartX
                     val dy = ev.rawY - dragStartY
 
-                    // Intercept if the swipe is perpendicular to the toolbar main axis
-                    val shouldIntercept =
+                    val perpendicular =
                         when (currentAlignment) {
                             ToolbarAlignment.BOTTOM -> abs(dy) > touchSlop && abs(dy) > abs(dx)
                             ToolbarAlignment.LEFT, ToolbarAlignment.RIGHT -> abs(dx) > touchSlop && abs(dx) > abs(dy)
                         }
-
-                    if (shouldIntercept) {
-                        isDragging = true
+                    if (!isHidden && downInHandle && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragMode = if (isPerpendicularHideSwipe(dx, dy)) DragMode.HIDE else DragMode.REPOSITION
+                        return true
+                    }
+                    if (perpendicular) {
+                        dragMode = DragMode.HIDE
                         return true
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    isDragging = false
+                    dragMode = DragMode.NONE
+                    downInHandle = false
                 }
             }
             return false
@@ -170,22 +199,60 @@ class WhiteboardToolbar : LinearLayout {
 
         fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> return true
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartX = event.rawX
+                    dragStartY = event.rawY
+                    initialTranslationX = translationX
+                    initialTranslationY = translationY
+                    downInHandle = isPointInHandle(event)
+                    dragMode = if (isHidden) DragMode.HIDE else DragMode.NONE
+                    return true
+                }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - dragStartX
                     val dy = event.rawY - dragStartY
-                    updateTranslation(dx, dy)
+                    if (dragMode == DragMode.NONE && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragMode =
+                            if (!isHidden && downInHandle && !isPerpendicularHideSwipe(dx, dy)) {
+                                DragMode.REPOSITION
+                            } else {
+                                DragMode.HIDE
+                            }
+                    }
+                    when (dragMode) {
+                        DragMode.REPOSITION -> {
+                            translationX = initialTranslationX + dx
+                            translationY = initialTranslationY + dy
+                        }
+                        DragMode.HIDE -> updateTranslation(dx, dy)
+                        DragMode.NONE -> Unit
+                    }
                     return true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    isDragging = false
-                    val targetEdge = edgeDropTarget(event)
-                    if (targetEdge != null && targetEdge != currentAlignment) {
-                        isHidden = false
-                        translationX = 0f
-                        translationY = 0f
-                        onAlignmentChanged?.invoke(targetEdge)
-                        onToolbarVisibilityChanged?.invoke(true)
+                MotionEvent.ACTION_CANCEL -> {
+                    dragMode = DragMode.NONE
+                    downInHandle = false
+                    // Interrupted gesture: restore the toolbar's previous state without teleporting or flipping visibility.
+                    if (isHidden) hide() else show()
+                    return true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val mode = dragMode
+                    val dx = event.rawX - dragStartX
+                    val dy = event.rawY - dragStartY
+                    dragMode = DragMode.NONE
+                    downInHandle = false
+                    if (mode == DragMode.REPOSITION) {
+                        val targetEdge = edgeDropTarget(event, dx, dy)
+                        if (targetEdge != null && targetEdge != currentAlignment) {
+                            isHidden = false
+                            translationX = 0f
+                            translationY = 0f
+                            onAlignmentChanged?.invoke(targetEdge)
+                            onToolbarVisibilityChanged?.invoke(true)
+                        } else {
+                            show()
+                        }
                     } else {
                         snapToNearestState()
                     }
@@ -195,8 +262,12 @@ class WhiteboardToolbar : LinearLayout {
             return false
         }
 
-        /** Snaps to left/right/bottom if the user dragged the visible bar across the Card to another side. */
-        private fun edgeDropTarget(event: MotionEvent): ToolbarAlignment? {
+        /** Snaps to left/right/bottom only when a reposition drag moved the bar toward another edge. */
+        private fun edgeDropTarget(
+            event: MotionEvent,
+            dx: Float,
+            dy: Float,
+        ): ToolbarAlignment? {
             if (isHidden) return null
             val container = parent as? View ?: return null
             if (container.width <= 0 || container.height <= 0) return null
@@ -207,9 +278,10 @@ class WhiteboardToolbar : LinearLayout {
             val edgeBandX = container.width * EDGE_SNAP_FRACTION
             val edgeBandY = container.height * (1f - EDGE_SNAP_FRACTION)
             return when {
-                localY >= edgeBandY && currentAlignment != ToolbarAlignment.BOTTOM -> ToolbarAlignment.BOTTOM
-                localX <= edgeBandX && currentAlignment != ToolbarAlignment.LEFT -> ToolbarAlignment.LEFT
-                localX >= container.width - edgeBandX && currentAlignment != ToolbarAlignment.RIGHT -> ToolbarAlignment.RIGHT
+                localY >= edgeBandY && dy > handleSize && currentAlignment != ToolbarAlignment.BOTTOM -> ToolbarAlignment.BOTTOM
+                localX <= edgeBandX && dx < -handleSize && currentAlignment != ToolbarAlignment.LEFT -> ToolbarAlignment.LEFT
+                localX >= container.width - edgeBandX && dx > handleSize && currentAlignment != ToolbarAlignment.RIGHT ->
+                    ToolbarAlignment.RIGHT
                 else -> null
             }
         }

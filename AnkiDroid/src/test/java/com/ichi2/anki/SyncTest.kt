@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import anki.backend.backendError
 import anki.sync.SyncAuth
@@ -96,6 +97,19 @@ class SyncTest : RobolectricTest() {
             val intent = assertNotNull(shadowOf(this).nextStartedActivity)
             assertEquals(Settings.ACTION_DATE_SETTINGS, intent.action)
             assertFalse(dialog.isShowing)
+        }
+
+    @Test
+    fun `early return in handleNewSync clears pull-to-refresh spinner`() =
+        deckPicker {
+            Prefs.hkey = null
+            val pullToSync = findViewById<SwipeRefreshLayout>(R.id.pull_to_sync_wrapper)
+            pullToSync.isRefreshing = true
+
+            handleNewSync(conflict = null, syncMedia = false)
+            advanceRobolectricLooper()
+
+            assertFalse(pullToSync.isRefreshing, "SwipeRefreshLayout must stop spinning on early return")
         }
 
     @Test

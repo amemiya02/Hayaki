@@ -3,9 +3,11 @@
 package com.ichi2.anki.ui.windows.reviewer.whiteboard
 
 import android.graphics.Path
+import android.os.SystemClock
 import android.view.InputDevice
 import android.view.Menu
 import android.view.MotionEvent
+import android.widget.FrameLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -174,6 +176,81 @@ class WhiteboardFragmentTest : RobolectricTest() {
             assertTrue(eraserBounds.right - eraserBounds.left >= 48.dp)
             assertTrue(undoBounds.right - undoBounds.left >= 48.dp)
         }
+    }
+
+    @Test
+    fun `swiping bottom toolbar straight down near left edge hides without teleporting`() {
+        val container = FrameLayout(targetContext)
+        val toolbar = WhiteboardToolbar(targetContext)
+        toolbar.setAlignment(ToolbarAlignment.BOTTOM)
+        container.addView(toolbar)
+        container.layout(0, 0, 1000, 1600)
+        toolbar.layout(50, 1400, 950, 1560)
+
+        val alignments = mutableListOf<ToolbarAlignment>()
+        val visibilities = mutableListOf<Boolean>()
+        toolbar.onAlignmentChanged = { alignments += it }
+        toolbar.onToolbarVisibilityChanged = { visibilities += it }
+
+        val t = SystemClock.uptimeMillis()
+        // Start near the left edge of the container (x = 80 < 22% of 1000) and swipe straight down to hide.
+        val down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 30f, 50f, 0).apply { offsetLocation(50f, 1400f) }
+        val move = MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_MOVE, 30f, 170f, 0).apply { offsetLocation(50f, 1400f) }
+        val up = MotionEvent.obtain(t, t + 40, MotionEvent.ACTION_UP, 30f, 170f, 0).apply { offsetLocation(50f, 1400f) }
+        try {
+            toolbar.onInterceptTouchEvent(down)
+            assertTrue(toolbar.onInterceptTouchEvent(move))
+            toolbar.onTouchEvent(move)
+            toolbar.onTouchEvent(up)
+        } finally {
+            down.recycle()
+            move.recycle()
+            up.recycle()
+        }
+
+        assertEquals(emptyList(), alignments, "Downward hide swipe must not teleport toolbar to LEFT")
+        assertEquals(listOf(false), visibilities)
+    }
+
+    @Test
+    fun `cancelled toolbar drag restores state without teleporting or hiding`() {
+        val container = FrameLayout(targetContext)
+        val toolbar = WhiteboardToolbar(targetContext)
+        toolbar.setAlignment(ToolbarAlignment.BOTTOM)
+        container.addView(toolbar)
+        container.layout(0, 0, 1000, 1600)
+        toolbar.layout(200, 1400, 800, 1560)
+
+        val alignments = mutableListOf<ToolbarAlignment>()
+        val visibilities = mutableListOf<Boolean>()
+        toolbar.onAlignmentChanged = { alignments += it }
+        toolbar.onToolbarVisibilityChanged = { visibilities += it }
+
+        val t = SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 10f, 50f, 0)
+        val move = MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_MOVE, 750f, -400f, 0)
+        val cancel = MotionEvent.obtain(t, t + 40, MotionEvent.ACTION_CANCEL, 750f, -400f, 0)
+        try {
+            toolbar.onInterceptTouchEvent(down)
+            assertTrue(toolbar.onInterceptTouchEvent(move))
+            toolbar.onTouchEvent(move)
+            toolbar.onTouchEvent(cancel)
+        } finally {
+            down.recycle()
+            move.recycle()
+            cancel.recycle()
+        }
+
+        assertEquals(emptyList(), alignments, "ACTION_CANCEL must never snap to another edge")
+        assertEquals(listOf(true), visibilities)
+    }
+
+    @Test
+    fun `brush dot diameter uses stored pixel width clamped to 4dp through 24dp`() {
+        // 3x density (xxhdpi): 4dp = 12px, 24dp = 72px. A 15px stroke must render at 15px, not 45px.
+        assertEquals(15f, brushDotDiameterPx(brushWidthPx = 15f, minDiameterPx = 12f, maxDiameterPx = 72f))
+        assertEquals(12f, brushDotDiameterPx(brushWidthPx = 2f, minDiameterPx = 12f, maxDiameterPx = 72f))
+        assertEquals(72f, brushDotDiameterPx(brushWidthPx = 90f, minDiameterPx = 12f, maxDiameterPx = 72f))
     }
 
     private fun checkTapClearsWhiteboard(

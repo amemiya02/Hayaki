@@ -19,7 +19,6 @@
     <plurals name="study_options_buried_plus">
         <item quantity="other">+%1$d&#160;延期</item>
     </plurals>
-    <string name="study_options_expand_description">展開</string>
     <plurals name="custom_study_cards_unit">
         <item quantity="other">枚</item>
     </plurals>

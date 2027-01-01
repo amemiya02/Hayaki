@@ -1232,7 +1232,7 @@ class DeckPickerTest : RobolectricTest() {
             .toInt()
 
     private fun scrollStudyTo(position: Int) {
-        val expandLabel = targetContext.getString(R.string.study_options_expand_description)
+        val expandLabel = targetContext.getString(CommonString.expand)
         if (composeRule.onAllNodesWithText(expandLabel).fetchSemanticsNodes().isNotEmpty()) {
             composeRule.onNodeWithText(expandLabel).performClick()
             composeRule.waitForIdle()
@@ -1311,6 +1311,9 @@ class DeckPickerTest : RobolectricTest() {
                 nullValue(),
             )
             if (isTablet) {
+                // S-12: left Decks bar hides Deck-specific rename/delete icons on tablets.
+                assertFalse(menu.findItem(R.id.action_deck_rename)?.isVisible == true)
+                assertFalse(menu.findItem(R.id.action_deck_delete)?.isVisible == true)
                 composeRule.onNodeWithContentDescription(TR.sentenceCase.customStudy).assertIsDisplayed()
                 composeRule.onNodeWithContentDescription(TR.sentenceCase.deckOptions).assertIsDisplayed()
             } else {

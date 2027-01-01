@@ -459,12 +459,12 @@ class DeckListScreenTest : RobolectricTest() {
     }
 
     @Test
-    fun `a day not yet begun has no strip, and the headings stay`() {
+    fun `a day not yet begun has no strip and hides headings when no deck has cards`() {
         addDeck("Spanish")
         show(stateWithDecks())
 
         composeRule.onNodeWithTag(TODAY_STRIP_TAG).assertDoesNotExist()
-        for (heading in listOf("New", "Learn", "Due")) composeRule.onNodeWithText(heading, useUnmergedTree = true).assertIsDisplayed()
+        for (heading in listOf("New", "Learn", "Due")) composeRule.onNodeWithText(heading, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

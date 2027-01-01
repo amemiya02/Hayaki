@@ -21,7 +21,6 @@
     <plurals name="study_options_buried_plus">
         <item quantity="other">+%1$d buried</item>
     </plurals>
-    <string name="study_options_expand_description">Expand</string>
     <plurals name="custom_study_cards_unit">
         <item quantity="one">card</item>
         <item quantity="other">cards</item>

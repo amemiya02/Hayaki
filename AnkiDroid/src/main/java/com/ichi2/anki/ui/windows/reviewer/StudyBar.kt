@@ -10,6 +10,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -42,7 +43,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +99,8 @@ import com.ichi2.compose.theme.HayakiSignals
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.Placeholder
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.text.BreakIterator
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -109,10 +114,12 @@ private const val NO_TIME_FONT_SCALE = 1.75f
 /** The time also goes where it would leave the Deck's name less than this many letters */
 private const val DECK_NAME_MIN_LETTERS = 6
 
+private val TITLES_PADDING = 6.dp
 private val MARK_SIZE = 18.dp
 private val MARK_SPACING = 4.dp
 private val PROGRESS_HEIGHT = 4.dp
 private val UNDERLINE_THICKNESS = 1.5.dp
+private val UNDERLINE_CLEARANCE = 2.dp
 private const val UNDERLINE_SLIDE_MILLIS = 120
 
 /**
@@ -139,18 +146,19 @@ fun StudyBarTitles(
     val foundation = MaterialTheme.foundation
     val motion = foundation.motion
     val nameNeeds = deckNameMinWidth(state.deckPath.lastOrNull().orEmpty())
-    val besideName = with(LocalDensity.current) { (MARK_SIZE.roundToPx() + MARK_SPACING.roundToPx()) * 2 }
+    val besideName = with(LocalDensity.current) { (TITLES_PADDING.roundToPx() + MARK_SIZE.roundToPx() + MARK_SPACING.roundToPx()) * 2 }
     val host = LocalView.current.parent as? View
     LaunchedEffect(host, nameNeeds, besideName) { host?.minimumWidth = besideName + nameNeeds }
     val titleHeight = lineHeight(foundation.type.studyTitle)
-    val countHeight = lineHeight(foundation.type.studyCount)
+    val countHeight = lineHeight(foundation.type.studyCount) + UNDERLINE_CLEARANCE
 
     Column(
         modifier =
             modifier
                 .heightIn(min = foundation.spacing.touchTarget)
-                .noticeTarget(notice, onUndo),
-        verticalArrangement = Arrangement.Center,
+                .noticeTarget(notice, onUndo)
+                .padding(TITLES_PADDING),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Crossfade(
             targetState = state.isLoaded,
@@ -307,11 +315,11 @@ private fun StudyBarTitle(
     ) {
         CardMarkIcons(marks)
         if (name.isNotEmpty() || time != null) {
-            BoxWithConstraints {
+            BoxWithConstraints(Modifier.weight(1f)) {
                 val timeFits = time != null && constraints.maxWidth - timeWidth >= nameNeeds
                 val reservedTime = if (timeFits) timeWidth else 0
                 val parentsFit = parents != null && parentsWidth + nameWidth + reservedTime <= constraints.maxWidth
-                Row {
+                Row(Modifier.fillMaxWidth()) {
                     if (parentsFit) {
                         Text(
                             text = parents,
@@ -394,9 +402,11 @@ private fun NoticeSlot(
         targetState = notice,
         modifier =
             Modifier.layout { measurable, constraints ->
-                val heightPx = slotHeight.roundToPx()
+                val heightPx = slotHeight.roundToPx().coerceAtMost(constraints.maxHeight)
+                if (heightPx <= 0) return@layout layout(0, 0) {}
                 val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                val y = (heightPx - placeable.height) / 2
+                // Top-align when taller than slotHeight (e.g. 28dp Undo chip at 100%) so it never climbs into the title line.
+                val y = ((heightPx - placeable.height) / 2).coerceAtLeast(0)
                 layout(placeable.width, heightPx) {
                     placeable.placeRelative(0, y)
                 }
@@ -459,8 +469,19 @@ fun UndoFeedbackChip(
             tint = muted,
             modifier = Modifier.size(16.dp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = ratingName(feedback.rating), style = style, color = signal, maxLines = 1)
+        Row(
+            modifier = Modifier.weight(1f, fill = false),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = ratingName(feedback.rating),
+                style = style,
+                color = signal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             val intervalStyle = style.copy(fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum")
             Text(text = "·", style = intervalStyle, color = muted)
             Text(
@@ -469,6 +490,7 @@ fun UndoFeedbackChip(
                 style = intervalStyle.copy(textDirection = TextDirection.Content),
                 color = muted,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -581,10 +603,24 @@ private fun StudyBarCounts(
     val spans = remember { mutableStateMapOf<Queue, Pair<Float, Float>>() }
     val activeQueue = counts.activeQueue
     val activeSpan = activeQueue?.let { spans[it] }
-    val lineSpec = motion.timed<Float>(UNDERLINE_SLIDE_MILLIS)
+    val lineStart = remember { Animatable(0f) }
+    val lineEnd = remember { Animatable(0f) }
+    var hasPositionedUnderline by remember { mutableStateOf(false) }
+    LaunchedEffect(activeSpan, motion.enabled) {
+        val span = activeSpan ?: return@LaunchedEffect
+        if (!hasPositionedUnderline || !motion.enabled) {
+            lineStart.snapTo(span.first)
+            lineEnd.snapTo(span.second)
+            hasPositionedUnderline = true
+        } else {
+            val spec = motion.timed<Float>(UNDERLINE_SLIDE_MILLIS)
+            coroutineScope {
+                launch { lineStart.animateTo(span.first, spec) }
+                launch { lineEnd.animateTo(span.second, spec) }
+            }
+        }
+    }
     val lineColorSpec = motion.timed<Color>(UNDERLINE_SLIDE_MILLIS)
-    val lineStart by animateFloatAsState(activeSpan?.first ?: 0f, lineSpec, label = "queue underline start")
-    val lineEnd by animateFloatAsState(activeSpan?.second ?: 0f, lineSpec, label = "queue underline end")
     val targetLineColor =
         when {
             activeQueue == null -> Color.Transparent
@@ -595,6 +631,7 @@ private fun StudyBarCounts(
 
     BoxWithConstraints(
         Modifier
+            .fillMaxWidth()
             .height(lineHeight)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.CenterStart,
@@ -603,23 +640,27 @@ private fun StudyBarCounts(
         val fits = measurer.measure(withWords, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
         Row(
             modifier =
-                Modifier.drawWithContent {
-                    drawContent()
-                    if (activeSpan != null && lineEnd > lineStart) {
-                        val strokePx = UNDERLINE_THICKNESS.toPx()
-                        val cap = strokePx / 2f
-                        val y = size.height - cap
-                        val startX = (lineStart + cap).coerceAtMost(lineEnd - cap)
-                        val endX = (lineEnd - cap).coerceAtLeast(startX)
-                        drawLine(
-                            color = lineColor,
-                            start = Offset(startX, y),
-                            end = Offset(endX, y),
-                            strokeWidth = strokePx,
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                },
+                Modifier
+                    .padding(bottom = UNDERLINE_CLEARANCE)
+                    .drawWithContent {
+                        drawContent()
+                        val startPx = lineStart.value
+                        val endPx = lineEnd.value
+                        if (activeSpan != null && endPx > startPx) {
+                            val strokePx = UNDERLINE_THICKNESS.toPx()
+                            val cap = strokePx / 2f
+                            val y = size.height + UNDERLINE_CLEARANCE.toPx() - cap
+                            val startX = (startPx + cap).coerceAtMost(endPx - cap)
+                            val endX = (endPx - cap).coerceAtLeast(startX)
+                            drawLine(
+                                color = lineColor,
+                                start = Offset(startX, y),
+                                end = Offset(endX, y),
+                                strokeWidth = strokePx,
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Queue.entries.forEachIndexed { index, queue ->

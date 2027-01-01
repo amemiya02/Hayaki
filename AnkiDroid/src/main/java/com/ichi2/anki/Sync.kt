@@ -147,8 +147,15 @@ fun DeckPicker.handleNewSync(
     meteredSyncPermission: MeteredSyncPermission = MeteredSyncPermission.USE_PREFERENCES,
 ) {
     val session = Prefs.syncSession
-    if (conflict != null && sessionOnSyncConflict != null && sessionOnSyncConflict != session) return
-    val auth = syncAuth(session) ?: return
+    if (conflict != null && sessionOnSyncConflict != null && sessionOnSyncConflict != session) {
+        onSyncEnded()
+        return
+    }
+    val auth =
+        syncAuth(session) ?: run {
+            onSyncEnded()
+            return
+        }
     val mediaNetworkType = MeteredSyncPolicy.getNetworkTypeRequiredForSync(forMedia = true, permission = meteredSyncPermission)
     val deckPicker = this
     launchCatchingTask {

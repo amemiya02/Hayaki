@@ -559,8 +559,9 @@ open class DeckPicker :
                             IntentCompat.getParcelableExtra(data, FinishedFragment.EXTRA_STUDY_START, StudyStart::class.java)
                         }
                     launchCatchingTask {
-                        focusSelectedDeck(withCol { decks.selected() })
-                        openReviewer(start)
+                        val selected = withCol { decks.selected() }
+                        focusSelectedDeck(selected)
+                        openReviewer(start?.takeIf { it.deckId == selected })
                     }
                 }
             },
@@ -1677,10 +1678,13 @@ open class DeckPicker :
      */
     private fun updateDeckRelatedMenuItems(menu: Menu) {
         viewModel.optionsMenuState?.run {
-            menu.findItem(R.id.action_deck_rename)?.isVisible = showDeckActions
-            menu.findItem(R.id.action_deck_delete)?.isVisible = showDeckActions
+            // S-12: on tablets the right pane owns Deck-specific actions; left Decks bar keeps
+            // menu, Decks title, Sync, Add, and overflow only.
+            val showInLeftBar = showDeckActions && !fragmented
+            menu.findItem(R.id.action_deck_rename)?.isVisible = showInLeftBar
+            menu.findItem(R.id.action_deck_delete)?.isVisible = showInLeftBar
             // added to the menu by StudyOptionsFragment
-            menu.findItem(R.id.action_deck_or_study_options)?.isVisible = showDeckActions
+            menu.findItem(R.id.action_deck_or_study_options)?.isVisible = showInLeftBar
         }
     }
 

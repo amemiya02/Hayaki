@@ -4,7 +4,6 @@ package com.ichi2.anki.ui.windows.reviewer
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Build
 import android.text.InputType
 import android.view.Gravity
@@ -281,10 +280,7 @@ internal class ReviewerLayout(
         val field =
             TextInputLayout(context).apply {
                 isHintEnabled = false
-                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_FILLED
-                boxBackgroundColor = Color.TRANSPARENT
-                boxStrokeWidth = 0
-                boxStrokeWidthFocused = 0
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_NONE
                 endIconMode = TextInputLayout.END_ICON_CLEAR_TEXT
                 setEndIconDrawable(CommonR.drawable.symbol_close)
                 setEndIconTintList(hintInk)

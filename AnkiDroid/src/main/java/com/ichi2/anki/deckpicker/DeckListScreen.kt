@@ -212,10 +212,7 @@ private fun Decks(
         animationSpec = if (animate) motion.timed(EXPAND_MILLIS) else snap(),
         label = "deck chevron slot alpha",
     )
-    val showHeadings =
-        remember(state.decks, state.studiedToday) {
-            state.decks.any { it.hasCardsLeft } || state.studiedToday == 0
-        }
+    val showHeadings = remember(state.decks) { state.decks.any { it.hasCardsLeft } }
     // S-12: when the collection's selected deck is a hidden Default Deck on tablets, highlight the
     // same visible deck the right pane opens with (first with cards left, else first) without mutating
     // the collection's selection.

@@ -216,7 +216,7 @@ class StudyOptionsFragment :
             modifier =
                 Modifier
                     .barOverContent(scrolled)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .fillMaxWidth()
                     .heightIn(min = 64.dp)
                     .padding(

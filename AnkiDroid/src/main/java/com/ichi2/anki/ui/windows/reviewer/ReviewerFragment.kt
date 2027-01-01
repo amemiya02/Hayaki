@@ -181,6 +181,7 @@ class ReviewerFragment :
     private var templateNavigationDialog: Dialog? = null
     private var timeboxDialog: Dialog? = null
     private var typeAnswerFoldAnimator: ValueAnimator? = null
+    private var enterStartedWhileComposing = false
 
     private val jsApiDelegate =
         lazy {
@@ -498,12 +499,13 @@ class ReviewerFragment :
         timeboxDialog = null
         typeAnswerFoldAnimator?.cancel()
         typeAnswerFoldAnimator = null
+        enterStartedWhileComposing = false
         super.onDestroyView()
     }
 
     private fun setupTypeAnswer() {
         binding.typeAnswerEditText.apply {
-            var enterStartedWhileComposing = false
+            enterStartedWhileComposing = false
             setOnEditorActionListener { view, actionId, event ->
                 val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER || event?.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
                 if (isEnterKey) {
@@ -514,7 +516,11 @@ class ReviewerFragment :
                     return@setOnEditorActionListener true
                 }
                 if (actionId == EditorInfo.IME_ACTION_DONE) {
-                    if (enterStartedWhileComposing) return@setOnEditorActionListener true
+                    if (event == null) {
+                        enterStartedWhileComposing = false
+                    } else if (enterStartedWhileComposing) {
+                        return@setOnEditorActionListener true
+                    }
                     viewModel.onShowAnswer()
                     return@setOnEditorActionListener true
                 }
@@ -544,6 +550,7 @@ class ReviewerFragment :
                 if (hasFocus) {
                     insetsController.show(WindowInsetsCompat.Type.ime())
                 } else {
+                    enterStartedWhileComposing = false
                     insetsController.hide(WindowInsetsCompat.Type.ime())
                 }
             }
@@ -618,6 +625,7 @@ class ReviewerFragment :
     }
 
     private fun showTypeAnswerField() {
+        enterStartedWhileComposing = false
         typeAnswerFoldAnimator?.cancel()
         typeAnswerFoldAnimator = null
         val container = binding.typeAnswerContainer

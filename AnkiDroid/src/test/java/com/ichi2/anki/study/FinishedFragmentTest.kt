@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.core.content.IntentCompat
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +29,7 @@ import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.StudyOptionsActivity
 import com.ichi2.anki.StudyOptionsFlowFragment
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
@@ -628,4 +630,34 @@ class FinishedFragmentTest : RobolectricTest() {
         assertTrue(leftDp in 15f..17f, "Expected 16dp start margin, got ${leftDp}dp")
         assertTrue(rightMarginDp in 15f..17f, "Expected 16dp end margin, got ${rightMarginDp}dp")
     }
+
+    @Test
+    fun `unburying current deck does not attach nextDeck StudyStart`() =
+        runTest {
+            val currentDeck = addDeck("Current", setAsSelected = true)
+            val buriedCard = addBasicNote().firstCard()
+            col.setDeck(listOf(buriedCard.id), currentDeck)
+            val otherDeck = addDeck("Next Deck")
+            val otherCard = addBasicNote().firstCard()
+            col.setDeck(listOf(otherCard.id), otherDeck)
+            // The Engine unburies once a day when it first builds the Deck tree.
+            col.sched.deckDueTree()
+            col.sched.buryCards(listOf(buriedCard.id))
+
+            launchFragmentInContainer<FinishedFragment>().use { scenario ->
+                val activity = scenario.withFragment { requireActivity() }
+                val screen = scenario.withFragment { this }
+                screen.awaitState()
+                advanceRobolectricLooper()
+                composeRule.waitForIdle()
+
+                clickText(TR.studyingUnbury())
+                waitUntil { shadowOf(activity).peekNextStartedActivity() != null }
+
+                val started = assertNotNull(shadowOf(activity).nextStartedActivity)
+                val extra = IntentCompat.getParcelableExtra(started, "study_start", StudyStart::class.java)
+                assertNull(extra, "Unburying the current deck must not pass nextDeck's StudyStart")
+                assertEquals(currentDeck, col.decks.selected())
+            }
+        }
 }

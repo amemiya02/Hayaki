@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelStore
 import anki.scheduler.CardAnswer.Rating
 import app.cash.turbine.test
 import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.libanki.Consts
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.observability.ensureOpsExecuted
 import com.ichi2.anki.progress.ViewModelProgress
@@ -149,6 +150,27 @@ class StudyOptionsViewModelTest : JvmTest() {
 
             val state = assertIs<StudyOptionsState.StudyOptions>(viewModel.state)
             assertEquals("Default", state.deckName)
+        }
+
+    @Test
+    fun `rebuildCram and emptyCram keep tablet fallback filtered deck when Default is hidden`() =
+        runTest {
+            val regular = addDeck("Regular")
+            col.setDeck(listOf(addBasicNote().firstCard().id), regular)
+            val filtered = addDynamicDeck("Filtered", "deck:Regular")
+            col.decks.select(Consts.DEFAULT_DECK_ID)
+
+            // Move the only due card into the filtered deck so filtered is the first visible deck with cards.
+            col.sched.rebuildFilteredDeck(filtered)
+            viewModel.refreshData(preferVisibleDeck = true)
+            assertEquals(filtered, viewModel.selectedDeckId)
+
+            viewModel.emptyCram(filtered)
+            assertEquals(filtered, viewModel.selectedDeckId, "emptyCram must keep the tablet fallback deck")
+
+            viewModel.rebuildCram(filtered)
+            assertEquals(filtered, viewModel.selectedDeckId, "rebuildCram must keep the tablet fallback deck")
+            assertEquals(Consts.DEFAULT_DECK_ID, col.decks.selected())
         }
 
     @Test

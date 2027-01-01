@@ -14,20 +14,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -45,8 +43,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -145,7 +141,11 @@ internal fun StudyAction(
         )
         val shape = foundation.shapes.large
         val labelEnterSpec = if (motion.enabled) tween<Float>(LABEL_IN_MILLIS, delayMillis = LABEL_IN_DELAY_MILLIS) else snap()
-        Box(
+        FloatingActionButton(
+            onClick = {
+                view.perform(Haptic.MAIN_ACTION)
+                actions.onStudyAll()
+            },
             modifier =
                 Modifier
                     .graphicsLayer {
@@ -153,29 +153,26 @@ internal fun StudyAction(
                         scaleY = pressScale
                     }.defaultMinSize(minWidth = STUDY_ACTION_HEIGHT, minHeight = STUDY_ACTION_HEIGHT)
                     .height(STUDY_ACTION_HEIGHT)
-                    .clip(shape)
-                    .background(foundation.colors.primary)
                     .then(if (focused) Modifier.border(BorderStroke(2.dp, foundation.colors.onPrimary), shape) else Modifier)
-                    .clickable(
-                        interactionSource = interactions,
-                        indication = androidx.compose.material3.ripple(color = foundation.colors.onPrimary),
-                        role = Role.Button,
-                        onClick = {
-                            view.perform(Haptic.MAIN_ACTION)
-                            actions.onStudyAll()
-                        },
-                    ).animateContentSize(animationSpec = motion.settle())
-                    .padding(
-                        start = if (isExpanded) EXPANDED_START_PADDING else 0.dp,
-                        end = if (isExpanded) EXPANDED_END_PADDING else 0.dp,
-                    ).testTag(STUDY_ACTION_TAG)
+                    .testTag(STUDY_ACTION_TAG)
                     .semantics {
                         if (detail != null) stateDescription = detail
                         customActions = deckActions
                     },
-            contentAlignment = Alignment.Center,
+            shape = shape,
+            containerColor = foundation.colors.primary,
+            contentColor = foundation.colors.onPrimary,
+            elevation = FloatingActionButtonDefaults.elevation(),
+            interactionSource = interactions,
         ) {
             Row(
+                modifier =
+                    Modifier
+                        .animateContentSize(animationSpec = motion.settle())
+                        .padding(
+                            start = if (isExpanded) EXPANDED_START_PADDING else 0.dp,
+                            end = if (isExpanded) EXPANDED_END_PADDING else 0.dp,
+                        ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isExpanded) ICON_LABEL_GAP else 0.dp),
             ) {

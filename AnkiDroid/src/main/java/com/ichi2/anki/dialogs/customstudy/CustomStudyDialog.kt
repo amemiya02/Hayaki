@@ -405,8 +405,9 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                     searchResult == false -> TR.customStudyNoCardsMatchedTheCriteriaYou()
                     else -> null
                 }
-            if (extends && text2.isNotEmpty()) {
-                DialogDetail(text2)
+            val prompt = text2.trimEnd(':', '：', ' ')
+            if (prompt.isNotEmpty()) {
+                DialogDetail(prompt)
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -444,7 +445,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                             updateInput(edited)
                         }
                     },
-                    label = if (extends) null else text2,
+                    label = null,
                     // keeps the room for what is wrong
                     supportingText = "",
                     error = validationError,

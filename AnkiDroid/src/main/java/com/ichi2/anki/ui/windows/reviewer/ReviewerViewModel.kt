@@ -216,6 +216,9 @@ class ReviewerViewModel(
     /** How many Cards were rated, buried, suspended or deleted here, to tell which one a waiting action was for */
     @Volatile
     private var cardsDone = 0
+
+    /** Monotonic counter for [displayedCardKey] so Undo/Redo also resets AnswerArea interaction sources. */
+    private var displayedCardSequence = 0
     internal var cardTemplateFullscreenMode: FullScreenMode?
         get() = savedStateHandle.get<String>(KEY_TEMPLATE_FULLSCREEN)?.let(FullScreenMode::valueOf)
         set(value) {
@@ -859,7 +862,7 @@ class ReviewerViewModel(
         paintFallbackJob = null
         mutablePendingRating.value = null
         if (request.side == DisplayedCardSide.QUESTION) {
-            mutableDisplayedCardKey.value = cardsDone
+            mutableDisplayedCardKey.value = ++displayedCardSequence
             mutableDisplayedSide.value = DisplayedCardSide.QUESTION
             questionPaintedSignal.complete(Unit)
         } else {

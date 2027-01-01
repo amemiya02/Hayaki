@@ -487,6 +487,29 @@ class ReviewerFragmentTest : RobolectricTest() {
             }
         }
 
+    @Test
+    fun `IME_ACTION_DONE still reveals answer after a composing Enter without ACTION_UP`() =
+        runTest {
+            targetContext.sharedPrefs().edit { putBoolean("useInputTag", false) }
+            addBasicWithTypingNote("question", "勉強")
+            withReviewer {
+                val field = binding.typeAnswerEditText
+                val connection = field.createInputConnection()
+
+                // Composing Enter DOWN arrives without a matching UP (e.g. IME swallowed UP).
+                connection.setComposingText("べんきょう", 1)
+                field.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                advanceUntilIdle()
+                assertFalse(viewModel.showingAnswer.value)
+
+                // Soft keyboard Done (event == null) must clear the latch and reveal the answer.
+                connection.commitText("勉強", 1)
+                connection.performEditorAction(EditorInfo.IME_ACTION_DONE)
+                advanceUntilIdle()
+                assertTrue(viewModel.showingAnswer.value, "Soft IME_ACTION_DONE must not stay blocked")
+            }
+        }
+
     /** Types [answer] with an input method as a person would, presses Done and reads the comparison */
     private fun checkTypedAnswer(
         answer: String,
