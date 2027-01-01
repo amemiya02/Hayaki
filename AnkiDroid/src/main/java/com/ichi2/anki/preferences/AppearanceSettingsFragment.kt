@@ -30,6 +30,7 @@ import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.themes.HayakiTheme
+import com.ichi2.themes.LaunchAppearance
 import com.ichi2.themes.Themes
 import timber.log.Timber
 
@@ -148,6 +149,7 @@ class AppearanceSettingsFragment : Fragment() {
 
     private fun applyTheme(themeChanged: Boolean = false) {
         val previous = Themes.currentTheme
+        LaunchAppearance.update(requireActivity(), isVisible = true)
         Themes.updateCurrentTheme(requireContext())
         refreshHomeScreenWidgets(requireContext())
         updateAppearance()

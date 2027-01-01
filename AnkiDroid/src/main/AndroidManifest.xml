@@ -244,7 +244,7 @@
         </activity>
         <activity
             android:name="com.ichi2.anki.DeckPicker"
-            android:theme="@style/Theme_Dark.Launcher"
+            android:theme="@style/Theme_Hayaki.Launcher"
             android:launchMode="singleTask"
             android:exported="false"
             android:configChanges="keyboardHidden|orientation|screenSize"
@@ -274,7 +274,7 @@
         <activity
             android:name="com.ichi2.anki.CardBrowser"
             android:label="@string/card_browser"
-            android:theme="@style/Theme_Dark.Launcher"
+            android:theme="@style/Theme_Hayaki.Launcher"
             android:exported="false"
             android:parentActivityName=".DeckPicker"
             />
@@ -361,7 +361,7 @@
         <activity
             android:name="com.ichi2.anki.IntentHandler2"
             android:label="@string/fact_adder_intent_title"
-            android:theme="@style/Theme_Dark.Launcher"
+            android:theme="@style/Theme_Hayaki.Launcher"
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:exported="true"

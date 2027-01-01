@@ -254,6 +254,7 @@ import com.ichi2.compose.ui.dialogs.DialogMark
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.themes.LaunchAppearance
 import com.ichi2.themes.Themes
 import com.ichi2.ui.AccessibleSearchView
 import com.ichi2.ui.BadgeDrawableBuilder
@@ -782,7 +783,16 @@ open class DeckPicker :
         observeProgress(viewModel) { progress -> progressMessage(progress) }
         setupFlows()
         installScreenNavigation()
-        if (savedInstanceState == null) deferEntryIntent(intent)
+        LaunchAppearance.update(this, isVisible = true)
+        if (savedInstanceState == null) {
+            LaunchAppearance.holdIcon(this) { awaitingWelcome || viewModel.flowOfDeckListScreen.value != null }
+            deferEntryIntent(intent)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) LaunchAppearance.update(this, isVisible = false)
     }
 
     private fun installScreenNavigation() {

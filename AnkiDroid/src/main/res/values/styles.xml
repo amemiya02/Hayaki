@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,DuplicateCrowdInStrings">
 
-    <style name="Theme_Dark.Launcher">
+    <!--
+      What the system shows while the app starts: the icon on the canvas of the mode in use.
+      The dark side is in values-night. See LaunchAppearance.
+    -->
+    <style name="Theme_Hayaki.Launcher" parent="Theme_Light">
         <item name="android:windowBackground">@drawable/launch_screen</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">?attr/foundationBackground</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor" tools:targetApi="s">@color/hayaki_icon_background</item>
     </style>
+
+    <!-- For who has chosen Black as the dark side: the same in Light -->
+    <style name="Theme_Hayaki.Launcher.Black" />
 
     <style name="AlertDialogStyle" parent="Theme.AppCompat.Dialog.Alert">
         <item name="buttonTint">?attr/colorOnPrimary</item>
