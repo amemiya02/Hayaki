@@ -193,6 +193,8 @@ private fun NoteTypesRoute(
             onAdd = { dialog = NoteTypeDialog.AddType },
             onNoteType = viewModel::onItemClick,
             onSelect = viewModel::onItemLongClick,
+            onSelectAll = viewModel::selectAll,
+            onDeselectAll = viewModel::deselectAll,
             onDeleteSelected = { dialog = NoteTypeDialog.DeleteTypes },
         )
     } else {

@@ -328,6 +328,24 @@ class ManageNoteTypesViewModel :
         }
     }
 
+    /** Selects all displayed note types */
+    fun selectAll() {
+        Timber.i("Selecting all displayed notetypes")
+        state.update { oldState ->
+            val updated = oldState.noteTypes.map { if (it.shouldBeDisplayed) it.copy(isSelected = true) else it }
+            oldState.copy(noteTypes = updated, isInMultiSelectMode = true)
+        }
+    }
+
+    /** Deselects all note types while staying in multi-select mode */
+    fun deselectAll() {
+        Timber.i("Deselecting all notetypes")
+        state.update { oldState ->
+            val updated = oldState.noteTypes.map { it.copy(isSelected = false) }
+            oldState.copy(noteTypes = updated, isInMultiSelectMode = true)
+        }
+    }
+
     /** Clears any selected note types and also exits the multi select mode */
     fun clearSelection() {
         Timber.i("Clearing selected notetypes")

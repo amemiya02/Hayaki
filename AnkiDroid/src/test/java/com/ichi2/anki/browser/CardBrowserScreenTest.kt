@@ -146,6 +146,48 @@ class CardBrowserScreenTest : RobolectricTest() {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-port")
+    fun `the selection bar starts at the bottom of the window on its first frame`() {
+        addBasicNote("Ginkgo")
+        withDeckPicker(deckCount = 0) { deckPicker ->
+            composeRule.onNodeWithTag("tab-browser").performClick()
+            deckPicker.supportFragmentManager.executePendingTransactions()
+            waitForText("Ginkgo")
+            assertTrue(deckPicker.bottomNavContentClearance.intValue > 0, "Bottom nav should reserve space before selection")
+
+            val windowBottom =
+                deckPicker.window.decorView.height
+                    .toFloat()
+            composeRule.mainClock.autoAdvance = false
+            try {
+                composeRule.onNodeWithText("Ginkgo").performTouchInput { down(center) }
+                var frames = 0
+                while (
+                    composeRule
+                        .onAllNodesWithContentDescription("Flag card")
+                        .fetchSemanticsNodes()
+                        .isEmpty() &&
+                    frames < 120
+                ) {
+                    composeRule.mainClock.advanceTimeByFrame()
+                    ShadowLooper.idleMainLooper()
+                    frames++
+                }
+                val flagNode = composeRule.onNodeWithContentDescription("Flag card").fetchSemanticsNode()
+                val actualBottom = flagNode.boundsInWindow.bottom
+                assertEquals(
+                    windowBottom,
+                    actualBottom,
+                    absoluteTolerance = 2f,
+                    message = "Selection bar bottom ($actualBottom) must equal window bottom ($windowBottom) on first frame",
+                )
+            } finally {
+                composeRule.mainClock.autoAdvance = true
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-port")
     fun `long pressing extends the selection and Select all includes the remaining results`() {
         listOf("Birch", "Ginkgo", "Lotus", "Maple").forEach { addBasicNote(it) }
         getBrowserWithNotes(noteCount = 0)
@@ -160,6 +202,14 @@ class CardBrowserScreenTest : RobolectricTest() {
         composeRule.onNodeWithContentDescription("Select all").performClick()
         waitForText("4 selected")
         composeRule.onNodeWithText("Maple").assertIsOn()
+
+        // Deselect all appears while rows are selected, clears the selection, and hides when empty.
+        composeRule.onNodeWithContentDescription("Select none").assertIsDisplayed().performClick()
+        waitForText("0 selected")
+        composeRule.onNodeWithContentDescription("Select none").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Select all").performClick()
+        waitForText("4 selected")
+
         composeRule.onNodeWithText("Ginkgo").performClick()
         waitForText("3 selected")
         composeRule.onNodeWithText("Ginkgo").assertIsOff()

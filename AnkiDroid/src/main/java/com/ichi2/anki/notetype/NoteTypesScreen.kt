@@ -2,6 +2,13 @@
 
 package com.ichi2.anki.notetype
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,24 +22,24 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -66,10 +74,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -77,14 +88,21 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.browser.BrowserSelectionBar
+import com.ichi2.anki.browser.BrowserSelectionShortcut
 import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.compose.ui.SearchField
+import com.ichi2.compose.ui.barOverContent
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
 import com.ichi2.compose.ui.segment
 import java.text.NumberFormat
 import androidx.appcompat.R as AppCompatR
@@ -100,37 +118,83 @@ internal fun NoteTypesScreen(
     onAdd: () -> Unit,
     onNoteType: (NoteTypeItemState) -> Unit,
     onSelect: (NoteTypeItemState) -> Unit,
+    onSelectAll: () -> Unit = {},
+    onDeselectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit,
 ) {
     val paper = MaterialTheme.foundation
+    val motion = paper.motion
+    val scheme = MaterialTheme.colorScheme
+    val listState = rememberLazyListState()
+    val scrolled by rememberScrolled(listState)
+    val selectedCount = state.noteTypes.count { it.isSelected }
     NoteTypePage {
-        when {
-            state.isInMultiSelectMode -> {
-                val count = state.noteTypes.count { it.isSelected }
-                ScreenTitleBar(pluralStringResource(CommonPlurals.note_types_selected, count, count), onBack) {
-                    ScreenTitleAction(
-                        CommonR.drawable.symbol_delete,
-                        stringResource(CommonString.dialog_positive_delete),
-                        onDeleteSelected,
-                    )
+        AnimatedContent(
+            targetState = state.isInMultiSelectMode,
+            transitionSpec = { fadeIn(motion.state()) togetherWith fadeOut(motion.state()) },
+            label = "note types top bar",
+        ) { selecting ->
+            when {
+                selecting -> {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .barOverContent(scrolled)
+                            .heightIn(min = 64.dp)
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onBack, modifier = Modifier.size(paper.spacing.touchTarget)) {
+                            Icon(
+                                painterResource(CommonR.drawable.symbol_close),
+                                contentDescription = stringResource(CommonString.dialog_cancel),
+                                tint = paper.colors.onBackground,
+                            )
+                        }
+                        Text(
+                            pluralStringResource(CommonPlurals.note_types_selected, selectedCount, selectedCount),
+                            modifier =
+                                Modifier.weight(1f).padding(horizontal = 4.dp).semantics {
+                                    heading()
+                                    liveRegion = LiveRegionMode.Polite
+                                },
+                            style = paper.type.summary,
+                            color = paper.colors.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        ScreenTitleAction(
+                            R.drawable.symbol_select_all,
+                            stringResource(CommonString.card_browser_select_all),
+                            onSelectAll,
+                        )
+                        if (selectedCount > 0) {
+                            ScreenTitleAction(
+                                R.drawable.symbol_check_box_outline_blank,
+                                stringResource(CommonString.card_browser_select_none),
+                                onDeselectAll,
+                            )
+                        }
+                    }
                 }
+                searching -> SearchBar(state.searchQuery, onQuery, onBack)
+                else ->
+                    ScreenTitleBar(stringResource(R.string.note_types_title), onBack, scrolled = scrolled) {
+                        ScreenTitleAction(CommonR.drawable.symbol_search, stringResource(AppCompatR.string.abc_search_hint), onSearch)
+                        ScreenTitleAction(CommonR.drawable.symbol_add, stringResource(R.string.note_type_add_title), onAdd)
+                    }
             }
-            searching -> SearchBar(state.searchQuery, onQuery, onBack)
-            else ->
-                ScreenTitleBar(stringResource(R.string.note_types_title), onBack) {
-                    ScreenTitleAction(CommonR.drawable.symbol_search, stringResource(AppCompatR.string.abc_search_hint), onSearch)
-                    ScreenTitleAction(CommonR.drawable.symbol_add, stringResource(R.string.note_type_add_title), onAdd)
-                }
         }
         val noteTypes = state.noteTypes.filter { it.shouldBeDisplayed }
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding =
                 PaddingValues(
                     start = paper.spacing.screenMargin,
                     top = 4.dp,
                     end = paper.spacing.screenMargin,
-                    bottom = 16.dp,
+                    bottom = if (state.isInMultiSelectMode) 16.dp else pageBottomInset() + 24.dp,
                 ),
         ) {
             if (!searching && !state.isInMultiSelectMode) {
@@ -145,27 +209,73 @@ internal fun NoteTypesScreen(
             }
             itemsIndexed(noteTypes, key = { _, item -> item.id }) { index, item ->
                 val interactions = remember { MutableInteractionSource() }
+                val isSelected = state.isInMultiSelectMode && item.isSelected
+                val subtitleColor = if (isSelected) scheme.onSecondaryContainer else paper.colors.onBackgroundMuted
                 NoteTypeRow(
                     title = item.name,
-                    subtitle = { NoteTypeCaption(noteTypeCounts(item.useCount, item.templateCount)) },
+                    titleColor = if (isSelected) scheme.onSecondaryContainer else paper.colors.onBackground,
+                    leading = {
+                        AnimatedVisibility(
+                            visible = state.isInMultiSelectMode,
+                            enter = expandHorizontally(motion.expand(), expandFrom = Alignment.Start) + fadeIn(motion.state()),
+                            exit =
+                                shrinkHorizontally(motion.quick(Motion.Accelerate), shrinkTowards = Alignment.Start) +
+                                    fadeOut(motion.quick()),
+                        ) {
+                            Box(Modifier.width(28.dp), contentAlignment = Alignment.CenterStart) {
+                                Checkbox(
+                                    checked = item.isSelected,
+                                    onCheckedChange = null,
+                                    colors =
+                                        CheckboxDefaults.colors(
+                                            checkedColor = paper.colors.emphasis,
+                                            checkmarkColor = paper.colors.background,
+                                            uncheckedColor = subtitleColor,
+                                        ),
+                                )
+                            }
+                        }
+                    },
+                    subtitle = { NoteTypeCaption(noteTypeCounts(item.useCount, item.templateCount), color = subtitleColor) },
                     modifier =
                         Modifier
-                            .segment(isFirst = index == 0, isLast = index == noteTypes.lastIndex, interactions = interactions)
-                            .combinedClickable(
-                                role = Role.Button,
+                            .segment(
+                                isFirst = index == 0,
+                                isLast = index == noteTypes.lastIndex,
+                                selected = isSelected,
+                                interactions = interactions,
+                            ).combinedClickable(
+                                role = if (state.isInMultiSelectMode) Role.Checkbox else Role.Button,
                                 interactionSource = interactions,
                                 onClick = { onNoteType(item) },
                                 onLongClick = { onSelect(item) },
                             ).semantics { if (state.isInMultiSelectMode) selected = item.isSelected }
                             .padding(horizontal = 16.dp),
                 ) {
-                    if (state.isInMultiSelectMode) {
-                        Checkbox(checked = item.isSelected, onCheckedChange = null)
-                    } else {
+                    if (!state.isInMultiSelectMode) {
                         SettingsChevron()
                     }
                 }
             }
+        }
+        AnimatedVisibility(
+            visible = state.isInMultiSelectMode,
+            enter = fadeIn(motion.state()),
+            exit = fadeOut(motion.state()),
+        ) {
+            val deleteLabel = stringResource(CommonString.dialog_positive_delete)
+            BrowserSelectionBar(
+                enabled = selectedCount > 0,
+                actions =
+                    listOf(
+                        BrowserSelectionShortcut(
+                            label = deleteLabel,
+                            description = deleteLabel,
+                            icon = CommonR.drawable.symbol_delete,
+                            action = onDeleteSelected,
+                        ),
+                    ),
+            )
         }
     }
 }
@@ -417,6 +527,7 @@ private fun AutoScrollFields(
 internal fun NoteTypeRow(
     title: String,
     modifier: Modifier = Modifier,
+    titleColor: Color? = null,
     subtitle: @Composable () -> Unit = {},
     leading: (@Composable () -> Unit)? = null,
     emphasized: Boolean = false,
@@ -430,7 +541,11 @@ internal fun NoteTypeRow(
     ) {
         leading?.invoke()
         Column(Modifier.weight(1f)) {
-            Text(title, style = paper.type.rowTitle, color = if (emphasized) paper.colors.emphasis else paper.colors.onBackground)
+            Text(
+                title,
+                style = paper.type.rowTitle,
+                color = titleColor ?: if (emphasized) paper.colors.emphasis else paper.colors.onBackground,
+            )
             subtitle()
         }
         trailing()
@@ -443,9 +558,12 @@ internal fun NoteTypeDivider() {
 }
 
 @Composable
-internal fun NoteTypeCaption(text: String) {
+internal fun NoteTypeCaption(
+    text: String,
+    color: Color = MaterialTheme.foundation.colors.onBackgroundMuted,
+) {
     val paper = MaterialTheme.foundation
-    Text(text, style = paper.type.caption, color = paper.colors.onBackgroundMuted)
+    Text(text, style = paper.type.caption, color = color)
 }
 
 @Composable
@@ -475,8 +593,7 @@ private fun NoteTypePage(content: @Composable ColumnScope.() -> Unit) {
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.foundation.colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
+            .scrollingPageEdges(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize(), content = content)

@@ -185,6 +185,7 @@ class CardBrowserFragment :
 
     internal fun openSearch() {
         if (!isVisible || activityViewModel.isInMultiSelectMode) return
+        browserChromeChanged(true)
         launchCatchingTask { searchViewModel.openBrowserSearch(activityViewModel.submittedText()) }
     }
 
@@ -279,7 +280,10 @@ class CardBrowserFragment :
                 addAction(getString(CommonString.card_editor_preview_card), ::onPreview)
             }
             if (activityViewModel.rowCount > 0) {
-                addAction(getString(CommonString.card_browser_select_all)) { activityViewModel.selectAll() }
+                addAction(getString(CommonString.card_browser_select_all)) {
+                    browserChromeChanged(true)
+                    activityViewModel.selectAll()
+                }
             }
             if (search.query.isNotBlank() || search.filters.activeFilters.isNotEmpty()) {
                 addAction(getString(CommonString.card_browser_list_my_searches_save)) { saveSubmittedSearch(search) }
@@ -607,6 +611,7 @@ class CardBrowserFragment :
                     return true
                 } else if (event.isCtrlPressed) {
                     Timber.i("Ctrl+A - Select All")
+                    browserChromeChanged(true)
                     activityViewModel.selectAll()
                     return true
                 }

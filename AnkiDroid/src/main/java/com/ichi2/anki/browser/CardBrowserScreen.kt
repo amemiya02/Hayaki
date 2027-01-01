@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
@@ -214,16 +215,26 @@ internal fun CardBrowserScreen(
     fun closeSearch() {
         keyboard?.hide()
         search.closeBrowserSearch(request)
+        if (!selectionMode) host.browserChromeChanged(false)
     }
 
-    fun endSelection() = vm.endMultiSelectMode(SingleSelectCause.NavigateBack)
+    fun startSelection(action: () -> Unit) {
+        host.browserChromeChanged(true)
+        action()
+    }
+
+    fun endSelection() {
+        vm.endMultiSelectMode(SingleSelectCause.NavigateBack)
+        if (!searchOpen) host.browserChromeChanged(false)
+    }
 
     val takesOverBottomNavigation = searchOpen || selectionMode
-    DisposableEffect(takesOverBottomNavigation, host) {
+    // Keep the bottom bar synced if selection or search changes indirectly (e.g. deleting the last row or process restoration).
+    LaunchedEffect(takesOverBottomNavigation, host) {
         host.browserChromeChanged(takesOverBottomNavigation)
-        onDispose {
-            if (takesOverBottomNavigation) host.browserChromeChanged(false)
-        }
+    }
+    DisposableEffect(host) {
+        onDispose { host.browserChromeChanged(false) }
     }
     LaunchedEffect(selectionMode) {
         if (!selectionMode) showSelectionActions = false
@@ -378,66 +389,84 @@ internal fun CardBrowserScreen(
         )
 
         Column(Modifier.fillMaxSize()) {
-            // Pinned 64dp head: selection bar while selecting, otherwise the search bar (which widens when search opens).
-            if (selectionMode && !searchOpen) {
-                BrowserSelectionTitle(selectedCount, scrolled = scrolled, onClose = ::endSelection) {
-                    BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
-                        vm.selectAll()
-                    }
-                    more()
-                }
-            } else {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .barOverContent(scrolled && !searchOpen)
-                        .heightIn(min = 64.dp)
-                        .padding(start = foundation.spacing.screenMargin, end = barEndPadding, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        if (searchOpen) {
-                            SearchField(
-                                query = query,
-                                onQueryChange = {
-                                    typed = true
-                                    search.updateBrowserDraft(it)
-                                },
-                                prompt = searchHint(mode),
-                                modifier = Modifier.focusRequester(searchFocus),
-                                container = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                onSearch = {
-                                    keyboard?.hide()
-                                    if (typed) vm.flowOfTypedSearch.value = query
-                                    search.submitBrowserSearch(query)
-                                },
-                                onBack = ::closeSearch,
-                            )
-                        } else {
-                            BrowserSearchLauncher(
-                                search = shownSearch.text,
-                                text = shownSearch.fieldText,
-                                mode = mode,
-                                containerColor = launcherContainer,
-                                onBack = standaloneBack,
+            // Pinned 64dp head: crossfades over 150ms between selection bar and search bar so no row moves.
+            AnimatedContent(
+                targetState = selectionMode && !searchOpen,
+                transitionSpec = { fadeIn(motion.state()) togetherWith fadeOut(motion.state()) },
+                label = "browse top bar",
+            ) { showingSelectionTitle ->
+                if (showingSelectionTitle) {
+                    BrowserSelectionTitle(selectedCount, scrolled = scrolled, onClose = ::endSelection) {
+                        BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
+                            vm.selectAll()
+                        }
+                        if (selectedCount > 0) {
+                            BrowserIcon(
+                                R.drawable.symbol_check_box_outline_blank,
+                                stringResource(CommonString.card_browser_select_none),
                             ) {
-                                if (selectionMode) endSelection()
-                                host.openSearch()
+                                vm.selectNone()
                             }
                         }
+                        more()
                     }
-                    AnimatedVisibility(
-                        visible = !searchOpen,
-                        enter =
-                            fadeIn(motion.timed(100)) +
-                                expandHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
-                        exit =
-                            fadeOut(motion.timed(100, Motion.Accelerate)) +
-                                shrinkHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
+                } else {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .barOverContent(scrolled && !searchOpen)
+                            .heightIn(min = 64.dp)
+                            .padding(start = foundation.spacing.screenMargin, end = barEndPadding, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BrowserIcon(CommonR.drawable.symbol_add, stringResource(CommonString.menu_add_note), onClick = host::addNote)
-                            more()
+                        Box(Modifier.weight(1f)) {
+                            if (searchOpen) {
+                                SearchField(
+                                    query = query,
+                                    onQueryChange = {
+                                        typed = true
+                                        search.updateBrowserDraft(it)
+                                    },
+                                    prompt = searchHint(mode),
+                                    modifier = Modifier.focusRequester(searchFocus),
+                                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    onSearch = {
+                                        keyboard?.hide()
+                                        if (typed) vm.flowOfTypedSearch.value = query
+                                        search.submitBrowserSearch(query)
+                                    },
+                                    onBack = ::closeSearch,
+                                )
+                            } else {
+                                BrowserSearchLauncher(
+                                    search = shownSearch.text,
+                                    text = shownSearch.fieldText,
+                                    mode = mode,
+                                    containerColor = launcherContainer,
+                                    onBack = standaloneBack,
+                                ) {
+                                    if (selectionMode) endSelection()
+                                    host.openSearch()
+                                }
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = !searchOpen,
+                            enter =
+                                fadeIn(motion.timed(100)) +
+                                    expandHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
+                            exit =
+                                fadeOut(motion.timed(100, Motion.Accelerate)) +
+                                    shrinkHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
+                        ) {
+                            Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                BrowserIcon(
+                                    CommonR.drawable.symbol_add,
+                                    stringResource(CommonString.menu_add_note),
+                                    onClick = host::addNote,
+                                )
+                                more()
+                            }
                         }
                     }
                 }
@@ -614,16 +643,25 @@ internal fun CardBrowserScreen(
                                             showTemplate = showTemplates,
                                             truncated = truncated,
                                             fontScale = vm.rowFontScale,
-                                            onClick = { vm.onTap(selectedSelection(id, index + 1)) },
-                                            onLongClick = { vm.handleRowLongPress(selectedSelection(id, index + 1)) },
-                                            onRightClick = { vm.handleRightClick(selectedSelection(id, index + 1)) },
+                                            onClick = {
+                                                if (selectionMode && selectedCount == 1 && id in vm.selectedRows && !searchOpen) {
+                                                    host.browserChromeChanged(false)
+                                                }
+                                                vm.onTap(selectedSelection(id, index + 1))
+                                            },
+                                            onLongClick = { startSelection { vm.handleRowLongPress(selectedSelection(id, index + 1)) } },
+                                            onRightClick = { startSelection { vm.handleRightClick(selectedSelection(id, index + 1)) } },
                                         )
                                     }
                                 }
                             }
                             BrowserScrollbar(listState, results.ids.size, Modifier.align(Alignment.CenterEnd))
                         }
-                        if (selectionMode) {
+                        AnimatedVisibility(
+                            visible = selectionMode,
+                            enter = fadeIn(motion.state()),
+                            exit = if (embedded) ExitTransition.None else fadeOut(motion.state()),
+                        ) {
                             BrowserSelectionBar(
                                 enabled = selectedCount > 0,
                                 actions =
@@ -702,7 +740,7 @@ private fun BrowserSelectionTitle(
             .fillMaxWidth()
             .barOverContent(scrolled)
             .heightIn(min = 64.dp)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BrowserIcon(

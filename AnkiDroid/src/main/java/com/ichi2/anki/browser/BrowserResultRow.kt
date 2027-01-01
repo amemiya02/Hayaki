@@ -3,13 +3,19 @@
 package com.ichi2.anki.browser
 
 import androidx.annotation.VisibleForTesting
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -52,6 +58,7 @@ import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.FoundationColors
 import com.ichi2.compose.theme.LocalHayakiSignals
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
 import com.ichi2.compose.ui.focusRing
@@ -259,10 +266,15 @@ internal fun BrowserResult(
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
+    val scheme = MaterialTheme.colorScheme
+    val motion = foundation.motion
     val signals = LocalHayakiSignals.current
     val rightClick by rememberUpdatedState(onRightClick)
-    val highlighted = isSelected || isInPane
-    val secondaryInk = if (highlighted) colors.onBackground else colors.onBackgroundMuted
+    // Selected rows are Soft Slate; on a tablet while selecting, the open pane row stays distinct with a 2dp accent outline.
+    val softSlate = isSelected || (isInPane && !isInSelection)
+    val paneOutline = isInPane && isInSelection
+    val primaryInk = if (softSlate) scheme.onSecondaryContainer else colors.onBackground
+    val secondaryInk = if (softSlate) scheme.onSecondaryContainer else colors.onBackgroundMuted
     val titleStyle = remember(foundation.type.rowTitle, fontScale) { foundation.type.rowTitle.scaledBy(fontScale) }
     val detailStyle = remember(foundation.type.body, fontScale) { foundation.type.body.scaledBy(fontScale) }
     val maxLines = if (truncated) 1 else Int.MAX_VALUE
@@ -274,7 +286,8 @@ internal fun BrowserResult(
             .padding(horizontal = foundation.spacing.screenMargin)
             .padding(top = if (isFirst) 0.dp else SEGMENT_GAP)
             .clip(shape)
-            .background(if (highlighted) colors.progressTrack else MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(if (softSlate) scheme.secondaryContainer else scheme.surfaceContainerLow)
+            .then(if (paneOutline) Modifier.border(2.dp, colors.emphasis, shape) else Modifier)
             .focusRing(interactions, shape)
             .pointerInput(row != null) {
                 awaitPointerEventScope {
@@ -306,26 +319,31 @@ internal fun BrowserResult(
                     .heightIn(min = ROW_MIN_HEIGHT)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (isInSelection) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = null,
-                    colors =
-                        CheckboxDefaults.colors(
-                            checkedColor = colors.emphasis,
-                            checkmarkColor = colors.background,
-                            uncheckedColor = secondaryInk,
-                        ),
-                )
+            AnimatedVisibility(
+                visible = isInSelection,
+                enter = expandHorizontally(motion.expand(), expandFrom = Alignment.Start) + fadeIn(motion.state()),
+                exit = shrinkHorizontally(motion.quick(Motion.Accelerate), shrinkTowards = Alignment.Start) + fadeOut(motion.quick()),
+            ) {
+                Box(Modifier.width(SELECTION_COLUMN_WIDTH), contentAlignment = Alignment.CenterStart) {
+                    Checkbox(
+                        checked = isSelected,
+                        onCheckedChange = null,
+                        colors =
+                            CheckboxDefaults.colors(
+                                checkedColor = colors.emphasis,
+                                checkmarkColor = colors.background,
+                                uncheckedColor = secondaryInk,
+                            ),
+                    )
+                }
             }
             if (row != null) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = row.title,
                         style = titleStyle,
-                        color = if (row.inactive) secondaryInk else colors.onBackground,
+                        color = if (row.inactive) secondaryInk else primaryInk,
                         maxLines = maxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -341,6 +359,7 @@ internal fun BrowserResult(
                     }
                 }
                 if (row.marked) {
+                    Spacer(Modifier.width(12.dp))
                     Icon(
                         painterResource(R.drawable.symbol_star),
                         contentDescription = stringResource(R.string.browse_state_marked),
@@ -349,6 +368,7 @@ internal fun BrowserResult(
                     )
                 }
                 if (row.labels.isNotEmpty()) {
+                    Spacer(Modifier.width(12.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         row.labels.forEach { label ->
                             Text(
@@ -389,6 +409,8 @@ internal fun BrowserResult(
 private fun TextStyle.scaledBy(scale: Float) = copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
 
 private val ROW_MIN_HEIGHT = 64.dp
+
+private val SELECTION_COLUMN_WIDTH = 36.dp
 
 private val SEGMENT_GAP = 2.dp
 
