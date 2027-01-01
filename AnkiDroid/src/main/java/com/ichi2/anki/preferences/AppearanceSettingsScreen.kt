@@ -7,6 +7,8 @@ import androidx.appcompat.view.ContextThemeWrapper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,27 +16,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,12 +43,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.android.material.color.MaterialColors
 import com.ichi2.anki.CommonString
@@ -56,15 +62,15 @@ import com.ichi2.anki.R
 import com.ichi2.anki.settings.enums.DayTheme
 import com.ichi2.anki.settings.enums.NightTheme
 import com.ichi2.anki.settings.enums.Theme
+import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
+import com.ichi2.compose.theme.enabledText
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.toFoundation
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.Segments
-import com.ichi2.compose.ui.dialogs.DialogAction
-import com.ichi2.compose.ui.dialogs.PaperDialog
+import com.ichi2.compose.ui.focusRing
 import com.ichi2.themes.HayakiTheme
-import com.ichi2.themes.Themes
-import com.ichi2.anki.common.android.R as CommonR
+import com.google.android.material.R as MaterialR
 
 internal enum class AppearanceMode(
     @StringRes val label: Int,
@@ -98,32 +104,43 @@ internal fun AppearanceSettingsScreen(
     onRemoveBackground: () -> Unit,
     onBackgroundImageOpacityChange: (Int) -> Int = { it },
     onDeckRowOpacityChange: (Int) -> Int = { it },
+    restoreFocusKey: String? = null,
+    onFocusRestored: () -> Unit = {},
 ) {
-    val foundation = MaterialTheme.foundation
-    var choosingTheme by rememberSaveable { mutableStateOf(false) }
+    val systemDark = isSystemInDarkTheme()
+    val currentMode: Theme =
+        when (state.appearance) {
+            AppearanceMode.LIGHT -> DayTheme.LIGHT
+            AppearanceMode.DARK -> NightTheme.DARK
+            AppearanceMode.BLACK -> NightTheme.BLACK
+            AppearanceMode.SYSTEM -> if (systemDark) state.nightTheme else DayTheme.LIGHT
+        }
+
     SettingsScrollPage(stringResource(R.string.settings_appearance), onBack) {
-        SettingsSection {
-            row { isFirst, isLast ->
-                SettingsSearchTarget(searchTarget == stringResource(R.string.hayaki_theme_key)) { modifier, highlighted ->
-                    SegmentedRow(
-                        title = stringResource(CommonString.app_theme),
-                        value = stringResource(state.theme.label),
-                        icon = R.drawable.symbol_palette,
-                        onClick = { choosingTheme = true },
-                        isFirst = isFirst,
-                        isLast = isLast,
-                        modifier = modifier,
-                        highlighted = highlighted,
-                        trailing = { ThemeSwatch(foundation.colors.primary) },
-                    )
-                }
+        SettingsSearchTarget(searchTarget == stringResource(R.string.hayaki_theme_key)) { modifier, highlighted ->
+            Column(modifier) {
+                GroupHeading(stringResource(CommonString.app_theme), above = 0.dp)
+                ThemeGridCard(
+                    selected = state.theme,
+                    mode = currentMode,
+                    highlighted = highlighted,
+                    onSelect = onThemeChange,
+                    restoreFocusKey = restoreFocusKey,
+                    onFocusRestored = onFocusRestored,
+                )
             }
         }
         Column {
             SettingsSearchTarget(searchTarget == stringResource(R.string.app_theme_key)) { modifier, highlighted ->
-                Column(modifier.searchHighlight(highlighted, foundation.shapes.group)) {
+                Column(modifier) {
                     GroupHeading(stringResource(R.string.settings_appearance_mode), above = 0.dp)
-                    AppearanceTiles(state, onAppearanceChange)
+                    AppearanceTilesCard(
+                        state = state,
+                        highlighted = highlighted,
+                        onAppearanceChange = onAppearanceChange,
+                        restoreFocusKey = restoreFocusKey,
+                        onFocusRestored = onFocusRestored,
+                    )
                 }
             }
             SegmentedGroupCaption(AnnotatedString(stringResource(R.string.settings_theme_note)))
@@ -197,80 +214,192 @@ internal fun AppearanceSettingsScreen(
             }
         }
     }
-    if (choosingTheme) {
-        ThemePicker(
-            selected = state.theme,
-            onSelect = {
-                choosingTheme = false
-                onThemeChange(it)
-            },
-            onDismiss = { choosingTheme = false },
-        )
-    }
 }
 
+private data class ThemeSwatchColors(
+    val canvas: Color,
+    val accent: Color,
+    val soft: Color,
+    val outline: Color,
+)
+
 @Composable
-private fun ThemePicker(
+private fun ThemeGridCard(
     selected: HayakiTheme,
+    mode: Theme,
+    highlighted: Boolean,
     onSelect: (HayakiTheme) -> Unit,
-    onDismiss: () -> Unit,
+    restoreFocusKey: String?,
+    onFocusRestored: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val appearance = Themes.currentTheme
-    val foundation = MaterialTheme.foundation
-    PaperDialog(
-        title = stringResource(CommonString.app_theme),
-        onDismissRequest = onDismiss,
-        actions = listOf(DialogAction(stringResource(CommonString.dialog_cancel), onDismiss)),
+    val themes = HayakiTheme.entries
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
+    val threeColumns = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE || windowWidth < NARROW_WINDOW
+    val columnCount = if (threeColumns) 3 else 5
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .settingsSegment(isFirst = true, isLast = true, highlighted = highlighted)
+                .padding(16.dp)
+                .selectableGroup()
+                .semantics { collectionInfo = CollectionInfo(rowCount = themes.size, columnCount = 1) },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.selectableGroup()) {
-            HayakiTheme.entries.forEach { theme ->
-                val accent =
-                    remember(context, theme, appearance) {
-                        val preview = ContextThemeWrapper(context, theme.styleFor(appearance))
-                        Color(MaterialColors.getColor(preview, CommonR.attr.foundationPrimary, "Hayaki Theme"))
-                    }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = foundation.spacing.touchTarget)
-                        .selectable(theme == selected, role = Role.RadioButton) { onSelect(theme) },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RadioButton(selected = theme == selected, onClick = null)
-                    Text(stringResource(theme.label), Modifier.weight(1f), style = foundation.type.body)
-                    ThemeSwatch(accent)
+        themes.chunked(columnCount).forEachIndexed { rowIdx, rowThemes ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowThemes.forEachIndexed { colIdx, theme ->
+                    val index = rowIdx * columnCount + colIdx
+                    val focusKey = "theme:${theme.name}"
+                    ThemeTile(
+                        theme = theme,
+                        index = index,
+                        mode = mode,
+                        selected = theme == selected,
+                        allowTwoLines = threeColumns,
+                        shouldRestoreFocus = restoreFocusKey == focusKey,
+                        onFocusRestored = onFocusRestored,
+                        onClick = { onSelect(theme) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
+                repeat(columnCount - rowThemes.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun ThemeSwatch(accent: Color) {
-    Box(Modifier.size(18.dp).background(accent, CircleShape))
+private fun ThemeTile(
+    theme: HayakiTheme,
+    index: Int,
+    mode: Theme,
+    selected: Boolean,
+    allowTwoLines: Boolean,
+    shouldRestoreFocus: Boolean,
+    onFocusRestored: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val foundation = MaterialTheme.foundation
+    val interactions = remember { MutableInteractionSource() }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(shouldRestoreFocus) {
+        if (shouldRestoreFocus) {
+            focusRequester.requestFocus()
+            onFocusRestored()
+        }
+    }
+    val preview =
+        remember(context, theme, mode) {
+            val wrapped = ContextThemeWrapper(context, theme.styleFor(mode))
+            val themeFoundation = wrapped.toFoundation()
+            val soft =
+                Color(
+                    MaterialColors.getColor(
+                        wrapped,
+                        MaterialR.attr.colorSecondaryContainer,
+                        "Hayaki Theme",
+                    ),
+                )
+            ThemeSwatchColors(
+                canvas = themeFoundation.colors.background,
+                accent = themeFoundation.colors.primary,
+                soft = soft,
+                outline = themeFoundation.colors.outline,
+            )
+        }
+    val ring = if (selected) Modifier.border(2.dp, foundation.colors.primary, foundation.shapes.large) else Modifier
+    Column(
+        modifier =
+            modifier
+                .focusRequester(focusRequester)
+                .clip(foundation.shapes.medium)
+                .focusRing(interactions, foundation.shapes.medium)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).semantics {
+                    collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(ring.padding(4.dp), contentAlignment = Alignment.Center) {
+            Column(
+                modifier =
+                    Modifier
+                        .widthIn(max = 56.dp)
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(foundation.shapes.medium)
+                        .background(preview.canvas)
+                        .border(foundation.shapes.hairline, preview.outline, foundation.shapes.medium),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            ) {
+                Box(Modifier.size(20.dp).background(preview.accent, CircleShape))
+                Box(Modifier.size(width = 28.dp, height = 6.dp).background(preview.soft, CircleShape))
+            }
+        }
+        Text(
+            text = stringResource(theme.label),
+            style = foundation.type.caption,
+            color = if (selected) foundation.colors.onBackground else foundation.colors.onBackgroundMuted,
+            fontWeight = if (selected) FontWeight.Medium else null,
+            maxLines = if (allowTwoLines) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
-private fun AppearanceTiles(
+private fun AppearanceTilesCard(
     state: AppearanceSettingsState,
+    highlighted: Boolean,
     onAppearanceChange: (AppearanceMode) -> Unit,
+    restoreFocusKey: String?,
+    onFocusRestored: () -> Unit,
 ) {
     val appearances = AppearanceMode.entries
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columnCount = if (maxWidth / LocalDensity.current.fontScale >= 300.dp) appearances.size else 2
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            appearances.chunked(columnCount).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { appearance ->
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .settingsSegment(isFirst = true, isLast = true, highlighted = highlighted)
+            .padding(16.dp),
+    ) {
+        val columnCount = if (maxWidth / LocalDensity.current.fontScale >= 260.dp) appearances.size else 2
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .semantics { collectionInfo = CollectionInfo(rowCount = appearances.size, columnCount = 1) },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            appearances.chunked(columnCount).forEachIndexed { rowIdx, row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEachIndexed { colIdx, appearance ->
+                        val index = rowIdx * columnCount + colIdx
+                        val focusKey = "appearance:${appearance.name}"
                         AppearanceTile(
-                            appearance,
-                            state.theme,
-                            state.nightTheme,
-                            state.appearance == appearance,
-                            { onAppearanceChange(appearance) },
-                            Modifier.weight(1f),
+                            appearance = appearance,
+                            index = index,
+                            theme = state.theme,
+                            nightTheme = state.nightTheme,
+                            selected = state.appearance == appearance,
+                            shouldRestoreFocus = restoreFocusKey == focusKey,
+                            onFocusRestored = onFocusRestored,
+                            onClick = { onAppearanceChange(appearance) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
@@ -283,50 +412,55 @@ private fun AppearanceTiles(
 @Composable
 private fun AppearanceTile(
     appearance: AppearanceMode,
+    index: Int,
     theme: HayakiTheme,
     nightTheme: NightTheme,
     selected: Boolean,
+    shouldRestoreFocus: Boolean,
+    onFocusRestored: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
     val foundation = MaterialTheme.foundation
-    Box(
-        modifier
-            .border(
-                if (selected) 2.dp else foundation.shapes.hairline,
-                if (selected) foundation.colors.emphasis else foundation.colors.outline,
-                foundation.shapes.button,
-            ).selectable(selected, role = Role.RadioButton, onClick = onClick),
+    val interactions = remember { MutableInteractionSource() }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(shouldRestoreFocus) {
+        if (shouldRestoreFocus) {
+            focusRequester.requestFocus()
+            onFocusRestored()
+        }
+    }
+    val ring = if (selected) Modifier.border(2.dp, foundation.colors.primary, foundation.shapes.medium) else Modifier
+    Column(
+        modifier =
+            modifier
+                .focusRequester(focusRequester)
+                .clip(foundation.shapes.medium)
+                .focusRing(interactions, foundation.shapes.medium)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).semantics {
+                    collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Box(ring.padding(4.dp), contentAlignment = Alignment.Center) {
             AppearanceThumbnail(appearance, theme, nightTheme)
-            Box(Modifier.heightIn(min = 34.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(appearance.label),
-                    color = foundation.colors.onBackground,
-                    style = foundation.type.body,
-                    fontWeight = if (selected) FontWeight.SemiBold else null,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
-        if (selected) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 4.dp, y = (-4).dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(foundation.colors.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(CommonR.drawable.symbol_check), null, Modifier.size(16.dp), tint = foundation.colors.onPrimary)
-            }
-        }
+        Text(
+            stringResource(appearance.label),
+            color = if (selected) foundation.colors.onBackground else foundation.colors.onBackgroundMuted,
+            style = foundation.type.caption,
+            fontWeight = if (selected) FontWeight.Medium else null,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -352,12 +486,12 @@ private fun AppearanceThumbnail(
     val darkSide = colors.last()
     val outline =
         if (appearance == AppearanceMode.DARK || appearance == AppearanceMode.BLACK) {
-            darkSide.onBackgroundMuted
+            darkSide.outline
         } else {
-            lightSide.onBackgroundMuted
+            lightSide.outline
         }
-    Canvas(Modifier.size(width = 56.dp, height = 84.dp)) {
-        val corner = CornerRadius(4.dp.toPx())
+    Canvas(Modifier.widthIn(max = 56.dp).fillMaxWidth().height(72.dp)) {
+        val corner = CornerRadius(8.dp.toPx())
         val background =
             if (appearance == AppearanceMode.SYSTEM) {
                 Brush.linearGradient(0.5f to lightSide.background, 0.5f to darkSide.background)
@@ -369,16 +503,17 @@ private fun AppearanceThumbnail(
 
         val detail = Brush.linearGradient(0.5f to lightSide.onBackgroundMuted, 0.5f to darkSide.onBackgroundMuted)
         val inset = 8.dp.toPx()
+        val innerWidth = (size.width - inset * 2).coerceAtLeast(0f)
         val lineCorner = CornerRadius(2.dp.toPx())
-        drawRoundRect(detail, Offset(inset, 10.dp.toPx()), Size(28.dp.toPx(), 6.dp.toPx()), lineCorner)
-        listOf(25, 33, 41).forEachIndexed { index, top ->
-            val width = if (index == 2) 24.dp else 39.dp
-            drawRoundRect(detail, Offset(inset, top.dp.toPx()), Size(width.toPx(), 3.dp.toPx()), lineCorner)
+        drawRoundRect(detail, Offset(inset, 10.dp.toPx()), Size(innerWidth * 0.7f, 5.dp.toPx()), lineCorner)
+        listOf(22, 29, 36).forEachIndexed { index, top ->
+            val share = if (index == 2) 0.6f else 1f
+            drawRoundRect(detail, Offset(inset, top.dp.toPx()), Size(innerWidth * share, 3.dp.toPx()), lineCorner)
         }
         drawRoundRect(
             Brush.linearGradient(0.5f to lightSide.primary, 0.5f to darkSide.primary),
-            Offset(inset, size.height - 18.dp.toPx()),
-            Size(40.dp.toPx(), 8.dp.toPx()),
+            Offset(inset, size.height - 16.dp.toPx()),
+            Size(innerWidth, 8.dp.toPx()),
             lineCorner,
         )
     }
@@ -392,6 +527,7 @@ private fun NightThemeRow(
     modifier: Modifier,
 ) {
     val foundation = MaterialTheme.foundation
+    val enabled = state.appearance == AppearanceMode.SYSTEM
     BoxWithConstraints(
         modifier
             .settingsSegment(isFirst = true, isLast = true, highlighted)
@@ -399,10 +535,20 @@ private fun NightThemeRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
+        val titleColor =
+            if (enabled) {
+                foundation.colors.onBackground
+            } else {
+                foundation.colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA)
+            }
         val title: @Composable () -> Unit = {
-            Text(stringResource(R.string.settings_night_theme), style = foundation.type.rowTitle, color = foundation.colors.onBackground)
+            Text(
+                stringResource(R.string.settings_night_theme),
+                Modifier.enabledText(enabled),
+                style = foundation.type.rowTitle,
+                color = titleColor,
+            )
         }
-        val enabled = state.appearance == AppearanceMode.SYSTEM
         if (maxWidth / LocalDensity.current.fontScale >= 280.dp) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.weight(1f)) { title() }
@@ -436,3 +582,6 @@ private fun NightThemeOptions(
         container = MaterialTheme.colorScheme.surface,
     )
 }
+
+private const val LARGE_TEXT_SCALE = 1.3f
+private val NARROW_WINDOW = 340.dp

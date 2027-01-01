@@ -10,6 +10,7 @@ import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.utils.CollectionPreferences
 import com.ichi2.testutils.ext.clear
 import com.ichi2.testutils.simulateSystemBars
+import com.ichi2.themes.HayakiTheme
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -22,6 +23,17 @@ class PreferencesScreenshotTest : ScreenshotTest() {
     override fun tearDown() {
         super.tearDown()
         Prefs.clear()
+    }
+
+    @Test
+    fun appearanceAllThemes() {
+        for (hayakiTheme in HayakiTheme.entries) {
+            Prefs.hayakiTheme = hayakiTheme
+            withPreferencesActivity(AppearanceSettingsFragment::class) { activity ->
+                activity.simulateSystemBars()
+                captureScreen("AppearanceSettingsFragment_${hayakiTheme.name.lowercase()}")
+            }
+        }
     }
 
     @Test

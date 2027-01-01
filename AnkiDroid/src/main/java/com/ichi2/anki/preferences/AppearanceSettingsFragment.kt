@@ -2,11 +2,17 @@
 
 package com.ichi2.anki.preferences
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
+import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,10 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.edit
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.drawToBitmap
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.analytics.Analytics
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.deckpicker.BackgroundImage
 import com.ichi2.anki.deckpicker.BackgroundImage.FileSizeResult
@@ -26,6 +36,7 @@ import com.ichi2.anki.settings.enums.AppTheme
 import com.ichi2.anki.settings.enums.NightTheme
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.widget.refreshHomeScreenWidgets
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -39,16 +50,20 @@ class AppearanceSettingsFragment : Fragment() {
         AppearanceSettingsState(AppearanceMode.SYSTEM, NightTheme.DARK, HayakiTheme.HAYAKI, hasBackground = false),
     )
     private var removeDialog by mutableStateOf(false)
+    private var restoreFocusKey by mutableStateOf<String?>(null)
+    private var activeCrossfade: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         removeDialog = savedInstanceState?.getBoolean(STATE_REMOVE_DIALOG) ?: false
+        restoreFocusKey = savedInstanceState?.getString(STATE_FOCUS_KEY)
         updateAppearance()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_REMOVE_DIALOG, removeDialog)
+        restoreFocusKey?.let { outState.putString(STATE_FOCUS_KEY, it) }
     }
 
     override fun onCreateView(
@@ -77,6 +92,8 @@ class AppearanceSettingsFragment : Fragment() {
                     updateAppearance()
                     Prefs.deckRowOpacity
                 },
+                restoreFocusKey = restoreFocusKey,
+                onFocusRestored = { restoreFocusKey = null },
             )
             if (removeDialog) {
                 ConfirmationDialog(
@@ -93,6 +110,20 @@ class AppearanceSettingsFragment : Fragment() {
                 )
             }
         }
+    }
+
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
+        super.onViewCreated(view, savedInstanceState)
+        playThemeCrossfadeIfPending(view)
+    }
+
+    override fun onDestroyView() {
+        activeCrossfade?.cancel()
+        activeCrossfade = null
+        super.onDestroyView()
     }
 
     private fun updateAppearance() {
@@ -132,12 +163,14 @@ class AppearanceSettingsFragment : Fragment() {
                 else -> Unit
             }
         }
+        restoreFocusKey = "appearance:${appearance.name}"
         applyTheme()
     }
 
     private fun changeTheme(theme: HayakiTheme) {
         if (state.theme == theme) return
         Prefs.hayakiTheme = theme
+        restoreFocusKey = "theme:${theme.name}"
         applyTheme(themeChanged = true)
     }
 
@@ -149,11 +182,84 @@ class AppearanceSettingsFragment : Fragment() {
 
     private fun applyTheme(themeChanged: Boolean = false) {
         val previous = Themes.currentTheme
-        LaunchAppearance.update(requireActivity(), isVisible = true)
-        Themes.updateCurrentTheme(requireContext())
-        refreshHomeScreenWidgets(requireContext())
+        val activity = requireActivity()
+        LaunchAppearance.update(activity, isVisible = true)
+        Themes.updateCurrentTheme(activity)
+        refreshHomeScreenWidgets(activity)
         updateAppearance()
-        if (themeChanged || previous != Themes.currentTheme) ActivityCompat.recreate(requireActivity())
+        if (themeChanged || previous != Themes.currentTheme) {
+            captureTransitionSnapshot()
+            ActivityCompat.recreate(activity)
+        }
+    }
+
+    private fun captureTransitionSnapshot() {
+        val activity = activity ?: return
+        if (!Animations.areAnimationsEnabled(activity)) {
+            clearPendingSnapshot()
+            return
+        }
+        val decor = activity.window?.decorView ?: return
+        if (!decor.isLaidOut || decor.width <= 0 || decor.height <= 0) return
+        if (Build.FINGERPRINT == "robolectric") return
+        runCatching { decor.drawToBitmap() }
+            .onSuccess { bitmap ->
+                clearPendingSnapshot()
+                pendingSnapshot = PendingSnapshot(activity.javaClass.name, bitmap)
+            }
+    }
+
+    private fun playThemeCrossfadeIfPending(view: View) {
+        val activity = activity ?: return
+        val snapshot = pendingSnapshot ?: return
+        if (snapshot.activityName != activity.javaClass.name) {
+            clearPendingSnapshot()
+            return
+        }
+        pendingSnapshot = null
+        if (!Animations.areAnimationsEnabled(activity)) {
+            snapshot.bitmap.recycle()
+            return
+        }
+        val decor = activity.window?.decorView
+        if (decor == null) {
+            snapshot.bitmap.recycle()
+            return
+        }
+        val drawable = snapshot.bitmap.toDrawable(resources)
+        view.doOnPreDraw {
+            if (!isAdded || decor.width <= 0 || decor.height <= 0) {
+                snapshot.bitmap.recycle()
+                return@doOnPreDraw
+            }
+            drawable.setBounds(0, 0, decor.width, decor.height)
+            drawable.alpha = 255
+            decor.overlay.add(drawable)
+            activeCrossfade =
+                ValueAnimator.ofInt(255, 0).apply {
+                    duration = Motion.EXPAND.toLong()
+                    interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+                    addUpdateListener { drawable.alpha = it.animatedValue as Int }
+                    addListener(
+                        object : AnimatorListenerAdapter() {
+                            private var finished = false
+
+                            override fun onAnimationEnd(animation: Animator) = finish()
+
+                            override fun onAnimationCancel(animation: Animator) = finish()
+
+                            private fun finish() {
+                                if (finished) return
+                                finished = true
+                                decor.overlay.remove(drawable)
+                                if (!snapshot.bitmap.isRecycled) snapshot.bitmap.recycle()
+                                if (activeCrossfade === this@apply) activeCrossfade = null
+                            }
+                        },
+                    )
+                    start()
+                }
+        }
     }
 
     private fun chooseBackground() {
@@ -204,7 +310,19 @@ class AppearanceSettingsFragment : Fragment() {
             }
         }
 
+    private data class PendingSnapshot(
+        val activityName: String,
+        val bitmap: Bitmap,
+    )
+
     companion object {
         private const val STATE_REMOVE_DIALOG = "remove_background_dialog"
+        private const val STATE_FOCUS_KEY = "appearance_focus_key"
+        private var pendingSnapshot: PendingSnapshot? = null
+
+        private fun clearPendingSnapshot() {
+            pendingSnapshot?.bitmap?.let { if (!it.isRecycled) it.recycle() }
+            pendingSnapshot = null
+        }
     }
 }

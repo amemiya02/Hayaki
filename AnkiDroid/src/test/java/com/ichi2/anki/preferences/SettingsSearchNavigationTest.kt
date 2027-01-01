@@ -176,8 +176,7 @@ class SettingsSearchNavigationTest : RobolectricTest() {
             ActivityScenario.launch<PreferencesActivity>(intent).use {
                 val tile = hasText(targetContext.getString(installed.expectedTile)) and isSelectable()
                 compose.onAllNodes(tile)[0].assertIsSelected()
-                val themeRow = hasText(targetContext.getString(CommonString.app_theme)) and hasClickAction()
-                compose.onNode(themeRow).assertTextContains("Hayaki")
+                compose.onNode(hasText("Hayaki") and isSelectable()).assertIsSelected()
             }
         }
     }
@@ -196,8 +195,7 @@ class SettingsSearchNavigationTest : RobolectricTest() {
 
         RuntimeEnvironment.setQualifiers("+notnight")
         ActivityScenario.launch<PreferencesActivity>(intent).use { scenario ->
-            val themeRow = hasText(targetContext.getString(CommonString.app_theme)) and hasClickAction()
-            compose.onNode(themeRow).assertTextContains("Hayaki")
+            compose.onNode(hasText("Hayaki") and isSelectable()).assertIsSelected()
             system.assertIsSelected()
             scenario.assertAppearanceBackground(CommonR.color.foundation_light_background)
         }
@@ -229,13 +227,12 @@ class SettingsSearchNavigationTest : RobolectricTest() {
     @Test
     fun choosingAThemeKeepsItAcrossAppearanceChangesAndRelaunch() {
         val intent = PreferencesActivity.getIntent(targetContext, AppearanceSettingsFragment::class)
-        val themeRow = hasText(targetContext.getString(CommonString.app_theme)) and hasClickAction()
+        val sakuraTile = hasText("Sakura") and isSelectable()
         ActivityScenario.launch<PreferencesActivity>(intent).use {
-            compose.onNode(themeRow).performClick()
             for (label in listOf("Hayaki", "Sakura", "Matcha", "Ocean", "Indigo", "Wisteria", "Amber", "Sumi", "Paper", "Midnight")) {
                 compose.onNode(hasText(label) and isSelectable()).assertExists()
             }
-            compose.onNode(hasText("Sakura") and isSelectable()).performScrollTo().performClick()
+            compose.onNode(sakuraTile).performScrollTo().performClick()
             advanceRobolectricLooper()
 
             for (appearance in listOf(
@@ -249,12 +246,11 @@ class SettingsSearchNavigationTest : RobolectricTest() {
                     .performScrollTo()
                     .performClick()
                 advanceRobolectricLooper()
-                compose.onNode(themeRow).assertTextContains("Sakura")
+                compose.onNode(sakuraTile).assertIsSelected()
             }
         }
         ActivityScenario.launch<PreferencesActivity>(intent).use {
-            compose.onNode(themeRow).assertTextContains("Sakura").performClick()
-            compose.onNode(hasText("Sakura") and isSelectable()).assertIsSelected()
+            compose.onNode(sakuraTile).assertIsSelected()
         }
     }
 
