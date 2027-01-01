@@ -20,6 +20,9 @@ import kotlin.test.assertEquals
  * Google mirrors it, and a digest of its path data. A drawable whose shape differs from the lock
  * was drawn or edited by hand.
  *
+ * The filled form of a symbol, `symbol_<name>_filled.xml` and `<name>@fill1` in the lock, says that
+ * something is current or plays. [FILLED_ICONS_BELONG_TO] lists who may say it.
+ *
  * Vector drawables that are not interface icons (the launcher icon, illustrations, graphics) are
  * listed in [NOT_INTERFACE_ICONS] with the reason.
  */
@@ -56,6 +59,16 @@ class InterfaceIconsAreMaterialSymbolsTest {
         assertEquals(emptyList(), offending, "${offending.size} platform icons")
     }
 
+    @Test
+    fun `a filled icon marks only the current destination and play`() {
+        val offending =
+            sourceDirs
+                .flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension in setOf("xml", "kt", "java") }.toList() }
+                .filter { it.nameWithoutExtension !in FILLED_ICONS_BELONG_TO }
+                .flatMap { file -> FILLED_ICON.findAll(file.readText()).map { "${file.relativeTo(ROOT)}: ${it.value}" }.toList() }
+        assertEquals(emptyList(), offending, "${offending.size} filled icons mark something else")
+    }
+
     private class Lock(
         val style: Map<String, String>,
         val symbols: Map<String, Pair<Boolean, String>>,
@@ -69,7 +82,7 @@ class InterfaceIconsAreMaterialSymbolsTest {
         val root: Element = builder.parse(file).documentElement
 
         /** The symbol named in the comment the script writes, or null if the drawable was not made by it */
-        val symbol: String? = Regex("${Regex.escape(style.getString("family"))}: ([a-z0-9_]+)").find(text)?.groupValues?.get(1)
+        val symbol: String? = Regex("${Regex.escape(style.getString("family"))}: ([a-z0-9_]+(?:@fill1)?)").find(text)?.groupValues?.get(1)
 
         val paths: List<Element> = root.descendants().filter { it.tagName == "path" }.toList()
 
@@ -77,7 +90,14 @@ class InterfaceIconsAreMaterialSymbolsTest {
             if (symbol == null) return "$where: not drawn from Material Symbols (no `${style.getString("family")}: <name>` comment)"
             val locked = lock.symbols[symbol] ?: return "$where: $symbol is not in symbols.lock"
             val name = file.nameWithoutExtension
-            if (name != "symbol_$symbol" && !name.startsWith("symbol_${symbol}_")) return "$where: should be named symbol_$symbol"
+            val outlined = symbol.removeSuffix("@fill1")
+            if (symbol != outlined) {
+                if (name != "symbol_${outlined}_filled") return "$where: should be named symbol_${outlined}_filled"
+            } else if (name.endsWith("_filled")) {
+                return "$where: is named filled, but holds the outlined $symbol"
+            } else if (name != "symbol_$symbol" && !name.startsWith("symbol_${symbol}_")) {
+                return "$where: should be named symbol_$symbol"
+            }
             val size = "${style.getInt("size")}dp"
             val frame =
                 listOf(
@@ -221,6 +241,12 @@ class InterfaceIconsAreMaterialSymbolsTest {
 
         /** `symbol_flag_red`: a Flag's icon is drawn in the Flag's colour, which is what it shows */
         private val FLAG_COLOUR = Regex("symbol_flag_([a-z]+)")
+
+        private val FILLED_ICON = Regex("(?:@drawable/|R\\.drawable\\.)symbol_[a-z0-9_]+_filled\\b")
+
+        /** The navigation bar's current destination, and the play buttons */
+        private val FILLED_ICONS_BELONG_TO =
+            setOf("BottomNavController", "StudyAction", "PronunciationControls", "AudioRecordingScreen", "AttachmentPlaybackControls")
 
         private val PLATFORM_ICON = Regex("@android:drawable/\\w+|(?<![\\w.])android\\.R\\.drawable\\.\\w+")
 
