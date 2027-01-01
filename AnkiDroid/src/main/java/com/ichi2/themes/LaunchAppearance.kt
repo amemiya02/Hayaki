@@ -29,7 +29,7 @@ import timber.log.Timber
 object LaunchAppearance {
     /** What the system was last told. It concerns the whole app, so it is not kept with the preferences of a profile. */
     private const val FILE = "launch_appearance"
-    private const val TOLD = "told"
+    private const val PREF_TOLD = "told"
 
     /** As long as the icon waits for the Decks */
     private const val LONGEST_HOLD = 700L
@@ -68,9 +68,9 @@ object LaunchAppearance {
     ) {
         val store = activity.application.baseContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val appearance = "$mode ${if (isBlack) "black" else "dark"}"
-        if (store.getString(TOLD, "${UiModeManager.MODE_NIGHT_AUTO} dark") == appearance) return
+        if (store.getString(PREF_TOLD, "${UiModeManager.MODE_NIGHT_AUTO} dark") == appearance) return
         Timber.i("The app will open in mode %s", appearance)
-        store.edit { putString(TOLD, appearance) }
+        store.edit { putString(PREF_TOLD, appearance) }
         activity.splashScreen.setSplashScreenTheme(if (isBlack) R.style.Theme_Hayaki_Launcher_Black else Resources.ID_NULL)
         activity.getSystemService<UiModeManager>()?.setApplicationNightMode(mode)
     }

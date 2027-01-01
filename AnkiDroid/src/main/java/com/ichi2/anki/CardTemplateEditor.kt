@@ -669,14 +669,17 @@ class CardTemplateEditorFragment :
         return !tempNoteType.notetype.jsonObject.contentEquals(oldNoteType.jsonObject)
     }
 
-    private fun showDiscardChangesDialog() =
+    private fun showDiscardChangesDialog() {
         DiscardChangesDialog.showDialog(requireContext()) {
             Timber.i("TemplateEditor:: OK button pressed to confirm discard changes")
             // Clear the edited note type from any cache files, and clear it from this objects memory to discard changes
             CardTemplateNotetype.clearTempNoteTypeFiles()
             tempNoteType = null
+            // the page stays until it has moved away, and has nothing more to ask
+            displayDiscardChangesCallback.remove()
             finishScreen()
         }
+    }
 
     /** When a deck is selected via Deck Override  */
     fun onDeckSelected(deck: SelectableDeck?) {

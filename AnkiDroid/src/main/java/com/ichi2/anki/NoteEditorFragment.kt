@@ -1994,6 +1994,8 @@ class NoteEditorFragment :
         if (inCardBrowserActivity) return
 
         Timber.i("Closing note editor")
+        // the page stays until it has moved away, and has nothing more to ask
+        askBeforeLeaving.remove()
         val animation =
             BundleCompat.getParcelable(
                 requireArguments(),

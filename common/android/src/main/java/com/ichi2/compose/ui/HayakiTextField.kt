@@ -35,8 +35,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -120,7 +120,7 @@ fun HayakiTextField(
                 .padding(top = if (label == null) 0.dp else labelAbove)
                 .defaultMinSize(OutlinedTextFieldDefaults.MinWidth, OutlinedTextFieldDefaults.MinHeight)
                 .then(
-                    if (singleLine) Modifier else Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * TALLEST_FIELD).dp),
+                    if (singleLine) Modifier else Modifier.heightIn(max = LocalWindowInfo.current.containerDpSize.height * TALLEST_FIELD),
                 ),
         enabled = enabled,
         textStyle = textStyle.copy(color = if (enabled) colors.focusedTextColor else colors.disabledTextColor),

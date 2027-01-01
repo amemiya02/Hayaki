@@ -6,6 +6,7 @@ package com.ichi2.anki.dialogs
 import android.app.Dialog
 import android.content.ContextWrapper
 import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -376,6 +378,13 @@ class CreateDeckDialogTest : RobolectricTest() {
             renameDeck("New Deck")
         }
         assertThat("no deck was created", col.decks.count(), equalTo(deckCount))
+    }
+
+    @Test
+    fun `renaming a subdeck selects its own name, so that typing leaves it under its parent`() {
+        testRenameDialog(currentName = "a::b::c") {
+            assertThat(input.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange], equalTo(TextRange(6, 7)))
+        }
     }
 
     private fun testRenameDialog(

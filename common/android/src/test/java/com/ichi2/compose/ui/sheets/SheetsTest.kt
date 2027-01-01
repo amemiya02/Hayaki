@@ -128,6 +128,20 @@ class SheetsTest {
         assertEquals(listOf("closed", "closed"), events)
     }
 
+    @Test
+    fun `one that is taken away while it slides out does not ask to be closed`() {
+        var shown by mutableStateOf(true)
+        show { if (shown) ChoiceSheet("Title", listOf(listOf(Choice("Row", selected = false) {})), onDismiss = { events += "closed" }) }
+        compose.mainClock.autoAdvance = false
+        title.performSemanticsAction(SemanticsActions.Dismiss)
+        compose.mainClock.advanceTimeBy(48)
+        // as when the window is made anew: its host may no longer take a request by then
+        shown = false
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(emptyList(), events)
+    }
+
     // with native graphics nothing takes the focus here
     @GraphicsMode(GraphicsMode.Mode.LEGACY)
     @Test

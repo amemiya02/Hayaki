@@ -28,7 +28,7 @@
     <plurals name="pref_summ_minutes">
         <item quantity="other">%d&#160;分钟</item>
     </plurals>
-    <string name="pref_milliseconds">%s毫秒</string>
+    <string name="pref_milliseconds">%s&#160;毫秒</string>
     <!-- TODO: move to 20-search-preference so we can contribute upstream (searchpreference_no_results)-->
     <!-- preferences.xml categories-->
     <string name="pref_cat_general" comment="name of the general preference category" maxLength="41">常规</string>
@@ -108,8 +108,8 @@
     <string name="vertical_centering_summ">垂直居中卡片内容</string>
     <string name="pref_double_tap_time_interval" maxLength="41">两次轻按时间间隔</string>
     <string name="pref_double_tap_time_interval_summary">若未达到设定的时间间隔，系统将忽略对答案按钮的第二次点击，以避免误触或连点操作。</string>
-    <string name="pref_show_answer_long_press_time" maxLength="41">“显示回答”长按时间</string>
-    <string name="pref_show_answer_long_press_time_summary">显示回答按钮生效前的最短按压时间。</string>
+    <string name="pref_show_answer_long_press_time" maxLength="41">「显示答案」长按时间</string>
+    <string name="pref_show_answer_long_press_time_summary">「显示答案」按钮生效前的最短按压时间。</string>
     <string name="remove_animations" maxLength="41">删除动画</string>
     <string name="remove_animations_summary">如因系统设置删除动画则同样启用</string>
     <string name="use_current" maxLength="41">新卡片的默认牌组</string>

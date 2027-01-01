@@ -240,7 +240,7 @@ private fun RowScope.StepperInputField(
                         commitOrRevert()
                     }
                 },
-        suffix = suffixText,
+        suffix = suffixText.ifEmpty { null },
         textStyle = foundation.type.studyTitle,
         isError = isError,
         keyboardOptions =

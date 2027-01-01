@@ -1,8 +1,8 @@
 # The kit
 
-Look here before you build a control for an Android screen. The kit holds the controls of the whole app, set up once with the Foundation's colours, sizes and motion, and with what a keyboard and a screen reader need. `ConventionsTest` fails when a screen sets up Material's own menu, sheet, text field, segments or slider beside it.
+Look here before you build a control for an Android screen. The kit holds the controls of the whole app, set up once with the Foundation's colours, sizes and motion, and with what a keyboard and a screen reader need. `ConventionsTest` fails when a screen sets up Material's own menu, sheet, text field, segments or slider beside it, except in the files it names.
 
-The code is in [`common/android/src/main/java/com/ichi2/compose/ui`](../../common/android/src/main/java/com/ichi2/compose/ui). [`FoundationKitScreenshotTest`](../../AnkiDroid/src/test/java/com/ichi2/compose/ui/FoundationKitScreenshotTest.kt) draws every part in each mode and language. The rules behind it are in [DESIGN.md](../../DESIGN.md).
+The code is in [`common/android/src/main/java/com/ichi2/compose/ui`](../../common/android/src/main/java/com/ichi2/compose/ui). [`FoundationKitScreenshotTest`](../../AnkiDroid/src/test/java/com/ichi2/compose/ui/FoundationKitScreenshotTest.kt) draws the controls in their states, in English, Chinese and Japanese. The rules behind it are in [DESIGN.md](../../DESIGN.md).
 
 ## What to use for what
 
@@ -15,13 +15,13 @@ The code is in [`common/android/src/main/java/com/ichi2/compose/ui`](../../commo
 | The commands of a screen | `HayakiMenu` | related ones in groups, delete last |
 | The commands for one thing, such as a Deck | `ActionSheet` | the sheet's title is that thing's name |
 | One choice or several | `ChoiceSheet` | applied at once |
-| A Deck or tags | `PickerSheet` | a search field, then the tree |
+| A Deck | `PickerSheet` | a search field, then the tree |
 | Another sheet | `FoundationSheet` | from 600dp on it is a dialog by itself |
 | A question, a message, a short list | `ConfirmationDialog`, `MessageDialog`, `SingleChoiceDialog`, `MultipleChoiceDialog` | inside `createPaperDialog` |
 | One line of text | `TextInputDialog` | Done confirms |
 | A text field | `HayakiTextField` | |
 | A search field | `SearchField` | |
-| Two to five choices that are always seen | `Segments` | a name that does not fit turns it into a field |
+| Two to four choices that are always seen | `Segments` | a name that does not fit turns it into a field |
 | A number in a range | `LabelledSlider`, or `HayakiSlider` if its name is already on the screen | |
 | The name of a group of rows | `GroupHeading` | |
 | The surface of a row in a group | `Modifier.segment` | |
@@ -36,7 +36,7 @@ The code is in [`common/android/src/main/java/com/ichi2/compose/ui`](../../commo
 `MaterialTheme.foundation` has the colours, type, spacing, shapes and motion. Choose by the job, never by the number.
 
 - **Motion.** `foundation.motion.state()`, `quick()`, `expand()` and the others are a cut when animations are off, so nothing else has to ask.
-- **Haptics.** `view.perform(Haptic.…)`, which names each thing that is felt. Rows, tabs, switches and menus have none.
+- **Haptics.** `view.perform(Haptic.…)`. The steps of a slider and `DockedAction` have theirs. Rows, tabs, switches and menus have none.
 - **Icons.** [`symbol.py`](../../tools/material-symbols/symbol.py) adds one. `_filled` is for the current tab and for play.
 
 ## Adding a part

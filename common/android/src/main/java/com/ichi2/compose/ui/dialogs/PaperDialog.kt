@@ -41,8 +41,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.heading
@@ -198,8 +199,7 @@ private fun PaperDialogCard(
         if (title.isNotEmpty()) DialogTitle(title)
     }
     // the title stays while the content scrolls, unless the window has no room for that
-    val window = LocalConfiguration.current
-    val titleScrolls = scrollContent && window.screenHeightDp / window.fontScale < LOW_WINDOW
+    val titleScrolls = scrollContent && LocalWindowInfo.current.containerDpSize.height / LocalDensity.current.fontScale < LOW_WINDOW
     Surface(
         modifier = Modifier.widthIn(min = 280.dp, max = 560.dp).fillMaxWidth(),
         // Material 3's dialog: a tonal surface container with no outline, in every theme
@@ -334,7 +334,7 @@ private val DIALOG_PADDING = 24.dp
 private val BLOCK_GAP = 16.dp
 
 /** Below this height, in dp for text of the usual size, the title scrolls with the content: a phone on its side, or large text */
-private const val LOW_WINDOW = 480
+private val LOW_WINDOW = 480.dp
 
 /** A label that is too long for the whole dialog takes a second line rather than lose its end */
 private const val LABEL_LINES = 2

@@ -58,9 +58,9 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
@@ -110,7 +110,9 @@ fun FoundationSheet(
     val asDialog = sheetIsDialog()
     val height = remember(asDialog) { SheetHeight(scope, canGrow = !asDialog, settle = { motion.settle() }) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val slideOut: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } }
+    // Only once it has slid out: a slide is also cut short by a finger, or by the window being made anew, and then the
+    // host may no longer be able to close.
+    val slideOut: () -> Unit = { scope.launch { sheet.hide() }.invokeOnCompletion { if (it == null) onDismiss() } }
     val body: @Composable () -> Unit = {
         SheetBody(
             height = height,
@@ -152,7 +154,7 @@ fun FoundationSheet(
 
 /** Whether a sheet is shown as a dialog here: see [FoundationSheet] */
 @Composable
-fun sheetIsDialog(): Boolean = LocalPaperDialogWindow.current || LocalConfiguration.current.screenWidthDp >= DIALOG_FROM_WIDTH
+fun sheetIsDialog(): Boolean = LocalPaperDialogWindow.current || LocalWindowInfo.current.containerDpSize.width >= DIALOG_FROM_WIDTH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -217,7 +219,7 @@ private fun SheetAsDialog(
             Modifier
                 .widthIn(min = 280.dp, max = MAX_WIDTH)
                 .fillMaxWidth()
-                .heightIn(max = (LocalConfiguration.current.screenHeightDp * DIALOG_SHARE).dp),
+                .heightIn(max = LocalWindowInfo.current.containerDpSize.height * DIALOG_SHARE),
             shape = foundation.shapes.dialog,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = foundation.colors.onBackground,
@@ -253,7 +255,7 @@ private fun SheetHeading(
         Column(
             Modifier
                 .weight(1f)
-                .heightIn(max = (LocalConfiguration.current.screenHeightDp / 3).dp)
+                .heightIn(max = LocalWindowInfo.current.containerDpSize.height / 3)
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
@@ -423,7 +425,7 @@ private class SheetHeight(
 /** On the heading too, whose text scrolls on its own when it is very long and would keep the drag to itself */
 private fun Modifier.dragsUp(height: SheetHeight) = nestedScroll(height.connection).pointerInput(height) { height.followDrags(this) }
 
-private const val DIALOG_FROM_WIDTH = 600
+private val DIALOG_FROM_WIDTH = 600.dp
 private val MAX_WIDTH = 560.dp
 
 /** Of the height of the window: a dialog at most, a sheet at most, and a long sheet when it opens */

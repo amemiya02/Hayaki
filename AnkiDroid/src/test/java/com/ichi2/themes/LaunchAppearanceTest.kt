@@ -4,10 +4,12 @@ package com.ichi2.themes
 
 import android.app.Activity
 import android.app.UiModeManager
+import android.os.Build
 import android.view.ContextThemeWrapper
 import androidx.annotation.StyleRes
 import androidx.core.content.getSystemService
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.settings.PrefsRepository
@@ -23,6 +25,7 @@ import kotlin.test.assertEquals
 import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
 @Config(sdk = [36])
 class LaunchAppearanceTest : RobolectricTest() {
     private val prefs by lazy { PrefsRepository(targetContext) }

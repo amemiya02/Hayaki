@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -142,15 +141,20 @@ fun PickerSheet(
         } else {
             itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
                 val isFirst = index == 0 || items[index - 1].apart != item.apart
+                val motion = MaterialTheme.foundation.motion
+                // rows move when one opens, and not with every letter of a search
+                val moves =
+                    if (query.isEmpty()) {
+                        Modifier.animateItem(motion.expand(Motion.Decelerate), motion.expand(), motion.quick(Motion.Accelerate))
+                    } else {
+                        Modifier
+                    }
                 PickerRow(
                     item = item,
                     isCurrent = item.key == current && item.checked == null,
                     indent = indent * item.level,
                     withChevrons = withChevrons,
-                    // rows move when one opens, and not with every letter of a search
-                    modifier =
-                        (if (query.isEmpty()) moves() else Modifier)
-                            .padding(top = if (isFirst && index > 0) SHEET_GROUP_GAP else 0.dp),
+                    modifier = moves.padding(top = if (isFirst && index > 0) SHEET_GROUP_GAP else 0.dp),
                     isFirst = isFirst,
                     isLast = index == items.lastIndex || items[index + 1].apart != item.apart,
                     onExpand = { onExpand(item) },
@@ -197,12 +201,6 @@ private fun KeepMatchesInView(
             list.scrollToItem(0)
         }
     }
-}
-
-@Composable
-private fun LazyItemScope.moves(): Modifier {
-    val motion = MaterialTheme.foundation.motion
-    return Modifier.animateItem(motion.expand(Motion.Decelerate), motion.expand(), motion.quick(Motion.Accelerate))
 }
 
 @Composable

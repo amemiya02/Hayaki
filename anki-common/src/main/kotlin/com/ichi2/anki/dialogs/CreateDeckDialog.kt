@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.snackbar.Snackbar
 import com.ichi2.anki.CollectionManager.TR
@@ -104,6 +105,8 @@ class CreateDeckDialog(
                         },
                     confirmText = context.getString(positiveButtonTextRes),
                     initialText = deckName,
+                    // a new name for the Deck itself leaves it under its parent
+                    initialSelection = TextRange(deckName.lastIndexOf("::").let { if (it < 0) 0 else it + 2 }, deckName.length),
                     onConfirm = { name ->
                         if (name == validatedInput && result == Validation.Valid) onPositiveButtonClicked(name)
                     },

@@ -134,7 +134,7 @@ _Avoid_: Card type, layout
 
 ### The same words in Chinese and Japanese
 
-Each thing has one name per language, from the Engine's own translations, so that the pages Anki draws and ours agree. `ConventionsTest` finds the Chinese words to avoid.
+Each thing has one name per language, from the Engine's own translations, so that the pages Anki draws and ours agree. `ConventionsTest` finds the Chinese words to avoid, except 牌组集.
 
 | English | 简体中文 | 日本語 | Avoid in Chinese |
 | --- | --- | --- | --- |

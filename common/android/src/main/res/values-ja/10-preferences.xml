@@ -28,7 +28,7 @@
     <plurals name="pref_summ_minutes">
         <item quantity="other">%d&#160;分</item>
     </plurals>
-    <string name="pref_milliseconds">%sミリ秒</string>
+    <string name="pref_milliseconds">%s&#160;ミリ秒</string>
     <!-- TODO: move to 20-search-preference so we can contribute upstream (searchpreference_no_results)-->
     <!-- preferences.xml categories-->
     <string name="pref_cat_general" comment="name of the general preference category" maxLength="41">全般</string>

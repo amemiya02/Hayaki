@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.navigation
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
@@ -152,6 +153,7 @@ internal class FragmentDestinations(
  * Holds the Fragment of one page, which may leave in front of another. What is touched there is the other one already, so that
  * nobody has to wait for a page to go.
  */
+@SuppressLint("ViewConstructor") // only made here, never by a layout
 internal class PageView(
     context: Context,
     containerId: Int,

@@ -341,38 +341,6 @@ class StudyOptionsFragmentTest : RobolectricTest() {
     }
 
     @Test
-    fun `the pane's hairline spans from top to bottom of parent`() =
-        runTest {
-            addBasicNote()
-            withStudyOptions {
-                val rule = compose.onNodeWithTag("study_pane_rule", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                val viewport = compose.onNodeWithTag("study_options_scroll").fetchSemanticsNode().boundsInRoot
-                assertTrue(rule.height >= viewport.height && rule.width in 1f..10f)
-            }
-        }
-
-    @Test
-    fun `the pane's hairline sits on the left in LTR`() =
-        runTest {
-            addBasicNote()
-            withStudyOptions {
-                val rule = compose.onNodeWithTag("study_pane_rule", useUnmergedTree = true).fetchSemanticsNode()
-                assertEquals(assertNotNull(rule.parent).boundsInRoot.left, rule.boundsInRoot.left)
-            }
-        }
-
-    @Test
-    @Config(qualifiers = "ar-ldrtl")
-    fun `the pane's hairline sits on the right in RTL`() =
-        runTest {
-            addNoteUsingNoteTypeName(col.notetypes.current().name, "Front", "Back")
-            withStudyOptions {
-                val rule = compose.onNodeWithTag("study_pane_rule", useUnmergedTree = true).fetchSemanticsNode()
-                assertEquals(assertNotNull(rule.parent).boundsInRoot.right, rule.boundsInRoot.right)
-            }
-        }
-
-    @Test
     @Config(qualifiers = "xlarge")
     fun `Empty acts on the shown deck before a refresh redraws the panel`() {
         val (shown, other) = addFilteredDecksWithACardEach()

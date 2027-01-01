@@ -206,9 +206,9 @@ SF Rounded is dropped: in 0.4.2 it was the only place the app looked unlike its 
 ### 4.7 Space, shape, motion
 
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32, 40. Screen margins 16 (compact) and 20 (iOS inset grouped). Related items 8 apart, groups 24.
-- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), cards and 40 dp buttons 20 dp, buttons of 56 dp and more (Show answer, the Ratings, Study) and popup menus 16 dp, text fields and snackbars 12 dp, dialogs and the top of bottom sheets 28 dp.
+- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), cards and buttons 20 dp, Show answer, Rating buttons, the Study button and popup menus 16 dp, text fields and snackbars 12 dp, dialogs and the top of bottom sheets 28 dp.
 - Motion: answering ≤ 120 ms (unchanged); Undo chip expand 180 ms, hold 1600 ms, collapse 220 ms; Deck expand 200 ms; Today bar fill 300 ms. With Reduce Motion (iOS) or Remove Animations (Android) every transition becomes a 150 ms crossfade or none.
-- Motion between screens, Android: a new screen comes 32 dp from the end side and fades in, 300 ms; Back is the reverse, 250 ms, and follows the finger; tabs crossfade in 180 ms; the study screen appears in place. Selection, focus and the colour of a bar change in 150 ms. With Remove Animations all of them are cuts. The specs are `MaterialTheme.foundation.motion`.
+- Motion between screens, Android: a new screen comes 32 dp from the end side and fades in, 300 ms; Back is the reverse, 250 ms, and follows the finger; tabs crossfade in 180 ms; the study screen appears in place; the finished screen rises 8 dp. Selection, focus and the colour of a bar change in 150 ms. With Remove Animations all of them are cuts. The specs are `MaterialTheme.foundation.motion`.
 - Haptics: unchanged (Rating, Undo, end of session).
 
 ### 4.8 Iconography
@@ -271,7 +271,7 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 
 ### 5.5 Answer area
 
-- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. On Android it is 64 dp, with the 16 dp corners and the label size of the Ratings, so the main button keeps its shape and height when the answer shows. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
+- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. On Android it has the 16 dp corners and the label size of the Ratings, so the main button keeps its shape when the answer shows. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
 - Answer side: four Rating buttons in one row, 64 pt tall: interval above (`caption`, tabular, `ink-2`), Rating name below (`body` semibold, signal colour), on the opaque Rating tint (§4.3), not `.glass`. Good, the most used, carries a 1.5 pt border in its signal colour.
 - At AX3 and above (iOS) or 175% font (Android) the row becomes a 2 × 2 grid.
 - Fixed answer-area height (kept from 0.4.2), so the Card never jumps.
@@ -291,18 +291,17 @@ Android: the name of a group is 14/20 in weight 500 and `ink-2`, on the same lin
 
 The commands for one thing (a Deck, the selected Cards, Custom Study) open in a bottom sheet: the thing's full name, wrapped and never cut, then the commands in segmented groups, each with an icon. A command that cannot run stays, disabled. The one that deletes is last, alone and in the error colour. No radio buttons, because a command is not a choice, and no Cancel row: swipe, scrim or Back closes it. A dialog keeps short questions; its rows have radio buttons only when one of them is the current value.
 
-A sheet that asks for a choice has the same frame. One choice: the current row is on `accent-soft` with a check, and a tap chooses and closes. Several: checkboxes at the start, applied at once. Decks and tags are chosen in a picker: a search field, then the tree. From 600 dp on, a sheet is a dialog.
+A sheet that asks for a choice has the same frame. The current row is on `accent-soft` with a check, and a tap chooses and closes. Decks are chosen in a picker: a search field, then the tree. From 600 dp on, these sheets are dialogs.
 
 ### 5.9 Menus, buttons, fields, segments and sliders (Android)
 
-These are in [the kit](kit.md). Screens take them from there and do not set up Material's own.
+These are in [the kit](kit.md).
 
 - Popup menu: for the commands of a screen. The colour of the navigation bar with a `hairline` outline, 16 dp corners, no shadow, rows of 48 dp with 12 dp corners. Related commands form groups; one that deletes is last, alone and in the error colour.
-- Buttons: 40 dp in bars, cards and dialogs, 56 dp for a page's main action, 64 dp when docked, each in a target of at least 48 dp. While a button's own work runs, a ring takes the place of its label and the width stays.
+- Buttons: 40 dp in top bars and dialogs, 56 dp or 48 dp for a page's main action, each in a target of at least 48 dp.
 - Text field: outlined, 56 dp, 12 dp corners, the label moving to the outline, an error below it that is read out. Search field: round, on `surface-2`, no outline until it has focus.
 - Segments: 40 dp, or 32 dp in a row of chips, all equally wide, with the corners of a segmented list. The chosen one is on `accent-soft` with a check. A name that does not fit turns the control into a field that opens a sheet.
 - Slider: Material 3's, with the value at the end of the title line.
-- The head of an empty or failed page, of Finished and of a page that asks for a permission: a 48 dp disc with its icon, the title, up to three lines, the buttons, all from the leading margin.
 
 ## 6. Screens
 
