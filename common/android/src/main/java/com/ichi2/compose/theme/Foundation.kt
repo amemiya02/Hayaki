@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.content.withStyledAttributes
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.android.R
 
 /**
@@ -50,6 +51,7 @@ data class Foundation(
     val spacing: FoundationSpacing,
     val elevation: FoundationElevation,
     val type: FoundationType,
+    val motion: Motion,
 )
 
 /**
@@ -144,7 +146,10 @@ data class FoundationShapes(
     val medium: CornerBasedShape,
     val large: CornerBasedShape,
     val extraLarge: CornerBasedShape,
+    /** The Card frame */
     val cardSheet: CornerBasedShape,
+    /** A group of rows, and every single card */
+    val group: CornerBasedShape,
     val button: CornerBasedShape,
     val dialog: CornerBasedShape,
     val addButton: CornerBasedShape,
@@ -240,6 +245,7 @@ fun Context.toFoundation(): Foundation {
                 large = RoundedCornerShape(dp(R.dimen.foundation_shape_large)),
                 extraLarge = RoundedCornerShape(dp(R.dimen.foundation_shape_extra_large)),
                 cardSheet = RoundedCornerShape(dp(R.dimen.foundation_shape_card_sheet)),
+                group = RoundedCornerShape(dp(R.dimen.foundation_shape_group)),
                 button = RoundedCornerShape(dp(R.dimen.foundation_shape_button)),
                 dialog = RoundedCornerShape(dp(R.dimen.foundation_shape_dialog)),
                 addButton = RoundedCornerShape(dp(R.dimen.foundation_shape_add_button)),
@@ -305,6 +311,7 @@ fun Context.toFoundation(): Foundation {
                 caption = textStyle(R.style.TextAppearance_Foundation_Caption, LineBreak.Paragraph),
                 label = textStyle(R.style.TextAppearance_Foundation_Label),
             ),
+        motion = Motion { Animations.areAnimationsEnabled(this) },
     )
 }
 

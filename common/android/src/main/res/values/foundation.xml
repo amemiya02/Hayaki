@@ -92,6 +92,7 @@
     <dimen name="foundation_shape_large">16dp</dimen>
     <dimen name="foundation_shape_extra_large">28dp</dimen>
     <dimen name="foundation_shape_card_sheet">12dp</dimen>
+    <dimen name="foundation_shape_group">20dp</dimen>
     <dimen name="foundation_shape_button">20dp</dimen>
     <dimen name="foundation_shape_dialog">28dp</dimen>
     <dimen name="foundation_shape_add_button">16dp</dimen>
@@ -120,7 +121,7 @@
     <dimen name="foundation_spacing_list_row">56dp</dimen>
     <dimen name="foundation_spacing_settings_row">56dp</dimen>
     <dimen name="foundation_spacing_secondary_button">48dp</dimen>
-    <dimen name="foundation_spacing_page_mark">56dp</dimen>
+    <dimen name="foundation_spacing_page_mark">48dp</dimen>
     <dimen name="foundation_spacing_empty_mark">96dp</dimen>
 
     <!--

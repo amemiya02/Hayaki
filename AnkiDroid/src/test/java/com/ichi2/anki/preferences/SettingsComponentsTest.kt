@@ -3,7 +3,11 @@
 package com.ichi2.anki.preferences
 
 import android.os.Build
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +33,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,6 +41,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -44,17 +50,17 @@ import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.ichi2.anki.EmptyApplicationCategory
-import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.testutils.EmptyApplication
+import com.ichi2.testutils.setSystemAnimationsEnabled
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Category(EmptyApplicationCategory::class)
@@ -66,7 +72,7 @@ class SettingsComponentsTest {
     val compose = createComposeRule()
 
     private var surface = Color.Unspecified
-    private var emphasis = Color.Unspecified
+    private var softSlate = Color.Unspecified
 
     /** Shows a group with a row for each of the [titles] */
     private fun showGroup(
@@ -78,7 +84,6 @@ class SettingsComponentsTest {
     ) = compose.setContent {
         AnkiDroidPreview {
             surface = MaterialTheme.colorScheme.surfaceContainerLow
-            emphasis = MaterialTheme.foundation.colors.emphasis
             SegmentedGroup(Modifier.width(300.dp)) {
                 for (title in titles()) row(key = title) { isFirst, isLast -> row(title, isFirst, isLast) }
             }
@@ -159,18 +164,90 @@ class SettingsComponentsTest {
         assertEquals(1, clicks)
     }
 
-    @Test
-    fun `a highlighted row has an outline in the accent`() {
-        showGroup({ listOf("Sync", "Import") }) { title, isFirst, isLast ->
-            SegmentedRow(AnnotatedString(title), {}, isFirst, isLast, Modifier.testTag(title), highlighted = title == "Import")
+    /** Shows a page where a search led to "Import" */
+    private fun showSearchTarget() =
+        compose.setContent {
+            AnkiDroidPreview {
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                softSlate = MaterialTheme.colorScheme.secondaryContainer
+                SettingsPage("Settings", onBack = null) {
+                    for (title in listOf("Sync", "Import")) {
+                        SettingsSearchTarget(title == "Import") { modifier, highlighted ->
+                            SegmentedRow(
+                                AnnotatedString(title),
+                                {},
+                                isFirst = title == "Sync",
+                                isLast = title == "Import",
+                                modifier.testTag(title),
+                                highlighted = highlighted,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
-        val outline =
-            listOf("Sync", "Import").map { title ->
-                val row = compose.onNodeWithTag(title).captureToImage().toPixelMap()
-                row[row.width / 2, 0].toArgb()
+    /** The colour of a row, away from its text and its corners */
+    private fun fillOf(title: String): Int {
+        val row = compose.onNodeWithTag(title).captureToImage().toPixelMap()
+        return row[row.width * 3 / 4, row.height / 2].toArgb()
+    }
+
+    @Test
+    fun `the row a search led to is filled long enough to be found`() {
+        compose.mainClock.autoAdvance = false
+        showSearchTarget()
+
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(softSlate.toArgb(), fillOf("Import"))
+        assertEquals(surface.toArgb(), fillOf("Sync"))
+        compose.mainClock.advanceTimeBy(800)
+        assertEquals(softSlate.toArgb(), fillOf("Import"), "still there after a second")
+        compose.mainClock.advanceTimeBy(1_200)
+        assertEquals(surface.toArgb(), fillOf("Import"), "gone after two and a half")
+    }
+
+    @Test
+    fun `without animations the row a search led to stays filled until the first touch`() {
+        setSystemAnimationsEnabled(false)
+        showSearchTarget()
+
+        compose.mainClock.advanceTimeBy(10_000)
+        assertEquals(softSlate.toArgb(), fillOf("Import"))
+
+        compose.onNodeWithText("Settings").performTouchInput { click() }
+        assertEquals(surface.toArgb(), fillOf("Import"))
+    }
+
+    @Test
+    fun `the keyboard's ring is inside the row's own corners`() {
+        val interactions = MutableInteractionSource()
+        var accent = Color.Unspecified
+        compose.setContent {
+            AnkiDroidPreview {
+                accent = MaterialTheme.colorScheme.primary
+                surface = MaterialTheme.colorScheme.surfaceContainerLow
+                Box(
+                    Modifier
+                        .testTag("row")
+                        .segment(isFirst = true, isLast = true, interactions = interactions)
+                        .height(56.dp),
+                )
             }
-        assertEquals(listOf(surface.toArgb(), emphasis.toArgb()), outline)
+        }
+        val pixels = {
+            val row = compose.onNodeWithTag("row").captureToImage().toPixelMap()
+            val middle = row.width / 2
+            // the density is 2
+            listOf(row[middle, 0], row[middle, 3], row[middle, 5], row[middle, row.height - 1]).map { it.toArgb() } to row[0, 0].toArgb()
+        }
+        val (edges, corner) = pixels()
+        assertEquals(List(4) { surface.toArgb() }, edges)
+
+        compose.runOnIdle { interactions.tryEmit(FocusInteraction.Focus()) }
+        val (focusedEdges, focusedCorner) = pixels()
+        assertEquals(listOf(accent, accent, surface, accent).map { it.toArgb() }, focusedEdges)
+        assertEquals(corner, focusedCorner, "nothing is drawn outside the corner")
     }
 
     @Test

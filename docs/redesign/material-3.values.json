@@ -156,7 +156,7 @@
         "listRow": 56,
         "settingsRow": 56,
         "secondaryButton": 48,
-        "pageMark": 56,
+        "pageMark": 48,
         "emptyMark": 96
     },
     "shape": {
@@ -166,6 +166,7 @@
         "large": 16,
         "extraLarge": 28,
         "cardSheet": 12,
+        "group": 20,
         "button": 20,
         "dialog": 28,
         "addButton": 16,

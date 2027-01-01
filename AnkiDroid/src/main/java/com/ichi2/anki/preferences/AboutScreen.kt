@@ -4,7 +4,6 @@ package com.ichi2.anki.preferences
 
 import android.text.style.URLSpan
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -201,7 +200,7 @@ private fun AboutValue(
     SettingsSearchTarget(isSearchTarget) { modifier, highlighted ->
         Text(
             value,
-            modifier.aboutHighlight(highlighted).padding(horizontal = 4.dp),
+            modifier.aboutHighlight(highlighted).padding(horizontal = 8.dp),
             style = foundation.type.body,
             textAlign = TextAlign.Center,
             color = foundation.colors.onBackgroundMuted,
@@ -220,10 +219,7 @@ private fun AboutGroupTitle(
 }
 
 @Composable
-private fun Modifier.aboutHighlight(highlighted: Boolean): Modifier {
-    val foundation = MaterialTheme.foundation
-    return if (highlighted) border(foundation.shapes.hairline, foundation.colors.emphasis, foundation.shapes.button) else this
-}
+private fun Modifier.aboutHighlight(highlighted: Boolean): Modifier = searchHighlight(highlighted, MaterialTheme.foundation.shapes.small)
 
 @Composable
 internal fun EnableDeveloperOptionsDialog(

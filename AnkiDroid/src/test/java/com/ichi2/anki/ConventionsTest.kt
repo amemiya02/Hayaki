@@ -155,7 +155,8 @@ class ConventionsTest {
                 """\banimate\w*\(|\bAnimated(Content|Visibility)\(|\b(Crossfade|updateTransition)\(|\b(Object|Value)Animator\b|""" +
                     """\b(startAnimation|beginDelayedTransition)\(""",
             ),
-            "Animate only if Animations.areAnimationsEnabled(context), or take the answer as a parameter `animate: Boolean`. " +
+            "Take the spec from MaterialTheme.foundation.motion. Where there is none, animate only if " +
+                "Animations.areAnimationsEnabled(context), or take the answer as a parameter `animate: Boolean`. " +
                 "The app has its own switch for this, for e-ink screens.",
             // these follow Android's setting, but not the app's own switch yet
             allowed =
@@ -241,7 +242,8 @@ class ConventionsTest {
                     """(Defaults\.\w*[eE]|(?<!fun )\bset\w*E)levation\((\s*$FLAT,?)*+\s*+(?!\)|\w+\s*=)""",
             )
 
-        private val ASKS_FOR_ANIMATIONS = Regex("""[aA]nimations?(Enabled|Disabled)|\banimate: Boolean""")
+        /** The specs of `foundation.motion` are a cut when animations are removed, so using them is asking */
+        private val ASKS_FOR_ANIMATIONS = Regex("""[aA]nimations?(Enabled|Disabled)|\banimate: Boolean|\bmotion\.\w+""")
 
         private val interfaceCode by lazy {
             sourceDirs

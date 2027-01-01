@@ -25,14 +25,14 @@ import com.ichi2.compose.theme.HeadingLineBreak
 import com.ichi2.compose.theme.toAnkiDroidDimensions
 import com.ichi2.compose.theme.toFoundation
 import com.ichi2.compose.theme.toMaterialTypography
-import java.io.File
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import com.google.android.material.R as MaterialR
 
 /**
@@ -131,6 +131,7 @@ class FoundationTest {
         val density = Density(1f)
         for ((key, actual) in listOf(
             "cardSheet" to foundation.shapes.cardSheet,
+            "group" to foundation.shapes.group,
             "button" to foundation.shapes.button,
             "dialog" to foundation.shapes.dialog,
             "addButton" to foundation.shapes.addButton,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -92,6 +93,7 @@ import com.ichi2.compose.theme.FoundationType
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.focusRing
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What a person can do on the deck list ([DeckListScreen]) */
@@ -335,6 +337,8 @@ private fun DeckRow(
 ) {
     val foundation = MaterialTheme.foundation
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val interactions = remember { MutableInteractionSource() }
+    val shape = segmentShape(isFirst, isLast)
     val studyOptions =
         CustomAccessibilityAction(stringResource(CommonR.string.menu__study_options)) {
             actions.onStudyOptions(deck.did)
@@ -346,8 +350,9 @@ private fun DeckRow(
                 .fillMaxWidth()
                 .padding(horizontal = foundation.spacing.screenMargin)
                 .padding(top = if (isFirst) 0.dp else SEGMENT_GAP)
-                .clip(segmentShape(isFirst, isLast))
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = rowOpacity))
+                .focusRing(interactions, shape)
                 .heightIn(min = if (deck.depth == 0) foundation.spacing.deckRow else foundation.spacing.deckRowNested)
                 .testTag("${LocalContext.current.packageName}:id/deck_name")
                 .onGloballyPositioned { coordinates = it }
@@ -364,6 +369,7 @@ private fun DeckRow(
                     }
                 }.combinedClickable(
                     role = Role.Button,
+                    interactionSource = interactions,
                     onLongClickLabel = stringResource(CommonR.string.deck_list_deck_actions),
                     onLongClick = { actions.onDeckLongClick(deck.did) },
                     onClick = { actions.onDeckClick(deck.did) },

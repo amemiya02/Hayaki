@@ -3,9 +3,14 @@
 package com.ichi2.anki.preferences
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,17 +37,30 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -57,10 +75,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ichi2.anki.R
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.focusRing
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import com.ichi2.anki.common.android.R as CommonR
 
 /**
@@ -139,9 +160,11 @@ internal fun SettingsPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
+    val input = remember { PageInput() }
     Column(
         modifier
             .fillMaxSize()
+            .countInput(input)
             .background(foundation.colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
@@ -158,7 +181,9 @@ internal fun SettingsPage(
         } else {
             ScreenTitleBar(title, onBack, toolbar, actions = actions)
         }
-        Column(Modifier.weight(1f).padding(horizontal = foundation.spacing.screenMargin), content = content)
+        CompositionLocalProvider(LocalPageInput provides input) {
+            Column(Modifier.weight(1f).padding(horizontal = foundation.spacing.screenMargin), content = content)
+        }
     }
 }
 
@@ -171,6 +196,24 @@ private fun BackButton(onBack: () -> Unit) {
         )
     }
 }
+
+/** Counts the touches and the keys on a page */
+private class PageInput {
+    var count by mutableIntStateOf(0)
+}
+
+private val LocalPageInput = compositionLocalOf<PageInput?> { null }
+
+private fun Modifier.countInput(input: PageInput): Modifier =
+    onPreviewKeyEvent {
+        if (it.type == KeyEventType.KeyDown) input.count++
+        false
+    }.pointerInput(input) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            input.count++
+        }
+    }
 
 /** A page of [SettingsSection]s */
 @Composable
@@ -302,22 +345,52 @@ internal class SegmentedGroupScope {
     }
 }
 
-/** The surface of a row in a [SegmentedGroup]: a gap to the next one, and the group's corners at its ends */
+/**
+ * The surface of a row in a [SegmentedGroup]: a gap to the next one, and the group's corners at its ends. Everything in
+ * the row is cut to these corners, and so is what a press, a pointer or the keyboard shows on it.
+ *
+ * @param highlighted a search led to this row: see [searchHighlight]
+ * @param interactions those of the row's own click, for the ring that shows where the keyboard is
+ */
 @Composable
 internal fun Modifier.segment(
     isFirst: Boolean,
     isLast: Boolean,
     highlighted: Boolean = false,
     selected: Boolean = false,
+    interactions: InteractionSource? = null,
 ): Modifier {
-    val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
-    val shape = segmentShape(isFirst, isLast)
+    val shape = remember(isFirst, isLast) { segmentShape(isFirst, isLast) }
+    val fill by animateColorAsState(
+        if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
+        MaterialTheme.foundation.motion.state(),
+        label = "row",
+    )
     return padding(bottom = if (isLast) 0.dp else SEGMENT_GAP)
         .fillMaxWidth()
         .clip(shape)
-        .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
-        .then(if (highlighted) Modifier.border(foundation.shapes.hairline, foundation.colors.emphasis, shape) else Modifier)
+        .drawBehind { drawRect(fill) }
+        .searchHighlight(highlighted)
+        .then(if (interactions == null) Modifier else Modifier.focusRing(interactions, shape))
+}
+
+/** Fills what a search led to with Soft Slate, and lets it go again once it was seen: [SettingsSearchTarget] says when */
+@Composable
+internal fun Modifier.searchHighlight(
+    highlighted: Boolean,
+    shape: Shape = RectangleShape,
+): Modifier {
+    val motion = MaterialTheme.foundation.motion
+    val color = MaterialTheme.colorScheme.secondaryContainer
+    val shown by animateFloatAsState(
+        if (highlighted) 1f else 0f,
+        if (highlighted) motion.state() else motion.timed(HIGHLIGHT_FADE),
+        label = "search highlight",
+    )
+    return drawBehind {
+        if (shown > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = shown)
+    }
 }
 
 @Composable
@@ -370,20 +443,26 @@ internal fun SegmentedRow(
     selected: Boolean = false,
     destructive: Boolean = false,
     trailing: @Composable (() -> Unit)? = null,
-) = SegmentedRowContent(
-    modifier =
-        modifier
-            .segment(isFirst, isLast, highlighted, selected)
-            .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)),
-    title = title,
-    summary = summary,
-    value = value,
-    icon = icon,
-    enabled = enabled,
-    selected = selected,
-    destructive = destructive,
-    trailing = trailing,
-)
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val press =
+        if (onClick == null) {
+            Modifier
+        } else {
+            Modifier.clickable(enabled = enabled, role = Role.Button, interactionSource = interactions, onClick = onClick)
+        }
+    SegmentedRowContent(
+        modifier = modifier.segment(isFirst, isLast, highlighted, selected, interactions).then(press),
+        title = title,
+        summary = summary,
+        value = value,
+        icon = icon,
+        enabled = enabled,
+        selected = selected,
+        destructive = destructive,
+        trailing = trailing,
+    )
+}
 
 @Composable
 internal fun SegmentedSwitchRow(
@@ -397,17 +476,26 @@ internal fun SegmentedSwitchRow(
     enabled: Boolean = true,
     highlighted: Boolean = false,
     @DrawableRes icon: Int? = null,
-) = SegmentedRowContent(
-    modifier =
-        modifier
-            .segment(isFirst, isLast, highlighted)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-    title = AnnotatedString(title),
-    summary = summary?.let(::AnnotatedString),
-    icon = icon,
-    enabled = enabled,
-    trailing = { SettingsSwitch(checked, enabled) },
-)
+) {
+    val interactions = remember { MutableInteractionSource() }
+    SegmentedRowContent(
+        modifier =
+            modifier
+                .segment(isFirst, isLast, highlighted, interactions = interactions)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    interactionSource = interactions,
+                    onValueChange = onChange,
+                ),
+        title = AnnotatedString(title),
+        summary = summary?.let(::AnnotatedString),
+        icon = icon,
+        enabled = enabled,
+        trailing = { SettingsSwitch(checked, enabled) },
+    )
+}
 
 @Composable
 private fun SegmentedRowContent(
@@ -516,19 +604,30 @@ private fun SettingsDirectionalIcon(
     )
 }
 
-/** Scrolls a search target into view, then clears its visible mark. */
+/**
+ * Scrolls a search target into view and marks it long enough to be found. Where nothing moves the mark would vanish in a
+ * blink, so it waits there for the first touch or key.
+ */
 @Composable
 internal fun SettingsSearchTarget(
     isTarget: Boolean,
     content: @Composable (modifier: Modifier, highlighted: Boolean) -> Unit,
 ) {
     val requester = remember { BringIntoViewRequester() }
-    var highlighted by remember(isTarget) { mutableStateOf(isTarget) }
+    val motion = MaterialTheme.foundation.motion
+    val page = LocalPageInput.current
+    var highlighted by remember(isTarget) { mutableStateOf(false) }
     LaunchedEffect(isTarget) {
         if (isTarget) {
             withFrameNanos { }
             requester.bringIntoView()
-            delay(2_000)
+            highlighted = true
+            if (motion.enabled || page == null) {
+                delay(Motion.STATE + HIGHLIGHT_HOLD)
+            } else {
+                val before = page.count
+                snapshotFlow { page.count }.first { it != before }
+            }
             highlighted = false
         }
     }
@@ -582,6 +681,10 @@ internal fun SettingsSwitch(
 
 /** A disabled row's icon: its muted ink, fainter, beside its muted title */
 private const val DISABLED_ICON_ALPHA = 0.6f
+
+/** How long the row a search led to stays filled, and how long it takes to let go, in milliseconds */
+private const val HIGHLIGHT_HOLD = 1_200L
+private const val HIGHLIGHT_FADE = 500
 
 /** The gap between the rows of a [SegmentedRow] list */
 private val SEGMENT_GAP = 2.dp

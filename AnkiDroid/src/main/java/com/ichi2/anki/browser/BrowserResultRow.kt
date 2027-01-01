@@ -5,6 +5,7 @@ package com.ichi2.anki.browser
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ import com.ichi2.compose.theme.FoundationColors
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.focusRing
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
 import java.time.DateTimeException
@@ -264,13 +266,16 @@ internal fun BrowserResult(
     val titleStyle = remember(foundation.type.rowTitle, fontScale) { foundation.type.rowTitle.scaledBy(fontScale) }
     val detailStyle = remember(foundation.type.body, fontScale) { foundation.type.body.scaledBy(fontScale) }
     val maxLines = if (truncated) 1 else Int.MAX_VALUE
+    val interactions = remember { MutableInteractionSource() }
+    val shape = segmentShape(isFirst, isLast)
     Box(
         modifier
             .fillMaxWidth()
             .padding(horizontal = foundation.spacing.screenMargin)
             .padding(top = if (isFirst) 0.dp else SEGMENT_GAP)
-            .clip(segmentShape(isFirst, isLast))
+            .clip(shape)
             .background(if (highlighted) colors.progressTrack else MaterialTheme.colorScheme.surfaceContainerLow)
+            .focusRing(interactions, shape)
             .pointerInput(row != null) {
                 awaitPointerEventScope {
                     while (true) {
@@ -282,6 +287,7 @@ internal fun BrowserResult(
                 }
             }.combinedClickable(
                 enabled = row != null,
+                interactionSource = interactions,
                 onClick = onClick,
                 onLongClick = onLongClick,
                 onLongClickLabel =

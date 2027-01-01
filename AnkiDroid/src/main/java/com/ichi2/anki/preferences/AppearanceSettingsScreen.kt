@@ -124,17 +124,7 @@ internal fun AppearanceSettingsScreen(
         }
         Column {
             SettingsSearchTarget(searchTarget == stringResource(R.string.app_theme_key)) { modifier, highlighted ->
-                Column(
-                    if (highlighted) {
-                        modifier.border(
-                            foundation.shapes.hairline,
-                            foundation.colors.emphasis,
-                            foundation.shapes.button,
-                        )
-                    } else {
-                        modifier
-                    },
-                ) {
+                Column(modifier.searchHighlight(highlighted, foundation.shapes.group)) {
                     GroupHeading(stringResource(R.string.settings_appearance_mode), above = 0.dp)
                     AppearanceTiles(state, onAppearanceChange)
                 }

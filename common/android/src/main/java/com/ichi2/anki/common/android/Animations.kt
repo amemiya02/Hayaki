@@ -13,8 +13,8 @@ import com.ichi2.anki.common.preferences.AnimationPreferences
  * Animation related functionality for the app.
  */
 object Animations {
-    /** resolved against the supplied [Context] so the result uses the active profile */
-    private lateinit var preferencesProvider: (Context) -> AnimationPreferences
+    /** resolved against the supplied [Context] so the result uses the active profile; null in previews and tests without the app */
+    private var preferencesProvider: ((Context) -> AnimationPreferences)? = null
 
     /** Use during app startup to register the source of [AnimationPreferences]. */
     context(_: Application)
@@ -43,7 +43,7 @@ object Animations {
      * @return whether animations are enabled on the system and app settings
      */
     fun areAnimationsEnabled(context: Context): Boolean =
-        areSystemAnimationsEnabled(context) && !preferencesProvider(context).removeAppAnimations
+        areSystemAnimationsEnabled(context) && preferencesProvider?.invoke(context)?.removeAppAnimations != true
 }
 
 /**

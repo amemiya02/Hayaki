@@ -4,6 +4,7 @@ package com.ichi2.anki.study
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,7 @@ import com.ichi2.anki.ui.formatCount
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.focusRing
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What the person can do once a Deck is finished */
@@ -286,14 +288,17 @@ private fun SecondaryRow(
 ) {
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
+    val shape = segmentShape(isFirst, isLast)
+    val interactions = remember { MutableInteractionSource() }
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(segmentShape(isFirst, isLast))
+                .clip(shape)
                 .background(scheme.surfaceContainerLow)
+                .focusRing(interactions, shape)
                 .heightIn(min = foundation.spacing.listRow)
-                .clickable(role = Role.Button, onClick = action.onClick)
+                .clickable(role = Role.Button, interactionSource = interactions, onClick = action.onClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -319,18 +324,20 @@ private fun AboutDeck(descriptionHtml: String) {
     val foundation = MaterialTheme.foundation
     val scheme = MaterialTheme.colorScheme
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(segmentShape(isFirst = true, isLast = true))
-            .background(scheme.surfaceContainerLow),
+            .clip(foundation.shapes.group)
+            .background(scheme.surfaceContainerLow)
+            .focusRing(interactions, foundation.shapes.group),
     ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = foundation.spacing.listRow)
-                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .clickable(role = Role.Button, interactionSource = interactions) { expanded = !expanded }
                     .semantics {
                         // screen readers say "expanded" or "collapsed" from the action on offer
                         if (expanded) {

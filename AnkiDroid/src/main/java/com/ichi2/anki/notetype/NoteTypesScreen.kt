@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,14 +144,16 @@ internal fun NoteTypesScreen(
                 }
             }
             itemsIndexed(noteTypes, key = { _, item -> item.id }) { index, item ->
+                val interactions = remember { MutableInteractionSource() }
                 NoteTypeRow(
                     title = item.name,
                     subtitle = { NoteTypeCaption(noteTypeCounts(item.useCount, item.templateCount)) },
                     modifier =
                         Modifier
-                            .segment(isFirst = index == 0, isLast = index == noteTypes.lastIndex)
+                            .segment(isFirst = index == 0, isLast = index == noteTypes.lastIndex, interactions = interactions)
                             .combinedClickable(
                                 role = Role.Button,
+                                interactionSource = interactions,
                                 onClick = { onNoteType(item) },
                                 onLongClick = { onSelect(item) },
                             ).semantics { if (state.isInMultiSelectMode) selected = item.isSelected }
@@ -238,6 +241,7 @@ internal fun NoteTypeDetailPage(
                 }
                 SectionHeading(stringResource(R.string.note_type_templates))
                 detail.templates.forEachIndexed { index, template ->
+                    val interactions = remember { MutableInteractionSource() }
                     NoteTypeRow(
                         title = template.name,
                         leading = {
@@ -256,8 +260,8 @@ internal fun NoteTypeDetailPage(
                         },
                         modifier =
                             Modifier
-                                .segment(isFirst = index == 0, isLast = index == detail.templates.lastIndex)
-                                .clickable(role = Role.Button, onClick = { onTemplate(template) })
+                                .segment(isFirst = index == 0, isLast = index == detail.templates.lastIndex, interactions = interactions)
+                                .clickable(role = Role.Button, interactionSource = interactions, onClick = { onTemplate(template) })
                                 .padding(horizontal = 16.dp),
                     ) { SettingsChevron() }
                 }
@@ -286,6 +290,7 @@ private fun NoteTypeFieldRow(
     var handleY by remember { mutableFloatStateOf(0f) }
     val dragging = drag.active == index
     val target = !dragging && destination == index
+    val interactions = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
@@ -334,9 +339,14 @@ private fun NoteTypeFieldRow(
             },
             modifier =
                 Modifier
-                    .segment(isFirst = index == 0, isLast = index == fields.lastIndex, highlighted = target)
-                    .clickable(role = Role.Button, onClickLabel = label, onClick = { onField(row.field) })
-                    .padding(end = 16.dp),
+                    // where the dragged field would land
+                    .segment(isFirst = index == 0, isLast = index == fields.lastIndex, selected = target, interactions = interactions)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = label,
+                        interactionSource = interactions,
+                        onClick = { onField(row.field) },
+                    ).padding(end = 16.dp),
         ) {
             Icon(painterResource(CommonR.drawable.symbol_more_vert), contentDescription = null, tint = paper.colors.onBackgroundMuted)
         }

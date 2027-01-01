@@ -58,9 +58,9 @@
         <item name="cornerSize">@dimen/foundation_shape_dialog</item>
     </style>
 
-    <style name="ShapeAppearance.Foundation.CardSheet" parent="">
+    <style name="ShapeAppearance.Foundation.Group" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/foundation_shape_card_sheet</item>
+        <item name="cornerSize">@dimen/foundation_shape_group</item>
     </style>
 
     <style name="ShapeAppearance.Foundation.Button" parent="">
@@ -81,7 +81,7 @@
 
     <!-- Cards are tonal: a filled container, no outline and no shadow -->
     <style name="Widget.Foundation.Card" parent="Widget.Material3.CardView.Filled">
-        <item name="shapeAppearance">@style/ShapeAppearance.Foundation.CardSheet</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Foundation.Group</item>
         <item name="strokeWidth">0dp</item>
         <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
         <item name="cardElevation">@dimen/foundation_elevation_flat</item>

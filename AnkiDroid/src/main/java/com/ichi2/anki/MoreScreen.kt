@@ -280,7 +280,7 @@ private fun AccountCard(
             Modifier
                 .padding(start = foundation.spacing.screenMargin, end = foundation.spacing.screenMargin, top = 16.dp)
                 .fillMaxWidth()
-                .clip(foundation.shapes.large)
+                .clip(foundation.shapes.group)
                 .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
                 .clickable(role = Role.Button, onClick = actions::onAccount)
                 .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)

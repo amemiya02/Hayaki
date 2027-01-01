@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
-import com.ichi2.compose.theme.segmentShape
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.time.Duration
@@ -64,7 +63,7 @@ internal fun FinishedSessionCard(summary: ReviewSessionSummary) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(segmentShape(isFirst = true, isLast = true))
+                .clip(MaterialTheme.foundation.shapes.group)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

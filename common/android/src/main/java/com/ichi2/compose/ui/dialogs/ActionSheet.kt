@@ -8,6 +8,7 @@ import androidx.activity.ComponentDialog
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +46,7 @@ import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.focusRing
 
 /** A command of an [ActionSheet]. [destructive] commands are in the error colour. */
 data class SheetAction(
@@ -135,12 +138,14 @@ private fun SheetActionRow(
     // of the icon, the label and the detail: one colour when the command is disabled
     val disabled = colors.onBackground.copy(alpha = DISABLED_ALPHA).takeIf { !action.enabled }
     val command = disabled ?: MaterialTheme.colorScheme.error.takeIf { action.destructive }
+    val interactions = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(enabled = action.enabled, role = Role.Button, onClick = onClick)
+            .focusRing(interactions, shape)
+            .clickable(enabled = action.enabled, role = Role.Button, interactionSource = interactions, onClick = onClick)
             .heightIn(min = foundation.spacing.settingsRow)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),

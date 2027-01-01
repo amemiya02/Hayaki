@@ -154,7 +154,7 @@
         <item name="shapeCornerSizeExtraLargeIncreased">@dimen/foundation_shape_extra_large</item>
         <item name="shapeCornerSizeExtraExtraLarge">@dimen/foundation_shape_extra_large</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Foundation.Small</item>
-        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Foundation.CardSheet</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Foundation.Group</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Foundation.Dialog</item>
         <item name="materialButtonStyle">@style/Widget.Foundation.Button</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.Foundation.Button.Outlined</item>

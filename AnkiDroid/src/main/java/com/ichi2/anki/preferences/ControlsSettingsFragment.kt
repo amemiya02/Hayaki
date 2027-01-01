@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import androidx.annotation.XmlRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -379,11 +380,12 @@ private fun ControlActionRow(
                 if (bindings.isEmpty()) null else ({ BindingChips(bindings, Modifier.widthIn(max = chipWidth)) })
             if (stack && bindings.isNotEmpty()) {
                 val foundation = MaterialTheme.foundation
+                val interactions = remember { MutableInteractionSource() }
                 Column(
                     modifier =
                         modifier
-                            .segment(isFirst, isLast, highlighted)
-                            .clickable(role = Role.Button, onClick = edit)
+                            .segment(isFirst, isLast, highlighted, interactions = interactions)
+                            .clickable(role = Role.Button, interactionSource = interactions, onClick = edit)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
