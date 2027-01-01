@@ -6,10 +6,11 @@ package com.ichi2.anki.reviewreminders
 import android.app.Dialog
 import android.os.Bundle
 import android.os.Parcelable
-import android.view.Gravity
-import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,7 +34,7 @@ import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.ext.getParcelableCompat
 import com.ichi2.anki.utils.ext.requireParcelable
-import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.dialogs.createSheetDialog
 import com.ichi2.utils.Permissions
 import kotlinx.coroutines.flow.update
 import kotlinx.parcelize.Parcelize
@@ -67,42 +68,77 @@ class AddEditReminderDialog : DialogFragment() {
             val time = result.requireParcelable<ReviewReminderTime>(ReviewReminderTimeDialog.RESULT_TIME)
             viewModel.draft.update { it.copy(time = time) }
         }
+        childFragmentManager.setFragmentResultListener(REQUEST_DISCARD_CHANGES, this) { _, _ -> dismiss() }
 
-        childFragmentManager.setFragmentResultListener(REQUEST_DELETE_REMINDER, this) { _, _ -> finish(null) }
-
-        return createPaperDialog(requireContext(), onOutsideClick = ::dismiss) {
+        return createSheetDialog(requireContext()) {
             val draft by viewModel.draft.collectAsStateWithLifecycle()
             var deckName by remember(draft.deckId) { mutableStateOf<String?>(null) }
+            var sheetEpoch by remember { mutableIntStateOf(0) }
+
             LaunchedEffect(draft.deckId) {
                 val (id, name) = resolveDeck(draft.deckId)
                 if (id == draft.deckId) {
                     deckName = name
                 } else {
-                    viewModel.draft.update { it.copy(deckId = id) }
+                    viewModel.applyResolvedDeckId(id)
                 }
             }
-            ReminderEditor(
-                draft = draft,
-                deckName = deckName,
-                editing = mode is DialogMode.Edit,
-                onDraftChange = { viewModel.draft.value = it },
-                onTime = { ReviewReminderTimeDialog.newInstance(draft.time).show(childFragmentManager, "reminder_time") },
-                onDeck = {
-                    startDeckSelection(
-                        allowAll = true,
-                        allowFiltered = true,
-                        skipEmptyDefault = true,
-                        selectedDeckId = draft.deckId,
-                    )
-                },
-                onDismiss = ::dismiss,
-                onSave = ::saveReminder,
-                onDelete = ::confirmDelete,
-            )
+
+            fun requestDismiss(fromSheet: Boolean) {
+                if (viewModel.hasUnsavedChanges) {
+                    if (fromSheet) sheetEpoch++
+                    confirmDiscardChanges()
+                } else {
+                    dismiss()
+                }
+            }
+
+            key(sheetEpoch) {
+                ReminderEditor(
+                    draft = draft,
+                    deckName = deckName,
+                    editing = mode is DialogMode.Edit,
+                    onDraftChange = { viewModel.draft.value = it },
+                    onTime = { ReviewReminderTimeDialog.newInstance(draft.time).show(childFragmentManager, "reminder_time") },
+                    onDeck = {
+                        startDeckSelection(
+                            allowAll = true,
+                            allowFiltered = true,
+                            skipEmptyDefault = true,
+                            selectedDeckId = draft.deckId,
+                        )
+                    },
+                    onDismiss = { requestDismiss(fromSheet = true) },
+                    onSave = ::saveReminder,
+                    onDelete = { finish(null) },
+                )
+            }
         }.apply {
-            window?.setGravity(Gravity.BOTTOM)
-            window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            onBackPressedDispatcher.addCallback(
+                this@AddEditReminderDialog,
+                object : OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() {
+                        if (viewModel.hasUnsavedChanges) {
+                            confirmDiscardChanges()
+                        } else {
+                            dismiss()
+                        }
+                    }
+                },
+            )
         }
+    }
+
+    private fun confirmDiscardChanges() {
+        if (childFragmentManager.findFragmentByTag(TAG_DISCARD_CONFIRM) != null) return
+        ConfirmationDialog
+            .newInstance(
+                requestKey = REQUEST_DISCARD_CHANGES,
+                title = TR.cardTemplatesDiscardChanges(),
+                message = "",
+                positiveButtonText = getString(CommonString.discard),
+                destructive = true,
+            ).show(childFragmentManager, TAG_DISCARD_CONFIRM)
     }
 
     private suspend fun resolveDeck(id: DeckId): Pair<DeckId, String> {
@@ -131,17 +167,6 @@ class AddEditReminderDialog : DialogFragment() {
         }
     }
 
-    private fun confirmDelete() {
-        ConfirmationDialog
-            .newInstance(
-                requestKey = REQUEST_DELETE_REMINDER,
-                title = getString(CommonString.add_edit_reminder_delete_confirmation_title),
-                message = getString(CommonString.add_edit_reminder_delete_confirmation_message),
-                positiveButtonText = getString(CommonString.dialog_positive_delete),
-                destructive = true,
-            ).show(childFragmentManager, "delete_reminder")
-    }
-
     private fun finish(reminder: ReviewReminder?) {
         setFragmentResult(
             REQUEST_ADD_EDIT_REMINDER,
@@ -155,8 +180,9 @@ class AddEditReminderDialog : DialogFragment() {
 
     companion object {
         const val ARG_DIALOG_MODE = "arg_dialog_mode"
-        private const val REQUEST_DELETE_REMINDER = "request_delete_reminder"
         private const val REQUEST_ADD_EDIT_REMINDER = "request_add_edit"
+        private const val REQUEST_DISCARD_CHANGES = "request_discard_changes"
+        private const val TAG_DISCARD_CONFIRM = "discard_reminder_changes"
         private const val RESULT_MODE = "result_mode"
         private const val RESULT_REMINDER = "result_reminder"
 

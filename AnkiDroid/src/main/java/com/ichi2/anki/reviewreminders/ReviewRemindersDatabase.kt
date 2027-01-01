@@ -125,13 +125,14 @@ object ReviewRemindersDatabase {
      * - Version 2: [ReviewReminderSchemaV2]: 25 January 2026 - Added [ReviewReminder.onlyNotifyIfNoReviews]
      * - Version 3: [ReviewReminderSchemaV3]: 8 February 2026 - Added [ReviewReminder.latestNotifTime]
      * - Version 4: [ReviewReminderSchemaV4]: 4 October 2026 - Fixed having [ReviewReminderScope.DeckSpecific.cachedDeckName] serialized
-     * - Version 5: [ReviewReminder]: 4 October 2026 - Added [ReviewReminder.thresholdFilter]
+     * - Version 5: [ReviewReminderSchemaV5]: 4 October 2026 - Added [ReviewReminder.thresholdFilter]
+     * - Version 6: [ReviewReminder]: Added [ReviewReminder.days]
      *
      * @see [oldReviewReminderSchemasForMigration]
      * @see [ReviewReminder]
      */
     @VisibleForTesting
-    var schemaVersion = ReviewReminderSchemaVersion(5)
+    var schemaVersion = ReviewReminderSchemaVersion(6)
 
     /**
      * A map of all old [ReviewReminderSchema]s that [ReviewRemindersDatabase.performSchemaMigration] will attempt to migrate old
@@ -152,7 +153,8 @@ object ReviewRemindersDatabase {
             ReviewReminderSchemaVersion(2) to ReviewReminderSchemaV2::class,
             ReviewReminderSchemaVersion(3) to ReviewReminderSchemaV3::class,
             ReviewReminderSchemaVersion(4) to ReviewReminderSchemaV4::class,
-            ReviewReminderSchemaVersion(5) to ReviewReminder::class, // Most up-to-date version
+            ReviewReminderSchemaVersion(5) to ReviewReminderSchemaV5::class,
+            ReviewReminderSchemaVersion(6) to ReviewReminder::class, // Most up-to-date version
         )
 
     /**

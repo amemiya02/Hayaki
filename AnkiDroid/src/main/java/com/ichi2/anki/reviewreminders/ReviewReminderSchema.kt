@@ -185,5 +185,34 @@ data class ReviewReminderSchemaV4(
     val profileID: String,
     val onlyNotifyIfNoReviews: Boolean,
 ) : ReviewReminderSchema {
+    override fun migrate(): ReviewReminderSchemaV5 =
+        ReviewReminderSchemaV5(
+            id = id,
+            time = time,
+            cardTriggerThreshold = cardTriggerThreshold,
+            scope = scope,
+            enabled = enabled,
+            latestNotifTime = latestNotifTime,
+            profileID = profileID,
+            onlyNotifyIfNoReviews = onlyNotifyIfNoReviews,
+            thresholdFilter = ReviewReminderThresholdFilter(),
+        )
+}
+
+/**
+ * Version 5 of [ReviewReminderSchema]. Updated to Version 6 by adding [ReviewReminder.days].
+ */
+@Serializable
+data class ReviewReminderSchemaV5(
+    override val id: ReviewReminderId,
+    val time: ReviewReminderTime,
+    val cardTriggerThreshold: ReviewReminderCardTriggerThreshold,
+    val scope: ReviewReminderScope,
+    var enabled: Boolean,
+    var latestNotifTime: EpochMilliseconds,
+    val profileID: String,
+    val onlyNotifyIfNoReviews: Boolean,
+    val thresholdFilter: ReviewReminderThresholdFilter,
+) : ReviewReminderSchema {
     override fun migrate(): ReviewReminder = ReviewReminder.createViaMigration(this)
 }

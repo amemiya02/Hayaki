@@ -5,8 +5,9 @@ package com.ichi2.anki.reviewreminders
 import android.app.Dialog
 import android.os.Bundle
 import android.text.format.DateFormat
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -38,6 +37,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.utils.ext.requireParcelable
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.TextAction
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogActions
@@ -51,31 +51,42 @@ internal class ReviewReminderTimeDialog : DialogFragment() {
         return createPaperDialog(requireContext()) {
             val paper = MaterialTheme.foundation
             val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-            val preferInput = LocalDensity.current.fontScale >= 1.5f
-            var keyboard by rememberSaveable { mutableStateOf(preferInput) }
+            val largeText = LocalDensity.current.fontScale >= 1.5f
+            var keyboard by rememberSaveable { mutableStateOf(largeText) }
             val picker = rememberTimePickerState(initialHour = time.hour, initialMinute = time.minute, is24Hour = is24Hour)
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp).semantics { dialog() },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = if (largeText) 8.dp else 16.dp,
+                            vertical = 16.dp,
+                        ).semantics { dialog() },
                 shape = paper.shapes.dialog,
-                color = paper.colors.background,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = paper.colors.onBackground,
-                border = BorderStroke(paper.shapes.hairline, paper.colors.outline),
             ) {
-                Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
+                Column(Modifier.padding(horizontal = if (largeText) 12.dp else 20.dp, vertical = 20.dp)) {
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Column(Modifier.fillMaxWidth()) { DialogTitle(stringResource(R.string.review_reminder_select_time)) }
-                        if (keyboard) TimeInput(picker) else TimePicker(picker)
-                        TextButton(onClick = { keyboard = !keyboard }) {
-                            Text(
+                        // Keep TimeInput at its full natural width (especially 12h English at 200% font size) instead of squeezing the hour/minute boxes.
+                        Box(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (keyboard) TimeInput(picker) else TimePicker(picker)
+                        }
+                        TextAction(
+                            label =
                                 stringResource(
                                     if (keyboard) R.string.review_reminder_clock_input else R.string.review_reminder_keyboard_input,
                                 ),
-                            )
-                        }
+                            onClick = { keyboard = !keyboard },
+                        )
                     }
                     DialogActions(
                         listOf(
@@ -92,7 +103,7 @@ internal class ReviewReminderTimeDialog : DialogFragment() {
                                 DialogActionStyle.Filled,
                             ),
                         ),
-                        Modifier.padding(top = 24.dp),
+                        Modifier.padding(top = 20.dp),
                     )
                 }
             }

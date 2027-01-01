@@ -97,20 +97,13 @@ class ReviewReminderWorkflowTest : RobolectricTest() {
             compose.onNodeWithText(saved.time.toFormattedString(reminders.requireContext())).performClick()
             advanceRobolectricLooper()
             compose.onNodeWithText(reminders.getString(CommonString.dialog_positive_delete)).performScrollTo().performClick()
-            advanceRobolectricLooper()
-            val confirmationTitle = reminders.getString(CommonString.add_edit_reminder_delete_confirmation_title)
-            compose.onNodeWithText(confirmationTitle).assertIsDisplayed()
-            compose
-                .onNode(
-                    hasText(reminders.getString(CommonString.dialog_positive_delete)) and
-                        hasAnyAncestor(hasAnyDescendant(hasText(confirmationTitle))),
-                ).performClick()
             advanceRobolectricLooperUntil { storedReminder() == null }
+            compose.onNodeWithText(reminders.getString(CommonString.undo)).assertIsDisplayed()
             compose.onNodeWithText(reminders.getString(CommonString.you_have_no_review_reminders)).assertIsDisplayed()
             // the empty page has its own button for the first reminder
             compose.onNodeWithText(reminders.getString(CommonString.add_reminder)).performClick()
             advanceRobolectricLooper()
-            compose.onNodeWithText(reminders.getString(R.string.review_reminder_deck)).assertIsDisplayed()
+            compose.onNodeWithText(reminders.getString(R.string.review_reminder_deck)).performScrollTo().assertIsDisplayed()
         }
     }
 

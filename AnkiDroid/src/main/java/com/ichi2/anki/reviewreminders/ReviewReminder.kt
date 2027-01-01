@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Parcelable
 import android.text.format.DateFormat
 import com.ichi2.anki.CollectionManager.withCol
+import com.ichi2.anki.R
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.EpochMilliseconds
@@ -17,7 +18,10 @@ import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import timber.log.Timber
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import java.util.Calendar
+import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
@@ -169,6 +173,96 @@ sealed class ReviewReminderScope : Parcelable {
 }
 
 /**
+ * Days of the week on which a [ReviewReminder] fires, encoded as a 7-bit mask indexed by
+ * [Calendar.SUNDAY] (bit 0) through [Calendar.SATURDAY] (bit 6).
+ */
+@JvmInline
+@Serializable
+@Parcelize
+value class ReviewReminderDays(
+    val mask: Int = ALL_DAYS_MASK,
+) : Parcelable {
+    init {
+        require(mask in 0..ALL_DAYS_MASK) { "Day mask must be in 0..$ALL_DAYS_MASK" }
+    }
+
+    val isEmpty: Boolean get() = mask == 0
+
+    val isEveryDay: Boolean get() = mask == ALL_DAYS_MASK
+
+    val size: Int get() = Integer.bitCount(mask)
+
+    operator fun contains(calendarDayOfWeek: Int): Boolean =
+        calendarDayOfWeek in Calendar.SUNDAY..Calendar.SATURDAY && (mask and bitFor(calendarDayOfWeek)) != 0
+
+    fun toggled(calendarDayOfWeek: Int): ReviewReminderDays =
+        if (calendarDayOfWeek in Calendar.SUNDAY..Calendar.SATURDAY) {
+            ReviewReminderDays(mask xor bitFor(calendarDayOfWeek))
+        } else {
+            this
+        }
+
+    fun formatShort(context: Context): String {
+        if (isEveryDay) return context.getString(R.string.polish_reminder_every_day)
+        if (mask == WEEKDAYS_MASK) return context.getString(R.string.polish_reminder_weekdays)
+        if (mask == WEEKENDS_MASK) return context.getString(R.string.polish_reminder_weekends)
+        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+        val separator = if (locale.language == "zh" || locale.language == "ja") "、" else ", "
+        return orderedCalendarDays(locale)
+            .filter { it in this }
+            .joinToString(separator) { calendarDayToJavaDay(it).getDisplayName(TextStyle.SHORT, locale) }
+    }
+
+    companion object {
+        const val ALL_DAYS_MASK = 0b111_1111
+        val ALL = ReviewReminderDays(ALL_DAYS_MASK)
+        private val WEEKDAYS_MASK =
+            bitFor(Calendar.MONDAY) or
+                bitFor(Calendar.TUESDAY) or
+                bitFor(Calendar.WEDNESDAY) or
+                bitFor(Calendar.THURSDAY) or
+                bitFor(Calendar.FRIDAY)
+        private val WEEKENDS_MASK = bitFor(Calendar.SATURDAY) or bitFor(Calendar.SUNDAY)
+
+        fun of(vararg calendarDays: Int): ReviewReminderDays = ReviewReminderDays(calendarDays.fold(0) { acc, day -> acc or bitFor(day) })
+
+        fun bitFor(calendarDayOfWeek: Int): Int = 1 shl (calendarDayOfWeek - Calendar.SUNDAY)
+
+        /** Returns the 7 [Calendar] weekday constants starting on the locale's first day of the week (Monday for zh). */
+        fun orderedCalendarDays(locale: Locale): List<Int> {
+            val first =
+                if (locale.language == "zh") {
+                    Calendar.MONDAY
+                } else {
+                    Calendar.getInstance(locale).firstDayOfWeek
+                }
+            return List(7) { offset -> ((first - Calendar.SUNDAY + offset) % 7) + Calendar.SUNDAY }
+        }
+
+        fun calendarDayToJavaDay(calendarDayOfWeek: Int): DayOfWeek =
+            when (calendarDayOfWeek) {
+                Calendar.MONDAY -> DayOfWeek.MONDAY
+                Calendar.TUESDAY -> DayOfWeek.TUESDAY
+                Calendar.WEDNESDAY -> DayOfWeek.WEDNESDAY
+                Calendar.THURSDAY -> DayOfWeek.THURSDAY
+                Calendar.FRIDAY -> DayOfWeek.FRIDAY
+                Calendar.SATURDAY -> DayOfWeek.SATURDAY
+                else -> DayOfWeek.SUNDAY
+            }
+
+        fun narrowLabel(
+            calendarDayOfWeek: Int,
+            locale: Locale,
+        ): String = calendarDayToJavaDay(calendarDayOfWeek).getDisplayName(TextStyle.NARROW, locale)
+
+        fun fullLabel(
+            calendarDayOfWeek: Int,
+            locale: Locale,
+        ): String = calendarDayToJavaDay(calendarDayOfWeek).getDisplayName(TextStyle.FULL, locale)
+    }
+}
+
+/**
  * A "review reminder" is a recurring scheduled notification that reminds the user
  * to review their Anki cards. Individual instances of a review reminder firing and showing up
  * on the user's phone are called "notifications".
@@ -223,6 +317,7 @@ data class ReviewReminder private constructor(
     val profileID: String,
     val onlyNotifyIfNoReviews: Boolean,
     val thresholdFilter: ReviewReminderThresholdFilter,
+    val days: ReviewReminderDays = ReviewReminderDays.ALL,
 ) : Parcelable,
     ReviewReminderSchema {
     companion object {
@@ -239,6 +334,7 @@ data class ReviewReminder private constructor(
             profileID: String = "",
             onlyNotifyIfNoReviews: Boolean = false,
             thresholdFilter: ReviewReminderThresholdFilter = ReviewReminderThresholdFilter(),
+            days: ReviewReminderDays = ReviewReminderDays.ALL,
         ) = ReviewReminder(
             id = ReviewReminderId.getAndIncrementNextFreeReminderId(),
             time,
@@ -249,6 +345,7 @@ data class ReviewReminder private constructor(
             profileID,
             onlyNotifyIfNoReviews,
             thresholdFilter,
+            days,
         )
 
         /**
@@ -260,7 +357,7 @@ data class ReviewReminder private constructor(
          * and become orphaned. Note that this method must be located here because the constructor of [ReviewReminder]
          * (and hence access to the [id] field) is private.
          */
-        fun createViaMigration(latestOutdatedSchema: ReviewReminderSchemaV4) =
+        fun createViaMigration(latestOutdatedSchema: ReviewReminderSchemaV5) =
             ReviewReminder(
                 id = latestOutdatedSchema.id,
                 time = latestOutdatedSchema.time,
@@ -270,7 +367,8 @@ data class ReviewReminder private constructor(
                 latestNotifTime = latestOutdatedSchema.latestNotifTime,
                 profileID = latestOutdatedSchema.profileID,
                 onlyNotifyIfNoReviews = latestOutdatedSchema.onlyNotifyIfNoReviews,
-                thresholdFilter = ReviewReminderThresholdFilter(),
+                thresholdFilter = latestOutdatedSchema.thresholdFilter,
+                days = ReviewReminderDays.ALL,
             )
     }
 

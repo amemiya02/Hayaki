@@ -11,7 +11,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.IdRes
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -19,6 +21,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.R
 import com.ichi2.anki.SingleFragmentActivity
@@ -145,13 +148,27 @@ class ScheduleRemindersFragment : Fragment() {
             ReviewReminderAlarmManager.scheduleReviewReminderNotification(context, updated, attemptImmediateNotification = false)
         }
         refreshReminders()
-        if (troubleshootingViewModel.state.value.summaryStatus != SummaryStatus.Error) {
-            val message =
-                when {
-                    original == null -> R.string.review_reminder_added
-                    updated == null -> R.string.review_reminder_deleted
-                    else -> R.string.review_reminder_saved
+        if (original != null && updated == null) {
+            snackbar.currentSnackbarData?.dismiss()
+            val outcome =
+                snackbar.showSnackbar(
+                    message = getString(R.string.review_reminder_deleted),
+                    actionLabel = getString(CommonString.undo),
+                    duration = SnackbarDuration.Long,
+                )
+            if (outcome == SnackbarResult.ActionPerformed) {
+                ReviewRemindersDatabase.replaceReminder(null, original)
+                if (original.enabled) {
+                    ReviewReminderAlarmManager.scheduleReviewReminderNotification(
+                        context,
+                        original,
+                        attemptImmediateNotification = false,
+                    )
                 }
+                refreshReminders()
+            }
+        } else if (troubleshootingViewModel.state.value.summaryStatus != SummaryStatus.Error) {
+            val message = if (original == null) R.string.review_reminder_added else R.string.review_reminder_saved
             snackbar.showSnackbar(getString(message))
         }
     }

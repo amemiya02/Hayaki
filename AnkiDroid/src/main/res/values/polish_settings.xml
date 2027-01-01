@@ -21,4 +21,8 @@
         <item quantity="one">%d unused file</item>
         <item quantity="other">%d unused files</item>
     </plurals>
+    <string name="polish_reminders_empty_body">Get a reminder to study due cards at the time you choose.</string>
+    <string name="polish_reminder_every_day">Every day</string>
+    <string name="polish_reminder_weekdays">Weekdays</string>
+    <string name="polish_reminder_weekends">Weekends</string>
 </resources>

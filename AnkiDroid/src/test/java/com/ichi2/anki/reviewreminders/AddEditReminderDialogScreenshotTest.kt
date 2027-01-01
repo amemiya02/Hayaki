@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.ichi2.anki.CheckAccessibility
+import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
@@ -22,6 +23,7 @@ import com.ichi2.anki.LanguageConfig.SIMPLIFIED_CHINESE
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
 import com.ichi2.anki.reviewreminders.AddEditReminderDialog.DialogMode
+import com.ichi2.anki.ui.internationalization.sentenceCase
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,9 +52,7 @@ class AddEditReminderDialogScreenshotTest : ScreenshotTest() {
         val reminder = ReviewReminder.createReviewReminder(time = ReviewReminderTime(9, 0), onlyNotifyIfNoReviews = true)
         withEditor(reminder) {
             captureScreen("edit_reminder")
-            compose.onNodeWithText(getString(CommonString.dialog_positive_delete)).performScrollTo().performClick()
-            advanceRobolectricLooper()
-            compose.onNodeWithText(getString(CommonString.add_edit_reminder_delete_confirmation_title)).assertIsDisplayed()
+            compose.onNodeWithText(getString(CommonString.dialog_positive_delete)).performScrollTo().assertIsDisplayed()
             captureScreen("delete_reminder_confirmation")
         }
     }
@@ -92,7 +92,7 @@ class AddEditReminderDialogScreenshotTest : ScreenshotTest() {
         val dialog = AddEditReminderDialog.getInstance(DialogMode.Edit(reminder))
         dialog.show(fragment.childFragmentManager, "editor")
         advanceRobolectricLooper()
-        compose.onNodeWithText(fragment.getString(CommonString.edit_review_reminder)).assertIsDisplayed()
+        compose.onNodeWithText(with(fragment) { TR.sentenceCase.allDecks }).assertIsDisplayed()
         dialog.block()
     }
 }

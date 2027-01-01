@@ -18,4 +18,8 @@
     <plurals name="polish_media_check_unused">
         <item quantity="other">未使用ファイル %d&#160;件</item>
     </plurals>
+    <string name="polish_reminders_empty_body">選んだ時間に期限の来たカードの学習をお知らせします。</string>
+    <string name="polish_reminder_every_day">毎日</string>
+    <string name="polish_reminder_weekdays">平日</string>
+    <string name="polish_reminder_weekends">週末</string>
 </resources>

@@ -143,6 +143,13 @@ object ReviewReminderAlarmManager {
             if (before(currentTimestamp) || this == currentTimestamp) {
                 add(Calendar.DAY_OF_YEAR, 1)
             }
+            if (!reviewReminder.days.isEmpty) {
+                var guard = 0
+                while (get(Calendar.DAY_OF_WEEK) !in reviewReminder.days && guard < 7) {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    guard++
+                }
+            }
         }
 
         AlarmManagement.useAlarmManager(

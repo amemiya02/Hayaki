@@ -18,6 +18,7 @@ import com.ichi2.anki.NotificationChannel
 import com.ichi2.anki.R
 import com.ichi2.anki.canUserAccessDeck
 import com.ichi2.anki.common.android.AnkiBroadcastReceiver
+import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.utils.ext.allDecksCounts
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.EpochMilliseconds
@@ -35,6 +36,7 @@ import com.ichi2.anki.utils.ext.getParcelableCompat
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
 import net.ankiweb.rsdroid.BackendException
 import timber.log.Timber
+import java.util.Calendar
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -140,6 +142,15 @@ class NotificationService : AnkiBroadcastReceiver() {
 
             // Send the notification
             try {
+                if (isRecurringNotification &&
+                    !reminderForNotification.days.isEmpty &&
+                    TimeManager.time.calendar().get(Calendar.DAY_OF_WEEK) !in reminderForNotification.days
+                ) {
+                    Timber.i(
+                        "${reminderLogPrefix(reviewReminderId)} skip: Aborting notification because today is not in reminder days",
+                    )
+                    return
+                }
                 sendReviewReminderNotification(context, reminderForNotification)
             } catch (e: BackendException) {
                 // This may occur if the collection is blocked, in which case we should fail gracefully

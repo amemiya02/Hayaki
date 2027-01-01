@@ -438,14 +438,14 @@ class ReviewRemindersDatabaseTest : RobolectricTest() {
      */
     @Test
     fun `current schema version points to ReviewReminder`() {
-        assertThat(ReviewRemindersDatabase.schemaVersion.value, equalTo(5))
+        assertThat(ReviewRemindersDatabase.schemaVersion.value, equalTo(6))
         assertThat(
             ReviewRemindersDatabase
                 .oldReviewReminderSchemasForMigration
                 .keys
                 .last()
                 .value,
-            equalTo(5),
+            equalTo(6),
         )
         assertThat(
             ReviewRemindersDatabase
@@ -528,14 +528,15 @@ class ReviewRemindersDatabaseTest : RobolectricTest() {
                 "latestNotifTime": 1790927620897,
                 "profileID": "",
                 "onlyNotifyIfNoReviews": false,
-                "thresholdFilter": {}
+                "thresholdFilter": {},
+                "days": 127
               }
             }
             """.trimIndent()
 
         val rawString =
             buildJsonObject {
-                put("version", 5)
+                put("version", 6)
                 put("remindersMapJson", remindersMapJson)
             }.toString()
 
@@ -565,6 +566,7 @@ class ReviewRemindersDatabaseTest : RobolectricTest() {
                 "profileID" to String::class,
                 "onlyNotifyIfNoReviews" to Boolean::class,
                 "thresholdFilter" to ReviewReminderThresholdFilter::class,
+                "days" to ReviewReminderDays::class,
             )
 
         val actualPropertiesWithTypes =
@@ -850,6 +852,37 @@ class ReviewRemindersDatabaseTest : RobolectricTest() {
                                         countRev = true,
                                     ),
                             ).apply { latestNotifTime = 1771193762000 },
+                ),
+            )
+        }
+
+    @Test
+    fun `review reminder v5 to v6 migration works`() =
+        runTest {
+            assertMigrationsWork(
+                MigrationTestCase(
+                    inputVersion = ReviewReminderSchemaVersion(5),
+                    inputJson =
+                        """
+                        {"id":0,"time":{"hour":9,"minute":15},"cardTriggerThreshold":3,"scope":{"type":"com.ichi2.anki.reviewreminders.ReviewReminderScope.DeckSpecific","did":$did1},"enabled":true,"latestNotifTime":1771193761002,"profileID":"","onlyNotifyIfNoReviews":true,"thresholdFilter":{"countNew":true,"countLrn":false,"countRev":true}}
+                        """.trimIndent(),
+                    expectedOutput =
+                        ReviewReminder
+                            .createReviewReminder(
+                                time = ReviewReminderTime(9, 15),
+                                cardTriggerThreshold = ReviewReminderCardTriggerThreshold(3),
+                                scope = scope1,
+                                enabled = true,
+                                profileID = "",
+                                onlyNotifyIfNoReviews = true,
+                                thresholdFilter =
+                                    ReviewReminderThresholdFilter(
+                                        countNew = true,
+                                        countLrn = false,
+                                        countRev = true,
+                                    ),
+                                days = ReviewReminderDays.ALL,
+                            ).apply { latestNotifTime = 1771193761002 },
                 ),
             )
         }
