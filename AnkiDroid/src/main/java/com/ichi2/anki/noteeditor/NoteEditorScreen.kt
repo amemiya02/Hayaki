@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -111,7 +110,7 @@ internal fun NoteEditorAppBar(
             )
         }
         Text(
-            text = stringResource(if (adding) CommonString.menu_add else CommonString.cardeditor_title_edit_card),
+            text = stringResource(if (adding) CommonString.menu_add_note else CommonString.cardeditor_title_edit_card),
             modifier = Modifier.weight(1f).semantics { heading() },
             color = foundation.colors.onBackground,
             style = foundation.type.summary,
@@ -151,8 +150,10 @@ internal fun NoteEditorAppBar(
     }
 }
 
-/** @param inOneRow shortens long names rather than give the second one a row of its own */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Note Type and Deck chips: kept on one line with Note Type capped at 40% of the width, and stacked
+ * below each other only from 175% text (unless [inOneRow] forces one row for a compact window).
+ */
 @Composable
 internal fun NoteEditorSelectors(
     noteType: String,
@@ -168,7 +169,8 @@ internal fun NoteEditorSelectors(
         EditorChip(
             label = tr().notetypesNotetype(),
             value = noteType,
-            icon = if (adding) R.drawable.symbol_arrow_drop_down else R.drawable.symbol_swap_horiz,
+            leadingIcon = R.drawable.symbol_description,
+            trailingIcon = if (adding) R.drawable.symbol_arrow_drop_down else R.drawable.symbol_swap_horiz,
             onClick = onNoteTypeClick,
             modifier = modifier,
         )
@@ -178,24 +180,25 @@ internal fun NoteEditorSelectors(
             // a Note with several Cards can have them in several Decks, and only this Card moves: its value names itself
             label = if (isCardDeck) null else tr().decksDeck(),
             value = if (isCardDeck) "${stringResource(CommonString.CardEditorCardDeck)} $deckPath" else deckPath,
-            icon = R.drawable.symbol_arrow_drop_down,
+            leadingIcon = R.drawable.symbol_stacks,
+            trailingIcon = R.drawable.symbol_arrow_drop_down,
             onClick = onDeckClick,
             modifier = modifier,
         )
     }
-    val spacing = Arrangement.spacedBy(8.dp)
-    if (inOneRow) {
-        BoxWithConstraints {
-            val half = maxWidth / 2
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
-                noteTypeChip(Modifier.widthIn(max = half))
-                deckChip(Modifier.weight(1f, fill = false))
-            }
-        }
-    } else {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+    val stack = LocalDensity.current.fontScale >= 1.75f && !inOneRow
+    if (stack) {
+        Column(Modifier.fillMaxWidth()) {
             noteTypeChip(Modifier)
             deckChip(Modifier)
+        }
+    } else {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val noteTypeCap = maxWidth * 0.4f
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                noteTypeChip(Modifier.widthIn(max = noteTypeCap))
+                deckChip(Modifier.weight(1f, fill = false))
+            }
         }
     }
 }
@@ -205,7 +208,8 @@ internal fun NoteEditorSelectors(
 private fun EditorChip(
     label: String?,
     value: String,
-    @DrawableRes icon: Int,
+    @DrawableRes leadingIcon: Int,
+    @DrawableRes trailingIcon: Int,
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
@@ -213,12 +217,14 @@ private fun EditorChip(
     val description = listOfNotNull(label, value).joinToString(stringResource(CommonR.string.spoken_separator))
     AssistChip(
         onClick = onClick,
+        leadingIcon = { Icon(painterResource(leadingIcon), contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
         // both ends tell long names apart: a Deck's own name is last, as is "(and reversed card)"
         label = { Text(value, style = foundation.type.button, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-        trailingIcon = { Icon(painterResource(icon), contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
+        trailingIcon = { Icon(painterResource(trailingIcon), contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
         colors =
             AssistChipDefaults.assistChipColors(
                 labelColor = foundation.colors.onBackground,
+                leadingIconContentColor = foundation.colors.onBackgroundMuted,
                 trailingIconContentColor = foundation.colors.onBackgroundMuted,
             ),
         border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = foundation.colors.outline),

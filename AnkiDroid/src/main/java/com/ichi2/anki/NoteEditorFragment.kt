@@ -78,6 +78,7 @@ import com.ichi2.anki.android.input.ShortcutGroupProvider
 import com.ichi2.anki.android.input.shortcut
 import com.ichi2.anki.browser.CardBrowserPaneFragment
 import com.ichi2.anki.browser.CardBrowserViewModel
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.android.animationEnabled
 import com.ichi2.anki.common.android.appContext
 import com.ichi2.anki.common.annotations.NeedsTest
@@ -1480,6 +1481,18 @@ class NoteEditorFragment :
         val message = getString(CommonString.added_to_deck, selectedDeckName.replace("::", " › "))
         fieldState.clearHiddenFields()
         refreshNoteData(FieldChangeType.onNoteAdded(shouldReplaceNewlines()))
+        fieldsLayoutContainer?.let { container ->
+            if (Animations.areAnimationsEnabled(requireContext()) && container.isAttachedToWindow) {
+                container.animate().cancel()
+                container.alpha = 0f
+                container
+                    .animate()
+                    .alpha(1f)
+                    .setDuration(NOTE_ADDED_FADE_MILLIS)
+                    .withEndAction { container.alpha = 1f }
+                    .start()
+            }
+        }
         showSnackbar(message, ADDED_MESSAGE_MILLIS) {
             setAction(TR.undoUndo()) { launchCatchingTask { undoAndShowSnackbar() } }
         }
@@ -3081,6 +3094,7 @@ class NoteEditorFragment :
 
         /** How long "Added to {Deck}" and its Undo stay */
         private const val ADDED_MESSAGE_MILLIS = 4000
+        private const val NOTE_ADDED_FADE_MILLIS = 90L
 
         // preferences keys
         private const val PREF_NOTE_EDITOR_NEWLINE_REPLACE = "noteEditorNewlineReplace"

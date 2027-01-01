@@ -353,9 +353,34 @@ class NoteEditorScreenTest : RobolectricTest() {
 
     @Test
     @Config(qualifiers = "w360dp-h340dp")
-    fun `on Android 14 and older, long names have two rows in a window with room for them`() {
+    fun `below 175 percent text, long Note Type and Deck names stay on one row with Note Type capped at 40 percent`() {
         val activity = openEditor(extras = longNames())
         activity.reportHeightWithoutSystemBars(340.dp)
+
+        activity.dispatchInsets(navBarBottom = 48.dp)
+        advanceRobolectricLooper()
+
+        val (noteType, deck) =
+            listOf(TR.notetypesNotetype(), TR.decksDeck()).map {
+                composeRule
+                    .onNode(hasContentDescription("$it, ", substring = true) and hasClickAction())
+                    .fetchSemanticsNode()
+                    .boundsInWindow
+            }
+        assertTrue(deck.left >= noteType.right, "$deck should sit beside $noteType on one line")
+        val rowWidth =
+            activity.noteEditorFragment
+                .requireView()
+                .findViewById<View>(R.id.editor_selectors)
+                .width
+        assertTrue(noteType.width <= rowWidth * 0.41f, "Note Type (${noteType.width}) should be at most 40% of $rowWidth")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp", fontScale = 1.75f)
+    fun `from 175 percent text, Note Type and Deck stack on two rows`() {
+        val activity = openEditor(extras = longNames())
+        activity.reportHeightWithoutSystemBars(640.dp)
 
         activity.dispatchInsets(navBarBottom = 48.dp)
         advanceRobolectricLooper()

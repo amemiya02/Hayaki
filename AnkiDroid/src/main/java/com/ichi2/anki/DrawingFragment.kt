@@ -34,8 +34,9 @@ import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.time.getTimestamp
 import com.ichi2.anki.compat.CompatHelper
 import com.ichi2.anki.dialogs.DiscardChangesDialog
-import com.ichi2.anki.multimedia.AttachmentAppBar
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.preferences.PrimaryAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.WhiteboardFragment
 import com.ichi2.anki.ui.windows.reviewer.whiteboard.WhiteboardView
 import com.ichi2.compose.theme.AnkiDroidTheme
@@ -59,10 +60,14 @@ class DrawingFragment : Fragment() {
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
                     AnkiDroidTheme {
-                        AttachmentAppBar(
+                        ScreenTitleBar(
                             title = stringResource(CommonString.drawing),
                             onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-                            onSave = ::onSaveDrawing,
+                            primaryAction =
+                                PrimaryAction(
+                                    label = stringResource(CommonString.save),
+                                    onClick = ::onSaveDrawing,
+                                ),
                         )
                     }
                 }

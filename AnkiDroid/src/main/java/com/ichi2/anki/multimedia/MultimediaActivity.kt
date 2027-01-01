@@ -10,14 +10,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
@@ -31,11 +28,13 @@ import com.ichi2.anki.R
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.multimediacard.IMultimediaEditableNote
 import com.ichi2.anki.multimediacard.fields.IField
+import com.ichi2.anki.preferences.PrimaryAction
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.snackbar.BaseSnackbarBuilderProvider
 import com.ichi2.anki.snackbar.SnackbarBuilder
 import com.ichi2.anki.utils.bottomCornerClearance
 import com.ichi2.compose.theme.AnkiDroidTheme
-import com.ichi2.compose.ui.components.HeroToolbarActionButton
 import com.ichi2.utils.FragmentFactoryUtils
 import java.io.Serializable
 import kotlin.reflect.KClass
@@ -126,25 +125,36 @@ class MultimediaFlowFragment :
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
                 setContent {
                     AnkiDroidTheme {
-                        AttachmentAppBar(
+                        ScreenTitleBar(
                             title = toolbarTitle,
                             onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-                            actions = {
+                            primaryAction =
                                 if (imageEditor) {
-                                    HeroToolbarActionButton(enabled = !isImageEditorBusy, onClick = {
-                                        val image =
-                                            childFragmentManager.findFragmentById(
-                                                R.id.multimedia_editor_container,
-                                            ) as? MultimediaImageFragment
-                                        image?.onDone()
-                                    })
-                                }
+                                    PrimaryAction(
+                                        label = stringResource(CommonString.save),
+                                        enabled = !isImageEditorBusy,
+                                        busy = isImageEditorBusy,
+                                        onClick = {
+                                            val image =
+                                                childFragmentManager.findFragmentById(
+                                                    R.id.multimedia_editor_container,
+                                                ) as? MultimediaImageFragment
+                                            image?.onDone()
+                                        },
+                                    )
+                                } else {
+                                    null
+                                },
+                            actions =
                                 replaceMedia?.let { replace ->
-                                    IconButton(onClick = replace.onClick) {
-                                        Icon(painterResource(replace.icon), stringResource(CommonString.reselect))
+                                    {
+                                        ScreenTitleAction(
+                                            icon = replace.icon,
+                                            label = stringResource(CommonString.reselect),
+                                            onClick = replace.onClick,
+                                        )
                                     }
-                                }
-                            },
+                                },
                         )
                     }
                 }
