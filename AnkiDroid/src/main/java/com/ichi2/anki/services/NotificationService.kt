@@ -24,6 +24,7 @@ import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.EpochMilliseconds
 import com.ichi2.anki.libanki.Utils
 import com.ichi2.anki.libanki.sched.Counts
+import com.ichi2.anki.notifications.NotificationId
 import com.ichi2.anki.notifications.hayakiNotification
 import com.ichi2.anki.reviewreminders.ReviewReminder
 import com.ichi2.anki.reviewreminders.ReviewReminderAlarmManager
@@ -65,6 +66,9 @@ class NotificationService : AnkiBroadcastReceiver() {
          * the two can coexist simultaneously without one interfering with the other.
          */
         const val REVIEW_REMINDER_NOTIFICATION_TAG = "com.ichi2.anki.review_reminder_notification_tag"
+
+        /** Group key unifying simultaneous study reminder notifications under one summary. */
+        const val REVIEW_REMINDER_GROUP_KEY = "com.ichi2.anki.REVIEW_REMINDERS"
 
         /**
          * Extra key for sending a [ReviewReminderId] as an extra to this broadcast receiver.
@@ -238,30 +242,25 @@ class NotificationService : AnkiBroadcastReceiver() {
                         val fullDeckName = reviewReminder.scope.getDeckName()
                         val deckName =
                             Decks.basename(fullDeckName) // don't show the full path with "::" included
-                        context.getString(
-                            R.string.review_reminder_notification_deck,
-                            withUnicodeIsolation(deckName),
-                        )
+                        withUnicodeIsolation(deckName)
                     }
                 }
             val resources = context.resources
-            val allDecks = reviewReminder.scope == ReviewReminderScope.Global
-            val due =
-                resources.getQuantityString(
-                    if (allDecks) R.plurals.review_reminder_ready_cards_today else R.plurals.review_reminder_ready_cards,
-                    dueCardsTotal,
-                    dueCardsTotal,
-                )
-            val minutes = if (allDecks && dueCardsTotal > 0) withCol { sched.eta(dueCardsCount, reload = false) } else 0
+            val minutes = if (dueCardsTotal > 0) withCol { sched.eta(dueCardsCount, reload = false) } else 0
             val description =
                 if (minutes > 0) {
-                    context.getString(
-                        R.string.review_reminder_due_with_time,
-                        due,
-                        resources.getQuantityString(R.plurals.review_reminder_minutes, minutes, minutes),
+                    resources.getQuantityString(
+                        R.plurals.notification_reminder_due_with_eta,
+                        dueCardsTotal,
+                        dueCardsTotal,
+                        minutes,
                     )
                 } else {
-                    context.getString(R.string.review_reminder_due_sentence, due)
+                    resources.getQuantityString(
+                        R.plurals.notification_reminder_due,
+                        dueCardsTotal,
+                        dueCardsTotal,
+                    )
                 }
 
             fireReviewReminderNotification(context, reviewReminder, title, description, onClickIntent)
@@ -300,12 +299,15 @@ class NotificationService : AnkiBroadcastReceiver() {
                     .setContentTitle(title)
                     .setContentText(description)
                     .setContentIntent(pendingIntent)
+                    .setGroup(REVIEW_REMINDER_GROUP_KEY)
                     .setAutoCancel(true) // Dismiss on click
                     .setTicker(title) // Accessibility
                     .addAction(
+                        R.drawable.symbol_forward_5,
                         context.getString(R.string.review_reminder_snooze_five),
                         fiveMinuteSnooze,
                     ).addAction(
+                        R.drawable.symbol_schedule,
                         context.getString(R.string.review_reminder_snooze_hour),
                         oneHourSnooze,
                     )
@@ -317,11 +319,65 @@ class NotificationService : AnkiBroadcastReceiver() {
             if (manager != null) {
                 Timber.i("${reminderLogPrefix(reviewReminder.id)} Firing notification with ID ${reviewReminder.id.value}")
                 manager.notify(REVIEW_REMINDER_NOTIFICATION_TAG, reviewReminder.id.value, builder.build())
+                updateReminderGroupSummary(context, manager)
             } else {
                 Timber.w(
                     "${reminderLogPrefix(reviewReminder.id)} Failed to get NotificationManager system service, " +
                         "aborting review reminder notification",
                 )
+            }
+        }
+
+        internal fun updateReminderGroupSummary(
+            context: Context,
+            manager: NotificationManager,
+        ) {
+            val activeCount =
+                runCatching { manager.activeNotifications }
+                    .getOrNull()
+                    ?.count {
+                        it.tag == REVIEW_REMINDER_NOTIFICATION_TAG &&
+                            it.id != NotificationId.REVIEW_REMINDERS_SUMMARY
+                    } ?: 0
+            if (activeCount >= 2) {
+                val openIntent =
+                    PendingIntentCompat.getActivity(
+                        context,
+                        NotificationId.REVIEW_REMINDERS_SUMMARY,
+                        Intent(context, DeckPicker::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT,
+                        false,
+                    )
+                val summary =
+                    context
+                        .hayakiNotification(NotificationChannel.REVIEW_REMINDERS)
+                        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                        .setContentTitle(context.getString(R.string.review_reminder_notification_title))
+                        .setContentText(
+                            context.resources.getQuantityString(
+                                R.plurals.notification_reminder_group_summary,
+                                activeCount,
+                                activeCount,
+                            ),
+                        ).setGroup(REVIEW_REMINDER_GROUP_KEY)
+                        .setGroupSummary(true)
+                        .setAutoCancel(true)
+                        .setContentIntent(openIntent)
+                        .build()
+                manager.notify(REVIEW_REMINDER_NOTIFICATION_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY, summary)
+            } else if (activeCount < 2) {
+                val hasSummary =
+                    runCatching { manager.activeNotifications }
+                        .getOrNull()
+                        ?.any {
+                            it.tag == REVIEW_REMINDER_NOTIFICATION_TAG &&
+                                it.id == NotificationId.REVIEW_REMINDERS_SUMMARY
+                        } == true
+                if (hasSummary) {
+                    manager.cancel(REVIEW_REMINDER_NOTIFICATION_TAG, NotificationId.REVIEW_REMINDERS_SUMMARY)
+                }
             }
         }
 
@@ -370,17 +426,6 @@ class NotificationService : AnkiBroadcastReceiver() {
                 }
             return (queryResult == 1)
         }
-
-        /**
-         * A replacement for the default [NotificationCompat.Builder.addAction].
-         * The default requires an icon for the action button, but the icon only actually shows up below API 24,
-         * which is less than AnkiDroid's minimum supported API level.
-         * Hence, this helper automatically inserts a dummy icon.
-         */
-        private fun NotificationCompat.Builder.addAction(
-            title: String,
-            intent: PendingIntent?,
-        ): NotificationCompat.Builder = addAction(R.drawable.symbol_fast_forward, title, intent)
 
         /**
          * Method for getting an intent for this service.

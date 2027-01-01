@@ -22,4 +22,16 @@
     <string name="polish_reminder_every_day">每天</string>
     <string name="polish_reminder_weekdays">工作日</string>
     <string name="polish_reminder_weekends">周末</string>
+    <plurals name="notification_reminder_due">
+        <item quantity="other">%,d&#160;张待学习</item>
+    </plurals>
+    <plurals name="notification_reminder_due_with_eta">
+        <item quantity="other">%1$,d&#160;张待学习 · 约 %2$d&#160;分钟</item>
+    </plurals>
+    <plurals name="notification_reminder_group_summary">
+        <item quantity="other">%d&#160;条学习提醒</item>
+    </plurals>
+    <string name="notification_sync_failed_title">同步失败</string>
+    <string name="notification_sync_retry_action">重试</string>
+    <string name="notification_download_failed_title">下载失败</string>
 </resources>

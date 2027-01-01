@@ -22,4 +22,16 @@
     <string name="polish_reminder_every_day">毎日</string>
     <string name="polish_reminder_weekdays">平日</string>
     <string name="polish_reminder_weekends">週末</string>
+    <plurals name="notification_reminder_due">
+        <item quantity="other">%,d&#160;枚が学習待ち</item>
+    </plurals>
+    <plurals name="notification_reminder_due_with_eta">
+        <item quantity="other">%1$,d&#160;枚が学習待ち · 約 %2$d&#160;分</item>
+    </plurals>
+    <plurals name="notification_reminder_group_summary">
+        <item quantity="other">%d&#160;件の学習リマインダー</item>
+    </plurals>
+    <string name="notification_sync_failed_title">同期に失敗しました</string>
+    <string name="notification_sync_retry_action">再試行</string>
+    <string name="notification_download_failed_title">ダウンロードに失敗しました</string>
 </resources>

@@ -82,6 +82,9 @@ class SnoozeService : AnkiBroadcastReceiver() {
             // Dismiss the snoozed notification when the snooze button is clicked
             val manager = context.getSystemService<NotificationManager>()
             manager?.cancel(NotificationService.REVIEW_REMINDER_NOTIFICATION_TAG, reviewReminderId.value)
+            if (manager != null) {
+                NotificationService.updateReminderGroupSummary(context, manager)
+            }
 
             val retrievedReminder = ReviewRemindersDatabase.getRemindersForScope(reviewReminderScope)[reviewReminderId]
             if (retrievedReminder == null) {

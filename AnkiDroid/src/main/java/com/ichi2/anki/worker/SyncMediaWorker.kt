@@ -35,7 +35,10 @@ import com.ichi2.anki.cancelMediaSync
 import com.ichi2.anki.common.android.withAppLocale
 import com.ichi2.anki.common.permissions.canPostNotifications
 import com.ichi2.anki.notifications.NotificationId
+import com.ichi2.anki.notifications.formatNotificationLine
 import com.ichi2.anki.notifications.hayakiNotification
+import com.ichi2.anki.notifications.setSmartProgress
+import com.ichi2.anki.notifications.syncRetryPendingIntent
 import com.ichi2.anki.receiver.CopyToClipboardReceiver
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.sync.MeteredSyncPolicy
@@ -137,9 +140,12 @@ class SyncMediaWorker(
             Timber.w(throwable, "SyncMediaWorker failed")
             val message = throwable.localizedMessage
             notify {
-                // TODO: add a contentIntent, so tapping the notification opens the app
-                //  (ideally showing the media sync log: an AlertDialog in DeckPicker)
-                setContentTitle(notificationContext.getString(R.string.notification_sync_media_failed))
+                setContentTitle(notificationContext.getString(R.string.notification_sync_failed_title))
+                addAction(
+                    R.drawable.symbol_refresh,
+                    notificationContext.getString(R.string.notification_sync_retry_action),
+                    syncRetryPendingIntent(applicationContext),
+                )
                 message?.let {
                     setContentText(message)
                     setStyle(
@@ -186,10 +192,7 @@ class SyncMediaWorker(
             if (syncProgress != status.progress) {
                 syncProgress = status.progress
                 setProgress(workDataOf(MEDIA_SYNC_PROGRESS to syncProgress.run { "$added\n$removed\n$checked" }))
-                // TODO display better the result. Using setContentText leads to
-                //  truncated text if it has more than two lines.
-                // `added`, `removed` and `checked` already come translated from the
-                val notificationText = syncProgress.run { "$added $removed $checked" }
+                val notificationText = syncProgress.run { formatNotificationLine(added, removed, checked) }
                 notify(getProgressNotification(notificationText))
             }
             delay(NOTIFICATION_UPDATE_RATE)
@@ -248,7 +251,7 @@ class SyncMediaWorker(
         return buildNotification {
             setContentTitle(title)
             setContentText(progress)
-            setProgress(0, 0, true)
+            setSmartProgress(progress)
             setOngoing(true)
             addAction(CommonR.drawable.symbol_close, cancelTitle, cancelIntent)
         }

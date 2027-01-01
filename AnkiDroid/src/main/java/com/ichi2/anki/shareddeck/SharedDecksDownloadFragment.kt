@@ -5,6 +5,7 @@ package com.ichi2.anki.shareddeck
 
 import android.app.Dialog
 import android.app.DownloadManager
+import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ContentResolver
@@ -26,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toFile
@@ -38,14 +41,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.material.color.MaterialColors
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.IntentHandler
+import com.ichi2.anki.NotificationChannel
 import com.ichi2.anki.R
 import com.ichi2.anki.common.android.AnkiBroadcastReceiver
 import com.ichi2.anki.common.android.animationEnabled
 import com.ichi2.anki.common.crashreporting.CrashReportService
+import com.ichi2.anki.common.permissions.canPostNotifications
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.compat.CompatHelper.Companion.getSerializableCompat
 import com.ichi2.anki.compat.CompatHelper.Companion.registerReceiverCompat
+import com.ichi2.anki.notifications.NotificationId
+import com.ichi2.anki.notifications.hayakiNotification
 import com.ichi2.anki.shareddeck.SharedDecksFragment.Companion.ARG_DOWNLOAD_FILE
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.utils.ext.collectInLifecycle
@@ -273,6 +280,7 @@ class SharedDecksDownloadFragment : Fragment() {
 
     private fun retryDownload() {
         Timber.i("Try again button clicked, retry downloading of deck")
+        context?.let { NotificationManagerCompat.from(it).cancel(NotificationId.SHARED_DECK_DOWNLOAD) }
         downloadManager.remove(downloadId)
         downloadFile(fileToBeDownloaded)
     }
@@ -354,7 +362,7 @@ class SharedDecksDownloadFragment : Fragment() {
 
         request.setTitle(currentFileName)
 
-        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
 
         return request
     }
@@ -648,7 +656,9 @@ class SharedDecksDownloadFragment : Fragment() {
      */
     private fun onDownloadFinished(outcome: DownloadOutcome) {
         when (outcome) {
-            DownloadOutcome.Success -> {}
+            DownloadOutcome.Success -> {
+                context?.let { NotificationManagerCompat.from(it).cancel(NotificationId.SHARED_DECK_DOWNLOAD) }
+            }
 
             DownloadOutcome.InvalidDeckFile -> {
                 Timber.i("File is not a valid deck, hence return from the download screen")
@@ -671,6 +681,8 @@ class SharedDecksDownloadFragment : Fragment() {
                 Timber.i("Download failed, offer a retry")
                 if (isVisible) {
                     context?.let { showThemedToast(it, CommonString.something_wrong, false) }
+                } else {
+                    context?.let { postDownloadFailedNotification(it) }
                 }
                 viewModel.onDownloadFailed()
             }
@@ -705,6 +717,33 @@ class SharedDecksDownloadFragment : Fragment() {
                 )
             }
         downloadCancelConfirmationDialog?.show()
+    }
+
+    private fun postDownloadFailedNotification(context: Context) {
+        if (!canPostNotifications(context)) return
+        val openIntent =
+            PendingIntent.getActivity(
+                context,
+                NotificationId.SHARED_DECK_DOWNLOAD,
+                Intent(context, SharedDecksActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            context
+                .hayakiNotification(NotificationChannel.GENERAL)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setContentTitle(context.getString(R.string.notification_download_failed_title))
+                .apply { fileName?.let(::setContentText) }
+                .setAutoCancel(true)
+                .setContentIntent(openIntent)
+                .addAction(
+                    R.drawable.symbol_refresh,
+                    context.getString(R.string.notification_sync_retry_action),
+                    openIntent,
+                ).build()
+        NotificationManagerCompat.from(context).notify(NotificationId.SHARED_DECK_DOWNLOAD, notification)
     }
 
     private fun removeCancelConfirmationDialog() {

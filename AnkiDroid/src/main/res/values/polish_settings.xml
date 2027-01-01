@@ -25,4 +25,19 @@
     <string name="polish_reminder_every_day">Every day</string>
     <string name="polish_reminder_weekdays">Weekdays</string>
     <string name="polish_reminder_weekends">Weekends</string>
+    <plurals name="notification_reminder_due">
+        <item quantity="one">%,d Card to study</item>
+        <item quantity="other">%,d Cards to study</item>
+    </plurals>
+    <plurals name="notification_reminder_due_with_eta">
+        <item quantity="one">%1$,d Card to study · ~%2$d min</item>
+        <item quantity="other">%1$,d Cards to study · ~%2$d min</item>
+    </plurals>
+    <plurals name="notification_reminder_group_summary">
+        <item quantity="one">%d study reminder</item>
+        <item quantity="other">%d study reminders</item>
+    </plurals>
+    <string name="notification_sync_failed_title">Sync failed</string>
+    <string name="notification_sync_retry_action">Retry</string>
+    <string name="notification_download_failed_title">Download failed</string>
 </resources>

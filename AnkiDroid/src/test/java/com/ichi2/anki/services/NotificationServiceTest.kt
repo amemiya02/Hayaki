@@ -160,11 +160,12 @@ class NotificationServiceTest : RobolectricTest() {
 
             val notif = slot<Notification>()
 
+            every { col.sched.eta(any(), any()) } returns 0
             TimeManager.resetWith(today)
             attemptNotif(reviewReminder)
 
             verifyNotifSent(reviewReminder, slot = notif)
-            assertThat(notif.captured.extras.getString(Notification.EXTRA_TEXT), equalTo("1 Card is due."))
+            assertThat(notif.captured.extras.getString(Notification.EXTRA_TEXT), equalTo("1 Card to study"))
         }
 
     @Test
@@ -176,11 +177,12 @@ class NotificationServiceTest : RobolectricTest() {
 
             val notif = slot<Notification>()
 
+            every { col.sched.eta(any(), any()) } returns 0
             TimeManager.resetWith(today)
             attemptNotif(reviewReminder)
 
             verifyNotifSent(reviewReminder, slot = notif)
-            assertThat(notif.captured.extras.getString(Notification.EXTRA_TEXT), equalTo("2 Cards are due."))
+            assertThat(notif.captured.extras.getString(Notification.EXTRA_TEXT), equalTo("2 Cards to study"))
         }
 
     @Test
@@ -200,7 +202,7 @@ class NotificationServiceTest : RobolectricTest() {
             verifyNotifSent(reviewReminder, slot = notif)
             assertThat(
                 notif.captured.extras.getString(Notification.EXTRA_TITLE),
-                equalTo("Time to study ⁨French‫‎, you silly person⁩"),
+                equalTo("⁨French‫‎, you silly person⁩"),
             )
         }
 

@@ -31,7 +31,10 @@ import com.ichi2.anki.common.permissions.canPostNotifications
 import com.ichi2.anki.followRedirect
 import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.notifications.NotificationId
+import com.ichi2.anki.notifications.formatNotificationLine
 import com.ichi2.anki.notifications.hayakiNotification
+import com.ichi2.anki.notifications.setSmartProgress
+import com.ichi2.anki.notifications.syncRetryPendingIntent
 import com.ichi2.anki.reopen
 import com.ichi2.anki.setLastSuccessfulSyncTime
 import com.ichi2.anki.setLastSyncTimeToNow
@@ -112,11 +115,16 @@ class SyncWorker(
         } catch (throwable: Throwable) {
             Timber.w(throwable, "SyncWorker failed")
             notify {
-                setContentTitle(notificationContext.getString(R.string.notification_sync_failed))
+                setContentTitle(notificationContext.getString(R.string.notification_sync_failed_title))
                 failureMessage(throwable)?.let {
                     setContentText(it)
                     setStyle(NotificationCompat.BigTextStyle().bigText(it))
                 }
+                addAction(
+                    R.drawable.symbol_refresh,
+                    notificationContext.getString(R.string.notification_sync_retry_action),
+                    syncRetryPendingIntent(applicationContext),
+                )
             }
             Timber.d("SyncWorker: showing failure notification")
             return Result.failure()
@@ -146,7 +154,7 @@ class SyncWorker(
                             val progress = backend.latestProgress() // avoid sending repeated notifications
                             if (progress.hasNormalSync() && syncProgress != progress.normalSync) {
                                 syncProgress = progress.normalSync
-                                val text = syncProgress.run { "$added\n$removed" }
+                                val text = syncProgress.run { formatNotificationLine(added, removed) }
                                 notify(getProgressNotification(text))
                             }
                             delay(SyncMediaWorker.NOTIFICATION_UPDATE_RATE)
@@ -282,7 +290,7 @@ class SyncWorker(
         return buildNotification {
             setContentTitle(notificationContext.getString(R.string.notification_sync_title))
             setContentText(progress)
-            setProgress(0, 0, true)
+            setSmartProgress(progress)
             setOngoing(true)
             addAction(CommonR.drawable.symbol_close, cancelTitle, cancelIntent)
         }
