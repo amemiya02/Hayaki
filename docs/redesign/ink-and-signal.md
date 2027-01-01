@@ -147,7 +147,7 @@ On iOS, canvas and surfaces may stay on the system grouped backgrounds with the 
 | Hard | #7A5900 | #F0C36D | Hard Rating |
 | Flags 1–7 | Android's current tuned values | same | Flag stripe and Browse filter only |
 
-Rating buttons: label in the signal colour on a 10% (light) or 14% (dark, black) tint of it over `surface-2`. The tint is opaque. It is composited once over `surface-2` and stored as its own token (`tint-new`, `tint-learning`, `tint-due`, `tint-hard`). Rating buttons and the Undo chip use that token, never a translucent fill or `.glass`, so the contrast below holds over any background, Liquid Glass included.
+Rating buttons: label in the signal colour on a 10% (light) or 14% (dark, black) tint of it over `surface-2`. On Android the light tint is 16% over `surface` (#DBE5F6, #F3DCDB, #DBE8DF, #EAE4D6), because at 10% the four Ratings looked alike. The tint is opaque. It is composited once and stored as its own token (`tint-new`, `tint-learning`, `tint-due`, `tint-hard`). Rating buttons and the Undo chip use that token, never a translucent fill or `.glass`, so the contrast below holds over any background, Liquid Glass included.
 
 ### 4.4 Contrast, verified
 
@@ -159,8 +159,8 @@ Measured with the WCAG 2.x formula (`tools/contrast.py`):
 | Every signal on `canvas` / `surface` / `surface-2` | ≥ 5.33 | ≥ 8.61 | ≥ 9.93 |
 | `on-accent` on `accent` | 10.06 | 14.01 | 14.01 |
 | `on-accent-soft` on `accent-soft` | 11.54 | 9.96 | 11.90 |
-| Rating label on its tint (New/Learning/Due/Hard) | 4.62 / 4.75 / 4.65 / 4.78 | 6.25 / 6.33 / 6.32 / 6.48 | 7.28 / 7.35 / 7.43 / 7.61 |
-| Interval (`ink-2`) on Rating tint | ≥ 5.71 | ≥ 5.53 | ≥ 6.48 |
+| Rating label on its tint (New/Learning/Due/Hard) | 4.62 / 4.75 / 4.65 / 4.78; Android 4.94 / 5.00 / 4.98 / 5.09 | 6.25 / 6.33 / 6.32 / 6.48 | 7.28 / 7.35 / 7.43 / 7.61 |
+| Interval (`ink-2`) on Rating tint | ≥ 5.71; Android ≥ 6.0 | ≥ 5.53 | ≥ 6.48 |
 | Accent against the nearest signal, all ten Themes (OKLab distance, not a ratio) | ≥ 0.120 | ≥ 0.120 | ≥ 0.120 |
 
 For comparison, 0.4.2 on iOS: Hard #FF9500 on white 2.20, Good #34C759 2.22, Again #FF3B30 3.55, Easy #007AFF 4.02.
@@ -206,8 +206,9 @@ SF Rounded is dropped: in 0.4.2 it was the only place the app looked unlike its 
 ### 4.7 Space, shape, motion
 
 - Spacing scale: 4, 8, 12, 16, 20, 24, 32, 40. Screen margins 16 (compact) and 20 (iOS inset grouped). Related items 8 apart, groups 24.
-- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), buttons 20 dp, Show answer, Rating buttons and the Study button 16 dp, dialogs and the top of bottom sheets 28 dp.
+- Shape: iOS follows system concentric corners (lists, sheets, glass). Android: list groups 20 dp outer / 4 dp inner (segmented), cards and 40 dp buttons 20 dp, buttons of 56 dp and more (Show answer, the Ratings, Study) and popup menus 16 dp, text fields and snackbars 12 dp, dialogs and the top of bottom sheets 28 dp.
 - Motion: answering ≤ 120 ms (unchanged); Undo chip expand 180 ms, hold 1600 ms, collapse 220 ms; Deck expand 200 ms; Today bar fill 300 ms. With Reduce Motion (iOS) or Remove Animations (Android) every transition becomes a 150 ms crossfade or none.
+- Motion between screens, Android: a new screen comes 32 dp from the end side and fades in, 300 ms; Back is the reverse, 250 ms, and follows the finger; tabs crossfade in 180 ms; the study screen appears in place. Selection, focus and the colour of a bar change in 150 ms. With Remove Animations all of them are cuts. The specs are `MaterialTheme.foundation.motion`.
 - Haptics: unchanged (Rating, Undo, end of session).
 
 ### 4.8 Iconography
@@ -270,7 +271,7 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 
 ### 5.5 Answer area
 
-- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. On Android it has the 16 dp corners and the label size of the Ratings, so the main button keeps its shape when the answer shows. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
+- Question side: "Show Answer" full width, 56 pt, accent fill, centred label. On Android it is 64 dp, with the 16 dp corners and the label size of the Ratings, so the main button keeps its shape and height when the answer shows. Disabled (and labelled "Loading") until the Card has rendered; this fixes the blank first Card on iOS.
 - Answer side: four Rating buttons in one row, 64 pt tall: interval above (`caption`, tabular, `ink-2`), Rating name below (`body` semibold, signal colour), on the opaque Rating tint (§4.3), not `.glass`. Good, the most used, carries a 1.5 pt border in its signal colour.
 - At AX3 and above (iOS) or 175% font (Android) the row becomes a 2 × 2 grid.
 - Fixed answer-area height (kept from 0.4.2), so the Card never jumps.
@@ -284,9 +285,24 @@ See [§6.3](#63-finished).
 
 Monochrome icon, title, optional value at trailing in `ink-2`, chevron. Toggles at trailing. One line wherever possible; explanations go in the group footer, not under every row.
 
+Android: the name of a group is 14/20 in weight 500 and `ink-2`, on the same line as the text of its rows, 24 dp below the group before it and 8 dp above its own. Between two groups without a name there are 24 dp. A pressed, hovered or focused row shows it inside its own corners.
+
 ### 5.8 Action sheets (Android)
 
 The commands for one thing (a Deck, the selected Cards, Custom Study) open in a bottom sheet: the thing's full name, wrapped and never cut, then the commands in segmented groups, each with an icon. A command that cannot run stays, disabled. The one that deletes is last, alone and in the error colour. No radio buttons, because a command is not a choice, and no Cancel row: swipe, scrim or Back closes it. A dialog keeps short questions; its rows have radio buttons only when one of them is the current value.
+
+A sheet that asks for a choice has the same frame. One choice: the current row is on `accent-soft` with a check, and a tap chooses and closes. Several: checkboxes at the start, applied at once. Decks and tags are chosen in a picker: a search field, then the tree. From 600 dp on, a sheet is a dialog.
+
+### 5.9 Menus, buttons, fields, segments and sliders (Android)
+
+These are in [the kit](kit.md). Screens take them from there and do not set up Material's own.
+
+- Popup menu: for the commands of a screen. The colour of the navigation bar with a `hairline` outline, 16 dp corners, no shadow, rows of 48 dp with 12 dp corners. Related commands form groups; one that deletes is last, alone and in the error colour.
+- Buttons: 40 dp in bars, cards and dialogs, 56 dp for a page's main action, 64 dp when docked, each in a target of at least 48 dp. While a button's own work runs, a ring takes the place of its label and the width stays.
+- Text field: outlined, 56 dp, 12 dp corners, the label moving to the outline, an error below it that is read out. Search field: round, on `surface-2`, no outline until it has focus.
+- Segments: 40 dp, or 32 dp in a row of chips, all equally wide, with the corners of a segmented list. The chosen one is on `accent-soft` with a check. A name that does not fit turns the control into a field that opens a sheet.
+- Slider: Material 3's, with the value at the end of the title line.
+- The head of an empty or failed page, of Finished and of a page that asks for a permission: a 48 dp disc with its icon, the title, up to three lines, the buttons, all from the leading margin.
 
 ## 6. Screens
 
@@ -566,7 +582,7 @@ Tokens: one `HayakiSignals` object provided through a `CompositionLocal`, separa
 @Immutable
 data class HayakiSignals(
     val new: Color, val learning: Color, val due: Color, val hard: Color,
-    // Opaque: each signal composited once over surface-2 (§4.3), so contrast holds on any background.
+    // Opaque: each signal composited once (§4.3), so contrast holds on any background.
     val newTint: Color, val learningTint: Color, val dueTint: Color, val hardTint: Color,
 )
 
@@ -574,7 +590,7 @@ val LocalHayakiSignals = staticCompositionLocalOf { LightSignals }
 
 val LightSignals = HayakiSignals(
     new = Color(0xFF1F5BC4), learning = Color(0xFFB3261E), due = Color(0xFF1B6E3A), hard = Color(0xFF7A5900),
-    newTint = Color(0xFFD5DEED), learningTint = Color(0xFFE4D9DD), dueTint = Color(0xFFD4E0E0), hardTint = Color(0xFFDEDEDA),
+    newTint = Color(0xFFDBE5F6), learningTint = Color(0xFFF3DCDB), dueTint = Color(0xFFDBE8DF), hardTint = Color(0xFFEAE4D6),
 )
 val DarkSignals = HayakiSignals(
     new = Color(0xFFA8C7FA), learning = Color(0xFFF2B8B5), due = Color(0xFF8BD8A0), hard = Color(0xFFF0C36D),

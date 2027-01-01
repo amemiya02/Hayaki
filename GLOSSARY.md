@@ -131,3 +131,24 @@ _Avoid_: Model, template, format
 **Card Template**:
 The pattern that turns a Note's fields into the front and back of a Card.
 _Avoid_: Card type, layout
+
+### The same words in Chinese and Japanese
+
+Each thing has one name per language, from the Engine's own translations, so that the pages Anki draws and ours agree. `ConventionsTest` finds the Chinese words to avoid.
+
+| English | 简体中文 | 日本語 | Avoid in Chinese |
+| --- | --- | --- | --- |
+| Card | 卡片 | カード | 卡牌 |
+| Note | 笔记 | ノート | 附注 |
+| Deck | 牌组 | デッキ | 卡组, 卡片组 |
+| Create a Deck | 创建牌组 | デッキを作成 | 新建牌组 |
+| Note Type | 笔记模板 | ノートタイプ | 笔记类型 |
+| Card Template | 卡片模板 | カードテンプレート | 模版 |
+| Collection | 集合 | コレクション | 牌组集, 卡片组 |
+| Statistics | 统计 | 統計 | 统计信息 |
+| you | 你 | left out | 您 |
+
+- **Figures.** A space that does not break (U+00A0) stands between a figure and its Chinese or Japanese unit: 24 张, 14 分. Counts of a thousand and more are grouped: 1,234.
+- **Labels** have no colon at the end. A sentence that introduces a list keeps it.
+- **Brackets** in Chinese and Japanese are full width: （推荐）.
+- **Buttons** are verbs, without 您 or 请.
