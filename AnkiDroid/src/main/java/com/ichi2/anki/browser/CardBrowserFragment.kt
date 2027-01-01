@@ -257,45 +257,64 @@ class CardBrowserFragment :
         selecting: Boolean,
         state: SearchState,
         search: SearchRequest,
-    ): List<MenuEntry> =
-        buildList {
-            fun addAction(
-                label: String,
-                action: () -> Unit,
-            ) = add(
-                MenuEntry(label) {
-                    prepareForUndoableOperation()
-                    action()
-                },
-            )
+    ): List<List<MenuEntry>> {
+        fun entry(
+            label: String,
+            action: () -> Unit,
+        ) = MenuEntry(label) {
+            prepareForUndoableOperation()
+            action()
+        }
 
+        val undoGroup =
             if (state is SearchState.Completed && getColUnsafe().undoAvailable()) {
-                getColUnsafe().undoLabel()?.let { addAction(it) { onUndo() } }
+                listOfNotNull(getColUnsafe().undoLabel()?.let { entry(it) { onUndo() } })
+            } else {
+                emptyList()
             }
-            if (selecting) {
-                addAction(getString(CommonString.card_browser_select_none)) { activityViewModel.selectNone() }
-                return@buildList
+        if (selecting) {
+            return listOf(
+                undoGroup,
+                listOf(entry(getString(CommonString.card_browser_select_none)) { activityViewModel.selectNone() }),
+            ).filter { it.isNotEmpty() }
+        }
+        val viewGroup =
+            buildList {
+                if (activityViewModel.rowCount > 0 && !activityViewModel.isFragmented) {
+                    add(entry(getString(CommonString.card_editor_preview_card), ::onPreview))
+                }
+                if (activityViewModel.rowCount > 0) {
+                    add(
+                        entry(getString(CommonString.card_browser_select_all)) {
+                            browserChromeChanged(true)
+                            activityViewModel.selectAll()
+                        },
+                    )
+                }
+                add(
+                    entry(getString(CommonString.browse_manage_columns_main_heading)) {
+                        BrowserColumnSelectionFragment.createInstance(activityViewModel.cardsOrNotes).show(parentFragmentManager, null)
+                    },
+                )
+                add(entry(TR.sentenceCase.browserOptions, ::showOptionsDialog))
             }
-            if (activityViewModel.rowCount > 0 && !activityViewModel.isFragmented) {
-                addAction(getString(CommonString.card_editor_preview_card), ::onPreview)
-            }
-            if (activityViewModel.rowCount > 0) {
-                addAction(getString(CommonString.card_browser_select_all)) {
-                    browserChromeChanged(true)
-                    activityViewModel.selectAll()
+        val searchGroup =
+            buildList {
+                if (search.query.isNotBlank() || search.filters.activeFilters.isNotEmpty()) {
+                    add(entry(getString(CommonString.card_browser_list_my_searches_save)) { saveSubmittedSearch(search) })
+                }
+                if (searchViewModel.savedSearchesFlow.value.isNotEmpty()) {
+                    add(entry(getString(CommonString.card_browser_list_my_searches), ::showSavedSearches))
                 }
             }
-            if (search.query.isNotBlank() || search.filters.activeFilters.isNotEmpty()) {
-                addAction(getString(CommonString.card_browser_list_my_searches_save)) { saveSubmittedSearch(search) }
-            }
-            addAction(getString(CommonString.new_dynamic_deck), ::showFilteredDeckScreen)
-            addAction(TR.sentenceCase.findAndReplace, ::showFindAndReplaceDialog)
-            addAction(getString(CommonString.browse_manage_columns_main_heading)) {
-                BrowserColumnSelectionFragment.createInstance(activityViewModel.cardsOrNotes).show(parentFragmentManager, null)
-            }
-            addAction(getString(CommonString.rename_flag), ::renameFlags)
-            addAction(TR.sentenceCase.browserOptions, ::showOptionsDialog)
-        }
+        val toolsGroup =
+            listOf(
+                entry(getString(CommonString.new_dynamic_deck), ::showFilteredDeckScreen),
+                entry(TR.sentenceCase.findAndReplace, ::showFindAndReplaceDialog),
+                entry(getString(CommonString.rename_flag), ::renameFlags),
+            )
+        return listOf(undoGroup, viewGroup, searchGroup, toolsGroup).filter { it.isNotEmpty() }
+    }
 
     internal fun selectionShortcuts(
         onFlag: () -> Unit,

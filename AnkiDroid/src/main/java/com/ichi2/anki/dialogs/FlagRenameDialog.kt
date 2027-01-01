@@ -6,14 +6,19 @@ package com.ichi2.anki.dialogs
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -26,13 +31,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
+import com.ichi2.anki.browser.flag
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiTextField
+import com.ichi2.compose.ui.TextAction
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
@@ -42,6 +51,8 @@ import kotlinx.coroutines.launch
 class FlagRenameDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         createPaperDialog(requireContext()) {
+            val foundation = MaterialTheme.foundation
+            val colors = foundation.colors
             val names by produceState(emptyMap<Flag, String>()) {
                 value = Flag.queryDisplayNames(requireContext()).filterKeys { it != Flag.NONE }
             }
@@ -56,17 +67,35 @@ class FlagRenameDialog : DialogFragment() {
                         var draft by rememberSaveable { mutableStateOf<String?>(null) }
                         val focus = remember { FocusRequester() }
                         val edit = getString(CommonString.rename_flag)
+
+                        fun saveDraft() {
+                            val newName = draft.orEmpty().ifEmpty { name }
+                            draft = null
+                            if (newName != name) {
+                                name = newName
+                                val manager = parentFragmentManager
+                                requireActivity().lifecycleScope.launch {
+                                    flag.rename(newName)
+                                    manager.setFragmentResult(REQUEST_RENAMED_FLAGS, Bundle())
+                                }
+                            }
+                        }
+
                         if (draft == null) {
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                                 Icon(
                                     painterResource(flag.drawableRes),
                                     null,
-                                    Modifier.size(24.dp),
-                                    tint = androidx.compose.ui.graphics.Color.Unspecified,
+                                    Modifier.size(20.dp),
+                                    tint = colors.flag(flag),
                                 )
-                                Text(name, Modifier.weight(1f))
+                                Text(name, Modifier.weight(1f), style = foundation.type.rowTitle, color = colors.onBackground)
                                 IconButton(onClick = { draft = name }) {
-                                    Icon(painterResource(R.drawable.symbol_edit), edit)
+                                    Icon(painterResource(R.drawable.symbol_edit), edit, tint = colors.onBackgroundMuted)
                                 }
                             }
                         } else {
@@ -75,22 +104,16 @@ class FlagRenameDialog : DialogFragment() {
                                 onValueChange = { draft = it },
                                 label = name,
                                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { saveDraft() }),
                             )
-                            androidx.compose.runtime.LaunchedEffect(focus) { focus.requestFocus() }
-                            androidx.compose.foundation.layout.FlowRow {
-                                TextButton(onClick = { draft = null }) { Text(getString(CommonString.dialog_cancel)) }
-                                TextButton(onClick = {
-                                    val newName = draft.orEmpty().ifEmpty { name }
-                                    draft = null
-                                    if (newName != name) {
-                                        name = newName
-                                        val manager = parentFragmentManager
-                                        requireActivity().lifecycleScope.launch {
-                                            flag.rename(newName)
-                                            manager.setFragmentResult(REQUEST_RENAMED_FLAGS, Bundle())
-                                        }
-                                    }
-                                }) { Text(getString(CommonString.save)) }
+                            LaunchedEffect(focus) { focus.requestFocus() }
+                            FlowRow(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            ) {
+                                TextAction(getString(CommonString.dialog_cancel), onClick = { draft = null })
+                                TextAction(getString(CommonString.save), onClick = ::saveDraft)
                             }
                         }
                     }

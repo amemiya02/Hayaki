@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.res.painterResource
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CardBrowser
@@ -20,6 +21,7 @@ import com.ichi2.anki.dialogs.SavedBrowserSearchesDialogFragment.Companion.RESUL
 import com.ichi2.anki.dialogs.SavedBrowserSearchesDialogFragment.Companion.TYPE_SEARCH_REMOVED
 import com.ichi2.anki.dialogs.SavedBrowserSearchesDialogFragment.Companion.TYPE_SEARCH_SELECTED
 import com.ichi2.anki.launchCatchingTask
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -63,7 +65,11 @@ class SavedBrowserSearchesDialogFragment : AnalyticsDialogFragment() {
                             multiple = false,
                             trailing = {
                                 IconButton(onClick = { removeSearch(name) }) {
-                                    Icon(painterResource(CommonR.drawable.symbol_delete), getString(CommonString.dialog_positive_delete))
+                                    Icon(
+                                        painterResource(CommonR.drawable.symbol_delete),
+                                        getString(CommonString.dialog_positive_delete),
+                                        tint = MaterialTheme.foundation.colors.onBackgroundMuted,
+                                    )
                                 }
                             },
                         )

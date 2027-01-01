@@ -3,10 +3,10 @@
 package com.ichi2.anki.dialogs.tags
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
@@ -53,7 +53,7 @@ class TagsDialogScreenshotTest : DialogScreenshotTest() {
             )
         withDialog(dialog) {
             dialog.viewModel.tags.await()
-            val list = compose.onNodeWithTag("tag_list")
+            val list = compose.onNode(hasScrollToIndexAction())
             list.performScrollToKey("chemistry")
             compose.onNodeWithContentDescription("chemistry").assertIsDisplayed()
             captureScreen(name)

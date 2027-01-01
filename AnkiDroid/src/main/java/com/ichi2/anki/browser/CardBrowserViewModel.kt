@@ -1026,6 +1026,16 @@ class CardBrowserViewModel(
 
     fun selectedRowCount(): Int = selectedRows.size
 
+    /** The [Flag] shared by every selected card, or null when none are selected or they differ. */
+    internal suspend fun sharedFlagOfSelectedCards(): Flag? {
+        val cardIds = queryAllSelectedCardIds()
+        if (cardIds.isEmpty()) return null
+        return withCol {
+            val first = Flag.fromCode(getCard(cardIds.first()).flags and 7)
+            if (cardIds.drop(1).all { Flag.fromCode(getCard(it).flags and 7) == first }) first else null
+        }
+    }
+
     fun hasSelectedAllDecks(): Boolean =
         searchRequestFlow.value.filters.decks
             .isEmpty()

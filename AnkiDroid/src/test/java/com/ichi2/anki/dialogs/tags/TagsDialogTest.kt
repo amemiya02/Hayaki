@@ -8,8 +8,10 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowInsets
 import android.view.WindowManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -17,15 +19,22 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.testing.FragmentScenario
 import androidx.lifecycle.Lifecycle
@@ -161,10 +170,14 @@ class TagsDialogTest : RobolectricTest() {
         val args = editTagsArguments(listOf("parent::existing"))
         runTagsDialogScenario(args) { fragment ->
             fragment.addTag("parent::added")
+            val list = composeRule.onNode(hasScrollToIndexAction())
+            list.performScrollToKey("parent")
             composeRule.onNodeWithText("parent").assertIsDisplayed()
+            list.performScrollToKey("parent::added")
             composeRule.onNodeWithText("added").assertIsDisplayed()
-            composeRule.onNodeWithText("existing").assertIsDisplayed()
             composeRule.onNodeWithContentDescription("parent::added").assertIsOn()
+            list.performScrollToKey("parent::existing")
+            composeRule.onNodeWithText("existing").assertIsDisplayed()
         }
     }
 
@@ -378,6 +391,36 @@ class TagsDialogTest : RobolectricTest() {
         }
     }
 
+    @Test
+    fun `typing a new tag offers the inline add row and adds it on tap`() {
+        runTagsDialogScenario(args = editTagsArguments(listOf("alpha"))) {
+            val search = composeRule.onNode(hasSetTextAction())
+            search.performTextReplacement("gamma")
+            composeRule.onNodeWithText("+ Add \"gamma\"").assertIsDisplayed().performClick()
+            advanceRobolectricLooper()
+            composeRule.onNodeWithContentDescription("gamma").assertIsOn()
+        }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `a composing input method does not offer or add a half-composed tag`() {
+        runTagsDialogScenario(args = editTagsArguments(listOf("alpha"))) { dialog ->
+            val search = composeRule.onNode(hasSetTextAction())
+            search.performClick()
+            dialog.queryValue = TextFieldValue("nihon", selection = TextRange(5), composition = TextRange(0, 5))
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("+ Add \"nihon\"").assertDoesNotExist()
+            search.performKeyInput { pressKey(Key.Enter) }
+            advanceRobolectricLooper()
+
+            assertNull(dialog.queryValue.composition)
+            composeRule.onNodeWithContentDescription("nihon").assertDoesNotExist()
+            composeRule.onNodeWithText("+ Add \"nihon\"").assertIsDisplayed()
+        }
+    }
+
     private fun withAddTagDialog(
         allTags: List<String>,
         block: () -> Unit,
@@ -397,7 +440,15 @@ class TagsDialogTest : RobolectricTest() {
         FragmentScenario.launch(TagsDialog::class.java, args, CommonR.style.Theme_Light, factory).use { scenario ->
             scenario.moveToState(Lifecycle.State.RESUMED)
             // the tags are read in the background
-            composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag("tag_list").fetchSemanticsNodes().isNotEmpty() }
+            composeRule.waitUntil(10_000) {
+                advanceRobolectricLooper()
+                val confirm = targetContext.getString(CommonString.dialog_confirm)
+                val select = targetContext.getString(CommonString.select)
+                composeRule
+                    .onAllNodes((hasText(confirm) or hasText(select)) and isEnabled())
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
             scenario.onFragment { tagsDialog: TagsDialog ->
                 block(tagsDialog)
             }

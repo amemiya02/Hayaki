@@ -372,7 +372,7 @@ internal fun CardBrowserScreen(
                     expanded = menu,
                     onDismiss = { menu = false },
                     // asks the collection, so only while it is open
-                    groups = if (menu) listOf(host.browserMenu(selectionMode, state, request)) else emptyList(),
+                    groups = if (menu) host.browserMenu(selectionMode, state, request) else emptyList(),
                 )
             }
         }
@@ -694,8 +694,8 @@ internal fun CardBrowserScreen(
             flagNames = flagNames,
             vm = vm,
             onDismiss = { sheet = null },
-            onApply = { filters ->
-                sheet = null
+            onApply = { filters, close ->
+                if (close) sheet = null
                 val updated = current.copy(filters = filters)
                 if (searchOpen) {
                     host.replaceSearchDraft(updated)

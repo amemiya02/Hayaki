@@ -3,4 +3,8 @@
 <resources>
     <string name="browse_pane_empty_title">ノートを選ぶとここで編集できます</string>
     <string name="browse_searching">検索中…</string>
+    <string name="browse_sort_change_to_ascending">昇順に変更</string>
+    <string name="browse_sort_change_to_descending">降順に変更</string>
+    <string name="browse_tags_add_new">+ 「%1$s」を追加</string>
+    <string name="browse_tags_no_match">一致するタグはありません</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -96,14 +98,24 @@ class CardBrowserScreenTest : RobolectricTest() {
         waitForText("Midnight")
 
         val red = TR.actionsFlagRed()
+        val blue = TR.actionsFlagBlue()
         composeRule.onNodeWithText("$red +1").performScrollTo().performClick()
         composeRule.onNodeWithText(red).assertIsOn()
-        composeRule.onNodeWithText(TR.actionsFlagBlue()).assertIsOn()
+        val sheetList = hasScrollToIndexAction() and hasAnyDescendant(hasText(red))
+        composeRule.onNode(sheetList).performScrollToNode(hasText(blue))
+        composeRule.onNodeWithText(blue).assertIsOn()
+        composeRule.onNodeWithText("Clear").assertIsDisplayed()
 
+        // Tapping a flag applies immediately without a Done button.
+        composeRule.onNode(sheetList).performScrollToNode(hasText(red))
         composeRule.onNodeWithText(red).performClick()
-        composeRule.onNodeWithText("Done").performClick()
         waitForText("Midnight")
         composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText("Dawn").fetchSemanticsNodes().isEmpty() }
+
+        // Clear removes the remaining flag filter immediately.
+        composeRule.onNodeWithText("Clear").performClick()
+        waitForText("Noon")
+        composeRule.onNodeWithText("Clear").assertDoesNotExist()
     }
 
     @Test
@@ -412,9 +424,10 @@ class CardBrowserScreenTest : RobolectricTest() {
             .onNode(hasText("sorted by Sort Field") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
             .performClick()
+        val sortSheetList = hasScrollToIndexAction() and hasAnyDescendant(hasText("Sort Field"))
+        composeRule.onNode(sortSheetList).performScrollToNode(hasText("No sorting"))
         waitForText("No sorting")
         composeRule.onNodeWithText("No sorting").performClick()
-        composeRule.onNodeWithText("Done").performClick()
         waitForNode(hasText("No sorting") and hasClickAction())
         composeRule.onNodeWithText("1 card shown").assertIsDisplayed()
     }

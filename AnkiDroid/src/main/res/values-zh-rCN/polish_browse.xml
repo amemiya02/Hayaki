@@ -3,4 +3,8 @@
 <resources>
     <string name="browse_pane_empty_title">选择一条笔记进行编辑</string>
     <string name="browse_searching">正在搜索…</string>
+    <string name="browse_sort_change_to_ascending">改为升序</string>
+    <string name="browse_sort_change_to_descending">改为降序</string>
+    <string name="browse_tags_add_new">+ 添加“%1$s”</string>
+    <string name="browse_tags_no_match">没有匹配的标签</string>
 </resources>

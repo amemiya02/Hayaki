@@ -11,9 +11,12 @@ import android.text.InputFilter
 import android.text.Spanned
 import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,13 +28,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -52,14 +51,12 @@ import com.ichi2.anki.libanki.withCollapsedWhitespace
 import com.ichi2.anki.model.CardStateFilter
 import com.ichi2.anki.utils.ext.requireParcelable
 import com.ichi2.compose.theme.foundation
-import com.ichi2.compose.ui.HayakiTextField
-import com.ichi2.compose.ui.dialogs.DialogAction
-import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
-import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.TextInputDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.dialogs.createSheetDialog
+import com.ichi2.compose.ui.segment
 import com.ichi2.utils.DisplayUtils.setDialogKeyboardResize
 import com.ichi2.utils.TagsUtil
 import kotlinx.coroutines.delay
@@ -92,8 +89,11 @@ class TagsDialog : AnalyticsDialogFragment {
     private var type: DialogType? = null
     internal val isEditingTags: Boolean get() = type == DialogType.EDIT_TAGS
     private var picker by mutableStateOf<TagPickerState?>(null)
-    private var query by mutableStateOf("")
+
+    @VisibleForTesting
+    internal var queryValue by mutableStateOf(TextFieldValue(""))
     private var feedback by mutableStateOf<String?>(null)
+    private var addTagDialogOpen by mutableStateOf(false)
     private val listener: TagsDialogListener?
 
     private var selectedOption by mutableStateOf(CardStateFilter.ALL_CARDS)
@@ -161,14 +161,15 @@ class TagsDialog : AnalyticsDialogFragment {
         super.onCreate(savedInstanceState)
 
         type = requireArguments().requireParcelable(ARG_DIALOG_TYPE)
-        query = savedInstanceState?.getString("tagQuery").orEmpty()
+        val restoredQuery = savedInstanceState?.getString("tagQuery").orEmpty()
+        queryValue = TextFieldValue(restoredQuery, TextRange(restoredQuery.length))
         selectedOption = savedInstanceState?.getString("tagCardState")?.let(CardStateFilter::valueOf) ?: CardStateFilter.ALL_CARDS
         isCancelable = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString("tagQuery", query)
+        outState.putString("tagQuery", queryValue.text)
         outState.putString("tagCardState", selectedOption.name)
     }
 
@@ -187,116 +188,153 @@ class TagsDialog : AnalyticsDialogFragment {
             dismiss()
             return super.onCreateDialog(savedInstanceState)
         }
-        return createPaperDialog(requireContext()) {
-            var searching by rememberSaveable { mutableStateOf(false) }
+        return createSheetDialog(requireContext()) {
             var showProgress by remember { mutableStateOf(false) }
-            LaunchedEffect(viewModel) { picker = TagPickerState(viewModel.tags.await()).also { if (query.isNotEmpty()) it.filter(query) } }
+            LaunchedEffect(viewModel) {
+                picker =
+                    TagPickerState(viewModel.tags.await()).also {
+                        if (queryValue.text.isNotEmpty()) it.filter(queryValue.text)
+                    }
+            }
             LaunchedEffect(picker) {
                 if (picker == null) {
                     delay(600.milliseconds)
                     showProgress = true
                 }
             }
-            val state = picker
-            PaperDialog(
-                title = getString(if (isEditingTags) CommonString.card_details_tags else CommonString.studyoptions_limit_select_tags),
-                onDismissRequest = ::dismiss,
-                scrollContent = false,
-                actions =
-                    listOf(
-                        DialogAction(getString(CommonString.dialog_cancel), ::dismiss),
-                        DialogAction(confirmLabel(), {
-                            if (state != null) {
-                                tagsDialogListener.onSelectedTags(
-                                    state.tags.copyOfCheckedTagList(),
-                                    state.tags.copyOfPartiallySelectedTagList(),
-                                    selectedOption,
-                                )
-                                dismiss()
-                            }
-                        }, DialogActionStyle.Filled, enabled = state != null),
-                    ),
-            ) {
-                if (state == null) {
-                    if (showProgress) {
-                        LinearProgressIndicator()
-                        val progress by viewModel.initProgress.collectAsState()
-                        val fetching = progress as? TagsDialogViewModel.InitProgress.FetchingNoteTags
-                        Text(fetching?.let { "${it.noteNumber}/${it.noteCount}" } ?: getString(CommonString.dialog_processing))
-                    }
-                    return@PaperDialog
-                }
-                if (searching) {
-                    HayakiTextField(
-                        value = query,
-                        onValueChange = {
-                            query = applyTagFilter(it)
-                            state.filter(query)
-                        },
-                        label = getString(if (isEditingTags) CommonString.add_new_filter_tags else CommonString.filter_tags),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                Row {
-                    IconButton(onClick = {
-                        searching = !searching
-                        if (!searching) {
-                            query = ""
-                            state.filter(query)
-                        }
-                    }) { Icon(painterResource(CommonR.drawable.symbol_search), getString(CommonString.filter_tags)) }
-                    if (isEditingTags) {
-                        IconButton(onClick = {
-                            if (searching && query.isNotEmpty()) {
-                                val tag = query
-                                query = ""
-                                addTag(tag)
-                            } else {
-                                createAddTagDialog(null)
-                            }
-                        }) { Icon(painterResource(CommonR.drawable.symbol_add), getString(CommonString.add_tag)) }
-                    }
-                    IconButton(onClick = {
-                        state.toggleAll()
-                        showMaxTagSelectedNotice(state.tags)
-                    }) { Icon(painterResource(R.drawable.symbol_select_all), getString(CommonString.check_all_tags)) }
-                }
-                TagPickerList(
-                    state,
-                    onChecked = {
-                        showMaxTagSelectedNotice(state.tags)
-                    },
-                    onAddChild = if (isEditingTags) ::createAddTagDialog else null,
-                    header = {
-                        if (type == DialogType.FILTER_BY_TAG) {
-                            listOf(
-                                CardStateFilter.ALL_CARDS to CommonString.tags_dialog_option_all_cards,
-                                CardStateFilter.NEW to CommonString.tags_dialog_option_new_cards,
-                                CardStateFilter.DUE to CommonString.tags_dialog_option_due_cards,
-                            ).forEach { (option, label) ->
-                                DialogChoiceRow(DialogChoice(getString(label)), checked = selectedOption == option, onClick = {
-                                    selectedOption =
-                                        option
-                                }, multiple = false)
-                            }
-                        }
-                        if (state.tags.isEmpty) Text(getString(CommonString.no_tags))
-                    },
-                    modifier =
-                        Modifier
-                            .weight(
-                                1f,
-                                fill = false,
-                            ).heightIn(max = 360.dp),
-                )
-                feedback?.let { message ->
-                    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.foundation.type.caption)
-                    LaunchedEffect(message) {
-                        delay(4_000)
-                        feedback = null
-                    }
+            LaunchedEffect(feedback) {
+                if (feedback != null) {
+                    delay(4_000)
+                    feedback = null
                 }
             }
+            val state = picker
+            val colors = MaterialTheme.foundation.colors
+            TagPickerSheet(
+                title = getString(if (isEditingTags) CommonString.card_details_tags else CommonString.studyoptions_limit_select_tags),
+                onDismiss = ::dismiss,
+                state = state,
+                query = queryValue,
+                onQueryChange = { proposed ->
+                    val next =
+                        if (proposed.composition != null || ' ' !in proposed.text) {
+                            proposed
+                        } else {
+                            val filtered = applyTagFilter(proposed.text)
+                            val start = applyTagFilter(proposed.text.take(proposed.selection.start)).length
+                            val end = applyTagFilter(proposed.text.take(proposed.selection.end)).length
+                            proposed.copy(text = filtered, selection = TextRange(start, end))
+                        }
+                    val changed = next.text != queryValue.text
+                    queryValue = next
+                    if (changed) state?.filter(next.text)
+                },
+                prompt = getString(CommonString.filter_tags),
+                confirmLabel = confirmLabel(),
+                onConfirm = {
+                    if (state != null) {
+                        tagsDialogListener.onSelectedTags(
+                            state.tags.copyOfCheckedTagList(),
+                            state.tags.copyOfPartiallySelectedTagList(),
+                            selectedOption,
+                        )
+                        dismiss()
+                    }
+                },
+                allowAddTag = isEditingTags,
+                onAddTag =
+                    if (isEditingTags) {
+                        { tag ->
+                            queryValue = TextFieldValue()
+                            addTag(tag)
+                        }
+                    } else {
+                        null
+                    },
+                onChecked = { state?.let { showMaxTagSelectedNotice(it.tags) } },
+                onAddChild = if (isEditingTags) ::createAddTagDialog else null,
+                headingEnd =
+                    if (state != null) {
+                        {
+                            Row {
+                                if (isEditingTags) {
+                                    IconButton(onClick = {
+                                        if (queryValue.composition == null && queryValue.text.isNotBlank()) {
+                                            val tag = queryValue.text
+                                            queryValue = TextFieldValue()
+                                            addTag(tag)
+                                        } else {
+                                            createAddTagDialog(null)
+                                        }
+                                    }) {
+                                        Icon(
+                                            painterResource(CommonR.drawable.symbol_add),
+                                            getString(CommonString.add_tag),
+                                            tint = colors.onBackgroundMuted,
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = {
+                                    state.toggleAll()
+                                    showMaxTagSelectedNotice(state.tags)
+                                }) {
+                                    Icon(
+                                        painterResource(R.drawable.symbol_select_all),
+                                        getString(CommonString.check_all_tags),
+                                        tint = colors.onBackgroundMuted,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                headerContent =
+                    if (type == DialogType.FILTER_BY_TAG) {
+                        {
+                            val options =
+                                listOf(
+                                    CardStateFilter.ALL_CARDS to CommonString.tags_dialog_option_all_cards,
+                                    CardStateFilter.NEW to CommonString.tags_dialog_option_new_cards,
+                                    CardStateFilter.DUE to CommonString.tags_dialog_option_due_cards,
+                                )
+                            Column(Modifier.selectableGroup()) {
+                                options.forEachIndexed { index, (option, label) ->
+                                    Box(Modifier.segment(isFirst = index == 0, isLast = index == options.lastIndex)) {
+                                        DialogChoiceRow(
+                                            DialogChoice(getString(label)),
+                                            checked = selectedOption == option,
+                                            onClick = { selectedOption = option },
+                                            multiple = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                loadingContent =
+                    if (showProgress) {
+                        {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                                val progress by viewModel.initProgress.collectAsState()
+                                val fetching = progress as? TagsDialogViewModel.InitProgress.FetchingNoteTags
+                                Text(
+                                    fetching?.let { "${it.noteNumber}/${it.noteCount}" } ?: getString(CommonString.dialog_processing),
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    style = MaterialTheme.foundation.type.caption,
+                                    color = colors.onBackgroundMuted,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                feedback = feedback,
+                hideSearchSemantics = addTagDialogOpen,
+            )
         }.also { it.updateSoftInputMode(resources.configuration) }
     }
 
@@ -338,6 +376,7 @@ class TagsDialog : AnalyticsDialogFragment {
      * @param prefixTag: The tag to be prefilled into the EditText section. A trailing '::' will be appended.
      */
     private fun createAddTagDialog(prefixTag: String?) {
+        addTagDialogOpen = true
         createPaperDialog(requireContext()) { dialog ->
             val tags by produceState<TagsList?>(null) { value = viewModel.tags.await() }
             val prefix = remember { prefixTag?.let { applyTagFilter("$it ") }.orEmpty() }
@@ -377,6 +416,8 @@ class TagsDialog : AnalyticsDialogFragment {
                     dialog.dismiss()
                 },
             )
+        }.apply {
+            setOnDismissListener { addTagDialogOpen = false }
         }.show()
     }
 
@@ -398,7 +439,7 @@ class TagsDialog : AnalyticsDialogFragment {
             }
             tags.check(tag)
             tags.sort()
-            picker?.filter(query, expandTarget = tag)
+            picker?.filter(queryValue.text, expandTarget = tag)
             feedback = feedbackText
         }
     }
