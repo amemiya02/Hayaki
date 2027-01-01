@@ -10,6 +10,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.view.menu.MenuBuilder
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -47,6 +48,7 @@ import com.ichi2.anki.reviewreminders.ReviewReminderScope
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
 import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.rememberScrolled
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -101,20 +103,27 @@ class StudyOptionsFlowFragment :
         startActivity(ScheduleRemindersFragment.getIntent(requireContext(), ReviewReminderScope.DeckSpecific(deck)))
     }
 
-    /** The app bar, named after the Deck. Its actions depend on [state], so it is drawn again when that changes. */
+    /**
+     * The phone app bar: Back and actions; the Deck name appears once the page heading has
+     * scrolled away (S-10), and the bar takes Bar tone while scrolled.
+     */
     @Composable
     internal fun Toolbar(
         pane: StudyOptionsFragment,
         state: StudyOptionsState,
+        scrollState: ScrollState,
+        showTitleInBar: Boolean,
     ) {
         var expanded by remember { mutableStateOf(false) }
+        val scrolled by rememberScrolled(scrollState)
         val menu = MenuBuilder(requireContext())
         pane.onCreateMenu(menu, requireActivity().menuInflater)
         pane.onPrepareMenu(menu)
         Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             ScreenTitleBar(
-                title = state.deckNameOrNull()?.let(Decks::basename).orEmpty(),
+                title = if (showTitleInBar) state.deckNameOrNull()?.let(Decks::basename).orEmpty() else "",
                 onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+                scrolled = scrolled,
             ) {
                 undo?.let { label ->
                     ScreenTitleAction(R.drawable.symbol_undo, label) { launchCatchingViewTask { undoAndShowSnackbar() } }

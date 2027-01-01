@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -158,7 +160,13 @@ class StudyOptionsFragmentTest : RobolectricTest() {
             col.decks.save(originalDeck)
             addBasicNote()
             withStudyOptions {
+                compose
+                    .onNodeWithText("Expand")
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                    .performClick()
                 val scroll = compose.onNodeWithTag("study_options_scroll")
+                scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, -10_000f) }
 
                 fun position() =
                     scroll

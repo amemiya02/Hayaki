@@ -22,7 +22,9 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -107,8 +109,10 @@ class StudyOptionsFragment :
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AnkiDroidTheme {
+                    var headingHeightPx by remember(shownState.deckIdOrNull()) { mutableIntStateOf(0) }
+                    val showTitleInBar = headingHeightPx > 0 && scrollState.value >= headingHeightPx
                     Column {
-                        flow?.Toolbar(this@StudyOptionsFragment, shownState)
+                        flow?.Toolbar(this@StudyOptionsFragment, shownState, scrollState, showTitleInBar)
                         StudyOptionsScreen(
                             state = shownState,
                             scrollState = scrollState,
@@ -119,6 +123,7 @@ class StudyOptionsFragment :
                                 if (flow != null) flow.startStudy(start) else parentFragmentManager.setStudyOptionsStudyResult(start)
                             },
                             onCustomStudy = ::showCustomStudyContextMenu,
+                            onHeadingHeightPx = { headingHeightPx = it },
                         )
                     }
                 }

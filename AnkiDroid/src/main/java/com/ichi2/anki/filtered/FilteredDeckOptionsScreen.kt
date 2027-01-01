@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,8 +38,10 @@ import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsRow
 import com.ichi2.anki.preferences.SettingsSwitchRow
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiTextField
+import com.ichi2.compose.ui.PrimaryButton
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
@@ -72,7 +71,6 @@ internal fun FilteredDeckOptionsScreen(
     onErrorClosed: () -> Unit,
     onExit: () -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
     SettingsPage(
         (state as? FilteredDeckOptions)?.title ?: TR.actionsOptions(),
         onBack,
@@ -149,18 +147,13 @@ internal fun FilteredDeckOptionsScreen(
                 if (state.isBuildingBrowserSearch) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                Button(
+                PrimaryButton(
+                    label = if (state.id == null) TR.decksBuild() else TR.actionsRebuild(),
                     onClick = onBuild,
                     enabled = state.isBuildingAllowed,
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            disabledContainerColor = foundation.colors.progressTrack,
-                            disabledContentColor = foundation.colors.onBackground,
-                        ),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = foundation.spacing.touchTarget),
-                ) {
-                    Text(if (state.id == null) TR.decksBuild() else TR.actionsRebuild())
-                }
+                    size = ButtonSize.Large,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                )
                 orderFilter?.let { index ->
                     SingleChoiceDialog(
                         title = orderLabel,

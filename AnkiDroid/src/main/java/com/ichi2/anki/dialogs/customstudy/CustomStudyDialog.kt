@@ -434,7 +434,12 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                     // keeps the room for what is wrong
                     supportingText = "",
                     error = validationError,
-                    suffix = if (days) resources.getQuantityString(CommonPlurals.set_due_date_label_suffix, value ?: 1) else null,
+                    suffix =
+                        if (days || option == STUDY_FORGOT) {
+                            resources.getQuantityString(CommonPlurals.set_due_date_label_suffix, (value ?: 1).coerceAtLeast(1))
+                        } else {
+                            resources.getQuantityString(R.plurals.custom_study_cards_unit, kotlin.math.abs(value ?: 1).coerceAtLeast(1))
+                        },
                     keyboardOptions =
                         KeyboardOptions(
                             keyboardType = if (extends) KeyboardType.Decimal else KeyboardType.Number,
