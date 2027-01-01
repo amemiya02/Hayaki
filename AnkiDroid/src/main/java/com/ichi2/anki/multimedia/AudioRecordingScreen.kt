@@ -78,7 +78,6 @@ internal fun AudioRecordingScreen(
     onPlay: () -> Unit,
     onBack: () -> Unit,
     onForward: () -> Unit,
-    onDone: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val recorded = state.recorder is RecorderState.Recorded
@@ -154,7 +153,6 @@ internal fun AudioRecordingScreen(
             }
         }
         MediaControlsAnchor()
-        MediaDoneButton(enabled = recorded, onClick = onDone)
     }
 }
 

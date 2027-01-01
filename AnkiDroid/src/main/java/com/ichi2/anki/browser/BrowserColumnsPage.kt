@@ -57,6 +57,7 @@ import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.perform
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.KeepFocusClear
 import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.compose.ui.pageBottomInset
 import com.ichi2.compose.ui.rememberScrolled
@@ -96,16 +97,18 @@ internal fun BrowserColumnsPage(
                     .padding(horizontal = foundation.spacing.screenMargin, vertical = 4.dp),
         ) { mode = it }
         if (columns.isNotEmpty()) {
-            key(mode) {
-                var shown by remember { mutableStateOf(vm.columnsForMode(mode)) }
-                BrowserColumnList(
-                    listState = listState,
-                    shown = shown,
-                    isDefault = BrowserColumnCollection(shown).isDefault(mode),
-                    labelFor = { columns.getValue(it.ankiColumnKey).getLabel(mode) },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                ) { updated ->
-                    if (vm.updateActiveColumns(updated, mode)) shown = updated
+            KeepFocusClear {
+                key(mode) {
+                    var shown by remember { mutableStateOf(vm.columnsForMode(mode)) }
+                    BrowserColumnList(
+                        listState = listState,
+                        shown = shown,
+                        isDefault = BrowserColumnCollection(shown).isDefault(mode),
+                        labelFor = { columns.getValue(it.ankiColumnKey).getLabel(mode) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    ) { updated ->
+                        if (vm.updateActiveColumns(updated, mode)) shown = updated
+                    }
                 }
             }
         }

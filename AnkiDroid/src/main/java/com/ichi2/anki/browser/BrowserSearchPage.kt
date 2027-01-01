@@ -173,7 +173,7 @@ internal fun BrowserSearchBody(
                         above = 8.dp,
                     )
                 }
-                itemsIndexed(recentEntries) { index, (entry, rendered) ->
+                itemsIndexed(recentEntries, key = { index, (entry, _) -> "recent:$index:${entry.query}" }) { index, (entry, rendered) ->
                     val rawSyntax = rendered?.value ?: entry.query
                     val resolved by produceState<ResolvedSearch?>(null, entry, rawSyntax) {
                         val request = SearchFilters.from(entry)?.let { SearchRequest(entry.query, it) }

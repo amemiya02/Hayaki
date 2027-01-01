@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.ichi2.anki.CardBrowser
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
 import com.ichi2.anki.IncludeFontSizes
@@ -151,6 +153,35 @@ class CardBrowserScreenScreenshotTest : ScreenshotTest() {
         setWidth()
         settle(getBrowserWithNotes(noteCount = 0))
         captureScreen("empty_collection")
+    }
+
+    @Test
+    fun `tablet Browse shows the edit pane with Save`() {
+        setTabletQualifiers()
+        runBlocking { col.reopenWithLanguage(language.option) }
+        val noteType = col.notetypes.current().name
+        addNoteUsingNoteTypeName(noteType, "桜 · Cherry blossom", "Spring")
+        addNoteUsingNoteTypeName(noteType, "熟悉 · Familiar", "Know well")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        settle(browser)
+        waitForText("桜 · Cherry blossom")
+        val save = browser.getString(CommonString.save)
+        composeRule.waitUntil(10_000) {
+            ShadowLooper.idleMainLooper()
+            composeRule.onAllNodes(hasText(save) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(browser.getString(CommonString.cardeditor_title_edit_card)).assertIsDisplayed()
+        captureScreen("tablet_edit_pane_loaded")
+    }
+
+    @Test
+    fun `tablet Browse shows the empty pane prompt when no Note is open`() {
+        setTabletQualifiers()
+        runBlocking { col.reopenWithLanguage(language.option) }
+        val browser = getBrowserWithNotes(noteCount = 0)
+        settle(browser)
+        waitForText(browser.getString(R.string.browse_pane_empty_title))
+        captureScreen("tablet_edit_pane_empty")
     }
 
     /**

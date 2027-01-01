@@ -89,6 +89,7 @@ class MultimediaFlowFragment :
     BaseSnackbarBuilderProvider {
     private var toolbarTitle by mutableStateOf("")
     private var replaceMedia by mutableStateOf<MediaReplaceAction?>(null)
+    private var primaryMediaAction by mutableStateOf<MediaPrimaryAction?>(null)
 
     internal fun setMediaToolbar(
         title: String,
@@ -96,6 +97,14 @@ class MultimediaFlowFragment :
     ) {
         toolbarTitle = title
         replaceMedia = action
+    }
+
+    internal fun setMediaPrimaryAction(
+        enabled: Boolean,
+        busy: Boolean = false,
+        onClick: () -> Unit,
+    ) {
+        primaryMediaAction = MediaPrimaryAction(enabled = enabled, busy = busy, onClick = onClick)
     }
 
     internal var isImageEditorBusy by mutableStateOf(false)
@@ -143,7 +152,14 @@ class MultimediaFlowFragment :
                                         },
                                     )
                                 } else {
-                                    null
+                                    primaryMediaAction?.let { action ->
+                                        PrimaryAction(
+                                            label = stringResource(CommonString.save),
+                                            enabled = action.enabled,
+                                            busy = action.busy,
+                                            onClick = action.onClick,
+                                        )
+                                    }
                                 },
                             actions =
                                 replaceMedia?.let { replace ->
@@ -198,5 +214,11 @@ class MultimediaFlowFragment :
 
 internal data class MediaReplaceAction(
     val icon: Int,
+    val onClick: () -> Unit,
+)
+
+internal data class MediaPrimaryAction(
+    val enabled: Boolean,
+    val busy: Boolean = false,
     val onClick: () -> Unit,
 )

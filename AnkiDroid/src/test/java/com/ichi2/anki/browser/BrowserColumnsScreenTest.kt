@@ -19,11 +19,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CardBrowser
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.common.utils.dp
 import com.ichi2.anki.getBrowserWithNotes
+import com.ichi2.anki.model.CardsOrNotes
+import com.ichi2.testutils.simulateSystemBars
+import com.ichi2.testutils.windowInsetsOf
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -115,6 +120,41 @@ class BrowserColumnsScreenTest : RobolectricTest() {
             "Shown column toggle (${toggleBounds.left}) should stand before drag handle (${dragBounds.left})",
             toggleBounds.left < dragBounds.left,
         )
+    }
+
+    @Test
+    fun `columns dialog clears top cutout and bottom navigation bar insets`() {
+        addBasicNote("Ginkgo", "Fan-shaped leaf")
+        val browser = getBrowserWithNotes(noteCount = 0)
+        val fragment = BrowserColumnSelectionFragment.createInstance(CardsOrNotes.CARDS)
+        fragment.showNow(browser.supportFragmentManager, "columns")
+        advanceRobolectricLooper()
+        try {
+            val window = fragment.requireDialog().window!!
+            val insets = with(targetContext) { windowInsetsOf(navBarBottom = 48.dp, cutoutTop = 40.dp) }
+            window.simulateSystemBars(insets)
+            waitForText("Shown")
+            val cutoutPx = with(targetContext) { 40.dp.toPx(targetContext) }
+            val navPx = with(targetContext) { 48.dp.toPx(targetContext) }
+            val titleBounds = composeRule.onNode(inColumns and hasText("Columns")).fetchSemanticsNode().boundsInRoot
+            val titleTop = titleBounds.top
+            assertTrue(
+                "Columns title top ($titleTop) must clear 40dp cutout ($cutoutPx)",
+                titleTop >= cutoutPx,
+            )
+            val list = composeRule.onNode(inColumns and hasScrollToIndexAction())
+            list.performScrollToNode(hasText("Position"))
+            list.performTouchInput { swipeUp() }
+            val posBounds = composeRule.onNodeWithText("Position").fetchSemanticsNode().boundsInRoot
+            val posBottom = posBounds.bottom
+            val windowHeight = window.decorView.height.toFloat()
+            assertTrue(
+                "Last column bottom ($posBottom) must clear 48dp nav bar (limit ${windowHeight - navPx})",
+                posBottom <= windowHeight - navPx,
+            )
+        } finally {
+            fragment.dismissNow()
+        }
     }
 
     private val inColumns = hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Columns"))

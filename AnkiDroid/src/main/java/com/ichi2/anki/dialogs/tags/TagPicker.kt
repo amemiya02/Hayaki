@@ -49,6 +49,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -176,6 +177,8 @@ internal fun TagPickerSheet(
     val indent = if (deepest == 0) 0.dp else (DEEPEST_INDENT / deepest).coerceIn(LEAST_INDENT, INDENT)
     val withChevrons = remember(state, revision) { state != null && (0 until state.size).any { state[it].isNotLeaf() } }
 
+    val compactHeight = LocalWindowInfo.current.containerDpSize.height < 500.dp
+
     KeepTagSearchAtTop(list, queryText)
 
     FoundationSheet(
@@ -188,11 +191,17 @@ internal fun TagPickerSheet(
                     value = query,
                     onValueChange = onQueryChange,
                     prompt = prompt,
+                    compact = compactHeight,
                     hideSemantics = hideSearchSemantics,
                     onSearch = {
                         if (showAddRow) onAddTag?.invoke(candidate)
                     },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    modifier =
+                        Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = if (compactHeight) 8.dp else 12.dp,
+                        ),
                 )
                 if (feedback != null) {
                     Text(
@@ -229,7 +238,7 @@ internal fun TagPickerSheet(
             }
             return@FoundationSheet
         }
-        if (headerContent != null) {
+        if (headerContent != null && queryText.isEmpty()) {
             item(key = HEADER_KEY) {
                 Column(Modifier.padding(bottom = GROUP_GAP)) { headerContent() }
             }
@@ -311,6 +320,7 @@ private fun TagSearchField(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     prompt: String,
+    compact: Boolean,
     hideSemantics: Boolean,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -356,7 +366,7 @@ private fun TagSearchField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = if (compact) 48.dp else 56.dp)
                     .background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
                     .border(2.dp, colors.emphasis.copy(alpha = ring), CircleShape)
                     .padding(start = 16.dp, end = if (value.text.isEmpty()) 16.dp else 4.dp),

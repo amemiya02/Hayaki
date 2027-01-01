@@ -316,7 +316,7 @@ private fun FieldInsertRow(
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .heightIn(min = 56.dp)
             .horizontalScroll(rememberScrollState())
-            .padding(start = 4.dp, end = paper.spacing.screenMargin),
+            .padding(start = 4.dp, top = 4.dp, end = paper.spacing.screenMargin, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -361,11 +361,11 @@ private fun FieldInsertChip(
     ) {
         Row(
             Modifier
-                .height(32.dp)
+                .heightIn(min = 32.dp)
                 .clip(paper.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(paper.shapes.hairline, paper.colors.outline, paper.shapes.small)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             content = content,
@@ -524,11 +524,14 @@ internal fun findTemplateProblem(
             i++
         }
     }
+    sectionStack.lastOrNull()?.let { (_, openLine) ->
+        return context.getString(R.string.template_problem_unclosed, openLine)
+    }
     return null
 }
 
 private val SPECIAL_TEMPLATE_FIELDS =
-    setOf("frontside", "tags", "type", "deck", "subdeck", "cardflag", "card", "cardid", "text")
+    setOf("frontside", "tags", "type", "deck", "subdeck", "cardflag", "card", "cardid")
 
 @Composable
 private fun TemplateEditorPanes(

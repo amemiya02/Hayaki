@@ -210,7 +210,7 @@ class MultimediaActivityTest : RobolectricTest() {
         compose.onNodeWithContentDescription(getResourceString(CommonString.record_voice)).performTouchInput { click() }
         compose.onNodeWithContentDescription(getResourceString(CommonString.save_voice)).performClick()
         advanceRobolectricLooper()
-        compose.onNodeWithText(getResourceString(CommonString.multimedia_editor_field_editing_done)).performClick()
+        compose.onNodeWithText(getResourceString(CommonString.save)).performClick()
         val recording = mediaRecorderStub.outputFiles.single()
 
         val shadow = shadowOf(activity)

@@ -202,7 +202,7 @@ class NoteEditorScreenshotTest : ScreenshotTest() {
             advanceRobolectricLooper()
             composeRule.onNodeWithContentDescription(targetContext.getString(CommonString.save_voice)).performClick()
             advanceRobolectricLooper()
-            composeRule.onNodeWithText(targetContext.getString(CommonString.multimedia_editor_field_editing_done)).performClick()
+            composeRule.onNodeWithText(targetContext.getString(CommonString.save)).performClick()
             advanceRobolectricLooper()
             val result = shadowOf(recorder.get())
             val resultCode = result.resultCode

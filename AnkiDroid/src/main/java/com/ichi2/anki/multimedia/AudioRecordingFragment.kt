@@ -83,7 +83,6 @@ class AudioRecordingFragment : MultimediaFragment() {
                 onPlay = ::togglePlayback,
                 onBack = recordingViewModel::skipBack,
                 onForward = recordingViewModel::skipForward,
-                onDone = ::attachRecording,
             )
         }
     }
@@ -93,6 +92,10 @@ class AudioRecordingFragment : MultimediaFragment() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
+        (parentFragment as? MultimediaFlowFragment)?.setMediaPrimaryAction(
+            enabled = recordingViewModel.recorderState.value is RecorderState.Recorded,
+            onClick = ::attachRecording,
+        )
         allowedToRecord = Permissions.canRecordAudio(requireContext())
         if (!allowedToRecord && savedInstanceState == null) {
             requestPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -103,6 +106,10 @@ class AudioRecordingFragment : MultimediaFragment() {
                 if (recorder != RecorderState.Recording && recorder != RecorderState.Paused) waveform.clear()
                 view.keepScreenOn = recorder == RecorderState.Recording || (player as? PlayerState.Ready)?.isPlaying == true
                 viewModel.updateCurrentMultimediaPath((recorder as? RecorderState.Recorded)?.file)
+                (parentFragment as? MultimediaFlowFragment)?.setMediaPrimaryAction(
+                    enabled = recorder is RecorderState.Recorded,
+                    onClick = ::attachRecording,
+                )
             }
         recordingViewModel.amplitudes.filterNotNull().collectInViewLifecycle { amplitude ->
             if (waveform.size == 120) waveform.removeAt(0)

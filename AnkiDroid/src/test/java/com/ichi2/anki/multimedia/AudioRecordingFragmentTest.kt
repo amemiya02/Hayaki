@@ -247,7 +247,7 @@ class AudioRecordingFragmentTest : RobolectricTest() {
         advanceRobolectricLooper()
     }
 
-    private val done get() = compose.onNodeWithText(getResourceString(CommonString.multimedia_editor_field_editing_done))
+    private val done get() = compose.onNodeWithText(getResourceString(CommonString.save))
 
     private val AudioRecordingFragment.keepsScreenOn: Boolean
         get() = requireView().keepScreenOn

@@ -53,13 +53,17 @@ class TagsDialogScreenshotTest : DialogScreenshotTest() {
         withDialog(dialog) {
             dialog.viewModel.tags.await()
             val list = compose.onNode(hasScrollToIndexAction())
-            list.performScrollToKey("chemistry")
+            if (runCatching { compose.onNodeWithContentDescription("chemistry").assertIsDisplayed() }.isFailure) {
+                list.performScrollToKey("chemistry")
+            }
             compose.onNodeWithContentDescription("chemistry").assertIsDisplayed()
             captureScreen(name)
 
             compose.onNode(hasSetTextAction()).performTextReplacement("biology")
             compose.onNodeWithText("chemistry").assertDoesNotExist()
-            list.performScrollToKey("biology")
+            if (runCatching { compose.onNodeWithContentDescription("biology").assertIsDisplayed() }.isFailure) {
+                list.performScrollToKey("biology")
+            }
             compose.onNodeWithContentDescription("biology").assertIsDisplayed()
             captureScreen("${name}_search")
         }

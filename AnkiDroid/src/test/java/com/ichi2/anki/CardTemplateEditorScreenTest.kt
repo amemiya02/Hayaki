@@ -53,8 +53,16 @@ class CardTemplateEditorScreenTest : RobolectricTest() {
             compose.waitForIdle()
             compose.onNodeWithText(getString(R.string.template_problem_mismatched_section, 2, "Front")).assertIsDisplayed()
 
+            editText.setText("{{#Front}}\n{{Front}}")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_unclosed, 1)).assertIsDisplayed()
+
+            editText.setText("{{Text}}")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_unknown_field, 1, "Text")).assertIsDisplayed()
+
             editText.setText("{{Front}}")
             compose.waitForIdle()
-            compose.onNodeWithText(getString(R.string.template_problem_mismatched_section, 2, "Front")).assertDoesNotExist()
+            compose.onNodeWithText(getString(R.string.template_problem_unknown_field, 1, "Text")).assertDoesNotExist()
         }
 }
