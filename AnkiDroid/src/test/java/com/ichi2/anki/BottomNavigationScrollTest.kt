@@ -11,8 +11,10 @@ import android.webkit.WebView
 import android.widget.ScrollView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,6 +39,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
@@ -259,6 +262,70 @@ class BottomNavigationScrollTest : RobolectricTest() {
 
             assertThat(HideViewOnScrollBehavior.from(nav).isScrolledOut, equalTo(true))
             assertThat(deckPicker.bottomNavContentClearance.intValue < nav.height, equalTo(true))
+        }
+
+    /** Taps the open [tab] again, with its page scrolled down and the bar hidden */
+    private fun DeckPicker.tapAgain(tab: NavigationItem) {
+        val behavior = HideViewOnScrollBehavior.from(bottomNav)
+        behavior.slideOut(bottomNav)
+        bottomNav.onTabClick(tab)
+        composeRule.waitForIdle()
+        advanceRobolectricLooper()
+        assertThat("$tab: the bar is back", behavior.isScrolledIn, equalTo(true))
+    }
+
+    /** @return how far down the list is */
+    private fun SemanticsNodeInteraction.scrollDown(): () -> Float {
+        performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, 2_000f) }
+        composeRule.waitForIdle()
+        val position = { fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() }
+        assertThat("scrolled down", position() > 0f, equalTo(true))
+        return position
+    }
+
+    @Test
+    fun `a second tap leads to the top of Decks and of More`() {
+        repeat(40) { addDeck("Deck ${it.toString().padStart(2, '0')}") }
+        withBottomNavigation { deckPicker ->
+            composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText("Deck 01")).fetchSemanticsNodes().isNotEmpty() }
+            val decks = composeRule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("Deck", substring = true))).scrollDown()
+            deckPicker.tapAgain(NavigationItem.HOME)
+            assertThat(decks(), equalTo(0f))
+
+            deckPicker.selectTab(NavigationItem.MORE)
+            val more = composeRule.onNodeWithTag(MORE_LIST_TAG).scrollDown()
+            deckPicker.tapAgain(NavigationItem.MORE)
+            assertThat(more(), equalTo(0f))
+        }
+    }
+
+    @Test
+    fun `a second tap leads to the top of Browse, and a third to its search`() {
+        repeat(40) { addBasicNote("Browser result ${it.toString().padStart(2, '0')}") }
+        withBottomNavigation { deckPicker ->
+            deckPicker.selectTab(NavigationItem.BROWSER)
+            val rows = hasScrollToIndexAction() and hasAnyDescendant(hasText("Browser result", substring = true))
+            composeRule.waitUntil(10_000) { composeRule.onAllNodes(rows).fetchSemanticsNodes().isNotEmpty() }
+            val results = composeRule.onNode(rows).scrollDown()
+
+            deckPicker.tapAgain(NavigationItem.BROWSER)
+            assertThat(results(), equalTo(0f))
+            composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
+
+            deckPicker.bottomNav.onTabClick(NavigationItem.BROWSER)
+            composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        }
+    }
+
+    @Test
+    fun `a second tap leads to the top of Statistics`() =
+        withBottomNavigation { deckPicker ->
+            deckPicker.selectTab(NavigationItem.STATS)
+            val webView = deckPicker.statisticsWebView
+            webView.scrollTo(0, 1000)
+
+            deckPicker.tapAgain(NavigationItem.STATS)
+            assertThat(shadowOf(webView).lastEvaluatedJavascript.startsWith("window.scrollTo({ top: 0"), equalTo(true))
         }
 
     private fun withBottomNavigation(test: (DeckPicker) -> Unit) =

@@ -168,7 +168,7 @@
             />
         <com.ichi2.preferences.ReviewerControlPreference
             android:key="@string/statistics_command_key"
-            android:icon="@drawable/symbol_bar_chart"
+            android:icon="@drawable/symbol_leaderboard"
             tools:title="Statistics"
             />
         <com.ichi2.preferences.ReviewerControlPreference

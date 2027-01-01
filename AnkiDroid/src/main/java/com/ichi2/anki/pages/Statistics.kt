@@ -33,6 +33,7 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.ScrollsToTop
 import com.ichi2.anki.browser.search.deckSearchNode
 import com.ichi2.anki.common.ALL_DECKS_ID
 import com.ichi2.anki.common.time.TimeManager
@@ -51,13 +52,17 @@ import com.ichi2.compose.theme.foundation
 import org.json.JSONObject
 import timber.log.Timber
 
-class Statistics : PageFragment() {
+class Statistics :
+    PageFragment(),
+    ScrollsToTop {
     override val pagePath: String = "graphs"
     override val scrollToolbar = true
     override val showBack get() = arguments?.getBoolean(ARG_HIDE_BACK_BUTTON) != true
 
     // The Statistics tab is already laid out above DeckPicker's bottom navigation.
     override val bottomInsetHandledByHost get() = !showBack
+
+    override fun scrollToTop() = view != null && webViewLayout.scrollToTop()
 
     /** The Deck whose statistics are shown, or null for the whole collection */
     private var scope by mutableStateOf<String?>(null)

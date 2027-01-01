@@ -23,8 +23,17 @@ object BottomNavController {
         /** Describes the tab in the keyboard shortcuts list; null: its title */
         @StringRes private val shortcutLabelRes: Int?,
         val analyticsScreenName: String,
+        /** The filled form of [icon], for the current destination. Not every symbol has one. */
+        @DrawableRes val currentIcon: Int = icon,
     ) {
-        HOME(R.id.nav_home, R.drawable.symbol_stacks, "home", CommonString.deck_picker_group, DECK_PICKER_SCREEN_NAME),
+        HOME(
+            R.id.nav_home,
+            R.drawable.symbol_stacks,
+            "home",
+            CommonString.deck_picker_group,
+            DECK_PICKER_SCREEN_NAME,
+            currentIcon = R.drawable.symbol_stacks_filled,
+        ),
         BROWSER(
             R.id.nav_browser,
             com.ichi2.anki.common.android.R.drawable.symbol_search,
@@ -32,7 +41,14 @@ object BottomNavController {
             CommonString.card_browser_context_menu,
             CARD_BROWSER_SCREEN_NAME,
         ),
-        STATS(R.id.nav_stats, R.drawable.symbol_bar_chart, "stats", CommonString.open_statistics, STATISTICS_SCREEN_NAME),
+        STATS(
+            R.id.nav_stats,
+            R.drawable.symbol_leaderboard,
+            "stats",
+            CommonString.open_statistics,
+            STATISTICS_SCREEN_NAME,
+            currentIcon = R.drawable.symbol_leaderboard_filled,
+        ),
         MORE(R.id.nav_more, R.drawable.symbol_more_horiz, "more", null, MORE_SCREEN_NAME),
         ;
 

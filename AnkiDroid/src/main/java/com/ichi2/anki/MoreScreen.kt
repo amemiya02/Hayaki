@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -125,6 +126,7 @@ internal fun MoreScreen(
     selectedRow: MoreRow? = null,
     accountSelected: Boolean = false,
     onSearchStart: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
     searchBackHandler: @Composable (searching: Boolean, clearSearch: () -> Unit) -> Unit = { searching, clearSearch ->
         BackHandler(enabled = searching, onBack = clearSearch)
     },
@@ -138,7 +140,6 @@ internal fun MoreScreen(
     }
     searchBackHandler(query.isNotEmpty(), clearSearch)
     val results = remember(query, index) { index.matchingSettings(query) }
-    val listState = rememberLazyListState()
     // from the start with every other search, but where it was for who comes back from a page
     LaunchedEffect(listState) { snapshotFlow { query }.drop(1).collect { listState.scrollToItem(0) } }
     val searchField: @Composable () -> Unit = {

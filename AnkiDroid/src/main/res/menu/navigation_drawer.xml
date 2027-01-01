@@ -14,7 +14,7 @@
             android:title="@string/card_browser"/>
         <item
             android:id="@+id/nav_stats"
-            android:icon="@drawable/symbol_bar_chart"/>
+            android:icon="@drawable/symbol_leaderboard"/>
     </group>
     <group  android:id="@+id/group2">
         <item

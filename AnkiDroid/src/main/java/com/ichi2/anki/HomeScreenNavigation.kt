@@ -54,8 +54,12 @@ fun setupBottomNavigation(opensWelcome: Boolean) {
             Analytics.sendAnalyticsScreenView(tab.analyticsScreenName)
             scrollBehavior.slideIn(bottomNav)
             deckPicker.selectNavigationTab(tab)
-        } else if (tab == NavigationItem.BROWSER) {
-            (deckPicker.currentScreenFragment as? CardBrowserFragment)?.openSearch()
+        } else {
+            scrollBehavior.slideIn(bottomNav)
+            val page = if (tab == NavigationItem.HOME) deckPicker else deckPicker.currentScreenFragment
+            val hasScrolled = (page as? ScrollsToTop)?.scrollToTop() == true
+            // at the top of Browse, search is what comes next
+            if (!hasScrolled) (page as? CardBrowserFragment)?.openSearch()
         }
     }
 

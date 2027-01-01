@@ -39,6 +39,8 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
+import com.ichi2.anki.ScrollsToTop
+import com.ichi2.anki.TopOfList
 import com.ichi2.anki.android.input.ShortcutGroup
 import com.ichi2.anki.android.input.shortcut
 import com.ichi2.anki.browser.CardBrowserViewModel.ChangeNoteTypeResponse
@@ -127,7 +129,8 @@ class CardBrowserFragment :
     Fragment(),
     AnkiActivityProvider,
     ChangeManager.Subscriber,
-    TagsDialogListener {
+    TagsDialogListener,
+    ScrollsToTop {
     private val browserPane: CardBrowserPaneFragment?
         get() = parentFragment as? CardBrowserPaneFragment
 
@@ -175,6 +178,10 @@ class CardBrowserFragment :
     private val quickFilterMutex = Mutex()
     private var pendingQuickFilterTarget: SearchRequest? = null
     private val pendingQuickFilterSeen = mutableSetOf<SearchRequest>()
+
+    internal val topOfResults = TopOfList()
+
+    override fun scrollToTop() = topOfResults.scroll()
 
     internal fun openSearch() {
         if (!isVisible || activityViewModel.isInMultiSelectMode) return

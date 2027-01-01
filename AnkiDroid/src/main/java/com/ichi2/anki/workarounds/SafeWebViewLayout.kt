@@ -25,6 +25,7 @@ import androidx.fragment.app.findFragment
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.ichi2.anki.BuildConfig
+import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.common.annotations.NeedsTest
 import com.ichi2.anki.common.crashreporting.runCatchingWithReport
 import timber.log.Timber
@@ -226,6 +227,16 @@ open class SafeWebViewLayout :
         if (webView.canScrollVertically(y)) {
             webView.scrollBy(0, y)
         }
+    }
+
+    /** @return false if the page was at its top already */
+    @MainThread
+    fun scrollToTop(): Boolean {
+        val webView = activeWebView?.takeIf { it.scrollY > 0 } ?: return false
+        // the page's own scrolling stops where it is touched
+        val behavior = if (Animations.areAnimationsEnabled(context)) "smooth" else "instant"
+        webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: '$behavior' })", null)
+        return true
     }
 
     @MainThread

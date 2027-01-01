@@ -355,7 +355,7 @@ internal class AppNavigation(
         val FINISHED: String = FinishedFragment::class.java.name
 
         val tabFragments =
-            mapOf(
+            mapOf<NavigationItem, Class<out Fragment>>(
                 NavigationItem.BROWSER to CardBrowserFragment::class.java,
                 NavigationItem.STATS to Statistics::class.java,
                 NavigationItem.MORE to MoreFragment::class.java,

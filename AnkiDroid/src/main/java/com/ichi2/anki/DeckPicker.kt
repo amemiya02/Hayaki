@@ -313,7 +313,8 @@ open class DeckPicker :
     ApkgImportResultLauncherProvider,
     CsvImportResultLauncherProvider,
     CollectionPermissionScreenLauncher,
-    WelcomeFragment.Host {
+    WelcomeFragment.Host,
+    ScrollsToTop {
     private lateinit var appNavigation: AppNavigation
     private val showsStandaloneScreen: Boolean
         get() = ::appNavigation.isInitialized && appNavigation.showsStandaloneScreen
@@ -354,6 +355,9 @@ open class DeckPicker :
 
     /** The scroll position of the deck list ([DeckListScreen]) */
     private val deckListState = LazyListState()
+    private val topOfDecks = TopOfList()
+
+    override fun scrollToTop() = topOfDecks.scroll()
 
     /** Space below the last Deck, so it scrolls clear of the Study button, the bottom bar and the keyboard */
     @VisibleForTesting
@@ -869,6 +873,7 @@ open class DeckPicker :
             AnkiDroidTheme {
                 val state by viewModel.flowOfDeckListScreen.collectAsStateWithLifecycle()
                 val bottom = with(LocalDensity.current) { deckListBottomPadding.intValue.toDp() }
+                topOfDecks.Follow(deckListState)
                 state?.let {
                     Column {
                         if (deckMediaStatus.intValue != 0) {

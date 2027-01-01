@@ -5,6 +5,7 @@ package com.ichi2.anki
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
@@ -17,8 +18,13 @@ import com.ichi2.compose.theme.AnkiDroidTheme
  * More, the bottom bar's last tab on phones ([MoreScreen]). Its rows open the settings pages and the
  * collection's tools, in the same activity.
  */
-class MoreFragment : Fragment() {
+class MoreFragment :
+    Fragment(),
+    ScrollsToTop {
     private val state = MoreState(this)
+    private val topOfPage = TopOfList()
+
+    override fun scrollToTop() = topOfPage.scroll()
 
     private val actions =
         object : MoreActions {
@@ -52,6 +58,8 @@ class MoreFragment : Fragment() {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
             AnkiDroidTheme {
+                val list = rememberLazyListState()
+                topOfPage.Follow(list)
                 MoreScreen(
                     title = TR.studyingMore(),
                     account = state.account,
@@ -59,6 +67,7 @@ class MoreFragment : Fragment() {
                     index = state.index,
                     actions = actions,
                     onSearchStart = state::refreshIndex,
+                    listState = list,
                 )
             }
         }

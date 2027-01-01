@@ -140,6 +140,7 @@ internal fun CardBrowserScreen(
     val truncated by vm.flowOfIsTruncated.collectAsState()
     val sort by vm.flowOfCurrentSort.collectAsState()
     val listState = rememberLazyListState()
+    host.topOfResults.Follow(listState)
     var sheet by rememberSaveable { mutableStateOf<BrowserSheet?>(null) }
     LaunchedEffect(host) { host.sheetRequests.collect { sheet = it } }
     var menu by remember { mutableStateOf(false) }

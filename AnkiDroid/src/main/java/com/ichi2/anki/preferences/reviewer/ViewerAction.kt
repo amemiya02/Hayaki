@@ -55,7 +55,7 @@ enum class ViewerAction(
 
     // Mixed: every Card action is in the menu by default, as in the old study screen
     BROWSE(R.id.action_browse, CommonR.drawable.symbol_search, DISABLED),
-    STATISTICS(R.id.action_statistics, R.drawable.symbol_bar_chart, DISABLED),
+    STATISTICS(R.id.action_statistics, R.drawable.symbol_leaderboard, DISABLED),
     DECK_OPTIONS(R.id.action_deck_options, R.drawable.symbol_tune, MENU_ONLY),
     CARD_INFO(R.id.action_card_info, R.drawable.symbol_info, MENU_ONLY),
     PREVIOUS_CARD_INFO(R.id.action_previous_card_info, R.drawable.symbol_history, MENU_ONLY),

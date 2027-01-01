@@ -5,8 +5,9 @@ package com.ichi2.anki
 import android.content.Context
 import android.view.MotionEvent
 import android.view.View
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.core.view.isGone
 import com.ichi2.anki.BottomNavController.NavigationItem
@@ -56,6 +59,7 @@ import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.navigation.steadily
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.focusRing
 import kotlin.math.ceil
 
 /**
@@ -112,6 +116,7 @@ internal class DeckBottomBar(
     override fun Content() {
         AnkiDroidTheme {
             val scheme = MaterialTheme.colorScheme
+            val motion = MaterialTheme.foundation.motion
             val tabs = NavigationItem.entries
             val labels = tabs.map { it.title(context) }
             BoxWithConstraints(Modifier.fillMaxWidth().background(scheme.surfaceContainer)) {
@@ -120,13 +125,14 @@ internal class DeckBottomBar(
                 Row(Modifier.fillMaxWidth().selectableGroup()) {
                     tabs.forEachIndexed { index, tab ->
                         val selected = selectedTab == tab
-                        // the pill grows out from the icon's centre as the destination becomes current
-                        val shown by animateFloatAsState(
-                            targetValue = if (selected) 1f else 0f,
-                            animationSpec = tween(INDICATOR_MILLIS),
-                            label = "navigation indicator",
+                        // the pill grows out from the icon as the destination becomes current
+                        val shown by animateFloatAsState(if (selected) 1f else 0f, motion.expand(), label = "navigation indicator")
+                        val content by animateColorAsState(
+                            if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            motion.timed(ICON_MILLIS),
+                            label = "navigation item",
                         )
-                        // as in Material 3's bar, a press or focus shows on the pill, never across the label
+                        // as in Material 3's bar, a press, the mouse or focus shows on the pill, never across the label
                         val interactions = remember { MutableInteractionSource() }
                         Box(
                             Modifier
@@ -149,27 +155,35 @@ internal class DeckBottomBar(
                                             width = dimensionResource(R.dimen.bottom_bar_indicator_width),
                                             height = dimensionResource(R.dimen.bottom_bar_indicator_height),
                                         ).clip(CircleShape)
-                                        .indication(interactions, ripple()),
+                                        .indication(interactions, ripple())
+                                        .focusRing(interactions, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Box(
                                         Modifier
                                             .fillMaxHeight()
-                                            .width(dimensionResource(R.dimen.bottom_bar_indicator_width) * shown)
+                                            .width(
+                                                lerp(
+                                                    dimensionResource(R.dimen.bottom_bar_indicator_height),
+                                                    dimensionResource(R.dimen.bottom_bar_indicator_width),
+                                                    shown,
+                                                ),
+                                            ).alpha(shown)
                                             .clip(CircleShape)
                                             .background(MaterialTheme.foundation.colors.navIndicator),
                                     )
-                                    Icon(
-                                        painterResource(tab.icon),
-                                        contentDescription = null,
-                                        Modifier.size(24.dp),
-                                        tint = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-                                    )
+                                    Crossfade(
+                                        if (selected) tab.currentIcon else tab.icon,
+                                        animationSpec = motion.timed(ICON_MILLIS),
+                                        label = "navigation icon",
+                                    ) { icon ->
+                                        Icon(painterResource(icon), contentDescription = null, Modifier.size(24.dp), tint = content)
+                                    }
                                 }
                                 Text(
                                     text = labels[index],
                                     style = labelStyle,
-                                    color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                                    color = content,
                                     fontWeight = if (selected) FontWeight.Bold else labelStyle.fontWeight,
                                     textAlign = TextAlign.Center,
                                     overflow = TextOverflow.Ellipsis,
@@ -184,8 +198,8 @@ internal class DeckBottomBar(
     }
 }
 
-/** How long the indicator takes to grow behind a newly current destination */
-private const val INDICATOR_MILLIS = 200
+/** How long an icon takes to fill, and to change its colour together with its label */
+private const val ICON_MILLIS = 100
 
 private const val FADE_OUT_MILLIS = 100
 private const val FADE_IN_MILLIS = 150
