@@ -502,6 +502,128 @@ class Statistics :
                 window.addEventListener("resize", () => {
                     document.querySelectorAll(".graphs-container .container:not([data-hayaki-graph='calendar']) svg").forEach(updateSvgMetrics);
                 });
+
+                // W-05: touch/drag tooltip positioning (12dp above finger, clamped 8dp inside window)
+                // and active bar dimming (other bars 45%), dismissing on scroll, outside tap, or dialog.
+                if (!window.hayakiChartTouchInstalled) {
+                    window.hayakiChartTouchInstalled = true;
+                    let activeTarget = null;
+                    let activeSvg = null;
+                    let lastClientX = 0;
+                    let lastClientY = 0;
+
+                    function clearActiveBars() {
+                        if (!activeSvg) return;
+                        delete activeSvg.dataset.hayakiActiveBar;
+                        activeSvg.querySelectorAll("[data-hayaki-active]").forEach((el) => delete el.dataset.hayakiActive);
+                        activeSvg = null;
+                    }
+
+                    function highlightBar(target) {
+                        clearActiveBars();
+                        const svg = target && target.closest("svg");
+                        if (!svg) return;
+                        const hoverCols = target.closest("g.hover-columns");
+                        if (hoverCols) {
+                            const cols = [...hoverCols.querySelectorAll("rect")];
+                            const idx = cols.indexOf(target);
+                            if (idx >= 0) {
+                                activeSvg = svg;
+                                svg.dataset.hayakiActiveBar = "true";
+                                const groups = svg.querySelectorAll(":is(.bars, .bars0, .bars1, .bars2, .bars3, .bars4)");
+                                groups.forEach((g) => {
+                                    const bar = g.querySelectorAll("rect")[idx];
+                                    if (bar) bar.dataset.hayakiActive = "true";
+                                });
+                            }
+                        }
+                    }
+
+                    function positionTooltip(clientX, clientY) {
+                        const tip = document.querySelector(".tooltip");
+                        if (!tip) return;
+                        const w = tip.offsetWidth || 160;
+                        const h = tip.offsetHeight || 40;
+                        const left = Math.min(Math.max(8, clientX - w / 2), Math.max(8, window.innerWidth - w - 8));
+                        const top = Math.max(8, clientY - h - 12);
+                        tip.style.setProperty("--hayaki-tip-x", Math.round(left) + "px");
+                        tip.style.setProperty("--hayaki-tip-y", Math.round(top) + "px");
+                    }
+
+                    function dismissTooltip() {
+                        if (activeTarget) {
+                            activeTarget.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+                            activeTarget = null;
+                        }
+                        const tip = document.querySelector(".tooltip");
+                        if (tip) tip.style.opacity = "0";
+                        clearActiveBars();
+                    }
+
+                    function hitChartTarget(clientX, clientY) {
+                        const el = document.elementFromPoint(clientX, clientY);
+                        if (!el) return null;
+                        return el.closest(".graphs-container g.hover-columns rect, .graphs-container [data-hayaki-graph='calendar'] g.days rect");
+                    }
+
+                    function activateTarget(target, clientX, clientY) {
+                        lastClientX = clientX;
+                        lastClientY = clientY;
+                        if (target !== activeTarget) {
+                            if (activeTarget) {
+                                activeTarget.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+                            }
+                            activeTarget = target;
+                            highlightBar(target);
+                            target.dispatchEvent(new MouseEvent("mousemove", {
+                                bubbles: true,
+                                clientX,
+                                clientY,
+                            }));
+                            requestAnimationFrame(() => {
+                                const tip = document.querySelector(".tooltip");
+                                if (tip && target.dataset.hayakiDayTip) {
+                                    tip.textContent = target.dataset.hayakiDayTip;
+                                }
+                                positionTooltip(lastClientX, lastClientY);
+                            });
+                        } else {
+                            positionTooltip(clientX, clientY);
+                        }
+                    }
+
+                    document.addEventListener("pointerdown", (e) => {
+                        const target = hitChartTarget(e.clientX, e.clientY);
+                        if (target) {
+                            activateTarget(target, e.clientX, e.clientY);
+                        } else {
+                            dismissTooltip();
+                        }
+                    }, { passive: true });
+
+                    document.addEventListener("pointermove", (e) => {
+                        if (e.pointerType === "mouse" && !e.buttons) {
+                            const target = hitChartTarget(e.clientX, e.clientY);
+                            if (target) activateTarget(target, e.clientX, e.clientY);
+                            else if (activeTarget) dismissTooltip();
+                            return;
+                        }
+                        if (!activeTarget) return;
+                        const target = hitChartTarget(e.clientX, e.clientY);
+                        if (target) activateTarget(target, e.clientX, e.clientY);
+                    }, { passive: true });
+
+                    document.addEventListener("touchmove", (e) => {
+                        if (!activeTarget || !e.touches || !e.touches.length) return;
+                        const t = e.touches[0];
+                        const target = hitChartTarget(t.clientX, t.clientY);
+                        if (target) activateTarget(target, t.clientX, t.clientY);
+                    }, { passive: true });
+
+                    window.addEventListener("scroll", dismissTooltip, { passive: true, capture: true });
+                    document.addEventListener("shown.bs.modal", dismissTooltip);
+                    window.addEventListener("blur", dismissTooltip);
+                }
                 run();
             })($titlesJson, ${JSONObject.quote(reviewCountTemplate)});
             """.trimIndent(),

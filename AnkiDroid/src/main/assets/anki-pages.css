@@ -151,6 +151,44 @@ html[data-hayaki-route="graphs"] svg[data-hayaki-active-bar] :is(.bars, .bars0, 
     opacity: 0.45;
 }
 
+/* Remove Anki's grey column tint so dimming the other bars carries the active highlight */
+html[data-hayaki-route="graphs"] .hover-columns rect,
+html[data-hayaki-route="graphs"] .hover-columns rect:hover {
+    fill: transparent !important;
+    opacity: 0 !important;
+}
+
+/* Chart tooltip: Raised, 12dp corners, 1dp Hairline, flat, 8x12dp padding, 14/20, 90ms fade */
+html[data-hayaki-route="graphs"] .tooltip {
+    position: fixed !important;
+    left: var(--hayaki-tip-x, -9999px) !important;
+    top: var(--hayaki-tip-y, -9999px) !important;
+    z-index: 950;
+    max-width: calc(100vw - 16px);
+    padding: 8px 12px !important;
+    border: 1px solid var(--hayaki-rule) !important;
+    border-radius: 12px !important;
+    background: var(--hayaki-raised) !important;
+    box-shadow: none !important;
+    color: var(--hayaki-ink) !important;
+    font: 400 14px/20px var(--hayaki-face) !important;
+    font-variant-numeric: tabular-nums;
+    white-space: normal !important;
+    transition: opacity 90ms cubic-bezier(.2, 0, 0, 1) !important;
+}
+
+html[data-hayaki-route="graphs"] .tooltip table {
+    border-spacing: 12px 2px;
+    margin: -2px -12px;
+    font: inherit;
+}
+
+html[data-hayaki-route="graphs"] .tooltip td[align="end"],
+html[data-hayaki-route="graphs"] .tooltip .hayaki-tip-value {
+    font-weight: 500;
+    color: var(--hayaki-ink);
+}
+
 html[data-hayaki-page] .btn-primary {
     --bs-btn-color: var(--hayaki-on-primary);
     --bs-btn-bg: var(--hayaki-primary);
