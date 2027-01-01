@@ -61,7 +61,7 @@ class ApkDownloader(
         coroutineScope {
             val digest = MessageDigest.getInstance("SHA-256")
             val call = client.newCall(Request.Builder().url(url).build())
-            // a read waits for as long as the network does: only closing the connection ends it
+            // a read can wait half a minute for data: closing the connection ends it at once
             val closeOnCancel =
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     try {

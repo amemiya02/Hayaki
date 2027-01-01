@@ -11,7 +11,8 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
-const val CONN_TIMEOUT = 30000
+/** How long a connection may go without any progress. A slow download that keeps moving has no limit. */
+private const val STALL_TIMEOUT_SECONDS = 30L
 
 /**
  * Helper class for downloads
@@ -28,9 +29,9 @@ object HttpFetcher {
     fun getOkHttpBuilder(fakeUserAgent: Boolean): OkHttpClient.Builder {
         val clientBuilder = OkHttpClient.Builder()
         clientBuilder
-            .connectTimeout(CONN_TIMEOUT.toLong(), TimeUnit.SECONDS)
-            .writeTimeout(CONN_TIMEOUT.toLong(), TimeUnit.SECONDS)
-            .readTimeout(CONN_TIMEOUT.toLong(), TimeUnit.SECONDS)
+            .connectTimeout(STALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(STALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(STALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         if (fakeUserAgent) {
             clientBuilder.addNetworkInterceptor(
                 Interceptor { chain: Interceptor.Chain ->
