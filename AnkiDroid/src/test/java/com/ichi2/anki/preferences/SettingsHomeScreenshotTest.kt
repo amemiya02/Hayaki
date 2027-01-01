@@ -29,6 +29,8 @@ import com.ichi2.anki.MORE_LIST_TAG
 import com.ichi2.anki.R
 import com.ichi2.anki.ScreenshotTest
 import com.ichi2.anki.ThemeConfig
+import com.ichi2.anki.common.time.TimeManager
+import com.ichi2.anki.settings.Prefs
 import com.ichi2.testutils.ext.reopenWithLanguage
 import org.junit.Rule
 import org.junit.Test
@@ -64,9 +66,9 @@ class SettingsHomeScreenshotTest : ScreenshotTest() {
             result.performClick()
             settle()
             composeRule.onNodeWithText(targetContext.getString(R.string.settings_appearance)).assertIsDisplayed()
-            val lightTheme = composeRule.onNodeWithText(targetContext.getString(R.string.settings_theme_light))
-            lightTheme.assertIsDisplayed()
             captureScreen("appearance")
+            val lightTheme = composeRule.onNodeWithText(targetContext.getString(R.string.settings_theme_light))
+            lightTheme.performScrollTo().assertIsDisplayed()
 
             // Night/Black stored before the redesign must still show as Black in the selector.
             val initialTile =
@@ -112,8 +114,49 @@ class SettingsHomeScreenshotTest : ScreenshotTest() {
             settle()
             composeRule.onNodeWithContentDescription(searchPrompt).assertIsDisplayed()
 
-            composeRule.onNodeWithText(targetContext.getString(R.string.settings_theme_light)).assertIsDisplayed()
             captureScreen("tablet")
+            composeRule
+                .onNodeWithText(targetContext.getString(R.string.settings_theme_light))
+                .performScrollTo()
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun accountStatesAndEmptySearch() {
+        setPhoneQualifiers()
+        val prevUser = Prefs.username
+        val prevKey = Prefs.hkey
+        val prevSync = Prefs.lastSuccessfulSyncTime
+        val prevServer = Prefs.customSyncUri
+        val prevCustomEnabled = Prefs.isCustomSyncEnabled
+        try {
+            Prefs.username = "learner@example.com"
+            Prefs.hkey = "key"
+            Prefs.lastSuccessfulSyncTime = TimeManager.time.intTimeMS() - 3 * 60_000L
+            Prefs.customSyncUri = null
+            Prefs.isCustomSyncEnabled = false
+            openSettings().use {
+                composeRule.onNodeWithText("learner@example.com · AnkiWeb").assertIsDisplayed()
+                captureScreen("home_signed_in")
+            }
+
+            Prefs.isCustomSyncEnabled = true
+            Prefs.customSyncUri = "https://sync.example.org"
+            openSettings().use {
+                composeRule.onNodeWithText("learner@example.com · sync.example.org").assertIsDisplayed()
+                captureScreen("home_own_server")
+                composeRule.onNodeWithContentDescription(searchPrompt).performTextInput("zzznomatch")
+                settle()
+                composeRule.onNodeWithText(targetContext.getString(R.string.settings_search_empty)).assertIsDisplayed()
+                captureScreen("search_empty")
+            }
+        } finally {
+            Prefs.username = prevUser
+            Prefs.hkey = prevKey
+            Prefs.lastSuccessfulSyncTime = prevSync
+            Prefs.customSyncUri = prevServer
+            Prefs.isCustomSyncEnabled = prevCustomEnabled
         }
     }
 

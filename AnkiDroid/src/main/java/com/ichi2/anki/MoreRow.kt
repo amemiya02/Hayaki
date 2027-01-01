@@ -25,6 +25,7 @@ internal enum class MoreSection(
 ) {
     STUDY(CommonR.string.study_action),
     COLLECTION(R.string.more_section_collection),
+    MAINTENANCE(R.string.polish_more_section_maintenance),
     APP(R.string.more_section_app),
     HELP(CommonR.string.help),
 }
@@ -49,27 +50,28 @@ internal enum class MoreRow(
 
     IMPORT(MoreSection.COLLECTION, R.drawable.symbol_file_open, needsDecks = true, title = { TR.actionsImport() }),
     EXPORT(MoreSection.COLLECTION, R.drawable.symbol_file_export, needsDecks = true, title = { TR.actionsExport() }),
-    BACKUPS(MoreSection.COLLECTION, SettingsGroup.BACKUPS),
     MANAGE_SPACE(
         MoreSection.COLLECTION,
         R.drawable.symbol_save,
         title = { getString(CommonR.string.pref__manage_space__screen_title) },
     ),
     TRANSFER_GUIDE(MoreSection.COLLECTION, SettingsGroup.TRANSFER_GUIDE),
+
+    BACKUPS(MoreSection.MAINTENANCE, SettingsGroup.BACKUPS),
     CHECK_DATABASE(
-        MoreSection.COLLECTION,
+        MoreSection.MAINTENANCE,
         R.drawable.symbol_build,
         needsDecks = true,
         title = { TR.sentenceCase.checkDatabase },
     ),
     CHECK_MEDIA(
-        MoreSection.COLLECTION,
+        MoreSection.MAINTENANCE,
         R.drawable.symbol_photo_library,
         needsDecks = true,
         title = { TR.sentenceCase.checkMediaAction },
     ),
     EMPTY_CARDS(
-        MoreSection.COLLECTION,
+        MoreSection.MAINTENANCE,
         R.drawable.symbol_delete_sweep,
         needsDecks = true,
         title = { TR.sentenceCase.emptyCards },

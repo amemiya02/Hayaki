@@ -4,6 +4,7 @@ package com.ichi2.anki
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,11 +16,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -27,8 +30,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ichi2.anki.CollectionManager.TR
@@ -70,9 +73,12 @@ import com.ichi2.anki.preferences.highlightSearchMatch
 import com.ichi2.anki.preferences.matchingSettings
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.KeepFocusClear
+import com.ichi2.compose.ui.PrimaryButton
 import com.ichi2.compose.ui.SearchField
+import com.ichi2.compose.ui.TonalButton
 import com.ichi2.compose.ui.barOverContent
 import com.ichi2.compose.ui.pageBottomInset
 import com.ichi2.compose.ui.rememberScrolled
@@ -91,6 +97,8 @@ internal data class MoreAccount(
     val server: String? = null,
     /** When the collection last synced, in milliseconds since the epoch, or 0 */
     val lastSync: Long = 0,
+    /** Whether a sync is running now */
+    val syncing: Boolean = false,
 ) {
     val signedIn get() = username != null
 }
@@ -125,6 +133,7 @@ internal fun MoreScreen(
     onBack: (() -> Unit)? = null,
     selectedRow: MoreRow? = null,
     accountSelected: Boolean = false,
+    rowValues: Map<MoreRow, String> = emptyMap(),
     onSearchStart: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     searchBackHandler: @Composable (searching: Boolean, clearSearch: () -> Unit) -> Unit = { searching, clearSearch ->
@@ -156,7 +165,9 @@ internal fun MoreScreen(
     val listBody: LazyListScope.() -> Unit = {
         if (query.isBlank()) {
             item(key = "account") { AccountCard(account, actions, accountSelected) }
-            MoreSection.entries.forEach { section -> section(section, rows.filter { it.section == section }, selectedRow, actions) }
+            MoreSection.entries.forEach { section ->
+                section(section, rows.filter { it.section == section }, selectedRow, rowValues, actions)
+            }
         } else {
             results(results, query) {
                 clearSearch()
@@ -177,18 +188,23 @@ internal fun MoreScreen(
                 },
             )
     if (onBack == null) {
-        LazyColumn(
-            state = listState,
-            modifier =
-                rootModifier
-                    .testTag(MORE_LIST_TAG)
-                    // hands scrolling to the bottom bar's HideViewOnScrollBehavior
-                    .nestedScroll(rememberNestedScrollInteropConnection()),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            item(key = "title") { ScreenTitleBar(title, onBack = null) }
-            item(key = "search") { searchField() }
-            listBody()
+        val scrolled by rememberScrolled(listState)
+        Column(rootModifier) {
+            ScreenTitleBar(title, onBack = null, modifier = Modifier.zIndex(1f), scrolled = scrolled)
+            LazyColumn(
+                state = listState,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clipToBounds()
+                        .testTag(MORE_LIST_TAG)
+                        // hands scrolling to the bottom bar's HideViewOnScrollBehavior
+                        .nestedScroll(rememberNestedScrollInteropConnection()),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            ) {
+                item(key = "search") { searchField() }
+                listBody()
+            }
         }
     } else {
         // In Settings (phone activity and tablet left pane), keep the title and search pinned
@@ -215,6 +231,7 @@ private fun LazyListScope.section(
     section: MoreSection,
     rows: List<MoreRow>,
     selectedRow: MoreRow?,
+    rowValues: Map<MoreRow, String>,
     actions: MoreActions,
 ) {
     if (rows.isEmpty()) return
@@ -223,27 +240,72 @@ private fun LazyListScope.section(
     }
     itemsIndexed(rows, key = { _, row -> row }) { index, row ->
         val context = LocalContext.current
+        val currentValue = row.currentValue(rowValues)
+        val stackValue = LocalDensity.current.fontScale > VALUE_INLINE_MAX_SCALE
+        val isSelected = row == selectedRow
         SegmentedRow(
             title = AnnotatedString(row.title(context)),
             icon = row.icon,
-            value = row.currentValue(),
+            value = if (stackValue) currentValue else null,
             onClick = { actions.onRow(row) },
             isFirst = index == 0,
             isLast = index == rows.lastIndex,
-            selected = row == selectedRow,
-            trailing = if (row.opensScreen) ({ SettingsChevron() }) else null,
+            selected = isSelected,
+            trailing =
+                if (!stackValue || row.opensScreen) {
+                    {
+                        MoreRowTrailing(
+                            value = if (stackValue) null else currentValue,
+                            selected = isSelected,
+                            opensScreen = row.opensScreen,
+                        )
+                    }
+                } else {
+                    null
+                },
             modifier = Modifier.padding(horizontal = MaterialTheme.foundation.spacing.screenMargin),
         )
     }
 }
 
+@Composable
+private fun MoreRowTrailing(
+    value: String?,
+    selected: Boolean,
+    opensScreen: Boolean,
+) {
+    val foundation = MaterialTheme.foundation
+    val alpha by animateFloatAsState(
+        targetValue = if (value != null) 1f else 0f,
+        animationSpec = foundation.motion.state(),
+        label = "more row value",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (value != null) {
+            Text(
+                text = value,
+                style = foundation.type.body,
+                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else foundation.colors.onBackgroundMuted,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 132.dp).graphicsLayer { this.alpha = alpha },
+            )
+        }
+        if (opensScreen) SettingsChevron()
+    }
+}
+
 /** What the page behind this row is set to, where one value says it */
 @Composable
-private fun MoreRow.currentValue(): String? =
+private fun MoreRow.currentValue(asyncValues: Map<MoreRow, String>): String? =
     when (this) {
         MoreRow.APPEARANCE -> stringResource(Prefs.hayakiTheme.label)
         MoreRow.ABOUT -> pkgVersionName
-        else -> null
+        else -> asyncValues[this]
     }
 
 private fun LazyListScope.results(
@@ -298,59 +360,73 @@ private fun AccountCard(
             Modifier
                 .padding(start = foundation.spacing.screenMargin, end = foundation.spacing.screenMargin, top = 16.dp)
                 .fillMaxWidth()
+                .heightIn(min = 72.dp)
                 .clip(foundation.shapes.group)
                 .background(if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow)
                 .clickable(role = Role.Button, onClick = actions::onAccount)
                 .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
                 .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // who is signed in is a status, so the mark is neutral (docs/redesign/ink-and-signal.md §4.1 rule 2)
             Box(
-                Modifier.size(48.dp).background(scheme.surfaceContainerHigh, CircleShape),
+                Modifier.size(40.dp).background(scheme.surfaceContainerHigh, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painterResource(if (account.signedIn) R.drawable.symbol_cloud_done else R.drawable.symbol_cloud_off),
                     contentDescription = null,
+                    modifier = Modifier.size(24.dp),
                     tint = scheme.onSurfaceVariant,
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(account.profile, style = foundation.type.studyTitle, color = ink)
-                val who =
-                    listOfNotNull(account.username ?: stringResource(CommonR.string.sync_account_summ_logged_out), account.server)
-                Text(who.joinToString(" · "), style = foundation.type.body, color = muted)
-                if (account.signedIn && account.lastSync > 0) {
-                    Text(
-                        stringResource(R.string.more_last_synced, account.lastSync.relativeToNow()),
-                        style = foundation.type.body,
-                        color = muted,
-                    )
+                if (account.profile.isNotBlank()) {
+                    Text(account.profile, style = foundation.type.studyTitle, color = ink)
+                }
+                if (account.signedIn) {
+                    val who = listOfNotNull(account.username, account.server).joinToString(" · ")
+                    Text(who, style = foundation.type.body, color = muted)
+                    if (account.lastSync > 0) {
+                        Text(
+                            stringResource(R.string.polish_more_synced_ago, account.lastSync.relativeToNow()),
+                            style = foundation.type.body,
+                            color = muted,
+                        )
+                    }
+                } else {
+                    Text(stringResource(R.string.polish_more_signed_out_summary), style = foundation.type.body, color = muted)
                 }
             }
-            if (!buttonBelow) SyncButton(account.signedIn, actions::onSync)
+            if (!buttonBelow) AccountSyncButton(account.signedIn, account.syncing, actions::onSync)
         }
-        if (buttonBelow) SyncButton(account.signedIn, actions::onSync, Modifier.fillMaxWidth())
+        if (buttonBelow) AccountSyncButton(account.signedIn, account.syncing, actions::onSync, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun SyncButton(
+private fun AccountSyncButton(
     signedIn: Boolean,
+    syncing: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val foundation = MaterialTheme.foundation
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.buttonColors(containerColor = foundation.colors.primary, contentColor = foundation.colors.onPrimary),
-        shape = foundation.shapes.button,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-    ) {
-        Text(if (signedIn) stringResource(CommonR.string.button_sync) else TR.syncSignIn(), style = foundation.type.button)
+    if (signedIn) {
+        TonalButton(
+            label = stringResource(CommonR.string.button_sync),
+            onClick = onClick,
+            modifier = modifier,
+            size = ButtonSize.Small,
+            busy = syncing,
+        )
+    } else {
+        PrimaryButton(
+            label = TR.syncSignIn(),
+            onClick = onClick,
+            modifier = modifier,
+            size = ButtonSize.Small,
+        )
     }
 }
 
@@ -361,5 +437,7 @@ private val tabSides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
 
 /** Beyond this text size the account's Sync button takes its own line */
 private const val ACCOUNT_BUTTON_BELOW_SCALE = 1.3f
+
+private const val VALUE_INLINE_MAX_SCALE = 1.3f
 
 internal const val MORE_LIST_TAG = "more-list"

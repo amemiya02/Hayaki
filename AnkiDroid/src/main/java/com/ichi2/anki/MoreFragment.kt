@@ -66,6 +66,7 @@ class MoreFragment :
                     rows = state.rows,
                     index = state.index,
                     actions = actions,
+                    rowValues = state.rowValues,
                     onSearchStart = state::refreshIndex,
                     listState = list,
                 )

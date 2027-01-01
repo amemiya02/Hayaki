@@ -71,6 +71,7 @@ class HeaderFragment : Fragment() {
                         onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
                         selectedRow = state.rows.firstOrNull { it.group != null && it.group == selectedGroup },
                         accountSelected = selectedGroup == SettingsGroup.SYNC || selectedGroup == SettingsGroup.SWITCH_PROFILE,
+                        rowValues = state.rowValues,
                         onSearchStart = state::refreshIndex,
                         searchBackHandler = { searching, clearSearch ->
                             val currentClearSearch by rememberUpdatedState(clearSearch)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="polish_more_section_maintenance">维护</string>
+    <string name="polish_more_signed_out_summary">未登录 · 登录后可在设备间同步</string>
+    <string name="polish_more_synced_ago">%1$s同步</string>
+    <string name="polish_today_time">今天 %1$s</string>
+    <plurals name="polish_more_reminders_count">
+        <item quantity="other">%d&#160;个</item>
+    </plurals>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="polish_more_section_maintenance">Maintenance</string>
+    <string name="polish_more_signed_out_summary">Not signed in · Sign in to sync across devices</string>
+    <string name="polish_more_synced_ago">Synced %1$s</string>
+    <string name="polish_today_time">Today %1$s</string>
+    <plurals name="polish_more_reminders_count">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
+</resources>

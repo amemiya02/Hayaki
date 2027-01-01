@@ -88,7 +88,7 @@ class MoreTest : RobolectricTest() {
     @Test
     fun `the account card opens the sync settings, which switch profiles`() =
         withSettings { settings ->
-            compose.onNodeWithText("Not signed in").performClick()
+            compose.onNodeWithText("Not signed in", substring = true).performClick()
             assertPage(settings, SyncSettingsFragment::class)
             compose.onNodeWithText(targetContext.getString(CommonString.switch_profile)).performClick()
             assertPage(settings, SwitchProfilesFragment::class)
@@ -220,15 +220,56 @@ class MoreTest : RobolectricTest() {
         }
 
     @Test
+    fun `maintenance section groups backups and collection checks`() {
+        val sections = MoreSection.entries
+        assertEquals(
+            listOf(MoreSection.STUDY, MoreSection.COLLECTION, MoreSection.MAINTENANCE, MoreSection.APP, MoreSection.HELP),
+            sections,
+        )
+        val maintenanceRows = MoreRow.visible(inDeckPicker = true).filter { it.section == MoreSection.MAINTENANCE }
+        assertEquals(
+            listOf(MoreRow.BACKUPS, MoreRow.CHECK_DATABASE, MoreRow.CHECK_MEDIA, MoreRow.EMPTY_CARDS),
+            maintenanceRows,
+        )
+    }
+
+    @Test
+    fun `the signed out account card invites sign in`() {
+        withSettings {
+            compose.onNodeWithText(targetContext.getString(R.string.polish_more_signed_out_summary)).assertIsDisplayed()
+            compose.onNodeWithText(CollectionManager.TR.syncSignIn()).assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun `the account card names the user, the server and the last sync`() {
         Prefs.username = "learner@example.com"
         Prefs.hkey = "key"
         Prefs.lastSuccessfulSyncTime = 1
         withSettings {
             compose.onNodeWithText("learner@example.com · AnkiWeb").assertIsDisplayed()
-            compose.onNodeWithText("Last synced", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("Synced", substring = true).assertIsDisplayed()
             compose.onNodeWithText(targetContext.getString(CommonString.button_sync)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `formatShortBackupTime labels today with Today and older dates with date`() {
+        val now =
+            java.util.Date(
+                com.ichi2.anki.common.time.TimeManager.time
+                    .intTimeMS(),
+            )
+        val today = formatShortBackupTime(targetContext, now)
+        assertTrue(today.startsWith("Today "), "Expected Today prefix, got: $today")
+
+        val earlier =
+            java.util.Date(
+                com.ichi2.anki.common.time.TimeManager.time
+                    .intTimeMS() - 3L * 24 * 60 * 60 * 1000,
+            )
+        val formattedEarlier = formatShortBackupTime(targetContext, earlier)
+        assertFalse(formattedEarlier.startsWith("Today "), "Expected non-Today label, got: $formattedEarlier")
     }
 
     @Test
