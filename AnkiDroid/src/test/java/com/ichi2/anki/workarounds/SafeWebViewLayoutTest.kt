@@ -2,8 +2,10 @@
 
 package com.ichi2.anki.workarounds
 
+import android.content.Context
 import android.os.Bundle
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -195,6 +197,64 @@ class SafeWebViewLayoutTest : RobolectricTest() {
                 equalTo(recoveryUrl),
             )
         }
+    }
+
+    @Test
+    fun `a screen reader's touch reaches a page that opens in a window it already knows`() {
+        setTouchExploration(true)
+        withAttachedLayout { layout ->
+            assertThat("the page's nodes are asked for", layout.currentWebView.nodeRequests, equalTo(1))
+        }
+    }
+
+    @Test
+    fun `a screen reader's touch reaches the page that replaces a crashed one`() {
+        setTouchExploration(true)
+        withAttachedLayout { layout ->
+            val crashed = layout.currentWebView
+            layout.onRenderProcessGone(crashed)
+            assertThat(layout.currentWebView, not(sameInstance(crashed)))
+            assertThat("the new page's nodes are asked for", layout.currentWebView.nodeRequests, equalTo(1))
+        }
+    }
+
+    @Test
+    fun `without a screen reader the page does not build its accessibility nodes`() {
+        withAttachedLayout { layout ->
+            layout.onRenderProcessGone(layout.currentWebView)
+            assertThat(layout.currentWebView.nodeRequests, equalTo(0))
+        }
+    }
+
+    private fun setTouchExploration(enabled: Boolean) =
+        shadowOf(targetContext.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(enabled)
+
+    private fun withAttachedLayout(block: (NodeRequestCountingLayout) -> Unit) {
+        launchFragmentInContainer<SafeWebViewLayoutHostFragment>().use { scenario ->
+            scenario.onFragment { fragment ->
+                val layout = NodeRequestCountingLayout(fragment.requireContext())
+                (fragment.requireView() as ViewGroup).addView(layout)
+                assertThat(layout.isAttachedToWindow, equalTo(true))
+                block(layout)
+            }
+        }
+    }
+
+    private class NodeRequestCountingLayout(
+        context: Context,
+    ) : SafeWebViewLayout(context) {
+        val currentWebView get() = getChildAt(0) as NodeRequestCountingWebView
+
+        override fun createWebView() = NodeRequestCountingWebView(context)
+    }
+
+    private class NodeRequestCountingWebView(
+        context: Context,
+    ) : WebView(context) {
+        var nodeRequests = 0
+            private set
+
+        override fun getAccessibilityNodeProvider() = super.getAccessibilityNodeProvider().also { nodeRequests++ }
     }
 
     private fun withMultimediaWebView(block: (SafeWebViewLayout, MultimediaImageFragment) -> Unit) {

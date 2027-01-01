@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.print.PrintDocumentAdapter
 import android.util.AttributeSet
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.ValueCallback
@@ -17,6 +18,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.annotation.MainThread
+import androidx.core.content.getSystemService
 import androidx.core.view.ancestors
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.findFragment
@@ -294,7 +296,18 @@ open class SafeWebViewLayout :
         uncheckedWebView = createWebView()
         webViewState = WebViewState.ACTIVE
         addView(uncheckedWebView, webViewLayoutParams)
+        prepareForTouchExploration()
         listener.onWebViewRecreated()
+    }
+
+    /**
+     * Asks the [WebView] for its accessibility nodes, because it ignores a screen reader's touch until
+     * something has asked once. TalkBack does so when it moves its focus to a new screen, but may not when
+     * the focus stays where it was, such as on the tab that opened the page.
+     */
+    private fun prepareForTouchExploration() {
+        if (context.getSystemService<AccessibilityManager>()?.isTouchExplorationEnabled != true) return
+        activeWebView?.getAccessibilityNodeProvider()
     }
 
     private fun tryRecoverDestroyedWebViewIfNeeded(listener: OnWebViewRecreatedListener) {
@@ -313,6 +326,7 @@ open class SafeWebViewLayout :
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        prepareForTouchExploration()
         val listener = findListener() ?: return
         tryRecoverDestroyedWebViewIfNeeded(listener)
     }
