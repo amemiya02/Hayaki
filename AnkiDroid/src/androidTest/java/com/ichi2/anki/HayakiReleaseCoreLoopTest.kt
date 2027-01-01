@@ -8,13 +8,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.content.edit
@@ -84,6 +84,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
         preferences.edit { putBoolean("backupPromptDisabled", true) }
 
         ActivityScenario.launch(DeckPicker::class.java).use { scenario ->
+            var isWide = false
             scenario.onActivity { activity ->
                 app = activity
                 val config = app.resources.configuration
@@ -91,14 +92,21 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
                 assertEquals(expectedLocale.language, config.locales[0].language)
                 val expectedFontScale = checkNotNull(args.getString("hayakiFontScale")).toFloat()
                 assertEquals(expectedFontScale, config.fontScale)
-                assertEquals(expectedFontScale == 2f, config.smallestScreenWidthDp >= 600)
+                isWide = config.smallestScreenWidthDp >= 600
+                assertEquals(expectedFontScale == 2f, isWide)
                 val direction = if (expectedLocale.language == "ar") View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
                 assertEquals(direction, config.layoutDirection)
             }
 
             assertDailySummary(left = 9, reviewed = 0, new = 5, learning = 2, due = 2)
             capture("01-decks")
-            studyAction(left = 9).performClick()
+            if (isWide) {
+                awaitVisible(hasTestTag("${testContext.packageName}:id/deck_name") and hasText("Geography")).performClick()
+                val startGeography = app.resources.getQuantityString(R.plurals.study_options_start_count, 3, 3)
+                awaitVisible(hasTestTag("studyoptions_start") and hasText(startGeography)).performClick()
+            } else {
+                studyAction(left = 9).performClick()
+            }
 
             awaitVisible(hasContentDescription("Geography", substring = true))
             visible(reveal)
@@ -132,7 +140,8 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_hard), 0))
             visible(string(CommonR.string.finished_rating_count, string(CommonR.string.ease_button_good), 0))
             capture("04-finished-summary")
-            scrollIntoView(string(CommonR.string.finished_title, "Geography"))
+            scrollIntoView(hasContentDescription(string(CommonR.string.finished_title, "Geography")))
+            scrollIntoView(string(R.string.finished_headline))
             scrollIntoView(with(app) { TR.sentenceCase.customStudy })
             scrollIntoView(with(app) { TR.sentenceCase.deckOptions })
             capture("05-finished-actions")
@@ -146,7 +155,7 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             AutoCloseInputStream(back).use { it.readBytes() }
 
             assertDailySummary(left = 6, reviewed = 3, new = 3, learning = 2, due = 1)
-            studyAction(left = 6)
+            if (!isWide) studyAction(left = 6)
             val geographyRow = hasTestTag("${testContext.packageName}:id/deck_name") and hasText("Geography")
             awaitVisible(geographyRow and hasText(string(CommonR.string.deck_list_done)))
             capture("07-decks-after-exit")
@@ -170,11 +179,10 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
         awaitVisible(facts.map { hasContentDescription(it, substring = true) }.reduce(SemanticsMatcher::and))
     }
 
-    private fun studyAction(left: Int) =
-        awaitVisible(
-            hasTestTag(STUDY_ACTION_TAG) and
-                hasContentDescription(app.resources.getQuantityString(CommonR.plurals.study_action_count, left, left)),
-        )
+    private fun studyAction(left: Int): SemanticsNodeInteraction {
+        val label = app.resources.getQuantityString(CommonR.plurals.study_action_count, left, left)
+        return awaitVisible(hasTestTag(STUDY_ACTION_TAG) and (hasText(label) or hasContentDescription(label)))
+    }
 
     private fun importFixture() {
         val temporaryPackage = File(testContext.cacheDir, "hayaki-release.colpkg")
@@ -198,7 +206,11 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
     }
 
     private fun scrollIntoView(text: String) {
-        val node = compose.onNodeWithText(text)
+        scrollIntoView(hasText(text))
+    }
+
+    private fun scrollIntoView(matcher: SemanticsMatcher) {
+        val node = compose.onNode(matcher)
         if (!node.isDisplayed()) node.performScrollTo()
         node.assertIsDisplayed()
     }

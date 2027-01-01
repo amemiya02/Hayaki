@@ -43,6 +43,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.widget.SearchView
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -50,12 +51,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.LinkAnnotation
@@ -932,32 +936,37 @@ open class DeckPicker :
                 val state by viewModel.flowOfDeckListScreen.collectAsStateWithLifecycle()
                 val bottom = with(LocalDensity.current) { deckListBottomPadding.intValue.toDp() }
                 topOfDecks.Follow(deckListState)
-                androidx.compose.animation.Crossfade(
-                    targetState = state,
-                    animationSpec = MaterialTheme.foundation.motion.state(),
-                    label = "deck list first load",
-                ) { loaded ->
-                    if (loaded == null) {
-                        DeckListLoadingPlaceholder(contentPadding = PaddingValues(bottom = bottom))
-                    } else {
-                        Column {
-                            if (deckMediaStatus.intValue != 0) {
-                                Text(
-                                    text = getString(deckMediaStatus.intValue),
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                    style = MaterialTheme.foundation.type.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            DeckListScreen(
-                                state = loaded,
-                                actions = deckListActions,
-                                listState = deckListState,
-                                contentPadding = PaddingValues(bottom = bottom),
-                                rowOpacity = deckRowOpacity.floatValue,
-                                highlightSelected = fragmented,
+                val motion = MaterialTheme.foundation.motion
+                val startedUnloaded = remember { state == null }
+                val current = state
+                if (current == null) {
+                    DeckListLoadingPlaceholder(contentPadding = PaddingValues(bottom = bottom))
+                } else {
+                    val shown = remember { Animatable(if (startedUnloaded && motion.enabled) 0f else 1f) }
+                    LaunchedEffect(Unit) {
+                        if (startedUnloaded && motion.enabled) {
+                            shown.animateTo(1f, motion.state())
+                        } else {
+                            shown.snapTo(1f)
+                        }
+                    }
+                    Column(Modifier.graphicsLayer { alpha = if (motion.enabled) shown.value else 1f }) {
+                        if (deckMediaStatus.intValue != 0) {
+                            Text(
+                                text = getString(deckMediaStatus.intValue),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                style = MaterialTheme.foundation.type.caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        DeckListScreen(
+                            state = current,
+                            actions = deckListActions,
+                            listState = deckListState,
+                            contentPadding = PaddingValues(bottom = bottom),
+                            rowOpacity = deckRowOpacity.floatValue,
+                            highlightSelected = fragmented,
+                        )
                     }
                 }
                 UpdateDialogs(updateViewModel)

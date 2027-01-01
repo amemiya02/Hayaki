@@ -69,7 +69,7 @@ fun <T : Any> Loaded(
         if (value == null) {
             if (showPlaceholder) placeholder()
         } else {
-            Box(Modifier.graphicsLayer { alpha = shown.value }) { content(value) }
+            Box(Modifier.graphicsLayer { alpha = if (motion.enabled) shown.value else 1f }) { content(value) }
         }
     }
 }
