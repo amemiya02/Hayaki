@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Колода:</string>
     <string name="edit_occlusions">Править скрытие</string>
     <string name="paste_from_clipboard" maxLength="28">Вставить из буфера обмена</string>
-    <string name="add_new_filter_tags">Добавить/отфильтровать метки</string>
     <string name="add_tag" maxLength="28">Добавить метку</string>
     <string name="check_all_tags" maxLength="28">Выбрать/снять все метки</string>
     <string name="filter_tags" maxLength="28">Отобрать по меткам</string>
@@ -67,12 +66,6 @@
     <string name="filtered_option_delay_good">Задержка для «Хорошо»</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d отложен</item>
-        <item quantity="few">+%d отложено</item>
-        <item quantity="many">+%d отложено</item>
-        <item quantity="other">+%d отложено</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Всего новых карточек</string>
     <string name="studyoptions_total_label">Всего карточек</string>
     <!-- Card editor -->

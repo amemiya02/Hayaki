@@ -78,8 +78,6 @@
     <string name="user_potential_columns">ئىشلىتىلىشچان</string>
     <string name="save_changes_message">ئالدى بىلەن ئۆزگەرتكىنىڭىزنى ساقلاڭ</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">تېخىمۇ كۆپ كۆرسەت</string>
-    <string name="card_browser_see_less">ئازراق كۆرسەت</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">تەرتىپى يوق</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">牌組：</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">從剪貼簿貼上</string>
-    <string name="add_new_filter_tags">新增/篩選標籤</string>
     <string name="add_tag" maxLength="28">新增標籤</string>
     <string name="check_all_tags" maxLength="28">選擇/不選擇所有標籤</string>
     <string name="filter_tags" maxLength="28">篩選標籤</string>
@@ -67,9 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="other">暫時隱藏%d</item>
-    </plurals>
     <string name="studyoptions_total_new_label">新卡總數</string>
     <string name="studyoptions_total_label">卡片總數</string>
     <!-- Card editor -->

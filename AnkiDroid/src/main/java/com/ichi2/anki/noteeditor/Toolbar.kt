@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.noteeditor
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
@@ -400,6 +401,7 @@ class Toolbar(
 }
 
 /** Draws a 24dp fade to [barColor] on whichever horizontal edge still has more formatting actions. */
+@SuppressLint("ViewConstructor")
 private class FadingToolbarScrollView(
     context: Context,
     private val barColor: Int,

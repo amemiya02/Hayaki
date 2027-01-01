@@ -36,6 +36,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">Selecionar baralhos</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">Selecionar um baralho</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">Este baralho já está selecionado</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">A coleção está vazia, use o aplicativo para adicionar baralhos e depois reconfigure</string>
 </resources>

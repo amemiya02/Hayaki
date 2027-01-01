@@ -5,6 +5,7 @@ package com.ichi2.themes
 import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.os.Build
 import android.os.SystemClock
@@ -67,8 +68,14 @@ object LaunchAppearance {
         isBlack: Boolean,
     ) {
         val store = activity.application.baseContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        val appearance = "$mode ${if (isBlack) "black" else "dark"}"
-        if (store.getString(PREF_TOLD, "${UiModeManager.MODE_NIGHT_AUTO} dark") == appearance) return
+        val installedAt =
+            try {
+                activity.packageManager.getPackageInfo(activity.packageName, 0).firstInstallTime
+            } catch (_: PackageManager.NameNotFoundException) {
+                0L
+            }
+        val appearance = "$installedAt $mode ${if (isBlack) "black" else "dark"}"
+        if (store.getString(PREF_TOLD, "$installedAt ${UiModeManager.MODE_NIGHT_AUTO} dark") == appearance) return
         Timber.i("The app will open in mode %s", appearance)
         store.edit { putString(PREF_TOLD, appearance) }
         activity.splashScreen.setSplashScreenTheme(if (isBlack) R.style.Theme_Hayaki_Launcher_Black else Resources.ID_NULL)

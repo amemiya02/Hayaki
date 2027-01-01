@@ -36,6 +36,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">Desteleri seç</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">Bir deste seç</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">Bu deste zaten seçili</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">Koleksiyon boş, deste eklemek için uygulamayı kullanıp sonra yeniden ayarlayın.</string>
 </resources>

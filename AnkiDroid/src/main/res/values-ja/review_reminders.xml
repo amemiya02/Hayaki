@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="review_reminders_intro">学習するカードがあるとき、%1$s がこれらの時刻にお知らせします。</string>
     <string name="review_reminders_settings_summary">学習のリマインダーを設定</string>
     <string name="review_reminders_check_action">リマインダーが届くか確認</string>
     <string name="review_reminders_check_summary">権限、バッテリー、通知の制限</string>
@@ -45,14 +44,11 @@
     <string name="review_reminder_check_footer">端末によっては独自の制限があります。リマインダーが届かない場合は、端末のバッテリーとアプリの設定を確認してください。</string>
     <string name="review_reminder_check_copy">詳細をコピー</string>
     <string name="review_reminder_notification_title">学習の時間です</string>
-    <string name="review_reminder_notification_deck">%1$s を学習する時間です</string>
     <string name="review_reminder_snooze_five">5&#160;分後に通知</string>
     <string name="review_reminder_snooze_hour">1&#160;時間後に通知</string>
-    <string name="review_reminder_due_with_time">%1$s。目安は %2$s です。</string>
     <string name="notification_sync_title">同期中</string>
     <string name="notification_sync_media_title">メディアを同期中</string>
     <string name="notification_sync_failed">同期できませんでした</string>
-    <string name="notification_sync_media_failed">メディアを同期できませんでした</string>
     <string name="notification_sync_network">%1$s に接続できませんでした。</string>
     <string name="notification_sync_network_unspecified">同期サーバーに接続できませんでした。</string>
     <string name="notification_sync_retry">%1$s アプリを開き直すと、%2$s が再試行します。</string>
@@ -63,14 +59,4 @@
     <plurals name="review_reminders_condition_due">
         <item quantity="other">学習するカードが %1$d&#160;枚以上のとき</item>
     </plurals>
-    <plurals name="review_reminder_ready_cards">
-        <item quantity="other">学習するカードが %1$,d&#160;枚あります</item>
-    </plurals>
-    <plurals name="review_reminder_ready_cards_today">
-        <item quantity="other">今日学習するカードが %1$,d&#160;枚あります</item>
-    </plurals>
-    <plurals name="review_reminder_minutes">
-        <item quantity="other">%1$d&#160;分</item>
-    </plurals>
-    <string name="review_reminder_due_sentence">%1$s。</string>
 </resources>

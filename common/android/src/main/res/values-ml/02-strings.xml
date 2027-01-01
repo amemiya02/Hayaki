@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">ഡെക്ക്:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">ടാഗുകൾ ചേർക്കുക / ഫിൽട്ടർ ചെയ്യുക</string>
     <string name="add_tag" maxLength="28">ടാഗ് ചേർക്കുക</string>
     <string name="check_all_tags" maxLength="28">എല്ലാ ടാഗുകളും പരിശോധിക്കുക / അൺചെക്ക് ചെയ്യുക</string>
     <string name="filter_tags" maxLength="28">ടാഗുകൾ ഫിൽട്ടർ ചെയ്യുക</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d അടക്കം ചെയ്തു</item>
-        <item quantity="other">+%d അടക്കം ചെയ്തു</item>
-    </plurals>
     <string name="studyoptions_total_new_label">എല്ലാ പുതിയ കാർഡുകളും</string>
     <string name="studyoptions_total_label">ആകെ കാർഡുകൾ</string>
     <!-- Card editor -->

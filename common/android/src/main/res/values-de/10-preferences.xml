@@ -173,8 +173,6 @@
     <string name="edit_review_reminder" comment="Title of the dialog for editing an existing review reminder.">Eine Bewertungserinnerung editieren</string>
     <string name="add_edit_reminder_card_threshold_error_not_a_number" comment="Validation error shown when the review reminder card threshold field does not hold a whole number.">Bitte gib eine ganze Anzahl von Karteikarten ein.</string>
     <string name="add_edit_reminder_card_threshold_error_negative" comment="Validation error shown when the review reminder card threshold field holds a negative number.">Der Karteikartenschwellenwert muss mindestens 0 sein</string>
-    <string name="add_edit_reminder_delete_confirmation_title" comment="Title of the dialog confirming deletion of a review reminder.">Diese Erinnerung löschen?</string>
-    <string name="add_edit_reminder_delete_confirmation_message" comment="Body of the dialog confirming deletion of a review reminder.">Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <!-- Reminder troubleshooting screen -->
     <string name="reminder_troubleshooting_summary_error" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when reminders cannot be delivered at all.">Erinnerungen sind nicht verfügbar.</string>
     <string name="reminder_troubleshooting_summary_ok" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when no issues are found.">Deine Erinnerungen sollten wie gewohnt funktionieren.</string>

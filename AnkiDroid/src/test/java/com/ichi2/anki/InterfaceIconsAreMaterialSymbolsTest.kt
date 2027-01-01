@@ -257,9 +257,6 @@ class InterfaceIconsAreMaterialSymbolsTest {
                 "browse_shortcut" to "a launcher shortcut, drawn with the launcher icon's colours",
                 "review_shortcut" to "a launcher shortcut, drawn with the launcher icon's colours",
                 "ic_hayaki_notification" to "the notification's small icon (ticket 47)",
-                "widget_add_note_mark" to "a home-screen widget's picture (GraphicsUseFoundationTest)",
-                "widget_small_mark" to "a home-screen widget's picture (GraphicsUseFoundationTest)",
-                "widget_small_mark_done" to "a home-screen widget's picture (GraphicsUseFoundationTest)",
                 "ic_gesture_tap_regular" to "a tap zone drawn in the gesture picker, not an icon",
                 "ic_gesture_tap_selected" to "a tap zone drawn in the gesture picker, not an icon",
             )

@@ -1749,7 +1749,7 @@ class DeckPickerTest : RobolectricTest() {
                 val defaultChoice = hasText("Default") and isToggleable()
                 composeRule.waitUntil(10_000) { composeRule.onAllNodes(defaultChoice).fetchSemanticsNodes().isNotEmpty() }
                 composeRule.onNode(defaultChoice).performClick()
-                composeRule.onNodeWithText("Done").performClick()
+                composeRule.onNodeWithText(getString(CommonString.dialog_confirm)).performClick()
 
                 advanceRobolectricLooperUntil { composeRule.onAllNodesWithText("Outside result").fetchSemanticsNodes().isNotEmpty() }
                 composeRule.onNodeWithText("Outside result").assertIsDisplayed()

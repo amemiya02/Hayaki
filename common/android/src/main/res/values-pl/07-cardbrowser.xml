@@ -90,8 +90,6 @@
     <string name="user_potential_columns">Dostępne</string>
     <string name="save_changes_message">Proszę najpierw zapisać zmiany</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">Zobacz więcej</string>
-    <string name="card_browser_see_less">Zobacz mniej</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">Bez sortowania</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

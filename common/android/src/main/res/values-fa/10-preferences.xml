@@ -173,8 +173,6 @@
     <string name="edit_review_reminder" comment="Title of the dialog for editing an existing review reminder.">ویرایش یادآور مرور</string>
     <string name="add_edit_reminder_card_threshold_error_not_a_number" comment="Validation error shown when the review reminder card threshold field does not hold a whole number.">لطفاً یک عدد صحیح برای کارت‌ها وارد کنید</string>
     <string name="add_edit_reminder_card_threshold_error_negative" comment="Validation error shown when the review reminder card threshold field holds a negative number.">آستانه باید حداقل ۰ باشد</string>
-    <string name="add_edit_reminder_delete_confirmation_title" comment="Title of the dialog confirming deletion of a review reminder.">این یادآوری حذف شود؟</string>
-    <string name="add_edit_reminder_delete_confirmation_message" comment="Body of the dialog confirming deletion of a review reminder.">این عمل برگشت‌پذیر نیست.</string>
     <!-- Reminder troubleshooting screen -->
     <string name="reminder_troubleshooting_summary_error" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when reminders cannot be delivered at all.">یادآوری‌ها در دسترس نیستند.</string>
     <string name="reminder_troubleshooting_summary_ok" comment="Overall verdict shown at the top of the review reminder troubleshooting screen when no issues are found.">یادآوری‌های شما باید مطابق انتظار کار کنند.</string>

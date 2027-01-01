@@ -97,7 +97,7 @@ class DeckPickerContextMenu : AnalyticsDialogFragment() {
         return createSheetDialog(requireContext()) {
             FoundationSheet(
                 title = deckName,
-                subtitle = parents,
+                eyebrow = parents,
                 head =
                     if (hasCounts) {
                         { DeckSheetCountsLine(newCount = newCount, learnCount = learnCount, reviewCount = reviewCount) }

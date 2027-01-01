@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Dek:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Masukkan dari clipboard</string>
-    <string name="add_new_filter_tags">Tambah/Filter tag</string>
     <string name="add_tag" maxLength="28">Tambah tag</string>
     <string name="check_all_tags" maxLength="28">Centang / hapus centang semua tag</string>
     <string name="filter_tags" maxLength="28">Filter tag</string>
@@ -67,9 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="other">+%d dipendam</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Total kartu baru</string>
     <string name="studyoptions_total_label">Total Kartu</string>
     <!-- Card editor -->

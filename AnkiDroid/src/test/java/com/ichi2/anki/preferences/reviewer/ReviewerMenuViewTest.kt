@@ -26,6 +26,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.google.android.material.color.MaterialColors
+import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.Flag
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.previewer.CardViewerActivity
@@ -167,6 +168,35 @@ class ReviewerMenuViewTest : RobolectricTest() {
                 .assertIsNotSelected()
                 .performClick()
             assertEquals(Flag.GREEN, picked)
+        }
+    }
+
+    @Test
+    fun `overflow popup renders inline Flag swatches directly inside HayakiMenu and closes on tap`() {
+        addBasicNote()
+        ActivityScenario.launch<CardViewerActivity>(ReviewerFragment.getIntent(targetContext)).use { scenario ->
+            var clickedId: Int? = null
+            scenario.onActivity { activity ->
+                val menu =
+                    activity.window.decorView
+                        .descendants()
+                        .filterIsInstance<ReviewerMenuView>()
+                        .single()
+                menu.setOnMenuItemClickListener { item ->
+                    clickedId = item.itemId
+                    true
+                }
+            }
+            compose
+                .onNodeWithContentDescription(targetContext.getString(AppCompatR.string.abc_action_menu_overflow_description))
+                .performClick()
+            // Flag swatches are directly visible in the overflow popup without opening a submenu
+            compose
+                .onNodeWithContentDescription(TR.actionsFlagRed())
+                .assertIsDisplayed()
+                .performClick()
+            assertEquals(Flag.RED.id, clickedId)
+            compose.onNodeWithText(ViewerAction.DECK_OPTIONS.title(targetContext)).assertDoesNotExist()
         }
     }
 

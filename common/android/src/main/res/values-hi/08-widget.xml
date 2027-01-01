@@ -36,6 +36,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">डेक चुनें</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">एक डेक चुनें</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">यह डेक पहले से ही चयनित है</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">संग्रह खाली है, डेक जोड़ने के लिए ऐप का उपयोग करें और फिर पुन: कॉन्फ़िगर करें</string>
 </resources>

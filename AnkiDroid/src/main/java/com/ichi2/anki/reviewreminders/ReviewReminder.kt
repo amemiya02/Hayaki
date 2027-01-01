@@ -20,6 +20,7 @@ import kotlinx.serialization.Transient
 import timber.log.Timber
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import java.util.Calendar
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
@@ -234,7 +235,15 @@ value class ReviewReminderDays(
                 if (locale.language == "zh") {
                     Calendar.MONDAY
                 } else {
-                    Calendar.getInstance(locale).firstDayOfWeek
+                    when (WeekFields.of(locale).firstDayOfWeek) {
+                        DayOfWeek.MONDAY -> Calendar.MONDAY
+                        DayOfWeek.TUESDAY -> Calendar.TUESDAY
+                        DayOfWeek.WEDNESDAY -> Calendar.WEDNESDAY
+                        DayOfWeek.THURSDAY -> Calendar.THURSDAY
+                        DayOfWeek.FRIDAY -> Calendar.FRIDAY
+                        DayOfWeek.SATURDAY -> Calendar.SATURDAY
+                        DayOfWeek.SUNDAY -> Calendar.SUNDAY
+                    }
                 }
             return List(7) { offset -> ((first - Calendar.SUNDAY + offset) % 7) + Calendar.SUNDAY }
         }

@@ -78,8 +78,6 @@
     <string name="user_potential_columns">Mavjud</string>
     <string name="save_changes_message">Iltimos, avval özgartirişlaringizni saqlang</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">Köproq köriş</string>
-    <string name="card_browser_see_less">Kamroq köriş</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">Tartibsiz</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

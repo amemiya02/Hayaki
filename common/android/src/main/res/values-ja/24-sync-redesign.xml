@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_sync_step">ステップ %1$d / 2</string>
     <string name="paper_sync_server_address">サーバーのアドレス</string>
     <string name="paper_sync_address_hint">ポート番号がある場合は入力してください。</string>
     <string name="paper_sync_invalid_address">自分の同期サーバーの HTTP または HTTPS アドレスを入力してください。</string>

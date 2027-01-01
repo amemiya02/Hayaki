@@ -78,8 +78,6 @@
     <string name="user_potential_columns">Verfügbar</string>
     <string name="save_changes_message">Bitte speichere deine Änderungen zuerst</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">Mehr Anzeigen</string>
-    <string name="card_browser_see_less">Weniger Anzeigen</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">Keine Sortierung</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

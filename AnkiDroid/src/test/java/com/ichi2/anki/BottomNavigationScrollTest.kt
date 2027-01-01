@@ -167,15 +167,15 @@ class BottomNavigationScrollTest : RobolectricTest() {
                 composeRule.waitForIdle()
                 advanceRobolectricLooper()
             }
-            // Keep the finger down throughout the reversal. Vertical coordinates are relative to More.
-            touch(MotionEvent.ACTION_DOWN, 60f, 0)
-            touch(MotionEvent.ACTION_MOVE, 130f, 100)
-            touch(MotionEvent.ACTION_MOVE, 110f, 200)
+            // Keep the finger down throughout the reversal. Start inside the list below the pinned 64dp ScreenTitleBar.
+            touch(MotionEvent.ACTION_DOWN, 72f, 0)
+            touch(MotionEvent.ACTION_MOVE, 132f, 100)
+            touch(MotionEvent.ACTION_MOVE, 112f, 200)
             assertThat("Reversing upwards must hide the bar", behavior.isScrolledOut, equalTo(true))
             // Continue upwards while still below the initial touch position.
             states.clear()
-            touch(MotionEvent.ACTION_MOVE, 90f, 300)
-            touch(MotionEvent.ACTION_UP, 90f, 400)
+            touch(MotionEvent.ACTION_MOVE, 92f, 300)
+            touch(MotionEvent.ACTION_UP, 92f, 400)
             assertThat(
                 "Continuing upwards must not show the bar; observed states: $states",
                 states.contains(HideViewOnScrollBehavior.STATE_SCROLLED_IN),

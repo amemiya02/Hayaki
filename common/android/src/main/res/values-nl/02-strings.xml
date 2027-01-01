@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Set:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Plakken uit klembord</string>
-    <string name="add_new_filter_tags">Labels toevoegen/filteren</string>
     <string name="add_tag" maxLength="28">Label toevoegen</string>
     <string name="check_all_tags" maxLength="28">Alle labels selecteren/deselecteren</string>
     <string name="filter_tags" maxLength="28">Op labels filteren</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d verborgen</item>
-        <item quantity="other">+%d verborgen</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Totaal aantal nieuwe kaarten</string>
     <string name="studyoptions_total_label">Totaal aantal kaarten</string>
     <!-- Card editor -->

@@ -78,8 +78,6 @@
     <string name="user_potential_columns">در دسترس</string>
     <string name="save_changes_message">ابتدا تغییرات خود را ذخیره کنید</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">مشاهدهٔ بیشتر</string>
-    <string name="card_browser_see_less">مشاهدهٔ کمتر</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">بدون مرتب‌سازی</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

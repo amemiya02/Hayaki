@@ -757,8 +757,8 @@ internal val DeckListScreenState.itemsBeforeDecks: Int
  */
 @Composable
 internal fun DeckListLoadingPlaceholder(
-    contentPadding: PaddingValues = PaddingValues(),
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     if (!rememberPlaceholderVisible(loading = true, after = FIRST_LOAD_PLACEHOLDER_DELAY)) return
     val foundation = MaterialTheme.foundation

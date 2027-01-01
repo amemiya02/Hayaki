@@ -50,5 +50,4 @@
     <string name="more_section_app">التطبيق</string>
     <string name="more_reminders">التذكيرات</string>
     <string name="more_transfer_guide">دليل النقل</string>
-    <string name="more_last_synced">آخر مزامنة: %s</string>
 </resources>

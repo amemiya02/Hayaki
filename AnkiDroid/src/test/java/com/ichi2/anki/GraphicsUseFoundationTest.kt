@@ -336,7 +336,6 @@ class GraphicsUseFoundationTest {
             mapOf(
                 "widget_action" to "a home-screen widget action mask: Glance tints it with the app's primary colour",
                 "widget_sheet" to "a home-screen widget background mask: Glance tints it with the app's theme colours",
-                "widget_sheet_compact" to "a compact home-screen widget background mask: Glance tints it with the app's theme colours",
                 "ic_hayaki_notification" to "the notification's small icon: the system draws only its shape (ticket 47)",
             )
 

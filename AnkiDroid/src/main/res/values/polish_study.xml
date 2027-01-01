@@ -25,7 +25,7 @@
         <item quantity="one">card</item>
         <item quantity="other">cards</item>
     </plurals>
-    <string name="sync_status_failed">Sync failed</string>
+    <string name="sync_status_failed" comment="Tooltip or status label when sync failed in the Decks toolbar">Sync failed</string>
     <string name="sync_status_done">Synced</string>
     <string name="whiteboard_drag_handle">Move whiteboard toolbar</string>
 </resources>

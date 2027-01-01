@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Balíček:</string>
     <string name="edit_occlusions">Upravit okluze</string>
     <string name="paste_from_clipboard" maxLength="28">Vložit ze schránky</string>
-    <string name="add_new_filter_tags">Přidat/Filtrovat štítky</string>
     <string name="add_tag" maxLength="28">Přidat štítek</string>
     <string name="check_all_tags" maxLength="28">Označit/odznačit všechny štítky</string>
     <string name="filter_tags" maxLength="28">Filtrovat štítky</string>
@@ -67,12 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d přeskočená</item>
-        <item quantity="few">+%d přeskočené</item>
-        <item quantity="many">+%d přeskočené</item>
-        <item quantity="other">+%d přeskočených</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Všechny nové karty</string>
     <string name="studyoptions_total_label">Všechny karty</string>
     <!-- Card editor -->

@@ -17,7 +17,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -231,16 +231,31 @@ class ReviewerMenuView(
             .map { actionGroup ->
                 actionGroup.mapNotNull { action ->
                     val item = byAction[action] ?: return@mapNotNull null
-                    MenuEntry(
-                        label = item.title.toString(),
-                        image = imageOf(item),
-                        iconTint = if (ownColours(item)) Color.Unspecified else null,
-                        checked = if (item.isCheckable || item.isChecked) item.isChecked else null,
-                        enabled = item.isEnabled,
-                        destructive = item.itemId == R.id.action_delete,
-                        submenu = item.subMenu?.toMenuGroups(image = imageOf, ownColours = ownColours, onSelect = ::select),
-                        onClick = { select(item) },
-                    )
+                    if (item.itemId == R.id.action_flag && item.subMenu != null) {
+                        MenuEntry(
+                            content = {
+                                FlagSwatchRow(
+                                    currentFlag = cardFlag,
+                                    flagNames = flagDisplayNames,
+                                    onSelect = { flag ->
+                                        openedMenu = null
+                                        item.subMenu?.findItem(flag.id)?.let { onMenuItemClickListener?.onMenuItemClick(it) }
+                                    },
+                                )
+                            },
+                        )
+                    } else {
+                        MenuEntry(
+                            label = item.title.toString(),
+                            image = imageOf(item),
+                            iconTint = if (ownColours(item)) Color.Unspecified else null,
+                            checked = if (item.isCheckable || item.isChecked) item.isChecked else null,
+                            enabled = item.isEnabled,
+                            destructive = item.itemId == R.id.action_delete,
+                            submenu = item.subMenu?.toMenuGroups(image = imageOf, ownColours = ownColours, onSelect = ::select),
+                            onClick = { select(item) },
+                        )
+                    }
                 }
             }.filter { it.isNotEmpty() }
     }
@@ -384,24 +399,26 @@ internal fun FlagSwatchRow(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
     val allFlags = Flag.entries
-    BoxWithConstraints(modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-        val twoRows = density.fontScale >= FLAG_TWO_ROWS_SCALE || maxWidth < FLAG_PITCH * allFlags.size
-        val rows = if (twoRows) allFlags.chunked(4) else listOf(allFlags)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (rowFlags in rows) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    for (flag in rowFlags) {
-                        FlagSwatch(
-                            flag = flag,
-                            name = flagNames[flag]?.takeIf { it.isNotBlank() } ?: flag.localizedFallbackName(context),
-                            isCurrent = flag == currentFlag,
-                            onClick = { onSelect(flag) },
-                        )
-                    }
+    val twoRows = density.fontScale >= FLAG_TWO_ROWS_SCALE || windowWidth < FLAG_ONE_ROW_MIN_WINDOW
+    val rows = if (twoRows) allFlags.chunked(4) else listOf(allFlags)
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (rowFlags in rows) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (flag in rowFlags) {
+                    FlagSwatch(
+                        flag = flag,
+                        name = flagNames[flag]?.takeIf { it.isNotBlank() } ?: flag.localizedFallbackName(context),
+                        isCurrent = flag == currentFlag,
+                        onClick = { onSelect(flag) },
+                    )
                 }
             }
         }
@@ -484,4 +501,5 @@ private fun FlagSwatch(
 
 private val FLAG_CIRCLE = 32.dp
 private val FLAG_PITCH = 40.dp
+private val FLAG_ONE_ROW_MIN_WINDOW = 360.dp
 private const val FLAG_TWO_ROWS_SCALE = 1.3f

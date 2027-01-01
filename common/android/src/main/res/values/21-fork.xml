@@ -19,7 +19,6 @@
     <!-- The finished screen (ticket 16); the rest of its text is the Engine's -->
     <string name="finished_title_done" comment="The small deck widget: nothing left until tomorrow">Done for today</string>
     <string name="finished_title" comment="Finished screen title. %1$s is the Deck's name">%1$s is done for today</string>
-    <string name="finished_continue" comment="Main button of the finished screen: studies the next Deck with Cards due. %1$s is its name">Continue with %1$s</string>
     <string name="finished_back" comment="Main button of the finished screen when no other Deck has Cards due: returns to the deck list">Back to Decks</string>
     <string name="finished_new_limit" comment="Finished screen: a Deck's daily limit for new Cards stopped the session">New card limit reached</string>
     <string name="finished_review_limit" comment="Finished screen: a Deck's daily review limit stopped the session">Review limit reached</string>

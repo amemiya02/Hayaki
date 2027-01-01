@@ -78,8 +78,6 @@
     <string name="user_potential_columns">𐍅𐌹𐍃𐌰𐌽𐌳𐌴𐌹𐌽𐍃</string>
     <string name="save_changes_message">𐌱𐌹𐌳𐌾𐌰𐌼 𐌸𐌿𐌺, 𐌲𐌰𐍆𐌰𐍃𐍄𐌰𐌹 𐍆𐍂𐌿𐌼𐌹𐍃𐍄 𐌹𐌽𐌼𐌰𐌹𐌳𐌴𐌹𐌽𐍉𐍃 𐌸𐌴𐌹𐌽𐍉𐍃</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">See more</string>
-    <string name="card_browser_see_less">See less</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">No sorting</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

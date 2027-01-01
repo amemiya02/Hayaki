@@ -12,7 +12,6 @@
 
     <string name="finished_title_done">今日はここまで</string>
     <string name="finished_title">「%1$s」は今日の分が完了</string>
-    <string name="finished_continue">「%1$s」へ進む</string>
     <string name="finished_back">デッキ一覧に戻る</string>
     <string name="finished_new_limit">新規カードの上限に達しました</string>
     <string name="finished_review_limit">復習の上限に達しました</string>

@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Paquet:</string>
     <string name="edit_occlusions">Edita oclusions</string>
     <string name="paste_from_clipboard" maxLength="28">Enganxa des del porta-retalls</string>
-    <string name="add_new_filter_tags">Afegir/filtrar etiquetes</string>
     <string name="add_tag" maxLength="28">Afegir etiqueta</string>
     <string name="check_all_tags" maxLength="28">Activar/desactivar totes les etiquetes</string>
     <string name="filter_tags" maxLength="28">Filtrar etiquetes</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d enterrada</item>
-        <item quantity="other">+%d buried</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Total new cards</string>
     <string name="studyoptions_total_label">Total cards</string>
     <!-- Card editor -->

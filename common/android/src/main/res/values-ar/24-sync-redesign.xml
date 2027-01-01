@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_sync_step">الخطوة %1$d من 2</string>
     <string name="paper_sync_server_address">عنوان الخادم</string>
     <string name="paper_sync_address_hint">أدرج رقم المنفذ إن وُجد.</string>
     <string name="paper_sync_invalid_address">أدخل عنوان HTTP أو HTTPS لخادم المزامنة الخاص بك.</string>

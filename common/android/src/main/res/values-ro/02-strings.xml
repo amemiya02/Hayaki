@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Folder:</string>
     <string name="edit_occlusions">Editează ocluziuni</string>
     <string name="paste_from_clipboard" maxLength="28">Copiază din clipboard</string>
-    <string name="add_new_filter_tags">Adăugare/filtrare etichete</string>
     <string name="add_tag" maxLength="28">Adăugare etichetă</string>
     <string name="check_all_tags" maxLength="28">Bifează/debifează toate etichetele</string>
     <string name="filter_tags" maxLength="28">Filtrare etichete</string>
@@ -67,11 +66,6 @@
     <string name="filtered_option_delay_good">Amână pentru „bine”</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">%d îngropată</item>
-        <item quantity="few">+%d buried</item>
-        <item quantity="other">%d îngropate</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Total cartonașe noi</string>
     <string name="studyoptions_total_label">Total cartonașe</string>
     <!-- Card editor -->

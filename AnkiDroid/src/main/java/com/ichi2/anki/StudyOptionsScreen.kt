@@ -422,9 +422,9 @@ private fun StudyOptionsLoadingPlaceholder(inPane: Boolean) {
 private fun DeckDescription(
     html: String,
     mediaDir: File?,
+    modifier: Modifier = Modifier,
     expanded: Boolean = false,
     onExpand: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     val paper = MaterialTheme.foundation
     val scope = rememberCoroutineScope()

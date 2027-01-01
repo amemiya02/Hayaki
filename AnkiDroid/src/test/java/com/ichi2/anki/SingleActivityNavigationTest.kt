@@ -18,9 +18,10 @@ import android.webkit.WebView
 import androidx.activity.BackEventCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -213,7 +214,7 @@ class SingleActivityNavigationTest : RobolectricTest() {
             deckPicker.startActivity(search)
             composeRule.waitUntil(10_000) { deckPicker.currentScreenFragment is CardBrowserPaneFragment }
 
-            composeRule.onNode(hasText("Browse") and !hasTestTag("tab-browser")).assertIsDisplayed()
+            composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, TR.qtMiscBrowse())).assertIsDisplayed()
             assertTrue(deckPicker.findViewById<View>(R.id.root_layout).isShown)
             assertNull(shadowOf(deckPicker).nextStartedActivity)
         }
@@ -239,7 +240,7 @@ class SingleActivityNavigationTest : RobolectricTest() {
             advanceRobolectricLooper()
             host.currentScreenFragment is CardBrowserPaneFragment
         }
-        composeRule.onNode(hasText("Browse") and !hasTestTag("tab-browser")).assertIsDisplayed()
+        composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, TR.qtMiscBrowse())).assertIsDisplayed()
         assertNull(shadowOf(host).nextStartedActivity)
     }
 

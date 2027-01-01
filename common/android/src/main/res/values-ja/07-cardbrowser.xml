@@ -72,8 +72,6 @@
     <string name="user_potential_columns">使用可能</string>
     <string name="save_changes_message">先に変更を保存してください</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">さらに表示</string>
-    <string name="card_browser_see_less">表示を減らす</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">ソート（並び替え）しない</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

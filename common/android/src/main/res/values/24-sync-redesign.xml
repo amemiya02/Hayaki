@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_sync_step">Step %1$d of 2</string>
     <string name="paper_sync_server_address">Server address</string>
     <string name="paper_sync_address_hint">Include the port, if it has one.</string>
     <string name="paper_sync_invalid_address">Enter the HTTP or HTTPS address of your own sync server.</string>

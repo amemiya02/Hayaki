@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">તૂતક:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">ટૅગ્સ ઉમેરો/ફિલ્ટર કરો</string>
     <string name="add_tag" maxLength="28">ટેગ ઉમેરો</string>
     <string name="check_all_tags" maxLength="28">બધા ટૅગ્સ ચેક/અનચેક કરો</string>
     <string name="filter_tags" maxLength="28">ફિલ્ટર ટૅગ્સ</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d புதைக்கப்பட்டது</item>
-        <item quantity="other">+%d புதைக்கப்பட்டது</item>
-    </plurals>
     <string name="studyoptions_total_new_label">કુલ નવા પત્તા</string>
     <string name="studyoptions_total_label">તમામ પત્તા</string>
     <!-- Card editor -->

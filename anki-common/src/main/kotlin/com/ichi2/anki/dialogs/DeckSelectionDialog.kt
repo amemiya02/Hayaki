@@ -104,7 +104,12 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
         val allowed = (getDeckIds() + createdDeckIds).toSet()
         LaunchedEffect(createdDeckIds) {
             val read = withCol { sched.deckDueTree() }
-            if (toggled == null) toggled = read.closedAbove(selectedDeckId)
+            toggled =
+                if (toggled == null) {
+                    read.closedAbove(selectedDeckId)
+                } else {
+                    createdDeckIds.lastOrNull()?.let { read.openingAncestorsOf(it, toggled!!) } ?: toggled
+                }
             tree = read
         }
         PickerSheet(
@@ -183,6 +188,21 @@ class DeckSelectionDialog : AnalyticsDialogFragment() {
             .map { it.did }
             .toList()
             .toLongArray()
+
+    /** Opens every currently closed ancestor of [deckId] while preserving [currentToggled] elsewhere */
+    private fun DeckNode.openingAncestorsOf(
+        deckId: DeckId,
+        currentToggled: LongArray,
+    ): LongArray {
+        var result = currentToggled
+        generateSequence(find(deckId)?.parent?.get()) { it.parent?.get() }
+            .filter { !it.isSyntheticDeck }
+            .forEach { ancestor ->
+                val isOpen = !ancestor.collapsed xor (ancestor.did in result)
+                if (!isOpen) result = result.toggle(ancestor.did)
+            }
+        return result
+    }
 
     private fun actions(inDialog: Boolean): List<DialogAction> =
         buildList {

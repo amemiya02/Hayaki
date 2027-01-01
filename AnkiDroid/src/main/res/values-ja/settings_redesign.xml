@@ -55,5 +55,4 @@
     <string name="more_section_app">アプリ</string>
     <string name="more_reminders">リマインダー</string>
     <string name="more_transfer_guide">移行ガイド</string>
-    <string name="more_last_synced">最終同期：%s</string>
 </resources>

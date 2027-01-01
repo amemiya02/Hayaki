@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">డెక్:</string>
     <string name="edit_occlusions">మూసివేతలను సవరించండి</string>
     <string name="paste_from_clipboard" maxLength="28">క్లిప్ బోర్డు నుంచి అతికించు</string>
-    <string name="add_new_filter_tags">జోడించు / వడపోత టాగ్లు</string>
     <string name="add_tag" maxLength="28">ట్యాగ్ను జోడించండి</string>
     <string name="check_all_tags" maxLength="28">అన్ని ట్యాగ్లను తనిఖీ చేయండి/ అన్ని ట్యాగ్లను అన్ చెక్ చేయండి</string>
     <string name="filter_tags" maxLength="28">ఫిల్టర్ ట్యాగ్లు</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d ఖననం చేయబడింది</item>
-        <item quantity="other">+%d ఖననం చేయబడింది</item>
-    </plurals>
     <string name="studyoptions_total_new_label">మొత్తం కొత్త కార్డులు</string>
     <string name="studyoptions_total_label">మొత్తం కార్డులు</string>
     <!-- Card editor -->

@@ -12,7 +12,6 @@
 
     <string name="finished_title_done">今天已完成</string>
     <string name="finished_title">「%1$s」今天已完成</string>
-    <string name="finished_continue">继续学习「%1$s」</string>
     <string name="finished_back">返回牌组</string>
     <string name="finished_new_limit">已达到新卡片上限</string>
     <string name="finished_review_limit">已达到复习上限</string>

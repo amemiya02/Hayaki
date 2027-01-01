@@ -4,9 +4,11 @@ package com.ichi2.anki.notifications
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.os.Build
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
@@ -56,6 +58,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.P)
 class NotificationsPolishTest : RobolectricTest() {
     private val today =
         MockTime(

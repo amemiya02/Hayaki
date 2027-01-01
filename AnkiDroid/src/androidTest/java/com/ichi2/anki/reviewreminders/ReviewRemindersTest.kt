@@ -22,6 +22,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.edit
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CollectionManager
 import com.ichi2.anki.CollectionManager.TR
@@ -218,9 +221,7 @@ class ReviewRemindersTest : InstrumentedTest() {
         insertReminder(reminder)
         withReminders(reminderCount = 1) {
             openOnlyReminder()
-            openDeleteConfirmation()
-            assertThat("Deletion must wait for confirmation", storedReminders(), equalTo(listOf(reminder)))
-            confirmationAction(CommonString.dialog_positive_delete).performClick()
+            text(CommonString.dialog_positive_delete).performScrollTo().performClick()
 
             waitUntil(message = { "The deleted reminder is still stored: ${storedReminders()}" }) { storedReminders().isEmpty() }
             assertReminderCount(0)
@@ -231,18 +232,15 @@ class ReviewRemindersTest : InstrumentedTest() {
     }
 
     @Test
-    fun cancelDeletingReminder() {
+    fun undoDeletingReminder() {
         val reminder = ReviewReminder.createReviewReminder(time = ReviewReminderTime(9, 15))
         insertReminder(reminder)
         withReminders(reminderCount = 1) {
             openOnlyReminder()
-            openDeleteConfirmation()
-            confirmationAction(CommonString.dialog_cancel).performClick()
-
-            text(CommonString.add_edit_reminder_delete_confirmation_title).assertDoesNotExist()
-            assertThat(storedReminders(), equalTo(listOf(reminder)))
-            text(CommonString.edit_review_reminder).assertIsDisplayed()
-            text(CommonString.dialog_cancel).performClick()
+            text(CommonString.dialog_positive_delete).performScrollTo().performClick()
+            waitUntil(message = { "The deleted reminder is still stored: ${storedReminders()}" }) { storedReminders().isEmpty() }
+            onView(withText(CommonString.undo)).perform(click())
+            waitUntil(message = { "Undoing delete should restore the reminder" }) { storedReminders() == listOf(reminder) }
             assertReminderRow(reminder, allDecksName)
         }
         withReminders(reminderCount = 1) {
@@ -266,8 +264,7 @@ class ReviewRemindersTest : InstrumentedTest() {
         withReminders(reminderCount = 2) {
             text(R.string.review_reminders_deleted_deck).assertIsDisplayed()
             text(R.string.review_reminders_deleted_deck).performClick()
-            openDeleteConfirmation()
-            confirmationAction(CommonString.dialog_positive_delete).performClick()
+            text(CommonString.dialog_positive_delete).performScrollTo().performClick()
 
             assertThat(awaitSingleReminder { it.id == remaining.id }, equalTo(remaining))
             assertThat(runBlocking { ReviewRemindersDatabase.getRemindersForScope(orphan.scope).isEmpty() }, equalTo(true))
@@ -351,17 +348,6 @@ class ReviewRemindersTest : InstrumentedTest() {
         compose.onNodeWithContentDescription(testContext.getString(CommonString.add_reminder)).performClick()
         editorLabel(allDecksName).assertExists()
     }
-
-    private fun openDeleteConfirmation() {
-        text(CommonString.dialog_positive_delete).performScrollTo().performClick()
-        text(CommonString.add_edit_reminder_delete_confirmation_title).assertIsDisplayed()
-    }
-
-    private fun confirmationAction(resource: Int) =
-        compose.onNode(
-            hasText(testContext.getString(resource)) and
-                hasAnyAncestor(hasAnyDescendant(hasText(testContext.getString(CommonString.add_edit_reminder_delete_confirmation_title)))),
-        )
 
     private fun selectDeck(deckName: String) {
         text(R.string.review_reminder_deck).performScrollTo().performClick()

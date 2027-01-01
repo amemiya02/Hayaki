@@ -4,6 +4,7 @@ package com.ichi2.compose.ui.sheets
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -223,5 +224,17 @@ class SheetsTest {
         query = "Deck 11"
         compose.onNodeWithText("Deck 3").assertDoesNotExist()
         assertEquals(before, sheetHeight)
+    }
+
+    @Test
+    fun `an eyebrow sits above the sheet title`() {
+        show {
+            FoundationSheet(title = "Vocabulary", eyebrow = "Japanese › Core", onDismiss = {}) {
+                item { Text("Row") }
+            }
+        }
+        val eyebrowBounds = compose.onNodeWithText("Japanese › Core").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val titleBounds = compose.onNodeWithText("Vocabulary").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(eyebrowBounds.bottom <= titleBounds.top, "eyebrow ($eyebrowBounds) must sit above title ($titleBounds)")
     }
 }

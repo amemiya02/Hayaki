@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,DuplicateCrowdInStrings">
 
-    <dimen name="nav_drawer_width">280dp</dimen>
     <dimen name="note_editor_toolbar_height">52dp</dimen>
     <dimen name="reviewer_mark_flag">16dp</dimen>
 </resources>

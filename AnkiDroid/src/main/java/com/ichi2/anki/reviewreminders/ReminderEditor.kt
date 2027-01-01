@@ -203,7 +203,13 @@ private fun ReminderDaysPicker(
     days: ReviewReminderDays,
     onChange: (ReviewReminderDays) -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locales = LocalConfiguration.current.locales
+    val locale =
+        if (!locales.isEmpty) {
+            locales[0]
+        } else {
+            androidx.compose.ui.text.intl.Locale.current.platformLocale
+        }
     val orderedDays = ReviewReminderDays.orderedCalendarDays(locale)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wrap = maxWidth < 336.dp || LocalDensity.current.fontScale >= 1.75f

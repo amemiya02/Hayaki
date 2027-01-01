@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="review_reminders_intro">%1$s reminds you at these times when Cards are due.</string>
     <string name="review_reminders_settings_summary">When to remind you to study</string>
     <string name="review_reminders_check_action">Check that reminders can arrive</string>
     <string name="review_reminders_check_summary">Permissions, battery and Do Not Disturb</string>
@@ -45,14 +44,11 @@
     <string name="review_reminder_check_footer">Some phones add their own limits. If reminders still don’t arrive, look in the phone’s battery and app settings.</string>
     <string name="review_reminder_check_copy">Copy details</string>
     <string name="review_reminder_notification_title">Time to study</string>
-    <string name="review_reminder_notification_deck">Time to study %1$s</string>
     <string name="review_reminder_snooze_five">Snooze 5 min</string>
     <string name="review_reminder_snooze_hour">Snooze 1 hour</string>
-    <string name="review_reminder_due_with_time">%1$s, about %2$s.</string>
     <string name="notification_sync_title">Syncing</string>
     <string name="notification_sync_media_title">Syncing media</string>
     <string name="notification_sync_failed">Sync didn’t finish</string>
-    <string name="notification_sync_media_failed">Media sync didn’t finish</string>
     <string name="notification_sync_network">Couldn’t reach %1$s.</string>
     <string name="notification_sync_network_unspecified">Couldn’t reach your sync server.</string>
     <string name="notification_sync_retry">%1$s %2$s will try again when you reopen the app.</string>
@@ -64,17 +60,4 @@
         <item quantity="one">When at least %1$d Card is due</item>
         <item quantity="other">When at least %1$d Cards are due</item>
     </plurals>
-    <plurals name="review_reminder_ready_cards">
-        <item quantity="one">%1$,d Card is due</item>
-        <item quantity="other">%1$,d Cards are due</item>
-    </plurals>
-    <plurals name="review_reminder_ready_cards_today">
-        <item quantity="one">%1$,d Card is due today</item>
-        <item quantity="other">%1$,d Cards are due today</item>
-    </plurals>
-    <plurals name="review_reminder_minutes">
-        <item quantity="one">%1$d minute</item>
-        <item quantity="other">%1$d minutes</item>
-    </plurals>
-    <string name="review_reminder_due_sentence">%1$s.</string>
 </resources>

@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">חפיסה:‏</string>
     <string name="edit_occlusions">ערוך חסימות</string>
     <string name="paste_from_clipboard" maxLength="28">הדבק מן הלוח</string>
-    <string name="add_new_filter_tags">הוסף/סנן תגיות</string>
     <string name="add_tag" maxLength="28">הוסף תגית</string>
     <string name="check_all_tags" maxLength="28">בחר/בטל את כל התגיות</string>
     <string name="filter_tags" maxLength="28">סנן תגיות</string>
@@ -67,11 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d קבור</item>
-        <item quantity="two">+%d קבורים</item>
-        <item quantity="other">+%d קבורים</item>
-    </plurals>
     <string name="studyoptions_total_new_label">סה\"כ קלפים חדשים</string>
     <string name="studyoptions_total_label">סה\"כ קלפים</string>
     <!-- Card editor -->

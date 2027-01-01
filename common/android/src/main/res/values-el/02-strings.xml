@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Τράπουλα:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">Προσθήκη/φιλτράρισμα ετικετών</string>
     <string name="add_tag" maxLength="28">Προσθήκη ετικέτας</string>
     <string name="check_all_tags" maxLength="28">Επιλογή/αποεπιλογή όλων των ετικετών</string>
     <string name="filter_tags" maxLength="28">Φιλτράρισμα ετικετών</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d buried</item>
-        <item quantity="other">+%d buried</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Σύνολο νέων καρτών</string>
     <string name="studyoptions_total_label">Συνολικές κάρτες</string>
     <!-- Card editor -->

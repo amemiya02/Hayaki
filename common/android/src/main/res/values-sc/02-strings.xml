@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Matzu:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">Annanghe/filtra etichetas</string>
     <string name="add_tag" maxLength="28">Annanghe un\'eticheta</string>
     <string name="check_all_tags" maxLength="28">Ischerta/boga s\'ischerta a totu sas etichetas</string>
     <string name="filter_tags" maxLength="28">Filtra sas etichetas</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d interrada</item>
-        <item quantity="other">+%d interradas</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Total new cards</string>
     <string name="studyoptions_total_label">Total cards</string>
     <!-- Card editor -->

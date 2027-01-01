@@ -117,12 +117,6 @@ class ConventionsTest {
         checkCode(
             Regex("""\bMaterialTheme\s*\.\s*typography\b"""),
             "Choose the style by its job from MaterialTheme.foundation.type: rowTitle, body, caption.",
-            allowed =
-                mapOf(
-                    "ImageEditorToolbar.kt" to 1,
-                    "SharedDecksDownloadScreen.kt" to 8,
-                    "ToolbarLayoutDialog.kt" to 2,
-                ),
         )
 
     /** Codes and keys are put in capitals too, so `uppercase()` counts only in the text given to a `Text` or a View. */
@@ -143,16 +137,9 @@ class ConventionsTest {
             "Use a shape of MaterialTheme.foundation.shapes, or segmentShape() for a row in a segmented list.",
             allowed =
                 mapOf(
-                    // shapes of one component each: Ratings, the Flag stripe, a slider's ring, a sheet and its handle, segments
-                    "AnswerArea.kt" to 1,
-                    "BrowserResultRow.kt" to 1,
+                    // shapes of one component each: a slider's ring, segments
                     "HayakiSlider.kt" to 1,
-                    "ReminderEditor.kt" to 2,
                     "Segments.kt" to 1,
-                    // still to be moved to the Foundation
-                    "ImageEditorToolbar.kt" to 1,
-                    "StudyBar.kt" to 1,
-                    "ToolbarLayoutDialog.kt" to 1,
                 ),
         )
 
@@ -167,10 +154,6 @@ class ConventionsTest {
                     // the kit's own, inside Material's
                     "FoundationSheet.kt" to 1,
                     "HayakiSlider.kt" to 1,
-                    // still to be moved to the kit, with their screens
-                    "BrowserChoiceSheet.kt" to 1,
-                    "BrowserSearchPage.kt" to 1,
-                    "NoteTypeDialogs.kt" to 1,
                     // this TextField is the content of a Note's field, nothing on a screen
                     "NoteService.kt" to 2,
                 ),
@@ -283,13 +266,6 @@ class ConventionsTest {
             "Take the spec from MaterialTheme.foundation.motion. Where there is none, animate only if " +
                 "Animations.areAnimationsEnabled(context), or take the answer as a parameter `animate: Boolean`. " +
                 "The app has its own switch for this, for e-ink screens.",
-            // these follow Android's setting, but not the app's own switch yet
-            allowed =
-                mapOf(
-                    "InsertFieldDialog.kt" to 1,
-                    "PronunciationControls.kt" to 1,
-                    "WhiteboardToolbar.kt" to 2,
-                ),
             files = interfaceCode.filter { it.find(ASKS_FOR_ANIMATIONS).isEmpty() },
         )
 

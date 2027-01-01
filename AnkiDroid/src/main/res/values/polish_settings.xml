@@ -37,8 +37,8 @@
         <item quantity="one">%d study reminder</item>
         <item quantity="other">%d study reminders</item>
     </plurals>
-    <string name="notification_sync_failed_title">Sync failed</string>
-    <string name="notification_sync_retry_action">Retry</string>
+    <string name="notification_sync_failed_title" comment="Title of the sync-failure notification">Sync failed</string>
+    <string name="notification_sync_retry_action" comment="Action on a failed sync notification to try syncing again">Retry</string>
     <string name="notification_download_failed_title">Download failed</string>
     <string name="polish_sync_sign_up">Sign up</string>
     <string name="polish_sync_forgot_password">Forgot password</string>

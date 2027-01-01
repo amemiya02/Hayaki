@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
@@ -103,6 +104,7 @@ fun FoundationSheet(
     head: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     list: LazyListState = rememberLazyListState(),
+    eyebrow: String? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -120,6 +122,7 @@ fun FoundationSheet(
                 SheetHeading(
                     title,
                     subtitle,
+                    eyebrow,
                     headingEnd,
                     onClose = slideOut.takeIf { !asDialog },
                     Modifier.padding(top = if (asDialog) 24.dp else 0.dp).dragsUp(height),
@@ -243,6 +246,7 @@ private fun SheetAsDialog(
 private fun SheetHeading(
     title: String,
     subtitle: String?,
+    eyebrow: String?,
     end: (@Composable () -> Unit)?,
     onClose: (() -> Unit)?,
     modifier: Modifier,
@@ -258,6 +262,16 @@ private fun SheetHeading(
                 .heightIn(max = LocalWindowInfo.current.containerDpSize.height / 3)
                 .verticalScroll(rememberScrollState()),
         ) {
+            if (eyebrow != null) {
+                Text(
+                    eyebrow,
+                    Modifier.padding(bottom = 2.dp),
+                    style = foundation.type.caption,
+                    color = foundation.colors.onBackgroundMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 title,
                 Modifier.semantics {

@@ -347,6 +347,32 @@ class DeckSelectionDialogTest : RobolectricTest() {
         }
     }
 
+    @Test
+    fun `creating a sub-Deck under a collapsed parent expands the parent so it is visible and checked`() {
+        addDeck("Parent::Existing")
+        collapseDeck("Parent")
+        launchDeckSelectionDialog(allDecks(), allowMultipleSelection = true).use { scenario ->
+            scenario.onFragment {
+                it.requireActivity().setContentView(
+                    androidx.coordinatorlayout.widget.CoordinatorLayout(it.requireContext()).apply {
+                        id = CommonR.id.root_layout
+                    },
+                )
+            }
+            advanceRobolectricLooper()
+            deck("Parent").performTouchInput { longClick() }
+            advanceRobolectricLooper()
+            compose
+                .onNode(hasSetTextAction() and hasText(getResourceString(CommonString.paper_dialog_deck_name)))
+                .performTextReplacement("NewChild")
+            advanceRobolectricLooper()
+            compose.onNodeWithText(getResourceString(CommonString.dialog_positive_create)).performClick()
+            advanceRobolectricLooper()
+
+            deck("NewChild").assertIsDisplayed().assertIsOn()
+        }
+    }
+
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     private fun hasLongPress() = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)

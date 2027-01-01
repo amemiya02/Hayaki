@@ -4,9 +4,11 @@ package com.ichi2.themes
 
 import android.app.Activity
 import android.app.UiModeManager
+import android.content.Context
 import android.os.Build
 import android.view.ContextThemeWrapper
 import androidx.annotation.StyleRes
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -99,5 +101,22 @@ class LaunchAppearanceTest : RobolectricTest() {
         prefs.appTheme = AppTheme.FOLLOW_SYSTEM
         LaunchAppearance.update(activity, isVisible = true)
         assertEquals(UiModeManager.MODE_NIGHT_AUTO, told)
+    }
+
+    @Test
+    fun `a restored backup on a new install still tells the system its fixed mode`() {
+        val activity = blankActivity()
+        prefs.appTheme = AppTheme.NIGHT
+        // Simulate a restored launch_appearance file from an earlier install or old format
+        activity.application.baseContext
+            .getSharedPreferences("launch_appearance", Context.MODE_PRIVATE)
+            .edit { putString("told", "${UiModeManager.MODE_NIGHT_YES} dark") }
+
+        LaunchAppearance.update(activity, isVisible = false)
+        assertEquals(
+            UiModeManager.MODE_NIGHT_YES,
+            told,
+            "Restored launch_appearance from another install must not suppress telling this device's UiModeManager",
+        )
     }
 }

@@ -36,6 +36,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">Sets selecteren</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">Set selecteren</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">Deze set is al geselecteerd</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">Collectie is leeg, gebruik de app om sets toe te voegen en opnieuw te configureren.</string>
 </resources>

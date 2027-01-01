@@ -44,6 +44,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">اختيار الزرم</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">اختيار رِزمة</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">لقد سبق أن اخترت هذه الرِزمة</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">المجموعة فارغة. استعملِ التطبيق لإضافة رِزَمٍ ثُم أعِدْ تشكيلها</string>
 </resources>

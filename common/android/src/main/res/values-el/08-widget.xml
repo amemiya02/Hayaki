@@ -36,6 +36,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">Επιλογή τραπουλών</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">Επιλογή τράπουλας</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">Αυτή η τράπουλα είναι ήδη επιλεγμένη</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">Η συλλογή είναι κενή, χρησιμοποιήστε την εφαρμογή για να προσθέσετε τράπουλες και στη συνέχεια να επαναρρυθμίσετε</string>
 </resources>

@@ -72,8 +72,6 @@
     <string name="user_potential_columns">可用</string>
     <string name="save_changes_message">请先保存你的更改</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">查看更多</string>
-    <string name="card_browser_see_less">查看较少</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">不排序</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

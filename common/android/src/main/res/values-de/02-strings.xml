@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Stapel:</string>
     <string name="edit_occlusions">Okklusionen bearbeiten</string>
     <string name="paste_from_clipboard" maxLength="28">Aus Zwischenablage einfügen</string>
-    <string name="add_new_filter_tags">Schlagwörter hinzufügen/filtern</string>
     <string name="add_tag" maxLength="28">Schlagwort hinzufügen</string>
     <string name="check_all_tags" maxLength="28">Alle Schlagwörter markieren/nicht markieren</string>
     <string name="filter_tags" maxLength="28">Schlagwörter filtern</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Verzögerung für gut</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d aufgeschoben</item>
-        <item quantity="other">+%d vergraben</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Neue Karten insgesamt</string>
     <string name="studyoptions_total_label">Karten insgesamt</string>
     <!-- Card editor -->

@@ -47,7 +47,7 @@ class ReleaseSmokeTest {
         uiAutomator {
             startApp(targetPackage)
             onElement { viewIdResourceName == "$targetPackage:id/welcome_create_deck" }.click()
-            onElement { className?.toString() == "android.widget.EditText" }
+            onElement { isEditable || className?.toString() == "android.widget.EditText" }
             val app = InstrumentationRegistry.getInstrumentation().context.createPackageContext(targetPackage, 0)
             val cancel = app.getString(app.resources.getIdentifier("dialog_cancel", "string", targetPackage))
             onElement { text?.toString() == cancel }.click()

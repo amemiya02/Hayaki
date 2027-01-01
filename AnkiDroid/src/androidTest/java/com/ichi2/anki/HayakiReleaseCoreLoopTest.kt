@@ -136,9 +136,8 @@ class HayakiReleaseCoreLoopTest : InstrumentedTest() {
             scrollIntoView(with(app) { TR.sentenceCase.customStudy })
             scrollIntoView(with(app) { TR.sentenceCase.deckOptions })
             capture("05-finished-actions")
-            val next = string(CommonR.string.finished_continue, "Languages") + " · " + number(4)
-            scrollIntoView(next)
-            compose.onNodeWithText(next).performClick()
+            val next = app.resources.getQuantityString(R.plurals.finished_next_deck, 4, 4)
+            compose.onNode(hasText(next) and hasText("Languages")).assertIsDisplayed().performClick()
 
             visible(reveal)
             awaitVisible(hasContentDescription("Spanish", substring = true))

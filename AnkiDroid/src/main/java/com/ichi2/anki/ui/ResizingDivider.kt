@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.PointerIcon
 import android.view.View
 import androidx.annotation.ColorInt
@@ -70,6 +71,15 @@ class ResizingDivider
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) defaultFocusHighlightEnabled = false
             contentDescription = context.getString(R.string.pane_divider)
             pointerIcon = PointerIcon.getSystemIcon(context, PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+        }
+
+        override fun onHoverEvent(event: MotionEvent): Boolean {
+            if (!isEnabled) return super.onHoverEvent(event)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_HOVER_ENTER -> isHovered = true
+                MotionEvent.ACTION_HOVER_EXIT -> isHovered = false
+            }
+            return true
         }
 
         override fun onHoverChanged(hovered: Boolean) {

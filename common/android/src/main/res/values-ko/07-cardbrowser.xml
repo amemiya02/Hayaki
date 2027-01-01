@@ -72,8 +72,6 @@
     <string name="user_potential_columns">사용가능</string>
     <string name="save_changes_message">변경사항을 먼저 저장하세요</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">더보기</string>
-    <string name="card_browser_see_less">간략히 보기</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">정렬 없음</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

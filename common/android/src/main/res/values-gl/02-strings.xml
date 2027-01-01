@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Baralla:</string>
     <string name="edit_occlusions">Editar oclusións</string>
     <string name="paste_from_clipboard" maxLength="28">Pegar dende o portapapeis</string>
-    <string name="add_new_filter_tags">Engadir/Filtrar etiquetas</string>
     <string name="add_tag" maxLength="28">Engadir etiqueta</string>
     <string name="check_all_tags" maxLength="28">Des/Marcar todas as etiquetas</string>
     <string name="filter_tags" maxLength="28">Filtrar etiquetas</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Retardo para ben</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d agochada</item>
-        <item quantity="other">+%d agochadas</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Tarxetas novas totais</string>
     <string name="studyoptions_total_label">Tarxetas totais</string>
     <!-- Card editor -->

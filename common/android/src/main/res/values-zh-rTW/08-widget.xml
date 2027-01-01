@@ -34,6 +34,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">選擇所有卡組</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">選擇卡組</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">已選擇此卡組</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">Collection is empty, use app to add decks then reconfigure</string>
 </resources>

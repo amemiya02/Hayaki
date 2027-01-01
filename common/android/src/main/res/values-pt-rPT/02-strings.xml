@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Baralho:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">Adicionar/filtrar etiquetas</string>
     <string name="add_tag" maxLength="28">Adicionar etiqueta</string>
     <string name="check_all_tags" maxLength="28">Marcar/desmarcar todas as etiquetas</string>
     <string name="filter_tags" maxLength="28">Filtrar etiquetas</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d adiada</item>
-        <item quantity="other">+%d adiadas</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Total de fichas novas</string>
     <string name="studyoptions_total_label">Total de fichas</string>
     <!-- Card editor -->

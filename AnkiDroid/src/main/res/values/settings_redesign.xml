@@ -57,5 +57,4 @@
     <string name="more_section_app">App</string>
     <string name="more_reminders">Reminders</string>
     <string name="more_transfer_guide">Transfer guide</string>
-    <string name="more_last_synced">Last synced: %s</string>
 </resources>

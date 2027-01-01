@@ -15,11 +15,7 @@
     <string name="browse_state_marked">معلّمة</string>
     <string name="browse_state_due">مستحقة</string>
     <string name="browse_sort">الفرز</string>
-    <string name="browse_done">تم</string>
-    <string name="browse_history_edit">تعديل البحث</string>
-    <string name="browse_sort_direction">الاتجاه</string>
     <string name="browse_more_actions">إجراءات أخرى</string>
-    <string name="browse_hide_keyboard">تنفيذ البحث</string>
     <string name="browse_action_deck">الرزمة</string>
     <string name="browse_action_flag">العلامة</string>
     <string name="browse_action_tags">الوسوم</string>
@@ -34,7 +30,6 @@
     <string name="browse_edit_single_note_selection">عند تحديد ملاحظة واحدة فقط</string>
     <string name="browse_mark_selection_note">تبديل وسم التمييز على الملاحظات</string>
     <string name="browse_reposition_new_cards">البطاقات الجديدة فقط</string>
-    <string name="browse_back_from_columns">العودة إلى التصفح</string>
     <string name="browse_columns_explanation">يظهر العمود الأول عنوانًا للصف، وتظهر بقية الأعمدة تحته بهذا الترتيب.</string>
     <string name="browse_columns_shown">معروضة</string>
     <string name="browse_columns_row_title">عنوان كل صف</string>

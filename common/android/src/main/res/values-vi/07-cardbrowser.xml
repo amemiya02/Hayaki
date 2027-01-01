@@ -72,8 +72,6 @@
     <string name="user_potential_columns">Có sẵn</string>
     <string name="save_changes_message">Vui lòng lưu lại thay đổi của bạn trước tiên</string>
     <!-- Search history -->
-    <string name="card_browser_see_more">Xem thêm</string>
-    <string name="card_browser_see_less">Ẩn bớt</string>
     <!-- Sort Order -->
     <string name="card_browser_order_no_sorting_title" comment="Title of the \'no sorting\' row in the Choose Display Order bottom sheet">Không sắp xếp</string>
     <!-- SortPill labels: a single character on each half hinting at the direction.

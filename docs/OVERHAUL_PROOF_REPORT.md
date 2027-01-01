@@ -135,3 +135,44 @@
 
 - 仍然没有在真机上运行过。
 - Android 8.0 和 10 至 14 上，只声明写权限时能否读取外部存储，没有查清，也没有改。
+
+## 6. 界面改版（第 2 至 5 包）与收尾集成（2027-01-01 至 2027-01-02，尚未发布）
+
+在界面基础（第 1 包）之上，四个页面改版包各自在独立 worktree 中按“先失败用例、再实现、独立代码与视觉双人验收”完成并合入 `auto/improve`，随后在 `auto/polish-final` 完成跨包闭合文件改动、`ConventionsTest` 守卫清零、全部 `lintAll` 报错清理、`DESIGN.md` 同步、§7 遗留缺陷修补与第 9 节模拟器实机走查。
+
+**规模与通过情况**（对照第 5 节）
+
+| 项目 | 第 5 节后 | 当前 | 变化 |
+|---|---|---|---|
+| 单元测试（全部 9 模块） | 5,255 个，0 失败，86 跳过 | 5,365 个，0 失败，88 跳过 | +110 个（`AnkiDroid` 4,699、`common:android` 125、`anki-common` 54、`widgets` 7、`common` 119、`compat` 62、`libanki` 148、`lint-rules` 146、`note-editor` 5） |
+| `lintAll` 与 `ktlintCheck` | 通过 | 通过（0 错误） | 清理完跨包 30 处 lint 问题与 25 条未用资源 |
+| `androidTest` 编译（`compilePlayDebugAndroidTestKotlin`） | 未记录 | 通过 | 同步更新 `HayakiReleaseCoreLoopTest` 与 `ReviewRemindersTest` |
+| 调试版安装包（arm64） | 76,688,001 字节（第 1 节） | 78,948,082 字节 | 含全部改版页面与四套新小组件资源 |
+| 模拟器实机走查（Android 36，20,031 卡片） | 0 崩溃 | 0 崩溃（浅色、深色、200% 字号、平板双栏共 45 屏） | 冷启动 5 次中位数 1,293 毫秒（单次调试包观测，非同会话对照） |
+
+**落地台账**
+
+| 任务 | 改了什么 | 提交 |
+|---|---|---|
+| polish-pages（第 5 包，W-01 至 W-08） | 统计页顶部合并为单行牌组与周期控制、搜索收进顶栏；图表统一至 Ink & Signal 色系与 12dp 字阶；日历改为横滑五阶 Due Green 条带与固定星期列；“今天”与卡片间距收紧；图表浮层避开手指并淡化其余柱子；WebView 加载占位与 15 秒失败页；牌组选项纯 CSS 统一；卡片信息、CSV/APKG 导入与更改笔记类型对齐规范 | `c7971ccb79` 至 `81585ab3ef` |
+| polish-settings（第 4 包，A-01 至 A-09） | 外观页十套主题平铺网格与平滑切换；“更多”页账户卡片、维护分区与异步副标题；滑块、数字编辑、控制标签与中文用词统一（“回答「重来」”）、RWKV 重试刷新队列；导入/导出/备份恢复/媒体检查/空间管理统一；提醒编辑器迁入 `FoundationSheet` 并支持按星期排程；四套桌面小组件及预览/配置页换上 Ink & Signal（选满提示）；通知与登录/自定义同步服务器整理 | `ddc6ad1a38` 至 `4ec7832288` |
+| polish-browse（第 3 包，B-01 至 B-11） | 平板浏览编辑窗格补齐顶栏与保存按钮（B-01）；浏览顶栏固定搜索与可折叠筛选条；多选栏与导航栏齐平；筛选/排序/牌组/标签面板迁至 `FoundationSheet`；列表缓存、占位与内嵌旗标条；搜索页分组与 `PageHead` 空态；编辑器字段聚焦卡片、顶栏与附件 `ActionSheet`、格式工具栏重构；预览/模板编辑器/笔记模板与列设置页整理 | `bd912e5ebe` 至 `d31c307ee2` |
+| polish-study（第 2 包，S-01 至 S-13） | 学习页一次到位无二次跳动、翻面与评分同步渲染；输入答案框改用 `HayakiTextField` 并保护输入法组合键；学习菜单分组与 8 色旗标行；完成页共用分段条并把“继续学习”下沉到拇指处；“今日全部完成”条带、牌组行与 `StudyAction`；牌组面板显示今日计数与分组菜单；牌组页与自定义学习单位后缀；同步进度与首次加载占位；平板双栏 64dp 顶栏对齐、软石板选中、单主按钮与左栏 Snackbar 约束；悬浮白板工具栏 | `8b31c54373` 至 `61f77b6c0a` |
+| polish-final（闭合文件、守卫、§7 修补与实机 WebView 修复） | 1) 闭合部件扩展：`HayakiMenu` 支持自定义行并将 S-05 8 色 `FlagSwatchRow` 内嵌进学习溢出菜单；`FoundationSheet` 支持 `eyebrow` 上标路径（S-09）；`PageFragment` 改用 `ScreenTitleBar` 主按钮并删除 `AttachmentAppBar.kt`（B-10）。2) `ConventionsTest` 全部 15 条旧文件例外清零；删除 5 个未用图标/drawable 与各语言 25 条未用资源；清理全量 `lintAll` 30 处问题并同步 `DESIGN.md`。3) §7 修补：`LaunchAppearance` 绑定 `firstInstallTime` 防止换机恢复误判深浅色；`ResizingDivider` 补齐 `onHoverEvent` 悬停态；`DeckSelectionDialog` 新建折叠子牌组自动展开祖先；`ReleaseSmokeTest` 兼容 Compose `isEditable`。4) **第 9 节实机模拟器走查捕获并修复两处 Robolectric 不可见的 WebView 缺陷**：修复 `Statistics.kt` 中 `MutationObserver` 自触发微任务死循环导致的统计页白屏/黑屏卡死（在 DOM 改写前后断开观察器并清空队列，补充回归测试 `StatisticsChartLanguageTest`）；修复 `anki-pages.css` 卡片信息 `.stats-table` 宽度塌陷至约 45% 的问题 | 本节收尾提交 |
+
+**第 9 节模拟器走查与合图核查**
+
+在 Android 36 无头模拟器（411×914 `zh-CN` 手机浅色/深色/200% 字号，以及平板双栏浅色/深色）对最终调试包跑完整路径走查（`R/evidence/polish/android/final-walk/`，共 45 张实机截图，0 崩溃），生成并逐张目视核查 6 张合图（`R/evidence/polish/android/final-sheets/01..06-*.png`）：
+
+- 顶栏高度、返回按钮位置、圆角、分组标题、选中态与主按钮规格在牌组、学习、完成、浏览、笔记编辑、统计、牌组选项、卡片信息、更多与外观页面保持一致。
+- 实机核实：深色模式下卡片跟随深色底、学习溢出菜单内嵌 8 色旗标行、卡片信息全宽表卡、统计页“今天”/预测/日历/复习/卡片数量及“全部”切换均正常渲染、200% 字号无横向溢出或文字截断、平板双栏仅留一条分隔手柄与单主按钮。
+- 各包前后对比证据亦保留于 `R/evidence/polish/android/polish-{pages,settings,browse,study}/`。
+
+**没有验证的部分（需真机或联网环境）**
+
+以下项目仍**尚未验证**：
+
+- 真机运行表现：滑动掉帧、TalkBack 朗读统计页、预测性返回手势停在半程、三键导航、横竖屏旋转与实机多指白板。
+- 帧级动效切片核查，以及与改版前同会话 A/B 对照的 `tools/core-loop-benchmark`（开卡、翻面、评分耗时）。
+- 联网正式版构建与 CI 里的 `TEST_RELEASE_BUILD=true` 模拟器混淆验证（需要本机离线缓存中不存在的 R8）。
+- Android 8.0 与 10 至 14 上不声明 `READ_EXTERNAL_STORAGE` 时的外部存储读取行为（因在 Android 16 升级时会触发权限丢失，按决策继续保持不声明）。

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="review_reminders_intro">يذكّرك %1$s في هذه الأوقات عند وجود بطاقات مستحقة.</string>
     <string name="review_reminders_settings_summary">مواعيد التذكير بالدراسة</string>
     <string name="review_reminders_check_action">تحقّق من إمكانية وصول التذكيرات</string>
     <string name="review_reminders_check_summary">الأذونات والبطارية ووضع عدم الإزعاج</string>
@@ -45,14 +44,11 @@
     <string name="review_reminder_check_footer">تفرض بعض الهواتف قيودًا إضافية. إذا استمر عدم وصول التذكيرات، فراجِع إعدادات البطارية والتطبيقات في هاتفك.</string>
     <string name="review_reminder_check_copy">نسخ التفاصيل</string>
     <string name="review_reminder_notification_title">حان وقت الدراسة</string>
-    <string name="review_reminder_notification_deck">حان وقت دراسة %1$s</string>
     <string name="review_reminder_snooze_five">أجّل 5 دقائق</string>
     <string name="review_reminder_snooze_hour">أجّل ساعة واحدة</string>
-    <string name="review_reminder_due_with_time">%1$s، نحو %2$s.</string>
     <string name="notification_sync_title">جارٍ المزامنة</string>
     <string name="notification_sync_media_title">جارٍ مزامنة الوسائط</string>
     <string name="notification_sync_failed">لم تكتمل المزامنة</string>
-    <string name="notification_sync_media_failed">لم تكتمل مزامنة الوسائط</string>
     <string name="notification_sync_network">تعذّر الاتصال بـ %1$s.</string>
     <string name="notification_sync_network_unspecified">تعذّر الاتصال بخادم المزامنة.</string>
     <string name="notification_sync_retry">%1$s سيحاول %2$s مجددًا عند إعادة فتح التطبيق.</string>
@@ -66,25 +62,4 @@
         <item quantity="few">عند استحقاق %1$d بطاقات على الأقل</item>
         <item quantity="other">عند استحقاق %1$d بطاقة على الأقل</item>
     </plurals>
-    <plurals name="review_reminder_ready_cards">
-        <item quantity="zero">لا توجد بطاقات مستحقة</item>
-        <item quantity="one">توجد بطاقة واحدة مستحقة</item>
-        <item quantity="two">توجد بطاقتان مستحقتان</item>
-        <item quantity="few">توجد %1$d بطاقات مستحقة</item>
-        <item quantity="other">توجد %1$d بطاقة مستحقة</item>
-    </plurals>
-    <plurals name="review_reminder_ready_cards_today">
-        <item quantity="zero">لا توجد بطاقات مستحقة اليوم</item>
-        <item quantity="one">توجد بطاقة واحدة مستحقة اليوم</item>
-        <item quantity="two">توجد بطاقتان مستحقتان اليوم</item>
-        <item quantity="few">توجد %1$d بطاقات مستحقة اليوم</item>
-        <item quantity="other">توجد %1$d بطاقة مستحقة اليوم</item>
-    </plurals>
-    <plurals name="review_reminder_minutes">
-        <item quantity="one">دقيقة واحدة</item>
-        <item quantity="two">دقيقتان</item>
-        <item quantity="few">%1$d دقائق</item>
-        <item quantity="other">%1$d دقيقة</item>
-    </plurals>
-    <string name="review_reminder_due_sentence">%1$s.</string>
 </resources>

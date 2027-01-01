@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Kortlek:</string>
     <string name="edit_occlusions">Redigera ocklusioner</string>
     <string name="paste_from_clipboard" maxLength="28">Klistra in från urklipp</string>
-    <string name="add_new_filter_tags">Lägg till/Filtrera etiketter</string>
     <string name="add_tag" maxLength="28">Lägg till etikett</string>
     <string name="check_all_tags" maxLength="28">Markera/avmarkera alla etiketter</string>
     <string name="filter_tags" maxLength="28">Filtrera etiketter</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Fördröjning för bra</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d begravt</item>
-        <item quantity="other">+%d begravda</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Totalt antal nya kort</string>
     <string name="studyoptions_total_label">Totalt antal kort</string>
     <!-- Card editor -->

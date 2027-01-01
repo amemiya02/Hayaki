@@ -178,10 +178,10 @@ internal fun CardBrowserScreen(
     var menu by remember { mutableStateOf(false) }
     var showSelectionActions by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
-    val rowCache = vm.rowCache
-    remember(results, columns, results.mode) {
-        rowCache.updateScope(results, columns, results.mode)
-    }
+    val rowCache =
+        remember(results, columns, results.mode) {
+            vm.rowCache.also { it.updateScope(results, columns, results.mode) }
+        }
     val listedTemplates = remember(results) { ListedTemplates() }
     val showTemplates by remember(listedTemplates) { derivedStateOf { listedTemplates.areSeveral } }
     val flagNames by produceState<Map<Flag, String>>(emptyMap(), host.flagNameRevision.collectAsState().value) {
@@ -980,8 +980,8 @@ private fun BrowserPlaceholderRow(
 @Composable
 internal fun BrowserModeSwitch(
     mode: CardsOrNotes,
-    asChip: Boolean = false,
     modifier: Modifier = Modifier,
+    asChip: Boolean = false,
     onMode: (CardsOrNotes) -> Unit,
 ) {
     val modes = listOf(CardsOrNotes.CARDS, CardsOrNotes.NOTES)

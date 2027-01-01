@@ -38,6 +38,5 @@
     <!-- Strings to explain usage in Deck Picker and Card Analysis Widget Configuration screen -->
     <string name="select_decks_title" comment="Title for Deck Selection Dialog">Odaberi špilove</string>
     <string name="select_deck_title" comment="Title for Deck Selection Dialog">Odaberi špil</string>
-    <string name="deck_already_selected_message" comment="Snackbar when user try to select the same deck again">Ovaj špil je već odabran</string>
     <string name="empty_collection_state_in_widget" comment="To denote the collection is empty">Kolekcija je prazna, ponovno postavite špilove putem aplikacije</string>
 </resources>

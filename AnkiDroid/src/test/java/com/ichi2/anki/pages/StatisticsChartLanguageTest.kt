@@ -171,6 +171,15 @@ class StatisticsChartLanguageTest : RobolectricTest() {
         return android.graphics.Color.rgb(r, g, b)
     }
 
+    @Test
+    fun `graph observers disconnect around self-mutations to prevent microtask infinite loops`() {
+        val script = Statistics.buildMarkGraphsScript()
+        assertTrue(script.contains("cardObserver.disconnect()"), "cardObserver must disconnect while refresh() mutates SVG/DOM")
+        assertTrue(script.contains("cardObserver.takeRecords()"), "cardObserver must drain records before re-observing")
+        assertTrue(script.contains("observer.disconnect()"), "root observer must disconnect while run() mutates cards")
+        assertTrue(script.contains("tipObserver.disconnect()"), "tipObserver must disconnect while syncing tooltip text")
+    }
+
     companion object {
         private const val MIN_NON_TEXT_CONTRAST = 3.0
     }

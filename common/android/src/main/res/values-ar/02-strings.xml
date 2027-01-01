@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">الرزمة:</string>
     <string name="edit_occlusions">تحرير الصور المُعَمَّاة</string>
     <string name="paste_from_clipboard" maxLength="28">لصق من الحافظة</string>
-    <string name="add_new_filter_tags">إضافة وفرز الوسوم</string>
     <string name="add_tag" maxLength="28">إضافة وسم</string>
     <string name="check_all_tags" maxLength="28">تحديد/إلغاء تحديد كل الوسوم</string>
     <string name="filter_tags" maxLength="28">فرز الوسوم</string>
@@ -67,14 +66,6 @@
     <string name="filtered_option_delay_good">فاصل جيد</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="zero">+%d مدفونة</item>
-        <item quantity="one">+ %d مدفونة</item>
-        <item quantity="two">+%d مدفونتان</item>
-        <item quantity="few">+%d مدفونة</item>
-        <item quantity="many">+%d مدفونة</item>
-        <item quantity="other">+%d مدفونة</item>
-    </plurals>
     <string name="studyoptions_total_new_label">مجموع البطاقات الجديدة</string>
     <string name="studyoptions_total_label">مجموع البطاقات</string>
     <!-- Card editor -->

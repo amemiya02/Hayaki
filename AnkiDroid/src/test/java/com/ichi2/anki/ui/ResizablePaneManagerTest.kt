@@ -28,6 +28,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = EmptyApplication::class)
@@ -111,6 +113,24 @@ class ResizablePaneManagerTest : AndroidTest {
         val before = divider.left
         press(KeyEvent.KEYCODE_DPAD_LEFT)
         assertEquals(before - 16f, divider.left.toFloat(), absoluteTolerance = 1f)
+    }
+
+    @Test
+    fun `hovering the divider enters and leaves the hovered state`() {
+        createPanes(width = 1008)
+        assertFalse(divider.isHovered)
+        val now = SystemClock.uptimeMillis()
+        val enter = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_ENTER, divider.width / 2f, divider.height / 2f, 0)
+        val exit = MotionEvent.obtain(now, now + 10, MotionEvent.ACTION_HOVER_EXIT, divider.width / 2f, divider.height / 2f, 0)
+        try {
+            divider.dispatchGenericMotionEvent(enter)
+            assertTrue(divider.isHovered, "ResizingDivider must enter hovered state for Muted handle colour")
+            divider.dispatchGenericMotionEvent(exit)
+            assertFalse(divider.isHovered)
+        } finally {
+            enter.recycle()
+            exit.recycle()
+        }
     }
 
     private fun press(keyCode: Int) {

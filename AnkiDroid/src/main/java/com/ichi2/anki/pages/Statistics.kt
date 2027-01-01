@@ -770,9 +770,15 @@ class Statistics :
                         if (card.dataset.hayakiWatched) return;
                         card.dataset.hayakiWatched = "1";
                         let updating = false;
-                        const refresh = () => {
+                        const opts =
+                            name === "today"
+                                ? { childList: true, subtree: true, characterData: true }
+                                : { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] };
+                        const cardObserver = new MutationObserver(refresh);
+                        function refresh() {
                             if (updating) return;
                             updating = true;
+                            cardObserver.disconnect();
                             try {
                                 const svg = card.querySelector("svg");
                                 if (name === "today") {
@@ -784,36 +790,38 @@ class Statistics :
                                 }
                                 if (name === "future-due") markFutureDueBacklog(card);
                             } finally {
+                                cardObserver.takeRecords();
                                 updating = false;
+                                cardObserver.observe(card, opts);
                             }
-                        };
-                        const cardObserver = new MutationObserver(refresh);
-                        const opts =
-                            name === "today"
-                                ? { childList: true, subtree: true, characterData: true }
-                                : { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] };
-                        cardObserver.observe(card, opts);
+                        }
                         refresh();
                     }
 
                     function run() {
-                        const headings = document.querySelectorAll(".graphs-container h1");
-                        for (const h1 of headings) {
-                            const name = titles[h1.textContent.trim()];
-                            if (!name) continue;
-                            const card = h1.closest(".container");
-                            if (!card) continue;
-                            card.dataset.hayakiGraph = name;
-                            found.add(name);
-                            watchCard(card, name);
-                        }
-                        if (!disconnected && found.size >= totalExpected) {
-                            disconnected = true;
-                            observer.disconnect();
+                        observer.disconnect();
+                        try {
+                            const headings = document.querySelectorAll(".graphs-container h1");
+                            for (const h1 of headings) {
+                                const name = titles[h1.textContent.trim()];
+                                if (!name) continue;
+                                const card = h1.closest(".container");
+                                if (!card) continue;
+                                card.dataset.hayakiGraph = name;
+                                found.add(name);
+                                watchCard(card, name);
+                            }
+                            if (!disconnected && found.size >= totalExpected) {
+                                disconnected = true;
+                            }
+                        } finally {
+                            observer.takeRecords();
+                            if (!disconnected && document.body) {
+                                observer.observe(document.body, { childList: true, subtree: true });
+                            }
                         }
                     }
 
-                    observer.observe(document.body, { childList: true, subtree: true });
                     setTimeout(() => {
                         if (!disconnected) {
                             disconnected = true;
@@ -900,10 +908,14 @@ class Statistics :
                             const dayTip = activeTarget && activeTarget.dataset ? activeTarget.dataset.hayakiDayTip : "";
                             if (dayTip && tip.textContent !== dayTip) {
                                 syncingTip = true;
+                                tipObserver.disconnect();
                                 try {
                                     tip.textContent = dayTip;
                                 } finally {
+                                    tipObserver.takeRecords();
                                     syncingTip = false;
+                                    observedTip = null;
+                                    observeTip(tip);
                                 }
                             }
                             positionTooltip(lastClientX, lastClientY);

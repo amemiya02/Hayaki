@@ -56,8 +56,8 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.android.Animations
-import com.ichi2.anki.multimedia.SaveButton
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.preferences.PrimaryAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.workarounds.NestedScrollingSafeWebViewLayout
@@ -156,13 +156,14 @@ abstract class PageFragment :
     @Composable
     protected open fun PageHeader() {
         val background = Modifier.background(MaterialTheme.foundation.colors.background)
+        val saveLabel = stringResource(CommonString.save)
         ScreenTitleBar(
             title = pageTitle,
             onBack = backAction,
             modifier = background,
             onTitleClick = selectDeck,
+            primaryAction = save?.let { onSave -> PrimaryAction(label = saveLabel, onClick = onSave) },
             scrolled = isPageScrolled,
-            actions = save?.let { onSave -> { SaveButton(onSave) } },
         )
     }
 

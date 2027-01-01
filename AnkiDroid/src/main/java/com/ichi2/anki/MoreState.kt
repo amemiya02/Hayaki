@@ -180,7 +180,7 @@ internal fun formatShortBackupTime(
     date: Date,
 ): String {
     val now = TimeManager.time.calendar()
-    val then = Calendar.getInstance().apply { time = date }
+    val then = TimeManager.time.calendar().apply { time = date }
     val sameDay =
         now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
             now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)

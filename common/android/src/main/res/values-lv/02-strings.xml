@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Kava:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">Pievienot/atlasīt birkas</string>
     <string name="add_tag" maxLength="28">Pievienot birku</string>
     <string name="check_all_tags" maxLength="28">Atzīmēt / noņemt atzīmes visām birkām</string>
     <string name="filter_tags" maxLength="28">Atlasīt birkas</string>
@@ -67,11 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="zero">+%d paslēptas</item>
-        <item quantity="one">+%d paslēpta</item>
-        <item quantity="other">+%d paslēptas</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Jauno kartīšu kopskaits</string>
     <string name="studyoptions_total_label">Kartīšu kopskaits</string>
     <!-- Card editor -->

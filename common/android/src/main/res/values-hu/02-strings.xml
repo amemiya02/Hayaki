@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">Pakli:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Beillesztés a vágólapról</string>
-    <string name="add_new_filter_tags">Címkék hozzáadása/szűrése</string>
     <string name="add_tag" maxLength="28">Címke hozzáadása</string>
     <string name="check_all_tags" maxLength="28">Címkék jelölése ki/be</string>
     <string name="filter_tags" maxLength="28">Címkék szűrése</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d félretéve</item>
-        <item quantity="other">+%d félretéve</item>
-    </plurals>
     <string name="studyoptions_total_new_label">Összes új kártya</string>
     <string name="studyoptions_total_label">Összes kártya</string>
     <!-- Card editor -->

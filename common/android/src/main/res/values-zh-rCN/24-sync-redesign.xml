@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="paper_sync_step">第 %1$d 步，共 2 步</string>
     <string name="paper_sync_server_address">服务器地址</string>
     <string name="paper_sync_address_hint">如果地址包含端口，请一并输入。</string>
     <string name="paper_sync_invalid_address">请输入你自己的同步服务器的 HTTP 或 HTTPS 地址。</string>

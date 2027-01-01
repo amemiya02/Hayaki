@@ -32,7 +32,6 @@
     <string name="CardEditorNoteDeck" comment="Label of the field choosing which deck a note\'s cards go into, in the note editor.">ڈیک:</string>
     <string name="edit_occlusions">Edit occlusions</string>
     <string name="paste_from_clipboard" maxLength="28">Paste from clipboard</string>
-    <string name="add_new_filter_tags">شامل/فلٹر کریں ٹیگ</string>
     <string name="add_tag" maxLength="28">ٹیگ شامل کریں</string>
     <string name="check_all_tags" maxLength="28">نشان یا غیرنشان زد کریں تمام ٹیگ</string>
     <string name="filter_tags" maxLength="28">ٹیگز کو فلٹر کریں</string>
@@ -67,10 +66,6 @@
     <string name="filtered_option_delay_good">Delay for good</string>
     <!-- Custom study options -->
     <!-- Study options -->
-    <plurals name="studyoptions_buried_count">
-        <item quantity="one">+%d دفن کر دیا گیا۔</item>
-        <item quantity="other">+%d دفن کر دیا گیا۔</item>
-    </plurals>
     <string name="studyoptions_total_new_label">کل نئے کارڈز</string>
     <string name="studyoptions_total_label">کل کارڈز</string>
     <!-- Card editor -->

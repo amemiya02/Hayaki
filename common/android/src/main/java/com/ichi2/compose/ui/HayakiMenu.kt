@@ -93,7 +93,7 @@ import com.ichi2.compose.theme.foundation
  */
 @Immutable
 class MenuEntry(
-    val label: String,
+    val label: String = "",
     @param:DrawableRes val icon: Int? = null,
     val image: ImageBitmap? = null,
     val iconTint: Color? = null,
@@ -102,6 +102,7 @@ class MenuEntry(
     val enabled: Boolean = true,
     val destructive: Boolean = false,
     val submenu: List<List<MenuEntry>>? = null,
+    val content: (@Composable () -> Unit)? = null,
     val onClick: () -> Unit = {},
 ) {
     internal val hasIcon get() = icon != null || image != null
@@ -184,7 +185,9 @@ private fun MenuBox(
     val parent = opened?.let { groups.flatten().getOrNull(it) }?.takeIf { it.submenu != null }
     val page = (parent?.submenu ?: groups).filter { it.isNotEmpty() }
     val entries = page.flatten()
-    val withIcons = entries.isNotEmpty() && entries.all { it.hasIcon }
+    val hasCustomRow = entries.any { it.content != null }
+    val standardEntries = entries.filter { it.content == null }
+    val withIcons = standardEntries.isNotEmpty() && standardEntries.all { it.hasIcon }
     val back = {
         left = opened
         opened = null
@@ -199,14 +202,19 @@ private fun MenuBox(
                 if (parent == null) onDismiss() else back()
                 true
             }.animateContentSize(foundation.motion.expand(), Alignment.TopEnd)
-            .widthIn(MIN_WIDTH, MAX_WIDTH)
+            .widthIn(MIN_WIDTH, if (hasCustomRow) MAX_CUSTOM_WIDTH else MAX_WIDTH)
             .width(IntrinsicSize.Max)
             .heightIn(max = menuMaxHeight()),
     ) {
         key(opened) {
             val focus = remember { FocusRequester() }
-            val focused = if (parent == null) left?.takeIf { entries.getOrNull(it)?.enabled == true } else null
-            val first = focused ?: entries.indexOfFirst { it.enabled }
+            val focused =
+                if (parent == null) {
+                    left?.takeIf { idx -> entries.getOrNull(idx)?.let { it.enabled && it.content == null } == true }
+                } else {
+                    null
+                }
+            val first = focused ?: entries.indexOfFirst { it.enabled && it.content == null }
             // takes the focus only while a keyboard is in use
             LaunchedEffect(Unit) { if (first >= 0) focus.requestFocus() }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(MENU_PADDING)) {
@@ -222,26 +230,31 @@ private fun MenuBox(
                     }
                     for (entry in group) {
                         val place = index++
-                        val choose = {
-                            if (entry.submenu != null) {
-                                opened = place
-                            } else {
-                                onDismiss()
-                                entry.onClick()
+                        val custom = entry.content
+                        if (custom != null) {
+                            custom()
+                        } else {
+                            val choose = {
+                                if (entry.submenu != null) {
+                                    opened = place
+                                } else {
+                                    onDismiss()
+                                    entry.onClick()
+                                }
                             }
+                            MenuRow(
+                                entry,
+                                withIcons,
+                                Modifier
+                                    .then(if (place == first) Modifier.focusRequester(focus) else Modifier)
+                                    .onKeyEvent {
+                                        val opens = entry.submenu != null && it.type == KeyEventType.KeyDown && it.key == forwardKey
+                                        if (opens) choose()
+                                        opens
+                                    },
+                                choose,
+                            )
                         }
-                        MenuRow(
-                            entry,
-                            withIcons,
-                            Modifier
-                                .then(if (place == first) Modifier.focusRequester(focus) else Modifier)
-                                .onKeyEvent {
-                                    val opens = entry.submenu != null && it.type == KeyEventType.KeyDown && it.key == forwardKey
-                                    if (opens) choose()
-                                    opens
-                                },
-                            choose,
-                        )
                     }
                 }
             }
@@ -393,6 +406,7 @@ internal class MenuPosition(
 
 private val MIN_WIDTH = 200.dp
 private val MAX_WIDTH = 280.dp
+private val MAX_CUSTOM_WIDTH = 340.dp
 private val MIN_HEIGHT = 96.dp
 private val MENU_PADDING = 4.dp
 private val WINDOW_MARGIN = 8.dp

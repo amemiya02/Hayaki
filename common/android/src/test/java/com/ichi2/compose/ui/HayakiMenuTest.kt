@@ -162,4 +162,29 @@ class HayakiMenuTest {
         press("Check", Key.DirectionRight)
         compose.onNode(isPopup()).assertDoesNotExist()
     }
+
+    @Test
+    fun `a custom row renders inside the menu alongside icon rows`() {
+        var customTapped = false
+        val groups =
+            listOf(
+                listOf(MenuEntry(content = { TextButton(onClick = { customTapped = true }) { Text("Swatches") } })),
+                listOf(MenuEntry("Import", icon = com.ichi2.anki.common.android.R.drawable.symbol_check) { chosen += "Import" }),
+            )
+        compose.setContent {
+            AnkiDroidPreview {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.align(Alignment.TopEnd)) {
+                        TextButton(onClick = { open = true }) { Text("More") }
+                        HayakiMenu(open, onDismiss = { open = false }, groups = if (open) groups else emptyList())
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("More").performClick()
+        compose.onNodeWithText("Swatches").performClick()
+        assertTrue(customTapped)
+        compose.onNodeWithText("Import").performClick()
+        assertEquals(listOf("Import"), chosen)
+    }
 }

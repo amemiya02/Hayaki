@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -149,7 +150,9 @@ class StudyOptionsFragment :
             setContent {
                 AnkiDroidTheme {
                     var headingHeightPx by remember(shownState.deckIdOrNull()) { mutableIntStateOf(0) }
-                    val showTitleInBar = headingHeightPx > 0 && scrollState.value >= headingHeightPx
+                    val showTitleInBar by remember(shownState.deckIdOrNull()) {
+                        derivedStateOf { headingHeightPx > 0 && scrollState.value >= headingHeightPx }
+                    }
                     val paneStartActions =
                         if (fragmented) {
                             buildList {
