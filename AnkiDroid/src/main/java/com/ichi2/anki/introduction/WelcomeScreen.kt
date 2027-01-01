@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +40,7 @@ import com.ichi2.anki.preferences.SegmentedRow
 import com.ichi2.anki.preferences.SettingsDivider
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.TextAction
 
 /** The ways to a first collection that [Welcome] offers */
 interface WelcomeActions {
@@ -147,14 +146,7 @@ private fun WelcomeTextButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = foundation.spacing.touchTarget),
-        colors = ButtonDefaults.textButtonColors(contentColor = foundation.colors.emphasis),
-    ) {
-        Text(label, style = foundation.type.button, textAlign = TextAlign.Center)
-    }
+    TextAction(label = label, onClick = onClick, lines = 2)
 }
 
 /** The resource id, for device tests, of the action that leaves Welcome without an account or a file */

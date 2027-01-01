@@ -382,8 +382,11 @@ class ManageSpaceFragment : Fragment() {
         val size = viewModel.flowOfDeleteBackupsSize.value
         if (size is Size.FilesAndBytes) {
             val formatter = LocalizedUnambiguousBackupTimeFormatter()
-            val backupFiles = size.files
-            val backupNames = backupFiles.map { formatter.getTimeOfBackupAsText(it) }
+            val backupFiles = size.files.sortedByDescending { it.lastModified() }
+            val backupNames =
+                backupFiles.map { file ->
+                    "${formatter.getTimeOfBackupAsText(file)} · ${Formatter.formatShortFileSize(requireContext(), file.length())}"
+                }
 
             val selected =
                 chooseFilesForDeletion(

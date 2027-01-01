@@ -4,14 +4,9 @@ package com.ichi2.anki.ui.windows.permissions
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,8 +14,9 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.anki.preferences.SettingsSwitchRow
-import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.PrimaryButton
 
 @Composable
 internal fun PermissionsScreen(
@@ -30,9 +26,14 @@ internal fun PermissionsScreen(
     onBack: (() -> Unit)?,
     onContinue: (() -> Unit)?,
 ) {
-    val foundation = MaterialTheme.foundation
-    SettingsPage(title, onBack) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp)) {
+    val scroll = rememberScrollState()
+    SettingsPage(title, onBack, scroll = if (onContinue == null) scroll else null) { edges ->
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(bottom = if (onContinue == null) edges.calculateBottomPadding() else 12.dp),
+        ) {
             rows.groupBy { it.request.optional }.entries.forEachIndexed { index, (optional, group) ->
                 if (showGroupLabels) {
                     val label = if (optional) CommonString.heading_optional_permissions else CommonString.heading_required_permissions
@@ -51,18 +52,13 @@ internal fun PermissionsScreen(
             }
         }
         if (onContinue != null) {
-            Button(
+            PrimaryButton(
+                label = stringResource(CommonString.dialog_continue),
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = foundation.spacing.touchTarget),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                size = ButtonSize.Large,
                 enabled = rows.isNotEmpty() && rows.all { it.granted },
-                colors =
-                    ButtonDefaults.buttonColors(
-                        disabledContainerColor = foundation.colors.progressTrack,
-                        disabledContentColor = foundation.colors.onBackground,
-                    ),
-            ) {
-                Text(stringResource(CommonString.dialog_continue))
-            }
+            )
         }
     }
 }

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Message
 import android.os.Parcelable
+import android.text.format.Formatter
 import androidx.annotation.CheckResult
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
+import com.ichi2.compose.ui.dialogs.DialogDetail
 import com.ichi2.compose.ui.dialogs.DialogMark
 import com.ichi2.compose.ui.dialogs.ErrorDetails
 import com.ichi2.compose.ui.dialogs.ErrorDialog
@@ -209,6 +211,7 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                     )
                 } else {
                     val formatter = LocalizedUnambiguousBackupTimeFormatter()
+                    val context = requireContext()
                     PaperDialog(
                         getString(CommonString.backup_restore_select_title),
                         onDismissRequest = ::dismiss,
@@ -226,10 +229,15 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                                 },
                             ),
                     ) {
+                        DialogDetail(getString(CommonString.restore_backup))
                         Column {
                             backupFiles.forEach { file ->
+                                val size = Formatter.formatShortFileSize(context, file.length())
                                 DialogChoiceRow(
-                                    DialogChoice(formatter.getTimeOfBackupAsText(file)),
+                                    DialogChoice(
+                                        label = formatter.getTimeOfBackupAsText(file),
+                                        description = "${file.name} · $size",
+                                    ),
                                     checked = null,
                                     onClick = { selectBackup(file) },
                                     multiple = false,

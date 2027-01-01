@@ -10,4 +10,12 @@
     </plurals>
     <string name="polish_number_range">%1$d 到 %2$d</string>
     <string name="polish_controls_answer_rating">回答「%1$s」</string>
+    <string name="polish_media_check_clean_title">没有媒体问题</string>
+    <string name="polish_media_check_clean_body">所有引用的媒体文件都完整，没有发现未使用的文件。</string>
+    <plurals name="polish_media_check_missing">
+        <item quantity="other">缺失 %d&#160;个文件</item>
+    </plurals>
+    <plurals name="polish_media_check_unused">
+        <item quantity="other">未使用 %d&#160;个文件</item>
+    </plurals>
 </resources>

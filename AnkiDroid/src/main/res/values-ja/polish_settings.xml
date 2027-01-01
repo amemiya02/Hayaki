@@ -10,4 +10,12 @@
     </plurals>
     <string name="polish_number_range">%1$d〜%2$d</string>
     <string name="polish_controls_answer_rating">回答（%1$s）</string>
+    <string name="polish_media_check_clean_title">メディアの問題はありません</string>
+    <string name="polish_media_check_clean_body">参照されているメディアはすべて揃っており、未使用ファイルはありません。</string>
+    <plurals name="polish_media_check_missing">
+        <item quantity="other">不足しているファイル %d&#160;件</item>
+    </plurals>
+    <plurals name="polish_media_check_unused">
+        <item quantity="other">未使用ファイル %d&#160;件</item>
+    </plurals>
 </resources>

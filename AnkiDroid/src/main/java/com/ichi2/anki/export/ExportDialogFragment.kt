@@ -6,20 +6,32 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.lifecycleScope
@@ -31,7 +43,6 @@ import anki.notes.noteIds
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
-import com.ichi2.anki.R
 import com.ichi2.anki.analytics.AnalyticsDialogFragment
 import com.ichi2.anki.browser.IdsFile
 import com.ichi2.anki.browser.removeSafely
@@ -53,6 +64,9 @@ import com.ichi2.anki.requireAnkiActivity
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.ext.getLongOrNull
 import com.ichi2.anki.utils.ext.requireParcelable
+import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
+import com.ichi2.compose.theme.enabledText
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
@@ -61,11 +75,13 @@ import com.ichi2.compose.ui.dialogs.DialogDetail
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
+import com.ichi2.compose.ui.focusRing
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import com.ichi2.anki.common.android.R as CommonR
 
 /**
  * Shows the possible options for exporting(collection, decks or notes/card selection).
@@ -105,6 +121,7 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
     private fun ExportContent(initialFormat: ExportConfiguration) {
         var index by rememberSaveable { mutableIntStateOf(initialFormat.index) }
         var choosingFormat by rememberSaveable { mutableStateOf(false) }
+        var exporting by rememberSaveable { mutableStateOf(false) }
         BackHandler(choosingFormat) { choosingFormat = false }
         var selections by rememberSaveable { mutableStateOf(ExportConfiguration.entries.map { it.defaultSelection }.toIntArray()) }
         val formats =
@@ -142,51 +159,58 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
         }
         PaperDialog(
             title = heading,
-            onDismissRequest = ::dismiss,
+            onDismissRequest = { if (!exporting) dismiss() },
             actions =
                 listOf(
-                    DialogAction(getString(CommonString.dialog_cancel), ::dismiss),
-                    DialogAction(TR.actionsExport(), {
-                        when (format) {
-                            ExportConfiguration.Collection ->
-                                handleCollectionExport(
-                                    ExportOption.Media in selection,
-                                    ExportOption.Legacy in selection,
-                                )
-                            ExportConfiguration.Apkg ->
-                                withExportLimit {
-                                    handleAnkiPackageExport(
-                                        it,
-                                        ExportOption.Schedule in selection,
-                                        ExportOption.DeckConfigs in selection,
+                    DialogAction(getString(CommonString.dialog_cancel), ::dismiss, enabled = !exporting),
+                    DialogAction(
+                        TR.actionsExport(),
+                        {
+                            exporting = true
+                            when (format) {
+                                ExportConfiguration.Collection ->
+                                    handleCollectionExport(
                                         ExportOption.Media in selection,
                                         ExportOption.Legacy in selection,
                                     )
-                                }
-                            ExportConfiguration.Notes ->
-                                withExportLimit {
-                                    handleNotesInPlainTextExport(
-                                        it,
-                                        ExportOption.Html in selection,
-                                        ExportOption.Tags in selection,
-                                        ExportOption.Deck in selection,
-                                        ExportOption.Notetype in selection,
-                                        ExportOption.Guid in selection,
-                                    )
-                                }
-                            ExportConfiguration.Cards ->
-                                withExportLimit {
-                                    handleCardsInPlainTextExport(
-                                        it,
-                                        ExportOption.Html in selection,
-                                    )
-                                }
-                        }
-                        dismiss()
-                    }, DialogActionStyle.Filled, enabled = hasSelection || format == ExportConfiguration.Collection || deck != null),
+                                ExportConfiguration.Apkg ->
+                                    withExportLimit {
+                                        handleAnkiPackageExport(
+                                            it,
+                                            ExportOption.Schedule in selection,
+                                            ExportOption.DeckConfigs in selection,
+                                            ExportOption.Media in selection,
+                                            ExportOption.Legacy in selection,
+                                        )
+                                    }
+                                ExportConfiguration.Notes ->
+                                    withExportLimit {
+                                        handleNotesInPlainTextExport(
+                                            it,
+                                            ExportOption.Html in selection,
+                                            ExportOption.Tags in selection,
+                                            ExportOption.Deck in selection,
+                                            ExportOption.Notetype in selection,
+                                            ExportOption.Guid in selection,
+                                        )
+                                    }
+                                ExportConfiguration.Cards ->
+                                    withExportLimit {
+                                        handleCardsInPlainTextExport(
+                                            it,
+                                            ExportOption.Html in selection,
+                                        )
+                                    }
+                            }
+                            dismiss()
+                        },
+                        DialogActionStyle.Filled,
+                        enabled =
+                            !exporting && (hasSelection || format == ExportConfiguration.Collection || deck != null),
+                    ),
                 ),
         ) {
-            ExportSelector(exportType, formats[index]) { choosingFormat = true }
+            ExportSelector(exportType, formats[index], enabled = !exporting) { choosingFormat = true }
             if (format != ExportConfiguration.Collection && hasSelection) {
                 DialogDetail(TR.exportingSelectedNotes())
             } else if (format != ExportConfiguration.Collection) {
@@ -194,16 +218,20 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
                 ExportSelector(
                     include,
                     deck?.getFullDisplayName(requireContext()).orEmpty(),
-                    enabled = deck != null,
+                    enabled = !exporting && deck != null,
                     onClick = ::showDeckListSelection,
                 )
             }
             Column {
                 options.forEach { option ->
                     DialogChoiceRow(
-                        DialogChoice(option.label()),
+                        DialogChoice(option.label(), enabled = !exporting),
                         checked = option in selection,
-                        onClick = { selections = selections.copyOf().also { it[index] = selection xor option.bit } },
+                        onClick = {
+                            if (!exporting) {
+                                selections = selections.copyOf().also { it[index] = selection xor option.bit }
+                            }
+                        },
                         multiple = true,
                     )
                 }
@@ -230,12 +258,34 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
         enabled: Boolean = true,
         onClick: () -> Unit,
     ) {
-        OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Column(Modifier.weight(1f)) {
-                DialogDetail(label)
-                Text(selection)
+        val foundation = MaterialTheme.foundation
+        val scheme = MaterialTheme.colorScheme
+        val interactions = remember { MutableInteractionSource() }
+        val shape = foundation.shapes.medium
+        val ink = foundation.colors.onBackground.copy(alpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = foundation.spacing.settingsRow)
+                    .clip(shape)
+                    .border(foundation.shapes.hairline, scheme.outline, shape)
+                    .focusRing(interactions, shape)
+                    .clickable(interactions, ripple(), enabled, role = Role.DropdownList, onClick = onClick)
+                    .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, Modifier.enabledText(enabled), style = foundation.type.caption, color = foundation.colors.onBackgroundMuted)
+                Text(selection, Modifier.enabledText(enabled), style = foundation.type.lead, color = ink)
             }
-            Icon(painterResource(R.drawable.symbol_arrow_drop_down), null)
+            Icon(
+                painterResource(CommonR.drawable.symbol_expand_more),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = foundation.colors.onBackgroundMuted,
+            )
         }
     }
 

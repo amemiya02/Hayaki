@@ -45,16 +45,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -80,7 +76,13 @@ import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.dimensions
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.widgetBorder
+import com.ichi2.compose.ui.ButtonSize
+import com.ichi2.compose.ui.DestructiveButton
+import com.ichi2.compose.ui.PrimaryButton
+import com.ichi2.compose.ui.TextAction
+import com.ichi2.compose.ui.TonalButton
 import com.ichi2.compose.ui.preview.ThemePreviews
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -164,7 +166,7 @@ private fun Header(fileName: String?) {
     val edge = MaterialTheme.dimensions.screenEdge
     Text(
         text = fileName?.let { stringResource(CommonString.downloading_file, it) }.orEmpty(),
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.foundation.type.pageTitle,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth().padding(top = edge, start = edge, end = edge),
     )
@@ -274,7 +276,7 @@ private fun RingWithProgress(
                     downloadSizeText(state.downloadedBytes, state.totalBytes)?.let {
                         Text(
                             text = it,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.foundation.type.body,
                             color = sizeTextColor,
                             modifier = Modifier.padding(top = MaterialTheme.dimensions.space50),
                         )
@@ -290,7 +292,7 @@ private fun RingWithProgress(
 private fun RingLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.foundation.type.summary,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
@@ -301,7 +303,9 @@ private fun RingLabel(text: String) {
 /** The percentage in the ring, with a smaller % sign. */
 @Composable
 private fun PercentageText(percent: Float) {
-    val style = MaterialTheme.typography.displayLarge
+    val style =
+        MaterialTheme.foundation.type.pageTitle
+            .copy(fontFeatureSettings = "tnum")
     val text = stringResource(CommonString.percentage, formatDownloadPercent(percent))
     val sign = text.indexOf('%')
     Text(
@@ -361,17 +365,18 @@ private fun StatCard(
     value: String,
     modifier: Modifier = Modifier,
 ) {
+    val type = MaterialTheme.foundation.type
     TonalCard(modifier = modifier) {
         Column(modifier = Modifier.padding(MaterialTheme.dimensions.sectionGap)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = type.label,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = type.studyTitle.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = MaterialTheme.dimensions.space50),
@@ -428,7 +433,7 @@ private fun InfoCard() {
             }
             Text(
                 text = stringResource(CommonString.deck_download_progress_message),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.foundation.type.body,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = dimensions.sectionGap),
             )
@@ -473,7 +478,7 @@ private fun NetworkWarning() {
     val dimensions = MaterialTheme.dimensions
     Text(
         text = stringResource(CommonString.check_network),
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.foundation.type.lead,
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
         modifier =
@@ -494,8 +499,6 @@ private fun Actions(
     onOpenInBrowserClick: () -> Unit,
 ) {
     val dimensions = MaterialTheme.dimensions
-    val border = MaterialTheme.widgetBorder
-    val colors = MaterialTheme.colorScheme
     FlowRow(
         modifier =
             Modifier
@@ -507,31 +510,16 @@ private fun Actions(
         when (phase) {
             // transient: the fragment shows the login prompt and leaves this screen
             DownloadPhase.Downloading, DownloadPhase.LoginRequired ->
-                FilledTonalButton(
-                    onClick = onCancelClick,
-                    border = border,
-                    colors =
-                        ButtonDefaults.filledTonalButtonColors(
-                            containerColor = if (border != null) colors.surface else colors.errorContainer,
-                            contentColor = if (border != null) colors.onSurface else colors.onErrorContainer,
-                        ),
-                ) {
-                    Text(stringResource(CommonString.cancel_download))
-                }
+                DestructiveButton(label = stringResource(CommonString.cancel_download), onClick = onCancelClick)
             DownloadPhase.Complete ->
-                Button(onClick = onImportClick) {
-                    Text(stringResource(CommonString.import_deck))
-                }
+                PrimaryButton(
+                    label = stringResource(CommonString.import_deck),
+                    onClick = onImportClick,
+                    size = ButtonSize.Large,
+                )
             DownloadPhase.Failed -> {
-                FilledTonalButton(
-                    onClick = onTryAgainClick,
-                    border = border,
-                ) {
-                    Text(stringResource(CommonString.try_again))
-                }
-                TextButton(onClick = onOpenInBrowserClick) {
-                    Text(stringResource(CommonString.open_in_browser))
-                }
+                TonalButton(label = stringResource(CommonString.try_again), onClick = onTryAgainClick)
+                TextAction(label = stringResource(CommonString.open_in_browser), onClick = onOpenInBrowserClick)
             }
         }
     }
