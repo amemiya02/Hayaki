@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +57,8 @@ import com.ichi2.anki.R
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.anki.common.android.R as CommonR
 
 @Composable
@@ -335,31 +335,16 @@ private fun BrowserColumnMoveButton(
                 tint = colors.onBackgroundMuted,
             )
         }
-        DropdownMenu(
+        HayakiMenu(
             expanded = open,
-            onDismissRequest = { open = false },
-            shape = foundation.shapes.button,
-            shadowElevation = 0.dp,
-            containerColor = colors.background,
-        ) {
-            if (canMoveUp) {
-                DropdownMenuItem(
-                    text = { Text(moveUp, style = foundation.type.body, color = colors.onBackground) },
-                    onClick = {
-                        open = false
-                        onMove(-1)
-                    },
-                )
-            }
-            if (canMoveDown) {
-                DropdownMenuItem(
-                    text = { Text(moveDown, style = foundation.type.body, color = colors.onBackground) },
-                    onClick = {
-                        open = false
-                        onMove(1)
-                    },
-                )
-            }
-        }
+            onDismiss = { open = false },
+            groups =
+                listOf(
+                    listOfNotNull(
+                        MenuEntry(moveUp) { onMove(-1) }.takeIf { canMoveUp },
+                        MenuEntry(moveDown) { onMove(1) }.takeIf { canMoveDown },
+                    ),
+                ),
+        )
     }
 }

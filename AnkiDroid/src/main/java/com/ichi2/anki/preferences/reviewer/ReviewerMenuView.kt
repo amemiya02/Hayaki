@@ -3,6 +3,7 @@
 package com.ichi2.anki.preferences.reviewer
 
 import android.content.Context
+import android.graphics.drawable.InsetDrawable
 import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.MenuItem
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +47,12 @@ import androidx.lifecycle.lifecycleScope
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.common.preferences.sharedPrefs
+import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.anki.utils.ext.setIconRes
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import kotlinx.coroutines.launch
@@ -67,6 +71,9 @@ class ReviewerMenuView(
     private val overflowMenu = newMenu()
     private var onMenuItemClickListener: ActionMenuView.OnMenuItemClickListener? = null
     private var openedMenu by mutableStateOf<Menu?>(null)
+
+    /** Set it before the icon of the Flag command, which draws the menu again */
+    internal var cardFlag = Flag.NONE
 
     init {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -119,11 +126,8 @@ class ReviewerMenuView(
                     val opened = openedMenu
                     // Dispose the popup with its items so it cannot be remeasured during dismissal.
                     if (opened != null) {
-                        DropdownMenu(expanded = true, onDismissRequest = { openedMenu = null }) {
-                            for (item in opened.children.filter(MenuItem::isVisible)) {
-                                MenuRow(item, version) { select(item) }
-                            }
-                        }
+                        val groups = remember(opened, version) { groups(opened) }
+                        HayakiMenu(expanded = true, onDismiss = { openedMenu = null }, groups = groups)
                     }
                 }
             }
@@ -152,7 +156,7 @@ class ReviewerMenuView(
         val items = (frontMenu.children + overflowMenu.children).filter(MenuItem::isVisible).toList()
         if (items.isEmpty()) return false
         createPaperDialog(context) { dialog ->
-            var available by androidx.compose.runtime.remember { mutableStateOf(items) }
+            var available by remember { mutableStateOf(items) }
             PaperDialog(
                 title = stringResource(AppCompatR.string.abc_action_menu_overflow_description),
                 onDismissRequest = dialog::dismiss,
@@ -174,6 +178,21 @@ class ReviewerMenuView(
         }.show()
         return true
     }
+
+    /** The Flag an item stands for: its own, or for the command that opens them the Card's */
+    private fun MenuItem.flag(): Flag = if (itemId == R.id.action_flag) cardFlag else Flag.entries.find { it.id == itemId } ?: Flag.NONE
+
+    private fun groups(menu: Menu) =
+        menu.toMenuGroups(
+            // without the padding that an icon gets for the bar, which would make it smaller than the others here
+            image = { item ->
+                val icon = item.icon
+                val drawing = (icon as? InsetDrawable)?.drawable ?: icon
+                drawing?.toBitmap()?.asImageBitmap()
+            },
+            ownColours = { it.flag() != Flag.NONE },
+            onSelect = ::select,
+        )
 
     private fun select(item: MenuItem) {
         openedMenu = item.subMenu
@@ -199,8 +218,8 @@ class ReviewerMenuView(
         item: MenuItem,
         version: Int,
     ) {
-        val icon = androidx.compose.runtime.remember(item, version) { item.icon?.toBitmap()?.asImageBitmap() }
-        val alpha = if (item.isEnabled) 1f else DISABLED_ALPHA
+        val icon = remember(item, version) { item.icon?.toBitmap()?.asImageBitmap() }
+        val alpha = if (item.isEnabled) 1f else DISABLED_CONTENT_ALPHA
         icon?.let { Image(it, contentDescription = null, Modifier.size(24.dp).alpha(alpha)) }
     }
 
@@ -246,6 +265,3 @@ class ReviewerMenuView(
         }
     }
 }
-
-/** Material's opacity for disabled content */
-private const val DISABLED_ALPHA = 0.38f

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,11 +37,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.view.children
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
+import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.utils.toRGBAHex
 import kotlin.math.roundToInt
 import com.ichi2.anki.common.android.R as CommonR
@@ -81,26 +80,11 @@ internal fun WhiteboardControls(
             IconButton(onClick = { menu = overflowMenu() }) {
                 Icon(painterResource(CommonR.drawable.symbol_more_vert), stringResource(CommonString.whiteboard_more_options))
             }
-            val opened = menu
-            if (opened != null) {
-                DropdownMenu(expanded = true, onDismissRequest = { menu = null }) {
-                    for (item in opened.children.filter(MenuItem::isVisible)) {
-                        DropdownMenuItem(
-                            text = { Text(item.title.toString()) },
-                            enabled = item.isEnabled,
-                            trailingIcon = if (item.isChecked) ({ Icon(painterResource(R.drawable.symbol_check), null) }) else null,
-                            onClick = {
-                                if (item.hasSubMenu()) {
-                                    menu = item.subMenu
-                                } else {
-                                    menu = null
-                                    onMenuItem(item)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
+            HayakiMenu(
+                expanded = menu != null,
+                onDismiss = { menu = null },
+                groups = menu?.toMenuGroups { onMenuItem(it) }.orEmpty(),
+            )
         }
         brushes.forEachIndexed { index, brush ->
             ToolSwatch(

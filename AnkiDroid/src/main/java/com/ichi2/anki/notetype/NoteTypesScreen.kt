@@ -31,8 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -86,6 +84,8 @@ import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.preferences.segment
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import java.text.NumberFormat
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
@@ -196,21 +196,15 @@ internal fun NoteTypeDetailPage(
                     CommonR.drawable.symbol_more_vert,
                     stringResource(AppCompatR.string.abc_action_menu_overflow_description),
                 ) { menu = true }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(CommonString.rename)) }, onClick = {
-                        menu = false
-                        onRename()
-                    })
-                    DropdownMenuItem(text = {
-                        Text(
-                            stringResource(CommonString.dialog_positive_delete),
-                            color = paper.colors.emphasis,
-                        )
-                    }, onClick = {
-                        menu = false
-                        onDelete()
-                    })
-                }
+                HayakiMenu(
+                    expanded = menu,
+                    onDismiss = { menu = false },
+                    groups =
+                        listOf(
+                            listOf(MenuEntry(stringResource(CommonString.rename), onClick = onRename)),
+                            listOf(MenuEntry(stringResource(CommonString.dialog_positive_delete), destructive = true, onClick = onDelete)),
+                        ),
+                )
             }
         }
         Column(

@@ -35,6 +35,7 @@ fun ReviewerMenuView.setup(
         viewModel.flagFlow
             .flowWithLifecycle(lifecycle)
             .onEach { flagCode ->
+                cardFlag = flagCode
                 flagItem.setPaddedIcon(context, flagCode.drawableRes)
             }.launchIn(lifecycle.coroutineScope)
     }

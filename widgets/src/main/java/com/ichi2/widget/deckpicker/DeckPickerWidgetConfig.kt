@@ -26,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +66,8 @@ import com.ichi2.anki.widgets.R
 import com.ichi2.anki.withProgress
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.widget.AppWidgetId.Companion.INVALID_APPWIDGET_ID
 import com.ichi2.widget.AppWidgetId.Companion.getAppWidgetId
 import com.ichi2.widget.AppWidgetId.Companion.updateWidget
@@ -374,25 +374,16 @@ private fun ReorderDeck(
                 tint = paper.colors.onBackgroundMuted,
             )
         }
-        DropdownMenu(
+        HayakiMenu(
             expanded = menu,
-            onDismissRequest = { menu = false },
-            shape = paper.shapes.button,
-            shadowElevation = 0.dp,
-            containerColor = paper.colors.background,
-        ) {
-            if (canMoveUp) {
-                DropdownMenuItem(text = { Text(moveUp) }, onClick = {
-                    menu = false
-                    onMove(-1)
-                })
-            }
-            if (canMoveDown) {
-                DropdownMenuItem(text = { Text(moveDown) }, onClick = {
-                    menu = false
-                    onMove(1)
-                })
-            }
-        }
+            onDismiss = { menu = false },
+            groups =
+                listOf(
+                    listOfNotNull(
+                        MenuEntry(moveUp) { onMove(-1) }.takeIf { canMoveUp },
+                        MenuEntry(moveDown) { onMove(1) }.takeIf { canMoveDown },
+                    ),
+                ),
+        )
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -29,8 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,8 +53,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -72,6 +67,8 @@ import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.workarounds.SafeWebViewLayout
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import kotlin.math.roundToInt
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
@@ -218,21 +215,16 @@ private fun FlagMenu(
             state = flagNames[flag],
             onClick = { menuOpen = true },
         )
-        PreviewerDropdown(menuOpen, onDismiss = { menuOpen = false }) {
-            flagNames.forEach { (entry, name) ->
-                DropdownMenuItem(
-                    text = { PreviewerMenuText(name) },
-                    leadingIcon = { Icon(painterResource(entry.drawableRes), null, tint = colors.flag(entry)) },
-                    trailingIcon = {
-                        if (entry == flag) Icon(painterResource(R.drawable.symbol_check), null, tint = colors.emphasis)
+        HayakiMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            groups =
+                listOf(
+                    flagNames.map { (entry, name) ->
+                        MenuEntry(name, icon = entry.drawableRes, iconTint = colors.flag(entry), selected = entry == flag) { onFlag(entry) }
                     },
-                    onClick = {
-                        menuOpen = false
-                        onFlag(entry)
-                    },
-                )
-            }
-        }
+                ),
+        )
     }
 }
 
@@ -241,7 +233,6 @@ private fun PreviewerMenu(
     backSideOnly: Boolean,
     onToggleBackSide: () -> Unit,
 ) {
-    val colors = MaterialTheme.foundation.colors
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         PreviewerIcon(
@@ -249,45 +240,9 @@ private fun PreviewerMenu(
             stringResource(AppCompatR.string.abc_action_menu_overflow_description),
             onClick = { menuOpen = true },
         )
-        PreviewerDropdown(menuOpen, onDismiss = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { PreviewerMenuText(stringResource(R.string.previewer_show_back_only)) },
-                trailingIcon = {
-                    if (backSideOnly) Icon(painterResource(R.drawable.symbol_check), null, tint = colors.emphasis)
-                },
-                modifier = Modifier.semantics { toggleableState = ToggleableState(backSideOnly) },
-                onClick = {
-                    menuOpen = false
-                    onToggleBackSide()
-                },
-            )
-        }
+        val backOnly = MenuEntry(stringResource(R.string.previewer_show_back_only), checked = backSideOnly, onClick = onToggleBackSide)
+        HayakiMenu(menuOpen, onDismiss = { menuOpen = false }, groups = listOf(listOf(backOnly)))
     }
-}
-
-@Composable
-private fun PreviewerDropdown(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val foundation = MaterialTheme.foundation
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        containerColor = foundation.colors.background,
-        shape = foundation.shapes.button,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        border = BorderStroke(foundation.shapes.hairline, foundation.colors.outline),
-        content = content,
-    )
-}
-
-@Composable
-private fun PreviewerMenuText(label: String) {
-    val foundation = MaterialTheme.foundation
-    Text(label, style = foundation.type.body, color = foundation.colors.onBackground)
 }
 
 @Composable

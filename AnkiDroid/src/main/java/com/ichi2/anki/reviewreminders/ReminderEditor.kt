@@ -290,7 +290,7 @@ private fun ReminderCountChip(
         label = { Text(label, style = paper.type.caption) },
         leadingIcon =
             if (selected) {
-                { Icon(painterResource(R.drawable.symbol_check), contentDescription = null, modifier = Modifier.size(16.dp)) }
+                { Icon(painterResource(CommonR.drawable.symbol_check), contentDescription = null, modifier = Modifier.size(16.dp)) }
             } else {
                 null
             },

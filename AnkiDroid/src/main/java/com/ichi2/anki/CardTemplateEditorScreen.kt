@@ -170,7 +170,7 @@ internal fun CardTemplateEditorScreen(
                         onAction(TemplateEditorAction.PREVIEW)
                     }
                 }
-                TemplateEditorIcon(R.drawable.symbol_check, stringResource(CommonString.save), !saving) {
+                TemplateEditorIcon(CommonR.drawable.symbol_check, stringResource(CommonString.save), !saving) {
                     onAction(TemplateEditorAction.SAVE)
                 }
                 TemplateEditorIcon(

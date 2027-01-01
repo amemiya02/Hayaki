@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
 import com.ichi2.compose.ui.focusRing
@@ -136,7 +137,7 @@ private fun SheetActionRow(
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
     // of the icon, the label and the detail: one colour when the command is disabled
-    val disabled = colors.onBackground.copy(alpha = DISABLED_ALPHA).takeIf { !action.enabled }
+    val disabled = colors.onBackground.copy(alpha = DISABLED_CONTENT_ALPHA).takeIf { !action.enabled }
     val command = disabled ?: MaterialTheme.colorScheme.error.takeIf { action.destructive }
     val interactions = remember { MutableInteractionSource() }
     Row(
@@ -176,5 +177,3 @@ private val GROUP_GAP = 8.dp
 /** The room of the progress indicator while the commands are being read */
 private val LOADING_HEIGHT = 96.dp
 
-/** Material 3's opacity for the content of a disabled control */
-private const val DISABLED_ALPHA = 0.38f

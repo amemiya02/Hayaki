@@ -38,8 +38,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -110,6 +108,7 @@ import com.ichi2.anki.libanki.DeckNameId
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.dialogs.ActionSheet
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
@@ -294,13 +293,12 @@ internal fun CardBrowserScreen(
             val more: @Composable () -> Unit = {
                 Box {
                     BrowserIcon(CommonR.drawable.symbol_more_vert, stringResource(R.string.browse_more_actions)) { menu = true }
-                    if (menu) {
-                        BrowserMenu(
-                            expanded = true,
-                            onDismiss = { menu = false },
-                            entries = host.browserMenu(selectionMode, state, request),
-                        )
-                    }
+                    HayakiMenu(
+                        expanded = menu,
+                        onDismiss = { menu = false },
+                        // asks the collection, so only while it is open
+                        groups = if (menu) listOf(host.browserMenu(selectionMode, state, request)) else emptyList(),
+                    )
                 }
             }
             // the bar stays above the list, so that selecting a row moves nothing
@@ -816,7 +814,7 @@ private fun BrowserChip(
         modifier = if (opensChoices) Modifier.semantics { contentDescription = description } else Modifier,
         leadingIcon =
             if (selected && showsCheck) {
-                { Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
+                { Icon(painterResource(CommonR.drawable.symbol_check), null, Modifier.size(FilterChipDefaults.IconSize)) }
             } else {
                 null
             },
@@ -859,36 +857,5 @@ internal fun BrowserIcon(
 ) {
     IconButton(modifier = Modifier.size(MaterialTheme.foundation.spacing.touchTarget), onClick = onClick) {
         Icon(painterResource(icon), description, tint = MaterialTheme.foundation.colors.onBackground)
-    }
-}
-
-internal data class BrowserMenuEntry(
-    val label: String,
-    val action: () -> Unit,
-)
-
-@Composable
-private fun BrowserMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    entries: List<BrowserMenuEntry>,
-) {
-    val foundation = MaterialTheme.foundation
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = foundation.shapes.button,
-        shadowElevation = 0.dp,
-        containerColor = foundation.colors.background,
-    ) {
-        entries.forEach { item ->
-            DropdownMenuItem(
-                text = { Text(item.label, style = foundation.type.body, color = foundation.colors.onBackground) },
-                onClick = {
-                    onDismiss()
-                    item.action()
-                },
-            )
-        }
     }
 }

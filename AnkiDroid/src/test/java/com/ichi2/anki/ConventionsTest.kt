@@ -97,7 +97,14 @@ class ConventionsTest {
                 ),
         )
 
-    /** Material's own floating buttons and menus keep the shadow the library gives them; this finds the ones we add. */
+    @Test
+    fun `there is one popup menu`() =
+        checkCode(
+            Regex("""\bDropdownMenu\("""),
+            "Use HayakiMenu for the commands of a screen, and an action sheet for those of one thing.",
+        )
+
+    /** Material's own floating buttons keep the shadow the library gives them; this finds the ones we add. */
     @Test
     fun `no code adds a shadow`() =
         checkCode(

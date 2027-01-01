@@ -207,7 +207,7 @@ private fun BrowserAppearance(
                 keyboard?.hide()
                 confirmRestore = true
             }
-            TemplateEditorIcon(R.drawable.symbol_check, stringResource(CommonString.save)) { onSave(question, answer) }
+            TemplateEditorIcon(CommonR.drawable.symbol_check, stringResource(CommonString.save)) { onSave(question, answer) }
         }
         Column(
             Modifier

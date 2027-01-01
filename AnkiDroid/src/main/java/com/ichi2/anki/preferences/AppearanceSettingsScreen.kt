@@ -327,7 +327,7 @@ private fun AppearanceTile(
                     .background(foundation.colors.primary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.symbol_check), null, Modifier.size(16.dp), tint = foundation.colors.onPrimary)
+                Icon(painterResource(CommonR.drawable.symbol_check), null, Modifier.size(16.dp), tint = foundation.colors.onPrimary)
             }
         }
     }

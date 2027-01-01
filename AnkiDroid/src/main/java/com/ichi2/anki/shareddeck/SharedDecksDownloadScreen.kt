@@ -78,11 +78,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
-import com.ichi2.anki.R
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.dimensions
 import com.ichi2.compose.theme.widgetBorder
 import com.ichi2.compose.ui.preview.ThemePreviews
+import com.ichi2.anki.common.android.R as CommonR
 
 private val MaxContentWidth = 600.dp
 private val ProgressRingSize = 240.dp
@@ -421,7 +421,7 @@ private fun InfoCard() {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.symbol_check),
+                    painter = painterResource(CommonR.drawable.symbol_check),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

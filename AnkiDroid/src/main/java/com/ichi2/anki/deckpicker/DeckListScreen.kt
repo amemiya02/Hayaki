@@ -536,7 +536,7 @@ private fun DeckCounts(
         ) {
             // a neutral check: green means Due, not done (docs/redesign/ink-and-signal.md §4.1 rule 3)
             Icon(
-                painter = painterResource(R.drawable.symbol_check),
+                painter = painterResource(CommonR.drawable.symbol_check),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),

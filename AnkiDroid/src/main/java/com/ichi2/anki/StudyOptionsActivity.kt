@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +45,8 @@ import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.reviewreminders.ReviewReminderScope
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
+import com.ichi2.anki.ui.toMenuGroups
+import com.ichi2.compose.ui.HayakiMenu
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -137,14 +136,7 @@ class StudyOptionsFlowFragment :
                             CommonR.drawable.symbol_more_vert,
                             stringResource(AppCompatR.string.abc_action_menu_overflow_description),
                         ) { expanded = true }
-                        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                            for (item in more) {
-                                DropdownMenuItem(text = { Text(item.title.toString()) }, onClick = {
-                                    expanded = false
-                                    pane.onMenuItemSelected(item)
-                                })
-                            }
-                        }
+                        HayakiMenu(expanded, onDismiss = { expanded = false }, groups = more.toMenuGroups { pane.onMenuItemSelected(it) })
                     }
                 }
             }

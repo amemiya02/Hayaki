@@ -106,6 +106,7 @@ import com.ichi2.anki.utils.ext.showDialogFragment
 import com.ichi2.anki.utils.showSearchError
 import com.ichi2.anki.withProgress
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.ui.MenuEntry
 import com.ichi2.compose.ui.dialogs.SheetAction
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -248,12 +249,17 @@ class CardBrowserFragment :
         selecting: Boolean,
         state: SearchState,
         search: SearchRequest,
-    ): List<BrowserMenuEntry> =
+    ): List<MenuEntry> =
         buildList {
             fun addAction(
                 label: String,
                 action: () -> Unit,
-            ) = add(BrowserMenuEntry(label, action))
+            ) = add(
+                MenuEntry(label) {
+                    prepareForUndoableOperation()
+                    action()
+                },
+            )
 
             if (state is SearchState.Completed && getColUnsafe().undoAvailable()) {
                 getColUnsafe().undoLabel()?.let { addAction(it) { onUndo() } }
@@ -278,11 +284,6 @@ class CardBrowserFragment :
             }
             addAction(getString(CommonString.rename_flag), ::renameFlags)
             addAction(TR.sentenceCase.browserOptions, ::showOptionsDialog)
-        }.map { item ->
-            item.copy(action = {
-                prepareForUndoableOperation()
-                item.action()
-            })
         }
 
     internal fun selectionShortcuts(

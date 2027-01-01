@@ -22,8 +22,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -49,7 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -66,6 +63,8 @@ import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.ui.internationalization.tr
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -151,41 +150,14 @@ internal fun NoteEditorAppBar(
                 onClick = { menuOpen = true },
                 tint = foundation.colors.onBackground,
             )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                menuActions.forEach { action ->
-                    DropdownMenuItem(
-                        modifier =
-                            if (action.checked != null) {
-                                Modifier.semantics { selected = action.checked }
-                            } else {
-                                Modifier
-                            },
-                        text = {
-                            Text(
-                                action.label,
-                                color = if (action.enabled) foundation.colors.onBackground else foundation.colors.onBackgroundMuted,
-                            )
-                        },
-                        enabled = action.enabled,
-                        trailingIcon =
-                            if (action.checked == true) {
-                                {
-                                    Icon(
-                                        painterResource(R.drawable.symbol_check),
-                                        contentDescription = null,
-                                        tint = foundation.colors.emphasis,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                        onClick = {
-                            menuOpen = false
-                            action.onClick()
-                        },
-                    )
-                }
-            }
+            HayakiMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                groups =
+                    listOf(
+                        menuActions.map { MenuEntry(it.label, checked = it.checked, enabled = it.enabled, onClick = it.onClick) },
+                    ),
+            )
         }
     }
 }

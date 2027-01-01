@@ -150,7 +150,7 @@ private fun FinishedHeadline(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(R.drawable.symbol_check),
+                painter = painterResource(CommonR.drawable.symbol_check),
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),

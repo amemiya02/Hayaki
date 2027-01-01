@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +41,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.children
 import com.ichi2.anki.deckpicker.SyncIconState
+import com.ichi2.anki.ui.toMenuGroups
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.ui.AccessibleSearchView
 import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
@@ -206,30 +206,14 @@ private fun ToolbarOverflow(
     onSelect: (MenuItem) -> Unit,
 ) {
     if (items.isEmpty()) return
-    var popup by remember(menu) { mutableStateOf<List<MenuItem>?>(null) }
+    var open by remember(menu) { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { popup = items }) {
+        IconButton(onClick = { open = true }) {
             Icon(
                 painterResource(CommonR.drawable.symbol_more_vert),
                 stringResource(AppCompatR.string.abc_action_menu_overflow_description),
             )
         }
-        val opened = popup ?: return@Box
-        DropdownMenu(expanded = true, onDismissRequest = { popup = null }) {
-            for (item in opened) {
-                DropdownMenuItem(
-                    text = { Text(item.title.toString()) },
-                    enabled = item.isEnabled,
-                    onClick = {
-                        popup =
-                            item.subMenu
-                                ?.children
-                                ?.filter { it.isVisible }
-                                ?.toList()
-                        if (!item.hasSubMenu()) onSelect(item)
-                    },
-                )
-            }
-        }
+        HayakiMenu(open, onDismiss = { open = false }, groups = items.toMenuGroups(onSelect = onSelect))
     }
 }

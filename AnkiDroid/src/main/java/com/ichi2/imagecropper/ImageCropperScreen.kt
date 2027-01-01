@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +27,8 @@ import com.ichi2.anki.multimedia.AttachmentIconButton
 import com.ichi2.anki.multimedia.MediaDoneButton
 import com.ichi2.anki.preferences.SettingsPage
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.MenuEntry
 
 @Composable
 internal fun ImageCropperScreen(
@@ -64,22 +64,17 @@ internal fun ImageCropperScreen(
             AttachmentIconButton(R.drawable.symbol_rotate_right, CommonString.image_cropper_action_rotate, canCrop, onRotate)
             Box {
                 AttachmentIconButton(R.drawable.symbol_flip, CommonString.image_cropper_action_flip, canCrop) { flipMenu = true }
-                DropdownMenu(expanded = flipMenu, onDismissRequest = { flipMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(CommonString.image_cropper_action_flip_horizontally)) },
-                        onClick = {
-                            flipMenu = false
-                            onFlipHorizontal()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(CommonString.image_cropper_action_flip_vertically)) },
-                        onClick = {
-                            flipMenu = false
-                            onFlipVertical()
-                        },
-                    )
-                }
+                HayakiMenu(
+                    expanded = flipMenu,
+                    onDismiss = { flipMenu = false },
+                    groups =
+                        listOf(
+                            listOf(
+                                MenuEntry(stringResource(CommonString.image_cropper_action_flip_horizontally), onClick = onFlipHorizontal),
+                                MenuEntry(stringResource(CommonString.image_cropper_action_flip_vertically), onClick = onFlipVertical),
+                            ),
+                        ),
+                )
             }
         }
         Box(Modifier.padding(bottom = 8.dp)) {
