@@ -2,4 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="browse_pane_empty_title">Choose a Note to edit it here</string>
+    <string name="browse_searching">Searching…</string>
 </resources>

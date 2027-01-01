@@ -2,4 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
     <string name="browse_pane_empty_title">选择一条笔记进行编辑</string>
+    <string name="browse_searching">正在搜索…</string>
 </resources>

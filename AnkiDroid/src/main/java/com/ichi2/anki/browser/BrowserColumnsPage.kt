@@ -86,7 +86,12 @@ internal fun BrowserColumnsPage(
             Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BrowserIcon(CommonR.drawable.symbol_arrow_back, stringResource(R.string.browse_back_from_columns), onClose)
+            BrowserIcon(
+                CommonR.drawable.symbol_arrow_back,
+                stringResource(R.string.browse_back_from_columns),
+                tint = colors.onBackground,
+                onClick = onClose,
+            )
             Text(
                 title,
                 Modifier.weight(1f).semantics { heading() },

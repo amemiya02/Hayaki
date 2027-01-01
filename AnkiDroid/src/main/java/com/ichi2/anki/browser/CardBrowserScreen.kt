@@ -6,6 +6,16 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +41,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +51,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +70,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +96,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -102,14 +121,24 @@ import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.formatCardCount
 import com.ichi2.anki.libanki.DeckNameId
 import com.ichi2.anki.model.CardsOrNotes
-import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.internationalization.trCase
+import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.segmentShape
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.Placeholder
+import com.ichi2.compose.ui.SearchField
 import com.ichi2.compose.ui.Segments
 import com.ichi2.compose.ui.SegmentsSize
+import com.ichi2.compose.ui.barOverContent
 import com.ichi2.compose.ui.dialogs.ActionSheet
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberPlaceholderVisible
+import com.ichi2.compose.ui.scrollingPageEdges
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import com.ichi2.anki.common.android.R as CommonR
 
 internal enum class BrowserSheet { DECKS, STATES, FLAGS, TAGS, SORT, SELECTED_FLAG }
@@ -199,8 +228,18 @@ internal fun CardBrowserScreen(
     LaunchedEffect(selectionMode) {
         if (!selectionMode) showSelectionActions = false
     }
-    BackHandler(enabled = searchOpen || (embedded && selectionMode)) {
-        if (searchOpen) closeSearch() else endSelection()
+    var searchBackProgress by remember { mutableFloatStateOf(0f) }
+    PredictiveBackHandler(enabled = searchOpen) { progress ->
+        try {
+            progress.collect { backEvent -> searchBackProgress = backEvent.progress }
+            searchBackProgress = 0f
+            closeSearch()
+        } catch (_: CancellationException) {
+            searchBackProgress = 0f
+        }
+    }
+    BackHandler(enabled = embedded && selectionMode && !searchOpen) {
+        endSelection()
     }
 
     LaunchedEffect(vm) {
@@ -240,106 +279,236 @@ internal fun CardBrowserScreen(
         if (isAnotherList && !vm.isInMultiSelectMode && vm.cardIdToBeScrolledTo == null) listState.requestScrollToItem(0)
     }
 
+    var previousResults by remember { mutableStateOf<CardBrowserViewModel.RenderedResults?>(null) }
+    LaunchedEffect(results) {
+        if (results.ids.isNotEmpty()) previousResults = results
+    }
+    val isSearching = state == SearchState.Searching || state == SearchState.Initializing
+    val showSearchingPlaceholders = rememberPlaceholderVisible(loading = isSearching && results.ids.isEmpty(), after = 150.milliseconds)
+
+    var chipsOffsetPx by remember { mutableFloatStateOf(0f) }
+    var chipsHeightPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(listState.canScrollBackward) {
+        if (!listState.canScrollBackward) chipsOffsetPx = 0f
+    }
+    val chipsNestedScroll =
+        remember(listState) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    val maxHide = chipsHeightPx.toFloat()
+                    if (maxHide <= 0f || (!listState.canScrollForward && !listState.canScrollBackward)) return Offset.Zero
+                    val delta = available.y
+                    if (delta < 0f && chipsOffsetPx > -maxHide) {
+                        val next = (chipsOffsetPx + delta).coerceIn(-maxHide, 0f)
+                        val consumed = next - chipsOffsetPx
+                        chipsOffsetPx = next
+                        return Offset(0f, consumed)
+                    }
+                    if (delta > 0f && chipsOffsetPx < 0f) {
+                        val next = (chipsOffsetPx + delta).coerceIn(-maxHide, 0f)
+                        val consumed = next - chipsOffsetPx
+                        chipsOffsetPx = next
+                        return Offset(0f, consumed)
+                    }
+                    return Offset.Zero
+                }
+            }
+        }
+    val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward || chipsOffsetPx < 0f } }
+    val searchFocus = remember { FocusRequester() }
+    var typed by rememberSaveable(searchOpen) { mutableStateOf(false) }
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) {
+            searchFocus.requestFocus()
+            keyboard?.show()
+        }
+    }
+
+    val motion = foundation.motion
+    val browseTitle = TR.qtMiscBrowse()
     val insets =
         when {
             vm.isFragmented ->
-                Modifier.windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                )
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .imePadding()
             embedded && !takesOverBottomNavigation ->
-                Modifier.windowInsetsPadding(
-                    WindowInsets.statusBars.union(WindowInsets.displayCutout),
-                )
-            else -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
+                Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+            else -> Modifier.scrollingPageEdges()
         }
-    Box(Modifier.fillMaxSize().background(colors.background).then(insets)) {
-        if (searchOpen) {
-            BrowserSearchPage(
-                text = query,
-                mode = mode,
-                filters = draftRequest.filters,
-                quickFilters = draftQuickFilters,
-                flagNames = flagNames,
-                search = search,
-                onClose = ::closeSearch,
-                onChip = { sheet = it },
-                onQuickFilter = host::toggleQuickFilter,
-                onSubmit = { typed ->
-                    keyboard?.hide()
-                    if (typed) vm.flowOfTypedSearch.value = query
-                    search.submitBrowserSearch(query)
-                },
-                onSaved = {
-                    keyboard?.hide()
-                    search.submitBrowserSearch(it.query)
-                },
-                onRecent = { request ->
-                    keyboard?.hide()
-                    search.closeBrowserSearch(request)
-                    search.submitCurrentSearch(request)
-                },
-                onManage = host::showSavedSearches,
-                onManual = host::openSearchManual,
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .semantics { paneTitle = browseTitle }
+            .then(insets),
+    ) {
+        val selectedSelection: (CardOrNoteId, Int) -> RowSelection = { id, index ->
+            RowSelection(
+                id,
+                listState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.index == index }
+                    ?.offset ?: 0,
             )
-        } else {
-            val selectedSelection: (CardOrNoteId, Int) -> RowSelection = { id, index ->
-                RowSelection(
-                    id,
-                    listState.layoutInfo.visibleItemsInfo
-                        .firstOrNull { it.index == index }
-                        ?.offset ?: 0,
+        }
+        val more: @Composable () -> Unit = {
+            Box {
+                BrowserIcon(CommonR.drawable.symbol_more_vert, stringResource(R.string.browse_more_actions)) { menu = true }
+                HayakiMenu(
+                    expanded = menu,
+                    onDismiss = { menu = false },
+                    // asks the collection, so only while it is open
+                    groups = if (menu) listOf(host.browserMenu(selectionMode, state, request)) else emptyList(),
                 )
             }
-            val more: @Composable () -> Unit = {
-                Box {
-                    BrowserIcon(CommonR.drawable.symbol_more_vert, stringResource(R.string.browse_more_actions)) { menu = true }
-                    HayakiMenu(
-                        expanded = menu,
-                        onDismiss = { menu = false },
-                        // asks the collection, so only while it is open
-                        groups = if (menu) listOf(host.browserMenu(selectionMode, state, request)) else emptyList(),
-                    )
-                }
-            }
-            // the bar stays above the list, so that selecting a row moves nothing
-            Column(Modifier.fillMaxSize()) {
-                if (selectionMode) {
-                    BrowserSelectionTitle(selectedCount, onClose = ::endSelection) {
-                        BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
-                            vm.selectAll()
-                        }
-                        more()
+        }
+        val standaloneBack: (() -> Unit)? = if (!embedded && host.showsStandaloneBack()) host::browserBack else null
+        val barEndPadding by animateDpAsState(
+            if (searchOpen) foundation.spacing.screenMargin else 4.dp,
+            motion.timed(Motion.BACK, Motion.Decelerate),
+            label = "search bar end",
+        )
+        val launcherContainer by animateColorAsState(
+            if (scrolled) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
+            motion.state(),
+            label = "search field container",
+        )
+
+        Column(Modifier.fillMaxSize()) {
+            // Pinned 64dp head: selection bar while selecting, otherwise the search bar (which widens when search opens).
+            if (selectionMode && !searchOpen) {
+                BrowserSelectionTitle(selectedCount, scrolled = scrolled, onClose = ::endSelection) {
+                    BrowserIcon(R.drawable.symbol_select_all, stringResource(CommonString.card_browser_select_all)) {
+                        vm.selectAll()
                     }
-                } else {
-                    ScreenTitleBar(
-                        title = TR.qtMiscBrowse(),
-                        onBack = if (!embedded && host.showsStandaloneBack()) host::browserBack else null,
-                    ) {
-                        Row {
-                            BrowserIcon(CommonR.drawable.symbol_add, stringResource(CommonString.menu_add_note), host::addNote)
-                            more()
-                        }
-                    }
+                    more()
                 }
-                Box(Modifier.weight(1f)) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().nestedScroll(rememberNestedScrollInteropConnection()),
-                        contentPadding = PaddingValues(bottom = foundation.spacing.screenMargin),
-                    ) {
-                        val noResults = results.search != null && results.ids.isEmpty()
-                        // one item: positions in the list are those of the rows, plus one
-                        item {
+            } else {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .barOverContent(scrolled && !searchOpen)
+                        .heightIn(min = 64.dp)
+                        .padding(start = foundation.spacing.screenMargin, end = barEndPadding, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        if (searchOpen) {
+                            SearchField(
+                                query = query,
+                                onQueryChange = {
+                                    typed = true
+                                    search.updateBrowserDraft(it)
+                                },
+                                prompt = searchHint(mode),
+                                modifier = Modifier.focusRequester(searchFocus),
+                                container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                onSearch = {
+                                    keyboard?.hide()
+                                    if (typed) vm.flowOfTypedSearch.value = query
+                                    search.submitBrowserSearch(query)
+                                },
+                                onBack = ::closeSearch,
+                            )
+                        } else {
                             BrowserSearchLauncher(
                                 search = shownSearch.text,
                                 text = shownSearch.fieldText,
                                 mode = mode,
-                                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
+                                containerColor = launcherContainer,
+                                onBack = standaloneBack,
                             ) {
                                 if (selectionMode) endSelection()
                                 host.openSearch()
                             }
-                            // the chips scroll edge to edge, starting on the screen margin
+                        }
+                    }
+                    AnimatedVisibility(
+                        visible = !searchOpen,
+                        enter =
+                            fadeIn(motion.timed(100)) +
+                                expandHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
+                        exit =
+                            fadeOut(motion.timed(100, Motion.Accelerate)) +
+                                shrinkHorizontally(motion.timed(Motion.BACK, Motion.Decelerate)),
+                    ) {
+                        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BrowserIcon(CommonR.drawable.symbol_add, stringResource(CommonString.menu_add_note), onClick = host::addNote)
+                            more()
+                        }
+                    }
+                }
+            }
+
+            AnimatedContent(
+                targetState = searchOpen,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = {
+                    fadeIn(motion.timed(Motion.BACK, Motion.Decelerate)) togetherWith
+                        fadeOut(motion.timed(Motion.STATE, Motion.Accelerate))
+                },
+                label = "browse content",
+            ) { isSearchPage ->
+                if (isSearchPage) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                if (motion.enabled && searchBackProgress > 0f) {
+                                    alpha = 1f - searchBackProgress * 0.5f
+                                    translationY = searchBackProgress * 16.dp.toPx()
+                                }
+                            },
+                    ) {
+                        BrowserSearchBody(
+                            filters = draftRequest.filters,
+                            quickFilters = draftQuickFilters,
+                            flagNames = flagNames,
+                            search = search,
+                            focus = searchFocus,
+                            onChip = { sheet = it },
+                            onQuickFilter = host::toggleQuickFilter,
+                            onSaved = {
+                                keyboard?.hide()
+                                search.submitBrowserSearch(it.query)
+                            },
+                            onRecent = { recentRequest ->
+                                keyboard?.hide()
+                                search.closeBrowserSearch(recentRequest)
+                                search.submitCurrentSearch(recentRequest)
+                            },
+                            onManage = host::showSavedSearches,
+                            onManual = host::openSearchManual,
+                        )
+                    }
+                } else {
+                    val listBottomPadding =
+                        when {
+                            selectionMode -> foundation.spacing.screenMargin
+                            embedded -> 24.dp
+                            else -> pageBottomInset() + 24.dp
+                        }
+                    Column(Modifier.fillMaxSize()) {
+                        // Collapsible 48dp chip strip under the pinned search bar.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .clipToBounds()
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    chipsHeightPx = placeable.height
+                                    val clampedOffset = chipsOffsetPx.coerceIn(-placeable.height.toFloat(), 0f)
+                                    val visibleHeight = (placeable.height + clampedOffset).roundToInt().coerceAtLeast(0)
+                                    layout(placeable.width, visibleHeight) {
+                                        if (visibleHeight > 0) {
+                                            placeable.placeRelative(0, clampedOffset.roundToInt())
+                                        }
+                                    }
+                                },
+                        ) {
                             BrowserChips(
                                 filters = shownSearch.request.filters,
                                 quickFilters = shownSearch.quickFilters,
@@ -358,60 +527,113 @@ internal fun CardBrowserScreen(
                                 },
                                 contentPadding = PaddingValues(horizontal = foundation.spacing.screenMargin),
                             )
-                            if (!noResults) BrowserResultSummary(state, sort, onSort = { sheet = BrowserSheet.SORT })
                         }
-                        if (noResults) {
-                            item {
-                                BrowserNoResults(
-                                    results,
-                                    onSearch = {
-                                        if (selectionMode) endSelection()
-                                        search.submitCurrentSearch(it)
-                                    },
-                                )
-                            }
-                        }
-                        items(
-                            count = results.ids.size,
-                            key = { "${results.mode}:${results.ids[it].cardOrNoteId}" },
-                        ) { index ->
-                            val id = results.ids[index]
-                            val row by produceState(rowCache.get(id), id, rowCache) {
-                                value =
-                                    rowCache.get(id)
-                                        ?: loadBrowserResultRow(id, results.mode, vm.showMediaFilenames, columns)?.also {
-                                            rowCache.put(id, it)
+                        Box(Modifier.weight(1f)) {
+                            LazyColumn(
+                                state = listState,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(chipsNestedScroll)
+                                        .nestedScroll(rememberNestedScrollInteropConnection()),
+                                contentPadding = PaddingValues(bottom = listBottomPadding),
+                            ) {
+                                val noResults = !isSearching && results.search != null && results.ids.isEmpty()
+                                // item 0 is the count and sort line so result positions stay at index + 1
+                                item {
+                                    if (!noResults) BrowserResultSummary(state, sort, onSort = { sheet = BrowserSheet.SORT })
+                                }
+                                if (noResults) {
+                                    item {
+                                        BrowserNoResults(
+                                            results,
+                                            onSearch = {
+                                                if (selectionMode) endSelection()
+                                                search.submitCurrentSearch(it)
+                                            },
+                                        )
+                                    }
+                                } else if (isSearching && results.ids.isEmpty()) {
+                                    val stale = previousResults
+                                    if (showSearchingPlaceholders) {
+                                        items(SEARCH_PLACEHOLDER_COUNT) { index ->
+                                            BrowserPlaceholderRow(
+                                                isFirst = index == 0,
+                                                isLast = index == SEARCH_PLACEHOLDER_COUNT - 1,
+                                            )
                                         }
-                                value?.let { listedTemplates.add(it.template) }
+                                    } else if (stale != null) {
+                                        items(
+                                            count = stale.ids.size,
+                                            key = { "stale:${stale.mode}:${stale.ids[it].cardOrNoteId}" },
+                                        ) { index ->
+                                            val id = stale.ids[index]
+                                            BrowserResult(
+                                                row = rowCache.get(id),
+                                                flagNames = flagNames,
+                                                isFirst = index == 0,
+                                                isLast = index == stale.ids.lastIndex,
+                                                isSelected = false,
+                                                isInSelection = false,
+                                                isInPane = id == paneRow,
+                                                showTemplate = showTemplates,
+                                                truncated = truncated,
+                                                fontScale = vm.rowFontScale,
+                                                onClick = {},
+                                                onLongClick = {},
+                                                onRightClick = {},
+                                                modifier = Modifier.graphicsLayer { alpha = 0.6f },
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    items(
+                                        count = results.ids.size,
+                                        key = { "${results.mode}:${results.ids[it].cardOrNoteId}" },
+                                    ) { index ->
+                                        val id = results.ids[index]
+                                        val row by produceState(rowCache.get(id), id, rowCache) {
+                                            value =
+                                                rowCache.get(id)
+                                                    ?: loadBrowserResultRow(id, results.mode, vm.showMediaFilenames, columns)?.also {
+                                                        rowCache.put(id, it)
+                                                    }
+                                            value?.let { listedTemplates.add(it.template) }
+                                        }
+                                        BrowserResult(
+                                            row = row,
+                                            flagNames = flagNames,
+                                            isFirst = index == 0,
+                                            isLast = index == results.ids.lastIndex,
+                                            isSelected =
+                                                remember(id, selectionMode, selectionRevision) {
+                                                    selectionMode && id in vm.selectedRows
+                                                },
+                                            isInSelection = selectionMode,
+                                            isInPane = id == paneRow,
+                                            showTemplate = showTemplates,
+                                            truncated = truncated,
+                                            fontScale = vm.rowFontScale,
+                                            onClick = { vm.onTap(selectedSelection(id, index + 1)) },
+                                            onLongClick = { vm.handleRowLongPress(selectedSelection(id, index + 1)) },
+                                            onRightClick = { vm.handleRightClick(selectedSelection(id, index + 1)) },
+                                        )
+                                    }
+                                }
                             }
-                            BrowserResult(
-                                row = row,
-                                flagNames = flagNames,
-                                isFirst = index == 0,
-                                isLast = index == results.ids.lastIndex,
-                                isSelected = remember(id, selectionMode, selectionRevision) { selectionMode && id in vm.selectedRows },
-                                isInSelection = selectionMode,
-                                isInPane = id == paneRow,
-                                showTemplate = showTemplates,
-                                truncated = truncated,
-                                fontScale = vm.rowFontScale,
-                                onClick = { vm.onTap(selectedSelection(id, index + 1)) },
-                                onLongClick = { vm.handleRowLongPress(selectedSelection(id, index + 1)) },
-                                onRightClick = { vm.handleRightClick(selectedSelection(id, index + 1)) },
+                            BrowserScrollbar(listState, results.ids.size, Modifier.align(Alignment.CenterEnd))
+                        }
+                        if (selectionMode) {
+                            BrowserSelectionBar(
+                                enabled = selectedCount > 0,
+                                actions =
+                                    host.selectionShortcuts(
+                                        onFlag = { sheet = BrowserSheet.SELECTED_FLAG },
+                                        onMore = { showSelectionActions = true },
+                                    ),
                             )
                         }
                     }
-                    BrowserScrollbar(listState, results.ids.size, Modifier.align(Alignment.CenterEnd))
-                }
-                if (selectionMode) {
-                    BrowserSelectionBar(
-                        enabled = selectedCount > 0,
-                        actions =
-                            host.selectionShortcuts(
-                                onFlag = { sheet = BrowserSheet.SELECTED_FLAG },
-                                onMore = { showSelectionActions = true },
-                            ),
-                    )
                 }
             }
         }
@@ -466,19 +688,29 @@ private class ShownSearch(
     val fieldText: String,
 )
 
-/** The bar while rows are selected: as tall as [ScreenTitleBar], with its buttons in the same places */
+/** The bar while rows are selected: as tall as the search bar, with its buttons in the same places */
 @Composable
 private fun BrowserSelectionTitle(
     count: Int,
+    scrolled: Boolean,
     onClose: () -> Unit,
     actions: @Composable () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .barOverContent(scrolled)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrowserIcon(CommonR.drawable.symbol_close, stringResource(CommonString.dialog_cancel), onClose)
+        BrowserIcon(
+            CommonR.drawable.symbol_close,
+            stringResource(CommonString.dialog_cancel),
+            tint = foundation.colors.onBackground,
+            onClick = onClose,
+        )
         Text(
             stringResource(R.string.browse_selected_count, count),
             modifier =
@@ -556,7 +788,7 @@ private fun BrowserTonalButton(
 
 private fun DeckNameId.path() = name.replace("::", " › ")
 
-/** How many results there are and the column they are sorted by: a button to sort them differently */
+/** How many results there are and the column they are sorted by: the sort part is one button */
 @Composable
 private fun BrowserResultSummary(
     state: SearchState,
@@ -565,76 +797,136 @@ private fun BrowserResultSummary(
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
-    // until there is a count to read out, a button here would have no name
-    val button =
-        if (state is SearchState.Completed) {
-            Modifier.clickable(onClickLabel = stringResource(R.string.browse_sort), role = Role.Button, onClick = onSort)
-        } else {
-            Modifier
-        }
-    // on a narrow screen the sort wraps under the count
-    FlowRow(
-        modifier =
+    if (state is SearchState.Searching || state is SearchState.Initializing) {
+        Box(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .clip(foundation.shapes.medium)
-                .then(button)
                 .heightIn(min = foundation.spacing.touchTarget)
-                // the same inset as the text of the rows below
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.Center,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (state is SearchState.Completed) {
+                .padding(start = 32.dp, end = foundation.spacing.screenMargin),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             Text(
-                state.formatCardCount(LocalResources.current),
+                stringResource(R.string.browse_searching),
                 color = colors.onBackgroundMuted,
                 style = foundation.type.body,
             )
-            if (sort != null) {
-                val ordering = sort as? SortChangeNotification.CollectionOrdering
-                Text("·", Modifier.clearAndSetSemantics {}, color = colors.onBackgroundMuted, style = foundation.type.body)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        if (ordering != null) {
-                            stringResource(R.string.browse_sorted_by, ordering.columnLabel)
-                        } else {
-                            stringResource(CommonString.card_browser_order_no_sorting_title)
-                        },
-                        modifier = Modifier.weight(1f, fill = false),
-                        color = colors.onBackground,
-                        style = foundation.type.button,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Icon(
-                        painterResource(
-                            when (ordering?.reverse) {
-                                true -> R.drawable.symbol_arrow_downward_alt
-                                false -> R.drawable.symbol_arrow_upward_alt
-                                null -> R.drawable.symbol_arrow_drop_down
-                            },
-                        ),
-                        contentDescription =
-                            when (ordering?.reverse) {
-                                true -> stringResource(CommonString.sort_pill_a11y_descending)
-                                false -> stringResource(CommonString.sort_pill_a11y_ascending)
-                                null -> null
-                            },
-                        modifier = Modifier.size(16.dp),
-                        tint = colors.onBackground,
-                    )
-                }
-            }
-        } else if (state == SearchState.Searching || state == SearchState.Initializing) {
-            LinearProgressIndicator(
-                modifier = Modifier.size(width = 54.dp, height = 2.dp),
-                color = colors.progressFill,
-                trackColor = colors.progressTrack,
-            )
         }
+        return
+    }
+    if (state !is SearchState.Completed) return
+
+    val ordering = sort as? SortChangeNotification.CollectionOrdering
+    val sortLabel = stringResource(R.string.browse_sort)
+    val countContent: @Composable () -> Unit = {
+        Text(
+            state.formatCardCount(LocalResources.current),
+            color = colors.onBackgroundMuted,
+            style = foundation.type.body.copy(fontFeatureSettings = "tnum"),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    val separatorContent: @Composable () -> Unit = {
+        Text("·", Modifier.clearAndSetSemantics {}, color = colors.onBackgroundMuted, style = foundation.type.body)
+    }
+    val sortContent: @Composable () -> Unit = {
+        if (sort != null) {
+            Row(
+                modifier =
+                    Modifier
+                        .clip(foundation.shapes.small)
+                        .clickable(onClickLabel = sortLabel, role = Role.Button, onClick = onSort)
+                        .heightIn(min = foundation.spacing.touchTarget)
+                        .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    if (ordering != null) {
+                        stringResource(R.string.browse_sorted_by, ordering.columnLabel)
+                    } else {
+                        stringResource(CommonString.card_browser_order_no_sorting_title)
+                    },
+                    color = colors.onBackground,
+                    style = foundation.type.button,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(
+                    painterResource(
+                        when (ordering?.reverse) {
+                            true -> R.drawable.symbol_arrow_downward_alt
+                            false -> R.drawable.symbol_arrow_upward_alt
+                            null -> R.drawable.symbol_arrow_drop_down
+                        },
+                    ),
+                    contentDescription =
+                        when (ordering?.reverse) {
+                            true -> stringResource(CommonString.sort_pill_a11y_descending)
+                            false -> stringResource(CommonString.sort_pill_a11y_ascending)
+                            null -> null
+                        },
+                    modifier = Modifier.size(16.dp),
+                    tint = colors.onBackground,
+                )
+            }
+        }
+    }
+
+    Layout(
+        contents = listOf(countContent, separatorContent, sortContent),
+        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = foundation.spacing.screenMargin),
+    ) { (counts, seps, sorts), constraints ->
+        val gap = 4.dp.roundToPx()
+        val minHeight = foundation.spacing.touchTarget.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val count = counts.single().measure(loose)
+        val sortButton = sorts.firstOrNull()?.measure(loose)
+        val sep = seps.single().measure(loose)
+        if (sortButton == null) {
+            val h = maxOf(minHeight, count.height)
+            layout(constraints.maxWidth, h) {
+                count.placeRelative(0, (h - count.height) / 2)
+            }
+        } else if (count.width + gap + sep.width + gap + sortButton.width <= constraints.maxWidth) {
+            val h = maxOf(minHeight, count.height, sortButton.height)
+            layout(constraints.maxWidth, h) {
+                count.placeRelative(0, (h - count.height) / 2)
+                sep.placeRelative(count.width + gap, (h - sep.height) / 2)
+                sortButton.placeRelative(count.width + gap + sep.width + gap, (h - sortButton.height) / 2)
+            }
+        } else {
+            // When the two do not fit on one line, the separator goes and the sort goes under the count.
+            val topPad = 4.dp.roundToPx()
+            val h = topPad + count.height + sortButton.height
+            layout(constraints.maxWidth, h) {
+                count.placeRelative(0, topPad)
+                sortButton.placeRelative(0, topPad + count.height)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserPlaceholderRow(
+    isFirst: Boolean,
+    isLast: Boolean,
+) {
+    val foundation = MaterialTheme.foundation
+    val shape = segmentShape(isFirst, isLast)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = foundation.spacing.screenMargin)
+            .padding(top = if (isFirst) 0.dp else 2.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        Placeholder(120.dp, 12.dp)
+        Placeholder(200.dp, 10.dp)
     }
 }
 
@@ -702,7 +994,7 @@ internal fun BrowserChips(
         )
     }
 
-    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 4.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         val margins = LocalLayoutDirection.current.let { contentPadding.calculateStartPadding(it) + contentPadding.calculateEndPadding(it) }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()).padding(contentPadding),
@@ -822,13 +1114,16 @@ private val CHIP_LABEL_MAX_WIDTH = 160.dp
 /** What a chip which opens a list needs beside its label: its padding and its arrow */
 private val CHIP_FRAME_WIDTH = 50.dp
 
+private const val SEARCH_PLACEHOLDER_COUNT = 8
+
 @Composable
 internal fun BrowserIcon(
     icon: Int,
     description: String,
+    tint: Color = MaterialTheme.foundation.colors.onBackgroundMuted,
     onClick: () -> Unit,
 ) {
     IconButton(modifier = Modifier.size(MaterialTheme.foundation.spacing.touchTarget), onClick = onClick) {
-        Icon(painterResource(icon), description, tint = MaterialTheme.foundation.colors.onBackground)
+        Icon(painterResource(icon), description, tint = tint)
     }
 }

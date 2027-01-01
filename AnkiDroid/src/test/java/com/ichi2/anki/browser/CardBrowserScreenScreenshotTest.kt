@@ -98,7 +98,10 @@ class CardBrowserScreenScreenshotTest : ScreenshotTest() {
             composeRule.onNode(hasSetTextAction()).performTextReplacement("(flag:1 OR flag:4)")
             waitForText("${TR.actionsFlagRed()} +1")
             captureScreen("search")
-            composeRule.onNodeWithContentDescription(browser.getString(CommonString.dialog_cancel)).performClick()
+            composeRule
+                .onNodeWithContentDescription(
+                    browser.getString(androidx.appcompat.R.string.abc_action_bar_up_description),
+                ).performClick()
         }
 
         val sort = browser.getString(R.string.browse_sort)

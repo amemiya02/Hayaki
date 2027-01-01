@@ -16,28 +16,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -46,7 +37,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
@@ -61,14 +51,17 @@ import com.ichi2.anki.browser.search.from
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.bleed
+import com.ichi2.compose.ui.pageBottomInset
+import androidx.appcompat.R as AppCompatR
 import com.ichi2.anki.common.android.R as CommonR
 
 @Composable
-private fun searchHint(mode: CardsOrNotes): String =
+internal fun searchHint(mode: CardsOrNotes): String =
     stringResource(if (mode == CardsOrNotes.CARDS) R.string.browse_search_cards else R.string.browse_search_notes)
 
 /**
- * Material 3's search bar: a fully rounded, filled bar that opens the search page
+ * The pinned search field of Browse: a round pill that opens the search page.
+ * When standalone, Back sits inside the pill in place of the search icon.
  *
  * @param search the whole search, which TalkBack reads out
  * @param text what the bar shows of it, blank while the chips below say the same
@@ -79,6 +72,8 @@ internal fun BrowserSearchLauncher(
     text: String,
     mode: CardsOrNotes,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    onBack: (() -> Unit)? = null,
     open: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
@@ -87,41 +82,56 @@ internal fun BrowserSearchLauncher(
     Row(
         modifier =
             modifier
-                .fillMaxWidth()
                 .heightIn(min = SEARCH_BAR_HEIGHT)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .semantics {
-                    contentDescription = hint
-                    if (search.isNotBlank()) stateDescription = search
-                }.clickable(role = Role.Button, onClick = open)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .background(containerColor),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(painterResource(CommonR.drawable.symbol_search), contentDescription = null, tint = colors.onBackgroundMuted)
-        Text(
-            text.ifBlank { hint },
-            style = foundation.type.lead,
-            color = if (text.isBlank()) colors.onBackgroundMuted else colors.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (onBack != null) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painterResource(CommonR.drawable.symbol_arrow_back),
+                    contentDescription = stringResource(AppCompatR.string.abc_action_bar_up_description),
+                    tint = colors.onBackground,
+                )
+            }
+        }
+        Row(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = SEARCH_BAR_HEIGHT)
+                    .semantics {
+                        contentDescription = hint
+                        if (search.isNotBlank()) stateDescription = search
+                    }.clickable(role = Role.Button, onClick = open)
+                    .padding(start = if (onBack == null) 16.dp else 4.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (onBack == null) {
+                Icon(painterResource(CommonR.drawable.symbol_search), contentDescription = null, tint = colors.onBackgroundMuted)
+            }
+            Text(
+                text.ifBlank { hint },
+                style = foundation.type.lead,
+                color = if (text.isBlank()) colors.onBackgroundMuted else colors.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
 @Composable
-internal fun BrowserSearchPage(
-    text: String,
-    mode: CardsOrNotes,
+internal fun BrowserSearchBody(
     filters: SearchFilters,
     quickFilters: Set<QuickFilter>,
     flagNames: Map<Flag, String>,
     search: CardBrowserSearchViewModel,
-    onClose: () -> Unit,
+    focus: FocusRequester,
     onChip: (BrowserSheet) -> Unit,
     onQuickFilter: (QuickFilter) -> Unit,
-    onSubmit: (typed: Boolean) -> Unit,
     onSaved: (SavedSearch) -> Unit,
     onRecent: (SearchRequest) -> Unit,
     onManage: () -> Unit,
@@ -129,59 +139,12 @@ internal fun BrowserSearchPage(
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
-    val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val history by search.displayedSearchHistoryFlow.collectAsState()
     val canExpandHistory by search.showHistoryToggleFlow.collectAsState(initial = false)
     val historyExpanded by search.isHistoryExpandedFlow.collectAsState()
     val savedSearches by search.savedSearchesFlow.collectAsState()
-    val hint = searchHint(mode)
-    // the chips write into the field too
-    var typed by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        focus.requestFocus()
-        keyboard?.show()
-    }
     Column(Modifier.fillMaxSize().padding(horizontal = foundation.spacing.screenMargin)) {
-        // the open state of the results' search bar: the same shape, with Back in place of its icon
-        TextField(
-            value = text,
-            onValueChange = {
-                typed = true
-                search.updateBrowserDraft(it)
-            },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .focusRequester(focus)
-                    .semantics { contentDescription = hint },
-            placeholder = { Text(hint, style = foundation.type.lead) },
-            textStyle = foundation.type.lead,
-            singleLine = true,
-            shape = CircleShape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSubmit(typed) }),
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedPlaceholderColor = colors.onBackgroundMuted,
-                    unfocusedPlaceholderColor = colors.onBackgroundMuted,
-                    cursorColor = colors.emphasis,
-                ),
-            leadingIcon = { BrowserIcon(CommonR.drawable.symbol_arrow_back, stringResource(CommonString.dialog_cancel), onClose) },
-            trailingIcon = {
-                Row {
-                    if (text.isNotEmpty()) {
-                        BrowserIcon(CommonR.drawable.symbol_close, stringResource(R.string.browse_clear)) { search.updateBrowserDraft("") }
-                    }
-                    BrowserIcon(CommonR.drawable.symbol_search, stringResource(R.string.browse_hide_keyboard)) { onSubmit(typed) }
-                }
-            },
-        )
         // the chips scroll edge to edge, past the page's margins
         BrowserChips(
             filters = filters,
@@ -195,7 +158,10 @@ internal fun BrowserSearchPage(
             contentPadding = PaddingValues(horizontal = foundation.spacing.screenMargin),
             modifier = Modifier.bleed(foundation.spacing.screenMargin),
         )
-        LazyColumn(Modifier.fillMaxWidth()) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(bottom = pageBottomInset() + 24.dp),
+        ) {
             if (history.isNotEmpty()) {
                 item {
                     BrowserSearchSection(

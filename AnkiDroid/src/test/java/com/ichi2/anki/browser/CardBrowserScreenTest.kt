@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -360,14 +359,31 @@ class CardBrowserScreenTest : RobolectricTest() {
 
         composeRule.onNodeWithContentDescription("Sort").assertDoesNotExist()
         composeRule
-            .onNode(hasText("1 card shown") and hasClickAction())
+            .onNode(hasText("sorted by Sort Field") and hasClickAction())
             .assertHeightIsAtLeast(48.dp)
-            .assertTextContains("sorted by Sort Field")
             .performClick()
         waitForText("No sorting")
         composeRule.onNodeWithText("No sorting").performClick()
         composeRule.onNodeWithText("Done").performClick()
-        waitForNode(hasText("1 card shown") and hasText("No sorting") and hasClickAction())
+        waitForNode(hasText("No sorting") and hasClickAction())
+        composeRule.onNodeWithText("1 card shown").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-port")
+    fun `the pinned search bar starts the first result higher and aligns the count line at 32dp`() {
+        addBasicNote("Pine", "Conifer")
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("Pine")
+
+        val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Browse")
+        composeRule.onNode(pane).assertExists()
+
+        val countBounds = composeRule.onNodeWithText("1 card shown").getUnclippedBoundsInRoot()
+        assertEquals(32.dp, countBounds.left)
+
+        val rowBounds = composeRule.onNodeWithText("Pine").getUnclippedBoundsInRoot()
+        assertTrue(rowBounds.top <= 196.dp, "First result should start higher than the old 244dp head, was ${rowBounds.top}")
     }
 
     @Test
@@ -385,13 +401,11 @@ class CardBrowserScreenTest : RobolectricTest() {
             waitForText("$index")
             val row = composeRule.onNodeWithText("$index")
             val rowTop = row.getUnclippedBoundsInRoot().top
-            val title = composeRule.onNode(heading and hasText("Browse")).assertIsDisplayed().getUnclippedBoundsInRoot()
             val menu = composeRule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot()
 
             row.performTouchInput { longClick() }
             waitForText("1 selected")
-            val selected = composeRule.onNode(heading and hasText("1 selected")).getUnclippedBoundsInRoot()
-            assertEquals(title.top to title.bottom, selected.top to selected.bottom)
+            composeRule.onNode(heading and hasText("1 selected")).assertIsDisplayed()
             assertEquals(menu, composeRule.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot())
             assertEquals(rowTop, row.getUnclippedBoundsInRoot().top)
 
