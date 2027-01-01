@@ -8,10 +8,13 @@ import android.view.MenuItem
 import android.view.ViewGroup
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +32,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
@@ -79,6 +83,14 @@ internal class DeckPickerToolbarMenu(
     }
 }
 
+/** Transient state shown inside the Sync icon's 48dp slot (S-11). */
+internal enum class SyncSlotState {
+    Idle,
+    Running,
+    Done,
+    Failed,
+}
+
 /**
  * The small top app bar of the deck list. Items shown as an action (Sync, Add note) are icon
  * buttons; every other item is in the overflow. Searching takes the title's place.
@@ -92,6 +104,7 @@ internal fun DeckPickerToolbar(
     onNavigate: (() -> Unit)?,
     onAction: (MenuItem) -> Unit,
     title: String,
+    syncSlot: SyncSlotState = SyncSlotState.Idle,
 ) {
     val foundation = MaterialTheme.foundation
     val version = menu?.version ?: 0
@@ -145,7 +158,7 @@ internal fun DeckPickerToolbar(
             for (item in direct) {
                 IconButton(onClick = { select(item) }, enabled = item.isEnabled) {
                     if (item.itemId == R.id.action_sync) {
-                        SyncIcon(syncState, syncingMedia)
+                        SyncIcon(syncState, syncSlot, syncingMedia)
                     } else {
                         val icon =
                             remember(item, version) {
@@ -175,27 +188,80 @@ internal fun DeckPickerToolbar(
     )
 }
 
-/** Sync, with a dot while there are unsynced changes and a ring while media is transferred */
+/**
+ * Sync in its 48dp slot (S-11):
+ * - Running: 20dp 2dp ring in place of the icon
+ * - Done: `cloud_done` for 1.2s
+ * - Failed: `sync_problem` in Error Red until the next attempt
+ * - PendingChanges: 6dp Muted dot at top-end
+ * - OneWay: neutral "!" badge
+ * - Media sync: keeps ring around/over icon while media transfers in background
+ */
 @Composable
 private fun SyncIcon(
     syncState: SyncIconState?,
+    syncSlot: SyncSlotState,
     syncingMedia: Boolean,
 ) {
+    val foundation = MaterialTheme.foundation
+    when (syncSlot) {
+        SyncSlotState.Running -> {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = foundation.colors.primary,
+            )
+            return
+        }
+        SyncSlotState.Done -> {
+            Icon(
+                painter = painterResource(R.drawable.symbol_cloud_done),
+                contentDescription = stringResource(R.string.sync_status_done),
+                tint = foundation.colors.onBackgroundMuted,
+                modifier = Modifier.size(24.dp),
+            )
+            return
+        }
+        SyncSlotState.Failed -> {
+            Icon(
+                painter = painterResource(R.drawable.symbol_sync_problem),
+                contentDescription = stringResource(R.string.sync_status_failed),
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(24.dp),
+            )
+            return
+        }
+        SyncSlotState.Idle -> Unit
+    }
     val label = if (syncState == SyncIconState.OneWay) CommonString.sync_menu_title_one_way_sync else CommonString.button_sync
-    BadgedBox(badge = {
-        when (syncState) {
-            // statuses, so neutral: never a signal hue, nor one behind light text (docs/redesign/ink-and-signal.md §4.1 rule 1)
-            SyncIconState.OneWay ->
+    when (syncState) {
+        SyncIconState.OneWay ->
+            BadgedBox(badge = {
                 Badge(
                     containerColor = MaterialTheme.colorScheme.onSurface,
                     contentColor = MaterialTheme.colorScheme.surface,
                 ) { Text("!") }
-            SyncIconState.PendingChanges -> Badge(containerColor = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> Unit
-        }
-    }) {
-        Icon(painterResource(R.drawable.symbol_sync), stringResource(label))
-        if (syncingMedia) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            }) {
+                Icon(painterResource(R.drawable.symbol_sync), stringResource(label))
+                if (syncingMedia) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            }
+        SyncIconState.PendingChanges ->
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.symbol_sync), stringResource(label), Modifier.size(24.dp))
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(1.dp)
+                        .size(6.dp)
+                        .background(foundation.colors.onBackgroundMuted, CircleShape),
+                )
+                if (syncingMedia) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            }
+        else ->
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.symbol_sync), stringResource(label), Modifier.size(24.dp))
+                if (syncingMedia) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            }
     }
 }
 

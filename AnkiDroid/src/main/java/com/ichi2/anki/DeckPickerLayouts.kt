@@ -109,7 +109,11 @@ internal class DeckListLayout(
         }
     val pullToSyncWrapper = SwipeRefreshLayout(context).apply { id = R.id.pull_to_sync_wrapper }
     val deckList = ComposeView(context).apply { id = R.id.deck_list }
-    val progressBar = ProgressBar(context).apply { id = R.id.progress_bar }
+    val progressBar =
+        ProgressBar(context).apply {
+            id = R.id.progress_bar
+            visibility = View.GONE
+        }
     val studyAction = StudyActionLayout(context)
     val deckPickerContent =
         FrameLayout(context).apply {

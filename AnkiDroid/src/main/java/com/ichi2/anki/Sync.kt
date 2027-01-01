@@ -40,13 +40,18 @@ import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
 import com.ichi2.compose.ui.dialogs.PaperDialog
+import com.ichi2.compose.ui.dialogs.ProgressDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import com.ichi2.preferences.VersatileTextWithASwitchPreference
 import com.ichi2.utils.LanguageUtil.withUnicodeIsolation
 import com.ichi2.utils.dismissSafely
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.ankiweb.rsdroid.Backend
 import net.ankiweb.rsdroid.BackendException.BackendDbException.BackendDbCorruptException
@@ -147,30 +152,40 @@ fun DeckPicker.handleNewSync(
     val mediaNetworkType = MeteredSyncPolicy.getNetworkTypeRequiredForSync(forMedia = true, permission = meteredSyncPermission)
     val deckPicker = this
     launchCatchingTask {
+        deckPicker.onSyncStarted()
         try {
+            var succeeded = false
             try {
                 when (conflict) {
-                    ConflictResolution.FULL_DOWNLOAD ->
+                    ConflictResolution.FULL_DOWNLOAD -> {
                         handleDownload(deckPicker, auth, deckPicker.mediaUsnOnConflict, deckPicker.mediaNetworkTypeOnConflict, session)
-                    ConflictResolution.FULL_UPLOAD ->
+                        succeeded = true
+                    }
+                    ConflictResolution.FULL_UPLOAD -> {
                         handleUpload(deckPicker, auth, deckPicker.mediaUsnOnConflict, deckPicker.mediaNetworkTypeOnConflict, session)
+                        succeeded = true
+                    }
                     null -> {
-                        handleNormalSync(deckPicker, auth, syncMedia, mediaNetworkType, session)
+                        succeeded = handleNormalSync(deckPicker, auth, syncMedia, mediaNetworkType, session)
                     }
                 }
             } catch (exc: BackendSyncException.BackendSyncAuthFailedException) {
                 if (Prefs.syncSession != session) return@launchCatchingTask
                 updateSyncAccount(deckPicker)
+                deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_USER_NOT_LOGGED_IN_SYNC, null)
                 showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_USER_NOT_LOGGED_IN_SYNC)
                 return@launchCatchingTask
             } catch (exc: BackendNetworkException) {
+                deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_CONNECTION_ERROR, exc.localizedMessage)
                 showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_CONNECTION_ERROR, exc.localizedMessage)
                 return@launchCatchingTask
             } catch (exc: BackendDbCorruptException) {
+                deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_SYNC_CORRUPT_COLLECTION, exc.localizedMessage)
                 showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_SYNC_CORRUPT_COLLECTION, exc.localizedMessage)
                 return@launchCatchingTask
             } catch (exc: BackendSyncException) {
                 if (exc.isClockOffException()) {
+                    deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_SYNC_CLOCK_OFF, exc.localizedMessage)
                     showSyncErrorDialog(
                         SyncErrorDialog.Type.DIALOG_SYNC_CLOCK_OFF,
                         exc.localizedMessage,
@@ -179,6 +194,7 @@ fun DeckPicker.handleNewSync(
                 }
 
                 if (exc.isCollectionTooLargeException()) {
+                    deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_COLLECTION_TOO_LARGE, exc.localizedMessage)
                     showSyncErrorDialog(
                         SyncErrorDialog.Type.DIALOG_COLLECTION_TOO_LARGE,
                         exc.localizedMessage,
@@ -190,22 +206,27 @@ fun DeckPicker.handleNewSync(
                     sessionOnSyncConflict = session
                     mediaUsnOnConflict = null
                     mediaNetworkTypeOnConflict = mediaNetworkType
+                    deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_SYNC_SANITY_ERROR, exc.localizedMessage)
                     showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_SYNC_SANITY_ERROR, exc.localizedMessage)
                     return@launchCatchingTask
                 }
 
                 if (exc.localizedMessage?.contains(TR.errorsPleaseCheckDatabase()) == true) {
+                    deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_SYNC_BASIC_CHECK_ERROR, exc.localizedMessage)
                     showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_SYNC_BASIC_CHECK_ERROR, exc.localizedMessage)
                     return@launchCatchingTask
                 }
 
+                deckPicker.onSyncFailed(SyncErrorDialog.Type.DIALOG_CONNECTION_ERROR, exc.localizedMessage)
                 throw exc
             }
+            if (succeeded) deckPicker.onSyncSucceeded()
             withCol { notetypes.clearCache() }
             notifySubscribersAllValuesChanged(deckPicker)
             refreshState()
         } finally {
             if (session == Prefs.syncSession) setLastSyncTimeToNow()
+            deckPicker.onSyncEnded()
         }
     }
 }
@@ -235,10 +256,10 @@ private suspend fun handleNormalSync(
     syncMedia: Boolean,
     mediaNetworkType: NetworkType,
     session: String,
-) {
+): Boolean {
     Timber.i("Sync: Normal collection sync")
     val output =
-        deckPicker.withProgress(
+        deckPicker.withSyncProgress(
             extractProgress = {
                 if (progress.hasNormalSync()) {
                     text = progress.normalSync.run { "$added\n$removed" }
@@ -256,7 +277,7 @@ private suspend fun handleNormalSync(
             }
         }
 
-    if (output == null || Prefs.syncSession != session) return
+    if (output == null || Prefs.syncSession != session) return false
     val auth2 = auth.followRedirect(output)
     val mediaUsn =
         if (syncMedia) {
@@ -266,7 +287,7 @@ private suspend fun handleNormalSync(
         }
 
     Timber.i("sync result: ${output.required}")
-    when (output.required) {
+    return when (output.required) {
         // a successful sync returns this value
         SyncCollectionResponse.ChangesRequired.NO_CHANGES -> {
             // scheduler version may have changed
@@ -277,14 +298,17 @@ private suspend fun handleNormalSync(
             if (syncMedia) {
                 SyncMediaWorker.start(deckPicker, auth2, mediaNetworkType, session)
             }
+            true
         }
 
         SyncCollectionResponse.ChangesRequired.FULL_DOWNLOAD -> {
             handleDownload(deckPicker, auth2, mediaUsn, mediaNetworkType, session)
+            true
         }
 
         SyncCollectionResponse.ChangesRequired.FULL_UPLOAD -> {
             handleUpload(deckPicker, auth2, mediaUsn, mediaNetworkType, session)
+            true
         }
 
         SyncCollectionResponse.ChangesRequired.FULL_SYNC -> {
@@ -292,6 +316,7 @@ private suspend fun handleNormalSync(
             deckPicker.mediaUsnOnConflict = mediaUsn
             deckPicker.mediaNetworkTypeOnConflict = mediaNetworkType
             deckPicker.showSyncErrorDialog(SyncErrorDialog.Type.DIALOG_SYNC_CONFLICT_RESOLUTION)
+            false
         }
 
         SyncCollectionResponse.ChangesRequired.NORMAL_SYNC,
@@ -321,7 +346,7 @@ private suspend fun handleDownload(
     session: String,
 ) {
     Timber.i("Sync: Full collection download requested")
-    deckPicker.withProgress(
+    deckPicker.withSyncProgress(
         progressContext = ProgressContext.ofBytes(context = deckPicker).copy(separator = "\n"),
         extractProgress =
             fullDownloadProgress(
@@ -379,7 +404,7 @@ private suspend fun handleUpload(
     session: String,
 ) {
     Timber.i("Sync: Full collection upload requested")
-    deckPicker.withProgress(
+    deckPicker.withSyncProgress(
         progressContext = ProgressContext.ofBytes(context = deckPicker).copy(separator = "\n"),
         extractProgress =
             fullDownloadProgress(
@@ -535,5 +560,111 @@ internal fun setLastSuccessfulSyncTime(auth: SyncAuth) {
     // A worker can finish as its account is being signed out.
     if (Prefs.hkey == auth.hkey) {
         Prefs.lastSuccessfulSyncTime = TimeManager.time.intTimeMS()
+    }
+}
+
+internal const val SYNC_DIALOG_DELAY_MS = 1_500L
+internal const val SYNC_DIALOG_MIN_VISIBLE_MS = 500L
+
+/**
+ * Runs [block], calling [show] only if it takes longer than [showDelayMs] (1.5s), and once shown
+ * keeping it visible for at least [minVisibleMs] (500ms) before calling [hide] (S-11).
+ */
+internal suspend fun <T> runWithDelayedProgress(
+    showDelayMs: Long = SYNC_DIALOG_DELAY_MS,
+    minVisibleMs: Long = SYNC_DIALOG_MIN_VISIBLE_MS,
+    nowMs: () -> Long = { TimeManager.time.intTimeMS() },
+    show: () -> Unit,
+    hide: () -> Unit,
+    block: suspend () -> T,
+): T =
+    coroutineScope {
+        var shownAt: Long? = null
+        val showJob =
+            launch {
+                delay(showDelayMs)
+                shownAt = nowMs()
+                show()
+            }
+        try {
+            block()
+        } finally {
+            showJob.cancel()
+            val visibleSince = shownAt
+            if (visibleSince != null) {
+                withContext(NonCancellable) {
+                    val remaining = minVisibleMs - (nowMs() - visibleSince)
+                    if (remaining > 0L) delay(remaining)
+                    hide()
+                }
+            }
+        }
+    }
+
+private data class SyncProgressPresentation(
+    val text: String? = null,
+    val fraction: Float? = null,
+    val status: String? = null,
+)
+
+/**
+ * Shows the sync progress dialog only if sync runs longer than [SYNC_DIALOG_DELAY_MS] (1.5s) and,
+ * once shown, keeps it for at least [SYNC_DIALOG_MIN_VISIBLE_MS] (500ms), preserving progress text
+ * and the Cancel button (S-11).
+ */
+private suspend fun <T> DeckPicker.withSyncProgress(
+    progressContext: ProgressContext = ProgressContext(),
+    extractProgress: ProgressContext.() -> Unit,
+    onCancel: (Backend) -> Unit,
+    @StringRes manualCancelButton: Int = CommonString.dialog_cancel,
+    op: suspend () -> T,
+): T {
+    val backend = CollectionManager.getBackend()
+    val progress = mutableStateOf(SyncProgressPresentation())
+    val dialog =
+        withContext(Dispatchers.Main.immediate) {
+            createPaperDialog(this@withSyncProgress) { window ->
+                val current = progress.value
+                ProgressDialog(
+                    title = current.text ?: getString(CommonString.dialog_processing),
+                    progress = current.fraction,
+                    status = current.status,
+                    onCancel = {
+                        Timber.i("Sync progress dialog cancelled via button")
+                        onCancel(backend)
+                        window.dismiss()
+                    },
+                    cancelText = getString(manualCancelButton),
+                )
+            }.apply {
+                setCanceledOnTouchOutside(false)
+                setCancelable(false)
+            }
+        }
+    return runWithDelayedProgress(
+        show = {
+            if (!isFinishing && !isDestroyed) {
+                runOnUiThread { if (!isFinishing && !isDestroyed) dialog.show() }
+            }
+        },
+        hide = {
+            runOnUiThread { dialog.dismissSafely() }
+        },
+    ) {
+        backend.withProgress(
+            progressContext = progressContext,
+            extractProgress = extractProgress,
+            updateUi = {
+                val amount = amount
+                progress.value =
+                    SyncProgressPresentation(
+                        text = text,
+                        fraction = amount?.takeIf { it.max > 0 }?.let { it.current.toFloat() / it.max },
+                        status = amount?.let(formatAmount),
+                    )
+            },
+        ) {
+            op()
+        }
     }
 }

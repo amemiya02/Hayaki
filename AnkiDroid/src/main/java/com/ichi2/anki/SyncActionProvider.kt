@@ -10,11 +10,9 @@ import android.widget.FrameLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,17 +73,18 @@ class SyncActionProvider(
                 AnkiDroidTheme {
                     val paper = MaterialTheme.foundation
                     Box(Modifier.size(paper.spacing.touchTarget), contentAlignment = Alignment.Center) {
-                        IconButton(onClick = { if (forItem.isEnabled) activity.onOptionsItemSelected(forItem) }) {
-                            val drawable = icon
-                            val bitmap = remember(drawable) { drawable?.toBitmap()?.asImageBitmap() }
-                            if (bitmap != null) Image(bitmap, stringResource(CommonString.button_sync), Modifier.size(24.dp))
-                        }
                         if (isProgressShown) {
-                            LinearProgressIndicator(
-                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp).width(28.dp),
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
                                 color = paper.colors.primary,
-                                trackColor = paper.colors.outline,
                             )
+                        } else {
+                            IconButton(onClick = { if (forItem.isEnabled) activity.onOptionsItemSelected(forItem) }) {
+                                val drawable = icon
+                                val bitmap = remember(drawable) { drawable?.toBitmap()?.asImageBitmap() }
+                                if (bitmap != null) Image(bitmap, stringResource(CommonString.button_sync), Modifier.size(24.dp))
+                            }
                         }
                     }
                 }

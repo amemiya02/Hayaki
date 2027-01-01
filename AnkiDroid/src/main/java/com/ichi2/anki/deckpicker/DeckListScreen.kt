@@ -98,7 +98,10 @@ import com.ichi2.compose.theme.FoundationType
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.Placeholder
 import com.ichi2.compose.ui.focusRing
+import com.ichi2.compose.ui.rememberPlaceholderVisible
+import kotlin.time.Duration.Companion.milliseconds
 import com.ichi2.anki.common.android.R as CommonR
 
 /** What a person can do on the deck list ([DeckListScreen]) */
@@ -739,3 +742,62 @@ private val DisplayDeckNode.hasCardsLeft: Boolean
 /** The items of the list before the first Deck: the Today strip, when it shows, and the headings */
 internal val DeckListScreenState.itemsBeforeDecks: Int
     get() = if (showsToday) 2 else 1
+
+/**
+ * First-load placeholder for Decks (S-11): after 300ms while the list is still loading, shows the
+ * Today strip's three still bars and 8 placeholder rows of 56dp in one Surface group. No spinner.
+ */
+@Composable
+internal fun DeckListLoadingPlaceholder(
+    contentPadding: PaddingValues = PaddingValues(),
+    modifier: Modifier = Modifier,
+) {
+    if (!rememberPlaceholderVisible(loading = true, after = FIRST_LOAD_PLACEHOLDER_DELAY)) return
+    val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .padding(horizontal = foundation.spacing.screenMargin),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 76.dp)
+                    .padding(top = 4.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Placeholder(width = 148.dp, height = 16.dp)
+            Placeholder(width = 240.dp, height = 6.dp, modifier = Modifier.fillMaxWidth())
+            Placeholder(width = 200.dp, height = 12.dp)
+        }
+        Spacer(Modifier.height(COLUMN_HEADINGS_MIN_HEIGHT))
+        repeat(PLACEHOLDER_ROW_COUNT) { index ->
+            val shape = segmentShape(isFirst = index == 0, isLast = index == PLACEHOLDER_ROW_COUNT - 1)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = if (index == 0) 0.dp else SEGMENT_GAP)
+                        .clip(shape)
+                        .background(scheme.surfaceContainerLow)
+                        .heightIn(min = foundation.spacing.deckRow)
+                        .padding(horizontal = ROW_START_INSET),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Placeholder(width = if (index % 2 == 0) 132.dp else 96.dp, height = 14.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Placeholder(width = 20.dp, height = 14.dp)
+                    Placeholder(width = 20.dp, height = 14.dp)
+                    Placeholder(width = 24.dp, height = 14.dp)
+                }
+            }
+        }
+    }
+}
+
+private val FIRST_LOAD_PLACEHOLDER_DELAY = 300.milliseconds
+private const val PLACEHOLDER_ROW_COUNT = 8

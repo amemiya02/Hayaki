@@ -57,7 +57,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -147,6 +146,7 @@ import com.ichi2.anki.contextmenu.DeckPickerMenuContentProvider
 import com.ichi2.anki.deckpicker.BackgroundImage
 import com.ichi2.anki.deckpicker.DeckDeletionResult
 import com.ichi2.anki.deckpicker.DeckListActions
+import com.ichi2.anki.deckpicker.DeckListLoadingPlaceholder
 import com.ichi2.anki.deckpicker.DeckListScreen
 import com.ichi2.anki.deckpicker.DeckPickerProgress
 import com.ichi2.anki.deckpicker.DeckPickerViewModel
@@ -249,7 +249,9 @@ import com.ichi2.anki.worker.SyncMediaWorker
 import com.ichi2.anki.worker.SyncWorker
 import com.ichi2.anki.worker.UniqueWorkNames
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.Haptic
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.perform
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogMark
@@ -488,6 +490,9 @@ open class DeckPicker :
     private val deckMediaStatus = mutableIntStateOf(0)
     private val deckToolbarMediaSync = mutableStateOf(false)
     private val deckToolbarSyncState = mutableStateOf<SyncIconState?>(null)
+    private val deckToolbarSyncSlot = mutableStateOf(SyncSlotState.Idle)
+    private var syncDoneResetJob: Job? = null
+    private var lastSyncFailure: Pair<SyncErrorDialog.Type, String?>? = null
     private var toolbarSearchItem: MenuItem? = null
     private var toolbarSearchView: AccessibleSearchView? = null
 
@@ -893,23 +898,32 @@ open class DeckPicker :
                 val state by viewModel.flowOfDeckListScreen.collectAsStateWithLifecycle()
                 val bottom = with(LocalDensity.current) { deckListBottomPadding.intValue.toDp() }
                 topOfDecks.Follow(deckListState)
-                state?.let {
-                    Column {
-                        if (deckMediaStatus.intValue != 0) {
-                            Text(
-                                text = getString(deckMediaStatus.intValue),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                style = MaterialTheme.foundation.type.caption,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                androidx.compose.animation.Crossfade(
+                    targetState = state,
+                    animationSpec = MaterialTheme.foundation.motion.state(),
+                    label = "deck list first load",
+                ) { loaded ->
+                    if (loaded == null) {
+                        DeckListLoadingPlaceholder(contentPadding = PaddingValues(bottom = bottom))
+                    } else {
+                        Column {
+                            if (deckMediaStatus.intValue != 0) {
+                                Text(
+                                    text = getString(deckMediaStatus.intValue),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    style = MaterialTheme.foundation.type.caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            DeckListScreen(
+                                state = loaded,
+                                actions = deckListActions,
+                                listState = deckListState,
+                                contentPadding = PaddingValues(bottom = bottom),
+                                rowOpacity = deckRowOpacity.floatValue,
+                                highlightSelected = fragmented,
                             )
                         }
-                        DeckListScreen(
-                            state = it,
-                            actions = deckListActions,
-                            listState = deckListState,
-                            contentPadding = PaddingValues(bottom = bottom),
-                            rowOpacity = deckRowOpacity.floatValue,
-                        )
                     }
                 }
                 UpdateDialogs(updateViewModel)
@@ -946,10 +960,11 @@ open class DeckPicker :
                 DeckPickerToolbar(
                     menu = deckToolbarMenu.value,
                     syncState = deckToolbarSyncState.value,
+                    syncSlot = deckToolbarSyncSlot.value,
                     syncingMedia = deckToolbarMediaSync.value,
                     onNavigate = if (hasNavigationDrawer) ::onNavigationPressed else null,
                     onAction = { onMenuItemSelected(Window.FEATURE_OPTIONS_PANEL, it) },
-                    title = if (bottomNavigationEnabled) TR.actionsDecks() else stringResource(R.string.app_name),
+                    title = TR.actionsDecks(),
                 )
             }
         }
@@ -1064,7 +1079,7 @@ open class DeckPicker :
                 setDistanceToTriggerSync(SWIPE_TO_SYNC_TRIGGER_DISTANCE)
                 setOnRefreshListener {
                     Timber.i("Pull to Sync: Syncing")
-                    pullToSyncWrapper.isRefreshing = false
+                    perform(Haptic.TICK)
                     sync()
                 }
             }
@@ -1744,12 +1759,17 @@ open class DeckPicker :
                 Timber.i("DeckPicker:: Sync button pressed")
                 toolbarSearchItem?.collapseActionView()
                 val actionProvider = MenuItemCompat.getActionProvider(item) as? SyncActionProvider
-                if (actionProvider?.isProgressShown == true) {
-                    launchCatchingTask {
-                        monitorMediaSync(this@DeckPicker)
+                val failure = lastSyncFailure
+                when {
+                    actionProvider?.isProgressShown == true ->
+                        launchCatchingTask {
+                            monitorMediaSync(this@DeckPicker)
+                        }
+                    deckToolbarSyncSlot.value == SyncSlotState.Failed && failure != null -> {
+                        lastSyncFailure = null
+                        showSyncErrorDialog(failure.first, failure.second)
                     }
-                } else {
-                    sync()
+                    else -> sync()
                 }
                 return true
             }
@@ -2396,6 +2416,7 @@ open class DeckPicker :
 
         // Preference or network changes must not bypass an unanswered confirmation.
         if (conflict == null && hasPendingMeteredSyncConfirmation()) {
+            pullToSyncWrapper.isRefreshing = false
             refreshState()
             return
         }
@@ -2405,6 +2426,7 @@ open class DeckPicker :
             // After selecting 'upload/download', the user has already accepted the metered warning.
             skipPrompt = conflict != null,
             onConfirmationRequired = {
+                pullToSyncWrapper.isRefreshing = false
                 viewModel.deferredMeteredSyncMedia = syncMedia
                 viewModel.deferredMeteredSyncManual = manual
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -2416,6 +2438,41 @@ open class DeckPicker :
         ) { permission ->
             if (manual && conflict == null) Prefs.mediaSyncPaused = false
             handleNewSync(conflict, syncMedia, meteredSyncPermission = permission)
+        }
+    }
+
+    internal fun onSyncStarted() {
+        syncDoneResetJob?.cancel()
+        lastSyncFailure = null
+        deckToolbarSyncSlot.value = SyncSlotState.Running
+    }
+
+    internal fun onSyncSucceeded() {
+        lastSyncFailure = null
+        deckToolbarSyncSlot.value = SyncSlotState.Done
+        syncDoneResetJob?.cancel()
+        syncDoneResetJob =
+            lifecycleScope.launch {
+                kotlinx.coroutines.delay(SYNC_DONE_ICON_MILLIS)
+                if (deckToolbarSyncSlot.value == SyncSlotState.Done) {
+                    deckToolbarSyncSlot.value = SyncSlotState.Idle
+                }
+            }
+    }
+
+    internal fun onSyncFailed(
+        type: SyncErrorDialog.Type,
+        message: String?,
+    ) {
+        syncDoneResetJob?.cancel()
+        lastSyncFailure = type to message
+        deckToolbarSyncSlot.value = SyncSlotState.Failed
+    }
+
+    internal fun onSyncEnded() {
+        if (::pullToSyncWrapper.isInitialized) pullToSyncWrapper.isRefreshing = false
+        if (deckToolbarSyncSlot.value == SyncSlotState.Running) {
+            deckToolbarSyncSlot.value = SyncSlotState.Idle
         }
     }
 
@@ -2984,6 +3041,8 @@ open class DeckPicker :
                     addFlags(source.flags and uriFlags)
                 }
             }
+
+        private const val SYNC_DONE_ICON_MILLIS = 1_200L
 
         fun getIntent(
             context: Context,
