@@ -9,20 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,13 +34,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -55,10 +51,17 @@ import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.model.CardsOrNotes
+import com.ichi2.anki.preferences.ScreenTitleBar
+import com.ichi2.compose.theme.Haptic
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.theme.perform
 import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiMenu
 import com.ichi2.compose.ui.MenuEntry
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
+import com.ichi2.compose.ui.segment
 import com.ichi2.anki.common.android.R as CommonR
 
 @Composable
@@ -71,6 +74,8 @@ internal fun BrowserColumnsPage(
     val colors = foundation.colors
     val title = stringResource(CommonString.browse_manage_columns_main_heading)
     var mode by rememberSaveable { mutableStateOf(initialMode) }
+    val listState = remember(mode) { LazyListState() }
+    val scrolled by rememberScrolled(listState)
     val columns by produceState<Map<String, BrowserColumns.Column>>(emptyMap()) {
         value = withCol { allBrowserColumns().associateBy { it.key } }
     }
@@ -79,34 +84,26 @@ internal fun BrowserColumnsPage(
         Modifier
             .fillMaxSize()
             .background(colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .scrollingPageEdges()
             .semantics { paneTitle = title },
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BrowserIcon(
-                CommonR.drawable.symbol_arrow_back,
-                stringResource(R.string.browse_back_from_columns),
-                tint = colors.onBackground,
-                onClick = onClose,
-            )
-            Text(
-                title,
-                Modifier.weight(1f).semantics { heading() },
-                color = colors.onBackground,
-                style = foundation.type.pageTitle,
-            )
-            BrowserModeSwitch(mode) { mode = it }
-        }
+        ScreenTitleBar(title = title, onBack = onClose, scrolled = scrolled)
+        BrowserModeSwitch(
+            mode = mode,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = foundation.spacing.screenMargin, vertical = 4.dp),
+        ) { mode = it }
         if (columns.isNotEmpty()) {
             key(mode) {
                 var shown by remember { mutableStateOf(vm.columnsForMode(mode)) }
                 BrowserColumnList(
+                    listState = listState,
                     shown = shown,
                     isDefault = BrowserColumnCollection(shown).isDefault(mode),
                     labelFor = { columns.getValue(it.ankiColumnKey).getLabel(mode) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) { updated ->
                     if (vm.updateActiveColumns(updated, mode)) shown = updated
                 }
@@ -118,14 +115,17 @@ internal fun BrowserColumnsPage(
 /** @param isDefault whether the rows are still the standard ones, which [shown] does not describe */
 @Composable
 private fun BrowserColumnList(
+    listState: LazyListState,
     shown: List<CardBrowserColumn>,
     isDefault: Boolean,
     labelFor: (CardBrowserColumn) -> String,
+    modifier: Modifier = Modifier,
     onChange: (List<CardBrowserColumn>) -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
-    val listState = rememberLazyListState()
+    val scheme = MaterialTheme.colorScheme
+    val view = LocalView.current
     var dragged by remember { mutableStateOf<CardBrowserColumn?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
@@ -149,87 +149,106 @@ private fun BrowserColumnList(
             val end = shown.indexOfFirst { it.ankiColumnKey == target?.key }
             if (start >= 0) move(start, end)
         }
+        view.perform(Haptic.DRAG_END)
         dragged = null
         dragOffset = 0f
     }
 
     val drop by rememberUpdatedState(::finishDrag)
+    val available = browserColumnOrder.filterNot { it in shown }
     LazyColumn(
         state = listState,
+        modifier = modifier,
         contentPadding =
             PaddingValues(
                 start = foundation.spacing.screenMargin,
                 end = foundation.spacing.screenMargin,
-                bottom = 12.dp,
+                bottom = pageBottomInset() + 24.dp,
             ),
     ) {
-        item {
-            Text(
-                stringResource(if (isDefault) R.string.browse_columns_default_explanation else R.string.browse_columns_explanation),
-                Modifier.padding(vertical = 8.dp),
-                color = colors.onBackgroundMuted,
-                style = foundation.type.body,
-            )
-            BrowserColumnSection(stringResource(R.string.browse_columns_shown))
+        item(key = "heading_shown") {
+            GroupHeading(stringResource(R.string.browse_columns_shown), above = 12.dp)
         }
         itemsIndexed(shown, key = { _, column -> column.ankiColumnKey }) { index, column ->
             val label = labelFor(column)
             val moving = dragged == column
-            Column(
-                Modifier
+            val surfaceModifier =
+                if (moving) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 2.dp)
+                        .clip(foundation.shapes.large)
+                        .background(scheme.surfaceContainerHigh)
+                } else {
+                    Modifier.segment(isFirst = index == 0, isLast = index == shown.lastIndex)
+                }
+            Row(
+                surfaceModifier
                     .zIndex(if (moving) 1f else 0f)
                     .graphicsLayer { if (moving) translationY = dragOffset }
-                    .background(colors.background),
+                    .heightIn(min = foundation.spacing.settingsRow)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = foundation.spacing.touchTarget),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BrowserColumnMoveButton(
-                        label = label,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < shown.lastIndex,
-                        onMove = { move(index, index + it) },
-                        modifier =
-                            Modifier.pointerInput(column, shown.size) {
-                                detectDragGestures(
-                                    onDragStart = { dragged = column },
-                                    onDragEnd = { drop() },
-                                    onDragCancel = {
-                                        dragged = null
-                                        dragOffset = 0f
-                                    },
-                                ) { change, amount ->
-                                    change.consume()
-                                    dragOffset += amount.y
-                                }
-                            },
-                    )
-                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                        Text(label, color = colors.onBackground, style = foundation.type.rowTitle)
-                        if (index == 0) {
-                            Text(
-                                stringResource(R.string.browse_columns_row_title),
-                                color = colors.onBackgroundMuted,
-                                style = foundation.type.caption,
-                            )
-                        }
+                BrowserColumnToggle(
+                    shown = true,
+                    enabled = shown.size > 1,
+                    label = label,
+                    onClick = { onChange(shown - column) },
+                )
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(label, color = colors.onBackground, style = foundation.type.rowTitle)
+                    if (index == 0) {
+                        Text(
+                            stringResource(R.string.browse_columns_row_title),
+                            color = colors.onBackgroundMuted,
+                            style = foundation.type.caption,
+                        )
                     }
-                    BrowserColumnToggle(
-                        shown = true,
-                        enabled = shown.size > 1,
-                        label = label,
-                        onClick = { onChange(shown - column) },
-                    )
                 }
-                BrowserColumnRule()
+                BrowserColumnMoveButton(
+                    label = label,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < shown.lastIndex,
+                    onMove = { move(index, index + it) },
+                    modifier =
+                        Modifier.pointerInput(column, shown.size) {
+                            detectDragGestures(
+                                onDragStart = {
+                                    view.perform(Haptic.DRAG_START)
+                                    dragged = column
+                                },
+                                onDragEnd = { drop() },
+                                onDragCancel = {
+                                    dragged = null
+                                    dragOffset = 0f
+                                },
+                            ) { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                            }
+                        },
+                )
             }
         }
-        item { BrowserColumnSection(stringResource(CommonString.user_potential_columns)) }
-        items(browserColumnOrder.filterNot { it in shown }, key = { it.ankiColumnKey }) { column ->
+        item(key = "shown_caption") {
+            Text(
+                stringResource(if (isDefault) R.string.browse_columns_default_explanation else R.string.browse_columns_explanation),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = colors.onBackgroundMuted,
+                style = foundation.type.caption,
+            )
+        }
+        item(key = "heading_available") {
+            GroupHeading(stringResource(CommonString.user_potential_columns), above = 16.dp)
+        }
+        itemsIndexed(available, key = { _, column -> column.ankiColumnKey }) { index, column ->
             val label = labelFor(column)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = foundation.spacing.touchTarget),
+                Modifier
+                    .segment(isFirst = index == 0, isLast = index == available.lastIndex)
+                    .heightIn(min = foundation.spacing.settingsRow)
+                    .padding(start = 4.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BrowserColumnToggle(shown = false, enabled = true, label = label, onClick = { onChange(shown + column) })
@@ -240,7 +259,6 @@ private fun BrowserColumnList(
                     style = foundation.type.rowTitle,
                 )
             }
-            BrowserColumnRule()
         }
     }
 }
@@ -258,18 +276,6 @@ private val browserColumnOrder =
             CardBrowserColumn.EDITED,
         ) + CardBrowserColumn.entries
     ).distinct()
-
-@Composable
-private fun BrowserColumnSection(label: String) {
-    GroupHeading(label, inset = 0.dp)
-    BrowserColumnRule()
-}
-
-@Composable
-private fun BrowserColumnRule() {
-    val foundation = MaterialTheme.foundation
-    HorizontalDivider(thickness = foundation.shapes.hairline, color = foundation.colors.outline)
-}
 
 @Composable
 private fun BrowserColumnToggle(

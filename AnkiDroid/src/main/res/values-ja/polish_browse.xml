@@ -12,4 +12,6 @@
     <string name="template_problem_unknown_field">%1$d&#160;行目、不明なフィールド「%2$s」</string>
     <string name="template_problem_mismatched_section">%1$d&#160;行目、終了タグ「{{/%2$s}}」が一致しません</string>
     <string name="note_type_pane_empty_title">ノートタイプを選ぶとここで詳細を確認できます</string>
+    <string name="browse_options_group_view">表示</string>
+    <string name="browse_options_group_behavior">動作</string>
 </resources>

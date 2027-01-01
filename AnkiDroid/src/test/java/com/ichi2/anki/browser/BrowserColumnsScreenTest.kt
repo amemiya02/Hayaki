@@ -24,10 +24,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.CardBrowser
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.getBrowserWithNotes
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import androidx.appcompat.R as AppCompatR
 
 @RunWith(AndroidJUnit4::class)
 class BrowserColumnsScreenTest : RobolectricTest() {
@@ -38,6 +41,7 @@ class BrowserColumnsScreenTest : RobolectricTest() {
     fun `each mode remembers which column starts the result row`() {
         ensureCollectionLoadIsSynchronous()
         addBasicNote("Ginkgo", "Fan-shaped leaf")
+        val navigateUp = targetContext.getString(AppCompatR.string.abc_action_bar_up_description)
         ActivityScenario.launch(CardBrowser::class.java).use {
             waitForText("Ginkgo")
             openColumns()
@@ -50,7 +54,7 @@ class BrowserColumnsScreenTest : RobolectricTest() {
             composeRule.onNode(inColumns and hasText("Notes")).performClick()
             composeRule.onNodeWithContentDescription("Reorder Note Type").performClick()
             composeRule.onNodeWithText("Move up").performClick()
-            composeRule.onNodeWithContentDescription("Back to Browse").performClick()
+            composeRule.onNode(inColumns and hasContentDescription(navigateUp)).performClick()
             waitForText("Card 1")
         }
 
@@ -66,7 +70,7 @@ class BrowserColumnsScreenTest : RobolectricTest() {
             composeRule.onNodeWithContentDescription("Show Due").performClick()
             columns.performScrollToNode(hasContentDescription("Hide Due"))
             composeRule.onNodeWithContentDescription("Hide Due").assertIsDisplayed()
-            composeRule.onNodeWithContentDescription("Back to Browse").performClick()
+            composeRule.onNode(inColumns and hasContentDescription(navigateUp)).performClick()
             waitForText("Basic")
             composeRule.onNodeWithText("Cards").performClick()
             waitForText("Card 1")
@@ -78,6 +82,7 @@ class BrowserColumnsScreenTest : RobolectricTest() {
         addBasicNote("Ginkgo", "Fan-shaped leaf")
         getBrowserWithNotes(noteCount = 0)
         openColumns()
+        val navigateUp = targetContext.getString(AppCompatR.string.abc_action_bar_up_description)
         val handle = composeRule.onNodeWithContentDescription("Reorder Card Type")
         val firstHandle = composeRule.onNodeWithContentDescription("Reorder Sort Field")
         val delta =
@@ -92,8 +97,24 @@ class BrowserColumnsScreenTest : RobolectricTest() {
         val list = composeRule.onNode(inColumns and hasScrollToIndexAction())
         list.performScrollToNode(hasText("Position"))
         composeRule.onNodeWithText("Position").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Back to Browse").performClick()
+        composeRule.onNode(inColumns and hasContentDescription(navigateUp)).performClick()
         waitForText("Card 1")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `columns title fits on one line at 360dp and toggle starts each shown row`() {
+        addBasicNote("Ginkgo", "Fan-shaped leaf")
+        getBrowserWithNotes(noteCount = 0)
+        openColumns()
+        val titleBounds = composeRule.onNode(inColumns and hasText("Columns")).fetchSemanticsNode().boundsInRoot
+        assertTrue("Columns title should fit on one line at 360dp, got height ${titleBounds.height}", titleBounds.height <= 40f)
+        val toggleBounds = composeRule.onNodeWithContentDescription("Hide Sort Field").fetchSemanticsNode().boundsInRoot
+        val dragBounds = composeRule.onNodeWithContentDescription("Reorder Sort Field").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Shown column toggle (${toggleBounds.left}) should stand before drag handle (${dragBounds.left})",
+            toggleBounds.left < dragBounds.left,
+        )
     }
 
     private val inColumns = hasAnyAncestor(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Columns"))

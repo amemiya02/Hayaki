@@ -106,7 +106,7 @@ class FindAndReplaceDialogFragment : AnalyticsDialogFragment() {
         var choosingField by rememberSaveable { mutableStateOf(false) }
         val selectedOnly = loaded?.hasSelectedNotes == true && selectedOnlyOverride != false
         val field = loaded?.fields?.firstOrNull { it.key == selectedField }
-        val fieldLabel = HtmlCompat.fromHtml(TR.browsingIn(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
+        val fieldLabel = HtmlCompat.fromHtml(TR.browsingIn(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trimEnd(':', '：')
         BackHandler(choosingField) { choosingField = false }
 
         if (choosingField && loaded != null) {
@@ -150,13 +150,13 @@ class FindAndReplaceDialogFragment : AnalyticsDialogFragment() {
                 CircularProgressIndicator()
             } else {
                 DialogField(
-                    label = HtmlCompat.fromHtml(TR.browsingFind(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString(),
+                    label = HtmlCompat.fromHtml(TR.browsingFind(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trimEnd(':', '：'),
                     value = search,
                     onValueChange = { search = it },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
                 DialogField(
-                    label = HtmlCompat.fromHtml(TR.browsingReplaceWith(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString(),
+                    label = HtmlCompat.fromHtml(TR.browsingReplaceWith(), HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trimEnd(':', '：'),
                     value = replacement,
                     onValueChange = { replacement = it },
                 )

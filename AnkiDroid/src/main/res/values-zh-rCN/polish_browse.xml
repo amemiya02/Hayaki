@@ -12,4 +12,6 @@
     <string name="template_problem_unknown_field">第&#160;%1$d&#160;行，未知字段“%2$s”</string>
     <string name="template_problem_mismatched_section">第&#160;%1$d&#160;行，结束标记“{{/%2$s}}”不匹配</string>
     <string name="note_type_pane_empty_title">选择一种笔记模板以查看详情</string>
+    <string name="browse_options_group_view">显示</string>
+    <string name="browse_options_group_behavior">行为</string>
 </resources>

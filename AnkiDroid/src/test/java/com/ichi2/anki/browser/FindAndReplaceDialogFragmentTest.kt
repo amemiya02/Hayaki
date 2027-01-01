@@ -176,5 +176,5 @@ internal class FindReplaceTestUi(
 
     fun confirm(text: String) = compose.onNodeWithText(text).performClick()
 
-    private fun label(html: String) = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY).toString()
+    private fun label(html: String) = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_LEGACY).toString().trimEnd(':', '：')
 }

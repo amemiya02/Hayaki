@@ -88,13 +88,13 @@ class RepositionCardFragment : DialogFragment() {
                 }
                 // Desktop limits the start position to six digits and the step to four.
                 DialogField(
-                    TR.browsingStartPosition().removeSuffix(":"),
+                    TR.browsingStartPosition().trimEnd(':', '：'),
                     start,
                     { start = it.withDigitLimit(6) },
                     modifier = Modifier.focusRequester(focus),
                     keyboardOptions = numeric,
                 )
-                DialogField(TR.browsingStep().removeSuffix(":"), step, { step = it.withDigitLimit(4) }, keyboardOptions = numeric)
+                DialogField(TR.browsingStep().trimEnd(':', '：'), step, { step = it.withDigitLimit(4) }, keyboardOptions = numeric)
                 Column {
                     DialogChoiceRow(DialogChoice(TR.browsingRandomizeOrder()), random, { random = !random }, multiple = true)
                     DialogChoiceRow(DialogChoice(TR.browsingShiftPositionOfExistingCards()), shift, { shift = !shift }, multiple = true)

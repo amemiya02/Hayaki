@@ -981,6 +981,7 @@ private fun BrowserPlaceholderRow(
 internal fun BrowserModeSwitch(
     mode: CardsOrNotes,
     asChip: Boolean = false,
+    modifier: Modifier = Modifier,
     onMode: (CardsOrNotes) -> Unit,
 ) {
     val modes = listOf(CardsOrNotes.CARDS, CardsOrNotes.NOTES)
@@ -989,6 +990,7 @@ internal fun BrowserModeSwitch(
         options = listOf(stringResource(R.string.browse_mode_cards), stringResource(R.string.browse_mode_notes)),
         selected = modes.indexOf(mode),
         onSelect = { onMode(modes[it]) },
+        modifier = modifier,
         size = if (asChip) SegmentsSize.Compact else SegmentsSize.Regular,
     )
 }

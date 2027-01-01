@@ -12,4 +12,6 @@
     <string name="template_problem_unknown_field">Line %1$d: unknown field \"%2$s\"</string>
     <string name="template_problem_mismatched_section">Line %1$d: mismatched closing tag \"{{/%2$s}}\"</string>
     <string name="note_type_pane_empty_title">Choose a Note Type to inspect it here</string>
+    <string name="browse_options_group_view">Display</string>
+    <string name="browse_options_group_behavior">Behavior</string>
 </resources>

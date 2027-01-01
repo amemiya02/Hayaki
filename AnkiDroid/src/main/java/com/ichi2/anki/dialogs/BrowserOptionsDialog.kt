@@ -8,16 +8,13 @@ import android.os.Bundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.activityViewModels
 import com.ichi2.anki.CollectionManager.TR
@@ -28,16 +25,16 @@ import com.ichi2.anki.browser.CardBrowserViewModel
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.ui.internationalization.sentenceCase
+import com.ichi2.compose.ui.GroupHeading
 import com.ichi2.compose.ui.HayakiTextField
+import com.ichi2.compose.ui.TextAction
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
-import com.ichi2.compose.ui.dialogs.DialogDetail
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import timber.log.Timber
-import com.ichi2.anki.common.android.R as CommonR
 
 class BrowserOptionsDialog : DialogFragment() {
     private val viewModel: CardBrowserViewModel by activityViewModels()
@@ -85,55 +82,54 @@ class BrowserOptionsDialog : DialogFragment() {
                         }, DialogActionStyle.Filled),
                     ),
             ) {
-                if (!useBrowserControls) {
-                    DialogDetail(TR.sentenceCase.toggleCardsNotes)
-                    Column(Modifier.selectableGroup()) {
-                        DialogChoiceRow(DialogChoice(getString(CommonString.show_cards)), mode == CardsOrNotes.CARDS, {
-                            mode = CardsOrNotes.CARDS
-                        }, multiple = false)
-                        DialogChoiceRow(DialogChoice(getString(CommonString.show_notes)), mode == CardsOrNotes.NOTES, {
-                            mode = CardsOrNotes.NOTES
-                        }, multiple = false)
+                Column {
+                    GroupHeading(stringResource(R.string.browse_options_group_view), above = 0.dp, inset = 0.dp)
+                    if (!useBrowserControls) {
+                        Column(Modifier.selectableGroup()) {
+                            DialogChoiceRow(DialogChoice(getString(CommonString.show_cards)), mode == CardsOrNotes.CARDS, {
+                                mode = CardsOrNotes.CARDS
+                            }, multiple = false)
+                            DialogChoiceRow(DialogChoice(getString(CommonString.show_notes)), mode == CardsOrNotes.NOTES, {
+                                mode = CardsOrNotes.NOTES
+                            }, multiple = false)
+                        }
                     }
+                    DialogChoiceRow(
+                        DialogChoice(getString(CommonString.card_browser_truncate), getString(CommonString.truncate_content_help)),
+                        truncated,
+                        { truncated = !truncated },
+                        multiple = true,
+                    )
                 }
-                DialogChoiceRow(
-                    DialogChoice(getString(CommonString.card_browser_truncate), getString(CommonString.truncate_content_help)),
-                    truncated,
-                    { truncated = !truncated },
-                    multiple = true,
-                )
-                DialogDetail(TR.preferencesBrowsing())
-                DialogChoiceRow(
-                    DialogChoice(TR.preferencesIgnoreAccentsInSearch()),
-                    ignoreAccents,
-                    { ignoreAccents = !ignoreAccents },
-                    multiple = true,
-                )
+                Column {
+                    GroupHeading(stringResource(R.string.browse_options_group_behavior), above = 4.dp, inset = 0.dp)
+                    DialogChoiceRow(
+                        DialogChoice(TR.preferencesIgnoreAccentsInSearch()),
+                        ignoreAccents,
+                        { ignoreAccents = !ignoreAccents },
+                        multiple = true,
+                    )
+                }
                 if (showDefaultSearch) {
                     HayakiTextField(
                         value = search,
                         onValueChange = { search = it },
-                        label = TR.preferencesDefaultSearchText(),
+                        label = TR.preferencesDefaultSearchText().trimEnd(':', '：'),
                         placeholder = TR.preferencesDefaultSearchTextExample(),
-                        trailingIcon = {
-                            if (search.isNotEmpty()) {
-                                IconButton(onClick = { search = "" }) {
-                                    Icon(
-                                        painterResource(CommonR.drawable.symbol_close),
-                                        getString(androidx.appcompat.R.string.abc_searchview_description_clear),
-                                    )
-                                }
-                            }
-                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (!useBrowserControls) {
-                    TextButton(onClick = ::openColumnManager) { Text(getString(CommonString.browse_manage_columns)) }
-                    TextButton(onClick = {
-                        FlagRenameDialog().show(parentFragmentManager, "FlagRenameDialog")
-                        dismiss()
-                    }) { Text(getString(CommonString.rename_flag)) }
+                    Column {
+                        TextAction(getString(CommonString.browse_manage_columns), onClick = ::openColumnManager)
+                        TextAction(
+                            getString(CommonString.rename_flag),
+                            onClick = {
+                                FlagRenameDialog().show(parentFragmentManager, "FlagRenameDialog")
+                                dismiss()
+                            },
+                        )
+                    }
                 }
             }
         }
