@@ -22,7 +22,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.noteeditor.presentation.ToolbarLayoutMode
 import com.ichi2.anki.settings.enums.Theme
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.preview.AnkiDroidPreview
 import com.ichi2.compose.ui.preview.AnkiDroidThemeProvider
@@ -136,12 +136,12 @@ private fun ToolbarLayoutChoice(
     if (horizontal) {
         Row(choiceModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToolbarLayoutSample(layout, Modifier.width(72.dp))
-            Text(stringResource(layout.label()), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(layout.label()), modifier = Modifier.weight(1f), style = MaterialTheme.foundation.type.body)
         }
     } else {
         Column(choiceModifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ToolbarLayoutSample(layout)
-            Text(stringResource(layout.label()), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+            Text(stringResource(layout.label()), style = MaterialTheme.foundation.type.body, textAlign = TextAlign.Center)
         }
     }
 }
@@ -165,7 +165,7 @@ private fun ToolbarLayoutSample(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(6.dp)
+    val shape = MaterialTheme.foundation.shapes.small
     val icons =
         listOf(
             R.drawable.symbol_format_bold,
@@ -232,7 +232,7 @@ private fun PreviewIcon(
         painterResource(icon),
         contentDescription = null,
         modifier = modifier.size(20.dp).padding(2.dp),
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = MaterialTheme.foundation.colors.onBackgroundMuted,
     )
 }
 

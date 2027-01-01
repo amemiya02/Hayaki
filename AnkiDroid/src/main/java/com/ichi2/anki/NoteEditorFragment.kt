@@ -2603,10 +2603,10 @@ class NoteEditorFragment :
         val cloze =
             if (editorNote!!.notetype.isCloze) {
                 listOf(
-                    Toolbar.Action(label = TR.editingClozeDeletion(), text = "[c+]", emphasis = true) {
+                    Toolbar.Action(label = TR.editingClozeDeletion(), icon = R.drawable.symbol_post_add, emphasis = true) {
                         insertCloze(AddClozeType.INCREMENT_NUMBER)
                     },
-                    Toolbar.Action(label = TR.editingClozeDeletionRepeat(), text = "[c]", emphasis = true) {
+                    Toolbar.Action(label = TR.editingClozeDeletionRepeat(), icon = R.drawable.symbol_data_array, emphasis = true) {
                         insertCloze(AddClozeType.SAME_NUMBER)
                     },
                 )

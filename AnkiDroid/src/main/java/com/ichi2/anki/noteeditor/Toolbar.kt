@@ -4,6 +4,10 @@ package com.ichi2.anki.noteeditor
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.ViewTreeObserver.OnGlobalFocusChangeListener
@@ -12,17 +16,22 @@ import android.widget.HorizontalScrollView
 import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,23 +39,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.ichi2.anki.CommonString
@@ -78,9 +89,11 @@ class Toolbar(
 
     private val focusListener = OnGlobalFocusChangeListener { _, _ -> updateVisibility() }
 
+    private val barColor = getColorFromAttr(context, CommonR.attr.colorSurfaceContainer)
+
     @VisibleForTesting
-    internal val scrollView =
-        HorizontalScrollView(context).apply {
+    internal val scrollView: HorizontalScrollView =
+        FadingToolbarScrollView(context, barColor).apply {
             id = R.id.toolbar_scrollview
             clipToPadding = false
             isHorizontalScrollBarEnabled = false
@@ -92,7 +105,7 @@ class Toolbar(
     internal val stackedControlsHeight get() = stacked.height
 
     init {
-        setBackgroundColor(getColorFromAttr(context, CommonR.attr.colorSurfaceContainer))
+        setBackgroundColor(barColor)
         scrollView.addView(
             composeToolbar(stacked = false),
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
@@ -204,6 +217,7 @@ class Toolbar(
                 context.getString(CommonString.insert_mathjax),
                 NoteEditorR.drawable.symbol_functions,
                 shortcut = 'm',
+                separated = true,
                 onLongClick = ::displayInsertMathJaxEquationsDialog,
                 onClick = { format(TextWrapper("\\(", "\\)")) },
             ),
@@ -211,6 +225,7 @@ class Toolbar(
                 context.getString(CommonString.insert_heading),
                 NoteEditorR.drawable.symbol_title,
                 shortcut = 'h',
+                separated = true,
                 onClick = ::displayInsertHeadingDialog,
             ),
             Action(
@@ -380,19 +395,61 @@ class Toolbar(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Draws a 24dp fade to [barColor] on whichever horizontal edge still has more formatting actions. */
+private class FadingToolbarScrollView(
+    context: Context,
+    private val barColor: Int,
+) : HorizontalScrollView(context) {
+    private val fadeWidth = 24f * context.resources.displayMetrics.density
+    private val transparentBar = ColorUtils.setAlphaComponent(barColor, 0)
+    private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init {
+        setOnScrollChangeListener { _, _, _, _, _ -> invalidate() }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (width <= 0 || height <= 0) return
+        val edge = fadeWidth.coerceAtMost(width / 2f)
+        val x = scrollX.toFloat()
+        if (canScrollHorizontally(-1)) {
+            fadePaint.shader = LinearGradient(x, 0f, x + edge, 0f, barColor, transparentBar, Shader.TileMode.CLAMP)
+            canvas.drawRect(x, 0f, x + edge, height.toFloat(), fadePaint)
+        }
+        if (canScrollHorizontally(1)) {
+            val right = x + width
+            fadePaint.shader = LinearGradient(right - edge, 0f, right, 0f, transparentBar, barColor, Shader.TileMode.CLAMP)
+            canvas.drawRect(right - edge, 0f, right, height.toFloat(), fadePaint)
+        }
+    }
+}
+
 @Composable
 private fun FormatActions(
     actions: List<Toolbar.Action>,
     stacked: Boolean,
 ) {
+    val touchTarget = MaterialTheme.foundation.spacing.touchTarget
     if (stacked) {
-        FlowRow(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 2.dp)) {
-            actions.forEach { FormatAction(it) }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = (maxWidth / touchTarget).toInt().coerceAtLeast(1)
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                actions.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { action ->
+                            FormatAction(action, Modifier.weight(1f))
+                        }
+                        repeat(columns - row.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
     } else {
-        Row(Modifier.padding(vertical = 2.dp)) {
-            actions.forEach { FormatAction(it, Modifier.padding(start = if (it.separated) 12.dp else 0.dp)) }
+        Row {
+            actions.forEach { FormatAction(it, Modifier.padding(start = if (it.separated) 8.dp else 0.dp)) }
         }
     }
 }
@@ -404,6 +461,9 @@ private fun FormatAction(
     modifier: Modifier = Modifier,
 ) {
     val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
     val contextClick =
         if (action.onLongClick != null) {
             Modifier.pointerInput(action.onLongClick) {
@@ -421,47 +481,54 @@ private fun FormatAction(
             Modifier
         }
 
-    val color = if (action.emphasis) foundation.colors.emphasis else foundation.colors.onBackground
+    // Cloze buttons are vector icons in Ink; standard formatting icons are Muted Ink.
+    val color =
+        when {
+            pressed -> scheme.onSecondaryContainer
+            action.emphasis -> foundation.colors.onBackground
+            else -> foundation.colors.onBackgroundMuted
+        }
     Box(
         modifier =
             modifier
                 .then(contextClick)
                 .widthIn(min = foundation.spacing.touchTarget, max = 84.dp)
                 .heightIn(min = foundation.spacing.touchTarget)
-                .combinedClickable(role = Role.Button, onClick = action.onClick, onLongClick = action.onLongClick)
-                .semantics { contentDescription = action.label }
-                .padding(horizontal = 6.dp),
+                .combinedClickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = action.onClick,
+                    onLongClick = action.onLongClick,
+                ).semantics { contentDescription = action.label }
+                .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (action.text != null) {
-            // Cloze marks are icons. Keep them intact at large font sizes and in RTL.
-            val style =
-                if (action.emphasis) {
-                    with(LocalDensity.current) {
-                        foundation.type.caption.copy(
-                            fontSize = 16.dp.toSp(),
-                            lineHeight = 20.dp.toSp(),
-                            textDirection = TextDirection.Ltr,
-                        )
-                    }
-                } else {
-                    foundation.type.button
-                }
-            Text(
-                action.text,
-                modifier = Modifier.clearAndSetSemantics {},
-                style = style,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        } else {
-            Icon(
-                painterResource(action.icon),
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = color,
-            )
+        Box(
+            modifier =
+                Modifier
+                    .then(if (action.text == null) Modifier.size(40.dp) else Modifier.heightIn(min = 40.dp).padding(horizontal = 6.dp))
+                    .clip(CircleShape)
+                    .background(if (pressed) scheme.secondaryContainer else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (action.text != null) {
+                Text(
+                    action.text,
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = foundation.type.button,
+                    color = color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Icon(
+                    painterResource(action.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = color,
+                )
+            }
         }
     }
 }
