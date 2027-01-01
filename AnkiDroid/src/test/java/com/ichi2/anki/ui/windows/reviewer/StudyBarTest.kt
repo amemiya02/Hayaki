@@ -35,7 +35,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -91,9 +90,14 @@ class StudyBarTest : RobolectricTest() {
         composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertIsDisplayed()
         val counts =
             composeRule
-                .onNodeWithText("8 new · 2 learning · 6 due", useUnmergedTree = true)
+                .onNodeWithText(" new", useUnmergedTree = true)
                 .assertIsDisplayed()
                 .getUnclippedBoundsInRoot()
+        composeRule.onNodeWithText("8", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("2", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(" learning", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("6", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(" due", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(counts.top >= name.bottom)
     }
 
@@ -173,21 +177,22 @@ class StudyBarTest : RobolectricTest() {
     }
 
     @Test
-    fun `only the current queue is underlined`() {
+    fun `only the current queue's word takes its signal colour`() {
         val text = targetContext.resources.studyCountsText(checkNotNull(studying.counts), LightSignals, Color.Gray, words = true)
 
-        val underlined = text.spanStyles.filter { it.item.textDecoration == TextDecoration.Underline }
-        assertEquals(listOf("8 new"), underlined.map { text.text.substring(it.start, it.end) })
+        val coloredWords = text.spanStyles.filter { it.item.color == LightSignals.new && it.end - it.start > 1 }
+        assertEquals(listOf("8 new"), coloredWords.map { text.text.substring(it.start, it.end) })
     }
 
     @Test
-    fun `a count of zero is not bold, with its word and without`() {
+    fun `a count of zero is regular weight, while non-zero counts are medium`() {
         val counts = StudyCounts(newCount = 0, learnCount = 2, reviewCount = 0, activeQueue = Counts.Queue.LRN)
 
         for (words in listOf(true, false)) {
             val text = targetContext.resources.studyCountsText(counts, LightSignals, Color.Gray, words)
-            val bold = text.spanStyles.filter { it.item.fontWeight == FontWeight.SemiBold }
-            assertEquals(listOf("2"), bold.map { text.text.substring(it.start, it.end) }, text.text)
+            val medium = text.spanStyles.filter { it.item.fontWeight == FontWeight.Medium }
+            val expected = if (words) listOf("2 learning", "2") else listOf("2")
+            assertEquals(expected, medium.map { text.text.substring(it.start, it.end) }, text.text)
         }
     }
 
@@ -222,7 +227,10 @@ class StudyBarTest : RobolectricTest() {
     fun `in a narrow study bar the words give way and the numbers stay`() {
         show(studying.copy(deckPath = listOf("日语", "eggrolls-JLPT10000")), Modifier.width(124.dp))
 
-        composeRule.onNodeWithText("8 · 2 · 6", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("8", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("2", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("6", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(" new", useUnmergedTree = true).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(countsDescription).assertIsDisplayed()
         composeRule.onNodeWithText(" · 6 min", useUnmergedTree = true).assertIsDisplayed()
     }
@@ -366,5 +374,56 @@ class StudyBarTest : RobolectricTest() {
         val withChip = composeRule.onNodeWithTag("study_bar_titles", useUnmergedTree = true).getUnclippedBoundsInRoot()
 
         assertEquals(atRest.bottom - atRest.top, withChip.bottom - withChip.top)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the loading placeholder and the loaded study bar have the same height`() {
+        var state by mutableStateOf(StudyBarState(isLoaded = false))
+        composeRule.setContent {
+            AnkiDroidTheme {
+                StudyBarTitles(state = state, modifier = Modifier.testTag("study_bar_titles"))
+            }
+        }
+
+        val placeholderBounds = composeRule.onNodeWithTag("study_bar_titles", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        composeRule.runOnUiThread {
+            state = studying
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.waitForIdle()
+        val loadedBounds = composeRule.onNodeWithTag("study_bar_titles", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertEquals(placeholderBounds.bottom - placeholderBounds.top, loadedBounds.bottom - loadedBounds.top)
+    }
+
+    @Test
+    fun `the progress line reserves 4dp height even when hidden or loading`() {
+        var isLoaded by mutableStateOf(false)
+        var progress by mutableStateOf<Float?>(null)
+        composeRule.setContent {
+            AnkiDroidTheme {
+                StudyProgress(progress = progress, isLoaded = isLoaded, modifier = Modifier.testTag("study_progress"))
+            }
+        }
+
+        val loadingBounds = composeRule.onNodeWithTag("study_progress").getUnclippedBoundsInRoot()
+        assertEquals(4.dp, loadingBounds.bottom - loadingBounds.top)
+
+        composeRule.runOnUiThread {
+            isLoaded = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.waitForIdle()
+        val hiddenBounds = composeRule.onNodeWithTag("study_progress").getUnclippedBoundsInRoot()
+        assertEquals(4.dp, hiddenBounds.bottom - hiddenBounds.top)
+
+        composeRule.runOnUiThread {
+            progress = 0.4f
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.waitForIdle()
+        val activeBounds = composeRule.onNodeWithTag("study_progress").getUnclippedBoundsInRoot()
+        assertEquals(4.dp, activeBounds.bottom - activeBounds.top)
     }
 }

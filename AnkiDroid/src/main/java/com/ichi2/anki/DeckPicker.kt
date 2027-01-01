@@ -133,6 +133,7 @@ import com.ichi2.anki.common.destinations.DeferredNavigation
 import com.ichi2.anki.common.destinations.PreferencesDestination
 import com.ichi2.anki.common.destinations.ReviewDeckDestination
 import com.ichi2.anki.common.destinations.StudyOptionsDestination
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.common.preferences.sharedPrefs
@@ -202,6 +203,7 @@ import com.ichi2.anki.introduction.EXTRA_SYNC_SERVER_SETUP
 import com.ichi2.anki.introduction.WelcomeFragment
 import com.ichi2.anki.introduction.hasCollectionStoragePermissions
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.sched.DeckNode
 import com.ichi2.anki.mediacheck.MediaCheckFragment
 import com.ichi2.anki.multiprofile.ProfileManager
@@ -544,9 +546,13 @@ open class DeckPicker :
             ActivityResultContracts.StartActivityForResult(),
             DeckPickerActivityResultCallback {
                 if (it.resultCode == FinishedFragment.RESULT_STUDY_SELECTED_DECK) {
+                    val start =
+                        it.data?.let { data ->
+                            IntentCompat.getParcelableExtra(data, FinishedFragment.EXTRA_STUDY_START, StudyStart::class.java)
+                        }
                     launchCatchingTask {
                         focusSelectedDeck(withCol { decks.selected() })
-                        openReviewer()
+                        openReviewer(start)
                     }
                 }
             },
@@ -754,9 +760,9 @@ open class DeckPicker :
             )
         }
 
-        registerStudyOptionsStudyHandler {
+        registerStudyOptionsStudyHandler { start ->
             Timber.d("Opening study screen from DeckPicker's study options panel")
-            openReviewer()
+            openReviewer(start)
         }
 
         registerStudyOptionsAddEditReminderHandler { did: DeckId ->
@@ -2523,14 +2529,17 @@ open class DeckPicker :
         viewModel.scheduleReviewReminders(deckId)
     }
 
-    private fun openReviewerOrStudyOptions(selectionType: DeckSelectionType) {
+    private fun openReviewerOrStudyOptions(
+        selectionType: DeckSelectionType,
+        start: StudyStart? = null,
+    ) {
         when (selectionType) {
             DeckSelectionType.DEFAULT -> {
                 if (tryShowStudyOptionsPanel()) return
-                openReviewer()
+                openReviewer(start)
             }
             DeckSelectionType.SHOW_STUDY_OPTIONS -> openStudyOptions()
-            DeckSelectionType.SKIP_STUDY_OPTIONS -> openReviewer()
+            DeckSelectionType.SKIP_STUDY_OPTIONS -> openReviewer(start)
         }
     }
 
@@ -2562,15 +2571,29 @@ open class DeckPicker :
             updateDeckList()
         }
 
-        val study =
+        val (study, start) =
             withCol {
                 decks.select(did)
-                currentDeckStudyState()
+                val deckStudy = currentDeckStudyState()
+                val total = deckStudy.newCardsAvailable + deckStudy.learningCardsAvailable + deckStudy.reviewCardsAvailable
+                val deckStart =
+                    StudyStart(
+                        deckId = did,
+                        deckPath = Decks.path(decks.name(did)),
+                        new = deckStudy.newCardsAvailable,
+                        learning = deckStudy.learningCardsAvailable,
+                        due = deckStudy.reviewCardsAvailable,
+                        minutes =
+                            viewModel.flowOfDeckListScreen.value
+                                ?.takeIf { it.dueToday == total }
+                                ?.minutesLeft,
+                    )
+                deckStudy to deckStart
             }
         focusSelectedDeck(did)
 
         if (study.availability == StudyAvailability.CardsAvailable) {
-            openReviewerOrStudyOptions(selectionType)
+            openReviewerOrStudyOptions(selectionType, start)
             return
         }
 
@@ -2725,17 +2748,28 @@ open class DeckPicker :
         if (showsStandaloneScreen || launchStudyAllJob?.isActive == true) return
         launchStudyAllJob =
             launchCatchingTask {
-                val deckId =
+                val start =
                     withCol {
                         // The Engine includes each child Deck in the queue of its top-level parent.
                         val next =
                             sched.deckDueTree().children.firstOrNull(DeckNode::hasCardsReadyToStudy)
                                 ?: return@withCol null
                         decks.select(next.did)
-                        next.did
+                        val total = next.newCount + next.lrnCount + next.revCount
+                        StudyStart(
+                            deckId = next.did,
+                            deckPath = Decks.path(next.fullDeckName),
+                            new = next.newCount,
+                            learning = next.lrnCount,
+                            due = next.revCount,
+                            minutes =
+                                viewModel.flowOfDeckListScreen.value
+                                    ?.takeIf { it.dueToday == total }
+                                    ?.minutesLeft,
+                        )
                     } ?: return@launchCatchingTask
-                focusSelectedDeck(deckId)
-                openReviewer()
+                focusSelectedDeck(start.deckId)
+                openReviewer(start)
             }
     }
 
@@ -2744,9 +2778,27 @@ open class DeckPicker :
         viewModel.focusedDeck = deckId
     }
 
-    private fun openReviewer() {
+    private fun openReviewer(start: StudyStart? = null) {
         Timber.i("Opening Reviewer")
-        reviewLauncher.navigate(ReviewDeckDestination.CurrentDeck)
+        reviewLauncher.navigate(ReviewDeckDestination.CurrentDeck(start ?: studyStartForCurrentDeck()))
+    }
+
+    private fun studyStartForCurrentDeck(): StudyStart? {
+        val deckId = viewModel.focusedDeck ?: return null
+        val node = viewModel.dueTree?.find(deckId) ?: return null
+        val total = node.newCount + node.lrnCount + node.revCount
+        val minutes =
+            viewModel.flowOfDeckListScreen.value
+                ?.takeIf { it.dueToday == total }
+                ?.minutesLeft
+        return StudyStart(
+            deckId = node.did,
+            deckPath = Decks.path(node.fullDeckName),
+            new = node.newCount,
+            learning = node.lrnCount,
+            due = node.revCount,
+            minutes = minutes,
+        )
     }
 
     private fun createSubDeckDialog(did: DeckId) {

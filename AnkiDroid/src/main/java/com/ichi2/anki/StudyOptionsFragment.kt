@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.os.BundleCompat
 import androidx.core.text.HtmlCompat
 import androidx.core.text.parseAsHtml
 import androidx.core.view.MenuProvider
@@ -39,6 +40,7 @@ import anki.collection.OpChanges
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.backend.stripHTMLScriptAndStyleTags
 import com.ichi2.anki.common.crashreporting.CrashReportService
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
 import com.ichi2.anki.libanki.DeckId
@@ -112,7 +114,10 @@ class StudyOptionsFragment :
                             scrollState = scrollState,
                             inPane = fragmented,
                             mediaDir = viewModel.mediaDir,
-                            onStart = { if (flow != null) flow.startStudy() else parentFragmentManager.setStudyOptionsStudyResult() },
+                            onStart = {
+                                val start = shownState.toStudyStart()
+                                if (flow != null) flow.startStudy(start) else parentFragmentManager.setStudyOptionsStudyResult(start)
+                            },
                             onCustomStudy = ::showCustomStudyContextMenu,
                         )
                     }
@@ -364,10 +369,12 @@ class StudyOptionsFragment :
             )
         }
 
-        fun FragmentActivity.registerStudyOptionsStudyHandler(action: () -> Unit) {
-            setFragmentResultListener(REQUEST_STUDY_OPTIONS_STUDY) { _, _ ->
+        private const val RESULT_STUDY_START = "result_study_start"
+
+        fun FragmentActivity.registerStudyOptionsStudyHandler(action: (StudyStart?) -> Unit) {
+            setFragmentResultListener(REQUEST_STUDY_OPTIONS_STUDY) { _, bundle ->
                 Timber.i("Received fragment result from study options fragment to start studying")
-                action()
+                action(BundleCompat.getParcelable(bundle, RESULT_STUDY_START, StudyStart::class.java))
             }
         }
 
@@ -379,8 +386,11 @@ class StudyOptionsFragment :
             }
         }
 
-        private fun FragmentManager.setStudyOptionsStudyResult() {
-            setFragmentResult(REQUEST_STUDY_OPTIONS_STUDY, Bundle())
+        private fun FragmentManager.setStudyOptionsStudyResult(start: StudyStart? = null) {
+            setFragmentResult(
+                REQUEST_STUDY_OPTIONS_STUDY,
+                Bundle().apply { putParcelable(RESULT_STUDY_START, start) },
+            )
         }
 
         private fun FragmentManager.setStudyOptionsAddEditReminderResult(did: DeckId) {

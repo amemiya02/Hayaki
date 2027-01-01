@@ -218,13 +218,15 @@ class FinishedFragment :
     /** Goes straight on to studying the selected Deck. The Deck Picker reopens the study screen itself. */
     private fun openStudyScreenAndFinish() {
         Timber.i("opening the study screen")
+        val start = viewModel.finishedState.value?.nextDeckStart
         if (hasScreenResultCaller()) {
-            finishScreen(RESULT_STUDY_SELECTED_DECK)
+            val data = start?.let { Intent().putExtra(EXTRA_STUDY_START, it) }
+            finishScreen(RESULT_STUDY_SELECTED_DECK, data)
             return
         }
         val host = requireActivity()
         finishScreen()
-        host.startActivity(with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck.toIntent() })
+        host.startActivity(with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck(start).toIntent() })
     }
 
     /**
@@ -251,6 +253,8 @@ class FinishedFragment :
     companion object {
         /** The person went on to study the Deck which is now selected */
         const val RESULT_STUDY_SELECTED_DECK = Activity.RESULT_FIRST_USER
+
+        const val EXTRA_STUDY_START = "study_start"
 
         /** Not the default key: the Deck Picker, which hosts this screen, listens to that one */
         internal const val REQUEST_CUSTOM_STUDY = "FinishedFragment.customStudy"

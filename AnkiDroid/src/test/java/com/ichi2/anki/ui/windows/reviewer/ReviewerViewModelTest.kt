@@ -964,6 +964,93 @@ class ReviewerViewModelTest : RobolectricTest() {
             assertEquals(1, col.noteCount())
         }
 
+    @Test
+    fun `after a Rating, displayedSide stays on ANSWER with pendingRating until the next question paints`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            val paints = mutableListOf<CardPaintRequest>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.cardPaintFlow.toList(paints)
+            }
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+            val answerPaint = paints.last()
+            assertEquals(DisplayedCardSide.ANSWER, answerPaint.side)
+            assertEquals(DisplayedCardSide.ANSWER, viewModel.displayedSide.value)
+
+            viewModel.answerCard(Rating.GOOD)
+            runCurrent()
+
+            // Before the next Card's question paints, Ratings stay on screen with GOOD held.
+            assertEquals(DisplayedCardSide.ANSWER, viewModel.displayedSide.value)
+            assertEquals(Rating.GOOD, viewModel.pendingRatingFlow.value)
+            val nextQuestionPaint = paints.last()
+            assertEquals(DisplayedCardSide.QUESTION, nextQuestionPaint.side)
+
+            // Stale paint signal is ignored.
+            viewModel.onSidePainted(answerPaint.card, answerPaint.renderVersion, DisplayedCardSide.QUESTION)
+            assertEquals(DisplayedCardSide.ANSWER, viewModel.displayedSide.value)
+            assertEquals(Rating.GOOD, viewModel.pendingRatingFlow.value)
+
+            // Matching paint signal flips displayedSide and clears pendingRating.
+            viewModel.onSidePainted(nextQuestionPaint.card, nextQuestionPaint.renderVersion, DisplayedCardSide.QUESTION)
+            assertEquals(DisplayedCardSide.QUESTION, viewModel.displayedSide.value)
+            assertNull(viewModel.pendingRatingFlow.value)
+        }
+
+    @Test
+    fun `a Show answer tap while the next Card is painting waits for paint and flips Card 2 without rating it`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            val paints = mutableListOf<CardPaintRequest>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.cardPaintFlow.toList(paints)
+            }
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.GOOD)
+            runCurrent()
+            val nextQuestionPaint = paints.last()
+            assertEquals(1, revlogCount())
+
+            // Tap Show answer before Card 2 paints: queued, does not flip yet.
+            viewModel.onShowAnswer()
+            runCurrent()
+            assertFalse(viewModel.showingAnswer.value)
+            assertEquals(1, revlogCount())
+
+            // Once Card 2 paints, the queued Show answer runs cleanly.
+            viewModel.onSidePainted(nextQuestionPaint.card, nextQuestionPaint.renderVersion, DisplayedCardSide.QUESTION)
+            runCurrent()
+            assertTrue(viewModel.showingAnswer.value)
+            assertEquals(1, revlogCount())
+        }
+
+    @Test
+    fun `if the WebView paint callback never fires, the 120ms fallback reveals Show answer`() =
+        runTest {
+            addBasicNote("one")
+            addBasicNote("two")
+            val viewModel = startStudying()
+            viewModel.onShowAnswer()
+            advanceUntilIdle()
+
+            viewModel.answerCard(Rating.GOOD)
+            runCurrent()
+            assertEquals(DisplayedCardSide.ANSWER, viewModel.displayedSide.value)
+            assertEquals(Rating.GOOD, viewModel.pendingRatingFlow.value)
+
+            advanceTimeBy(150)
+            runCurrent()
+            assertEquals(DisplayedCardSide.QUESTION, viewModel.displayedSide.value)
+            assertNull(viewModel.pendingRatingFlow.value)
+        }
+
     private companion object {
         const val MAX_CALLS_BEFORE_NEXT_CARD = 7
     }

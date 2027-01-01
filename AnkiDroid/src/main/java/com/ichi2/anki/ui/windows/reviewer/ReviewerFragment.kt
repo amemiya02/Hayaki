@@ -39,6 +39,8 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import anki.scheduler.CardAnswer.Rating
 import com.google.android.material.snackbar.Snackbar
 import com.ichi2.anki.AnkiDroidJsAPI
@@ -55,6 +57,7 @@ import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.DeckOptionsDestination
 import com.ichi2.anki.common.destinations.PreferencesDestination
 import com.ichi2.anki.common.destinations.StatisticsDestination
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.utils.android.isRobolectric
 import com.ichi2.anki.common.utils.dp
@@ -138,6 +141,10 @@ class ReviewerFragment :
 
     @VisibleForTesting
     internal val binding get() = requireView() as ReviewerLayout
+
+    /** Hook for tests to hold or release WebView visual-state paint notifications. */
+    @VisibleForTesting
+    internal var visualStateCallbackScheduler: ((CardPaintRequest, () -> Unit) -> Unit)? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -340,6 +347,9 @@ class ReviewerFragment :
     ) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Match the Card frame's cardSheet (Light) or studyCanvas (Dark/Black) before the page paints.
+        binding.webViewLayout.setBackgroundColor(binding.cardFrameBackgroundColor)
+
         binding.backButton.setContent {
             AnkiDroidTheme {
                 StudyBackButton(onClick = { finishScreen() })
@@ -423,6 +433,10 @@ class ReviewerFragment :
             navigate(destination)
         }
 
+        viewModel.cardPaintFlow.collectInViewLifecycle(Lifecycle.State.STARTED) { request ->
+            scheduleVisualStateCallback(request)
+        }
+
         binding.webViewContainer.setFrameStyle()
 
         // an auto-advancing session must not fall asleep in the middle
@@ -441,7 +455,32 @@ class ReviewerFragment :
     override fun onWebViewRecreated() {
         if (jsApiDelegate.isInitialized()) jsApi.cancelSpeechRecognition()
         super.onWebViewRecreated()
+        binding.webViewLayout.setBackgroundColor(binding.cardFrameBackgroundColor)
         setRenderWorkaround(requireActivity())
+    }
+
+    private fun scheduleVisualStateCallback(request: CardPaintRequest) {
+        val owner = viewLifecycleOwner
+        val client = reviewerWebViewClient
+        val onPainted = {
+            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                client === reviewerWebViewClient &&
+                request.card === viewModel.currentCard &&
+                request.renderVersion == viewModel.cardTemplateRenderVersion
+            ) {
+                viewModel.onSidePainted(request.card, request.renderVersion, request.side)
+            }
+        }
+        visualStateCallbackScheduler?.let { scheduler ->
+            scheduler(request, onPainted)
+            return
+        }
+        val webView = webViewLayout.getChildAt(0) as? WebView
+        if (!isRobolectric && webView != null && WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) {
+            WebViewCompat.postVisualStateCallback(webView, request.renderVersion.toLong()) { onPainted() }
+        } else {
+            webViewLayout.post { onPainted() }
+        }
     }
 
     override fun onDestroyView() {
@@ -597,18 +636,23 @@ class ReviewerFragment :
         val answerArea = binding.answerArea
         answerArea.setContent {
             AnkiDroidTheme {
-                val isAnswerShown by viewModel.showingAnswer.collectAsStateWithLifecycle()
+                val displayedSide by viewModel.displayedSide.collectAsStateWithLifecycle()
+                val pendingRating by viewModel.pendingRatingFlow.collectAsStateWithLifecycle()
+                val cardKey by viewModel.displayedCardKeyFlow.collectAsStateWithLifecycle()
                 val nextTimes by viewModel.answerButtonsNextTimeFlow.collectAsStateWithLifecycle()
                 val minWidth = ratingsMinWidth(columns = 2)
                 LaunchedEffect(minWidth) { answerArea.minimumWidth = minWidth }
                 BoxWithConstraints {
                     AnswerArea(
-                        isAnswerShown = isAnswerShown,
+                        isAnswerShown = displayedSide == DisplayedCardSide.ANSWER,
                         nextTimes = nextTimes,
                         onRatingClicked = { viewModel.answerCard(it) },
                         onShowAnswerClicked = { viewModel.onShowAnswer() },
+                        cardKey = cardKey,
+                        pendingRating = pendingRating,
                         showHardAndEasyButtons = showHardAndEasyButtons,
                         isNarrow = isInStudyBar && constraints.maxWidth < ratingsMinWidth(columns = 4),
+                        inStudyBar = isInStudyBar,
                         buttonsHeightPercentage = buttonsHeightPercentage,
                         onShowAnswerPressTooShort = {
                             if (!hasShownPressHint) {
@@ -653,7 +697,7 @@ class ReviewerFragment :
         binding.studyProgress.setContent {
             AnkiDroidTheme {
                 val state by viewModel.studyBarFlow.collectAsStateWithLifecycle()
-                StudyProgress(state.progress)
+                StudyProgress(state.progress, isLoaded = state.isLoaded)
             }
         }
     }
@@ -826,10 +870,7 @@ class ReviewerFragment :
      * of [Prefs.toolbarPosition], [Prefs.frameStyle] and `Hide answer buttons`
      */
     private fun setupMargins() {
-        if (Prefs.toolbarPosition == ToolbarPosition.BOTTOM && !isBigScreen) {
-            binding.bottomLayout.showDividers =
-                LinearLayout.SHOW_DIVIDER_MIDDLE or LinearLayout.SHOW_DIVIDER_BEGINNING
-        }
+        // AnswerArea owns its 12dp top / 8dp bottom spacing directly.
     }
 
     private fun setupAnswerTimer() {
@@ -1137,7 +1178,17 @@ class ReviewerFragment :
     companion object {
         const val RESULT_DEFAULT = 50
         const val RESULT_NO_MORE_CARDS = 52
+        const val ARG_STUDY_START = "study_start"
 
-        fun getIntent(context: Context): Intent = CardViewerActivity.getIntent(context, ReviewerFragment::class)
+        fun getIntent(
+            context: Context,
+            start: StudyStart? = null,
+        ): Intent {
+            val arguments =
+                start?.let {
+                    Bundle().apply { putParcelable(ARG_STUDY_START, it) }
+                }
+            return CardViewerActivity.getIntent(context, ReviewerFragment::class, arguments)
+        }
     }
 }

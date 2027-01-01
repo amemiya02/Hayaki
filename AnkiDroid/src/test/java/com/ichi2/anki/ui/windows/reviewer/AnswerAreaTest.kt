@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -197,7 +198,7 @@ class AnswerAreaTest : RobolectricTest() {
         isAnswerShown = true
 
         val rating = composeRule.onNodeWithText(good)
-        assertEquals(56.dp, showAnswerBounds.bottom - showAnswerBounds.top)
+        assertEquals(64.dp, showAnswerBounds.bottom - showAnswerBounds.top)
         assertEquals(rating.getUnclippedBoundsInRoot().bottom, showAnswerBounds.bottom)
         assertEquals(labelSize(good), label)
     }
@@ -411,5 +412,57 @@ class AnswerAreaTest : RobolectricTest() {
         composeRule.mainClock.advanceTimeBy(300)
         composeRule.onNodeWithText(good).performClick()
         assertEquals(listOf("show", "GOOD"), presses)
+    }
+
+    @Test
+    fun `a tap while waiting for the next Card to paint queues Show answer instead of rating again`() {
+        val ratings = mutableListOf<Rating>()
+        var reveals = 0
+        composeRule.setContent {
+            AnkiDroidTheme {
+                AnswerArea(
+                    isAnswerShown = true,
+                    nextTimes = null,
+                    pendingRating = Rating.GOOD,
+                    onRatingClicked = { ratings += it },
+                    onShowAnswerClicked = { reveals++ },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(again).performClick()
+
+        assertEquals(emptyList(), ratings)
+        assertEquals(1, reveals)
+    }
+
+    @Test
+    fun `reveal crossfade keeps both layers active mid-transition so the area never blanks`() {
+        var isAnswerShown by mutableStateOf(false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            AnkiDroidTheme {
+                AnswerArea(
+                    isAnswerShown = isAnswerShown,
+                    nextTimes = null,
+                    onRatingClicked = {},
+                    onShowAnswerClicked = {},
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.runOnUiThread {
+            isAnswerShown = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(48)
+
+        // Ratings are already displayed during the 90ms crossfade
+        composeRule.onNodeWithText(good).assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(200)
+        composeRule.onNodeWithText(showAnswer).assertIsNotDisplayed()
+        composeRule.onNodeWithText(good).assertIsDisplayed()
     }
 }

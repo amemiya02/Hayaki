@@ -7,8 +7,10 @@ import androidx.lifecycle.viewModelScope
 import anki.collection.OpChanges
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CollectionManager.withOpenColOrNull
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.libanki.Collection
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.libanki.mediaFolder
 import com.ichi2.anki.observability.undoableOp
 import com.ichi2.anki.progress.HasProgress
@@ -227,3 +229,16 @@ fun StudyOptionsState.deckIdOrNull(): DeckId? =
         is StudyOptionsState.Empty -> deckId
         is StudyOptionsState.Loading -> null
     }
+
+internal fun StudyOptionsState.toStudyStart(): StudyStart? {
+    val deckId = deckIdOrNull() ?: return null
+    val deckName = deckNameOrNull() ?: return null
+    val data = dataOrNull() ?: return null
+    return StudyStart(
+        deckId = deckId,
+        deckPath = Decks.path(deckName),
+        new = data.newCardsToday,
+        learning = data.lrnCardsToday,
+        due = data.revCardsToday,
+    )
+}

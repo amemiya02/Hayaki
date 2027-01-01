@@ -31,6 +31,7 @@ import anki.collection.OpChanges
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.common.destinations.DeferredNavigation
 import com.ichi2.anki.common.destinations.ReviewDeckDestination
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction
 import com.ichi2.anki.dialogs.customstudy.CustomStudyDialog.CustomStudyAction.Companion.REQUEST_KEY
@@ -88,9 +89,9 @@ class StudyOptionsFlowFragment :
         }
     }
 
-    internal fun startStudy() {
+    internal fun startStudy(start: StudyStart? = null) {
         val activity = requireActivity()
-        val reviewer = with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck.toIntent() }
+        val reviewer = with(DeferredNavigation) { ReviewDeckDestination.CurrentDeck(start).toIntent() }
         reviewer.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT)
         startActivity(reviewer)
         if (activity is StudyOptionsActivity) activity.finish()

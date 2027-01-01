@@ -28,6 +28,7 @@ import com.ichi2.anki.common.destinations.DeckOptionsDestination
 import com.ichi2.anki.common.destinations.DeckOptionsEntry
 import com.ichi2.anki.common.destinations.NoteEditorDestination
 import com.ichi2.anki.common.destinations.StatisticsDestination
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.launchCatchingIO
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.CardId
@@ -71,9 +72,13 @@ import com.ichi2.anki.utils.ext.getLongOrNull
 import com.ichi2.anki.utils.ext.setUserFlagForCards
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -123,7 +128,42 @@ class ReviewerViewModel(
     val undoLabelFlow = MutableStateFlow<String?>(null)
     val redoLabelFlow = MutableStateFlow<String?>(null)
     val countsFlow = savedStateHandle.getMutableStateFlow(KEY_COUNTS, StudyCounts())
-    val studyBarFlow = MutableStateFlow(StudyBarState())
+    val studyBarFlow =
+        MutableStateFlow(
+            savedStateHandle.get<StudyStart>(ReviewerFragment.ARG_STUDY_START)?.toInitialStudyBarState()
+                ?: StudyBarState(isLoaded = false),
+        )
+
+    private val mutableDisplayedSide =
+        MutableStateFlow(if (showingAnswer.value) DisplayedCardSide.ANSWER else DisplayedCardSide.QUESTION)
+
+    /** Which side of the Card has actually been painted: the answer buttons follow this, while logic follows [showingAnswer]. */
+    val displayedSide: StateFlow<DisplayedCardSide> = mutableDisplayedSide.asStateFlow()
+
+    private val mutablePendingRating = MutableStateFlow<Rating?>(null)
+
+    /** The Rating chosen on the current Card while waiting for the next question to paint. */
+    val pendingRatingFlow: StateFlow<Rating?> = mutablePendingRating.asStateFlow()
+
+    private val mutableDisplayedCardKey = MutableStateFlow(0)
+
+    /** Changes only when a new Card's question is committed to the screen, resetting button interaction sources. */
+    val displayedCardKeyFlow: StateFlow<Int> = mutableDisplayedCardKey.asStateFlow()
+
+    /** Emitted after `_showQuestion` or `_showAnswer` is sent to the WebView so the fragment can schedule a visual state callback. */
+    val cardPaintFlow = MutableSharedFlow<CardPaintRequest>(extraBufferCapacity = 1)
+
+    @Volatile
+    private var pendingPaint: CardPaintRequest? = null
+
+    @Volatile
+    private var questionPaintedSignal =
+        CompletableDeferred<Unit>().apply {
+            if (showingAnswer.value) complete(Unit)
+        }
+
+    private var paintFallbackJob: Job? = null
+
     val typeAnswerFlow = MutableStateFlow<TypeAnswer?>(null)
     val onTypedAnswerResultFlow = MutableSharedFlow<CompletableDeferred<String>>()
     val onCardUpdatedFlow = MutableSharedFlow<Unit>()
@@ -311,6 +351,8 @@ class ReviewerViewModel(
                     val state = requestedQueue.await() ?: return@withLock
                     if (state.timeboxReached != null) return@withLock
                     if (!requestedSide) {
+                        // A Card Template script running on screen means the question is already rendered.
+                        questionPaintedSignal.complete(Unit)
                         showAnswerInternal()
                     } else if (rating != null) {
                         answerCardInternal(rating)
@@ -446,6 +488,8 @@ class ReviewerViewModel(
     private suspend fun showAnswerInternal() {
         Timber.v("ReviewerViewModel::onShowAnswer")
         mutationSignal.await()
+        questionPaintedSignal.await()
+        if (timeBoxReachedFlow.value != null || queueState.await() == null) return
 
         val typedAnswerResult = CompletableDeferred<String>()
         if (typeAnswerFlow.value != null) {
@@ -764,6 +808,7 @@ class ReviewerViewModel(
         Timber.v("ReviewerViewModel::showQuestion")
         resetCardTemplateHooks()
         super.showQuestion()
+        requestSidePaint(DisplayedCardSide.QUESTION)
         // once for each Card that comes up: drawn again, its states have been changed already
         if (!mutationSignal.isCompleted) {
             runStateMutationHook()
@@ -778,6 +823,48 @@ class ReviewerViewModel(
     override suspend fun showAnswer() {
         resetCardTemplateHooks()
         super.showAnswer()
+        requestSidePaint(DisplayedCardSide.ANSWER)
+    }
+
+    private fun requestSidePaint(side: DisplayedCardSide) {
+        val request = CardPaintRequest(currentCard, cardTemplateRenderVersion, side)
+        synchronized(this) {
+            pendingPaint = request
+            paintFallbackJob?.cancel()
+            paintFallbackJob =
+                viewModelScope.launch {
+                    delay(PAINT_FALLBACK_MILLIS)
+                    commitSidePainted(request)
+                }
+        }
+        cardPaintFlow.tryEmit(request)
+    }
+
+    /** Called from `WebViewCompat.postVisualStateCallback` once the WebView has painted [side] for [card] at [renderVersion]. */
+    fun onSidePainted(
+        card: Deferred<Card>,
+        renderVersion: Int,
+        side: DisplayedCardSide,
+    ) {
+        val current = pendingPaint ?: return
+        if (current.card !== card || current.renderVersion != renderVersion || current.side != side) return
+        commitSidePainted(current)
+    }
+
+    @Synchronized
+    private fun commitSidePainted(request: CardPaintRequest) {
+        if (pendingPaint !== request) return
+        pendingPaint = null
+        paintFallbackJob?.cancel()
+        paintFallbackJob = null
+        mutablePendingRating.value = null
+        if (request.side == DisplayedCardSide.QUESTION) {
+            mutableDisplayedCardKey.value = cardsDone
+            mutableDisplayedSide.value = DisplayedCardSide.QUESTION
+            questionPaintedSignal.complete(Unit)
+        } else {
+            mutableDisplayedSide.value = DisplayedCardSide.ANSWER
+        }
     }
 
     private suspend fun resetCardTemplateHooks() {
@@ -847,6 +934,10 @@ class ReviewerViewModel(
         if (state.timeboxReached != null || state.topCard !== card) {
             Timber.i("Ignored a Rating: the queue has changed since its Card was shown")
             return
+        }
+
+        if (mutableDisplayedSide.value == DisplayedCardSide.ANSWER) {
+            mutablePendingRating.value = rating
         }
 
         lateinit var answer: CardAnswer
@@ -950,7 +1041,11 @@ class ReviewerViewModel(
             timeBoxReachedFlow.value = it
         }
         // also if another change was told so while this one waited
-        if (timeBoxReachedFlow.value != null) return
+        if (timeBoxReachedFlow.value != null) {
+            mutablePendingRating.value = null
+            mutableDisplayedSide.value = DisplayedCardSide.QUESTION
+            return
+        }
         // The queue has changed again since, and whoever changed it is loading the Card.
         if (queueState !== nextState) return
         if (state == null) {
@@ -967,6 +1062,9 @@ class ReviewerViewModel(
             // If it was pressed earlier, it is already waiting on the pending signal: keep it.
             if (mutationSignal.isCompleted) {
                 mutationSignal = CompletableDeferred()
+            }
+            if (questionPaintedSignal.isCompleted) {
+                questionPaintedSignal = CompletableDeferred()
             }
             // last: whoever sees this Card also waits for its custom scheduler
             currentCard = CompletableDeferred(card)
@@ -1292,5 +1390,25 @@ class ReviewerViewModel(
         private const val KEY_TEMPLATE_FULLSCREEN = "cardTemplateFullscreenMode"
         private const val KEY_PREVIOUS_CARD_ID = "key_previous_card_id"
         private const val KEY_COUNTS = "counts"
+
+        /** Maximum wait for WebView's visual state callback before swapping buttons anyway (120ms Answer Rule). */
+        const val PAINT_FALLBACK_MILLIS = 120L
     }
 }
+
+enum class DisplayedCardSide { QUESTION, ANSWER }
+
+data class CardPaintRequest(
+    val card: Deferred<Card>,
+    val renderVersion: Int,
+    val side: DisplayedCardSide,
+)
+
+private fun StudyStart.toInitialStudyBarState() =
+    StudyBarState(
+        deckPath = deckPath,
+        counts = StudyCounts(newCount = new, learnCount = learning, reviewCount = due, activeQueue = null),
+        minutesLeft = minutes,
+        progress = 0f,
+        isLoaded = true,
+    )

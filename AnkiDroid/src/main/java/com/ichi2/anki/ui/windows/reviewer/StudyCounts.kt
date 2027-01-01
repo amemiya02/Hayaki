@@ -15,7 +15,7 @@ data class StudyCounts(
     val newCount: Int = 0,
     val learnCount: Int = 0,
     val reviewCount: Int = 0,
-    val activeQueue: Counts.Queue = Counts.Queue.NEW,
+    val activeQueue: Counts.Queue? = Counts.Queue.NEW,
 ) : Parcelable {
     constructor(state: CurrentQueueState) : this(
         newCount = state.counts.new,

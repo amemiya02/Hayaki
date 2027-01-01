@@ -13,11 +13,11 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.compose.ui.platform.ComposeView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.content.res.use
 import androidx.core.view.isVisible
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
@@ -42,6 +42,19 @@ import com.ichi2.anki.common.android.R as CommonR
 internal class ReviewerLayout(
     context: Context,
 ) : CoordinatorLayout(context) {
+    private val isLightTheme: Boolean =
+        context.obtainStyledAttributes(intArrayOf(androidx.appcompat.R.attr.isLightTheme)).use {
+            it.getBoolean(0, true)
+        }
+
+    /** White cardSheet in Light, study canvas in Dark and Black (ADR-0011), before the Card paints. */
+    internal val cardFrameBackgroundColor: Int =
+        if (isLightTheme) {
+            color(com.google.android.material.R.attr.colorSurfaceContainerLowest)
+        } else {
+            color(CommonR.attr.foundationStudyCanvas)
+        }
+
     val mainLayout = column(R.id.main_layout)
     val studyBar = column(R.id.study_bar)
     val toolsLayout = ConstraintLayout(context).apply { id = R.id.tools_layout }
@@ -59,7 +72,7 @@ internal class ReviewerLayout(
             id = R.id.reviewer_menu_view
         }
     val studyProgress = ComposeView(context).apply { id = R.id.study_progress }
-    val webViewContainer = card(R.id.web_view_container).apply { setCardBackgroundColor(color(CommonR.attr.foundationStudyCanvas)) }
+    val webViewContainer = card(R.id.web_view_container).apply { setCardBackgroundColor(cardFrameBackgroundColor) }
     val webViewLayout = TypeAnswerWebViewLayout(context, null).apply { id = R.id.web_view_layout }
     val cardIndicators = LinearLayout(context).apply { id = R.id.card_indicators }
     val flagIcon =
@@ -148,8 +161,11 @@ internal class ReviewerLayout(
         val barWidth = available - toolsLayout.marginStart - toolsLayout.marginEnd
         val params = answerArea.layoutParams as ConstraintLayout.LayoutParams
         titlesWidth = max(titlesWidth, studyBarTitles.minimumWidth)
-        val titlesEnd = backButton.marginStart + backButton.layoutParams.width + titlesWidth
-        val menuWidth = barWidth * (reviewerMenuView.layoutParams as ConstraintLayout.LayoutParams).matchConstraintPercentWidth
+        val titlesEnd =
+            backButton.marginStart + backButton.layoutParams.width + studyBarTitles.marginStart + titlesWidth + studyBarTitles.marginEnd
+        val menuWidth =
+            barWidth * (reviewerMenuView.layoutParams as ConstraintLayout.LayoutParams).matchConstraintPercentWidth +
+                reviewerMenuView.marginEnd
         val lastStart = barWidth - ceil(menuWidth).toInt() - timerWidth() - answerArea.minimumWidth
         val start = max((barWidth - params.matchConstraintMaxWidth) / 2, min(titlesEnd, lastStart))
         if (params.marginStart != start) answerArea.updateLayoutParams<ConstraintLayout.LayoutParams> { marginStart = start }
@@ -163,15 +179,11 @@ internal class ReviewerLayout(
 
     private fun addStudyBar() {
         val parent = ConstraintLayout.LayoutParams.PARENT_ID
-        toolsLayout.minimumHeight = dp(56)
-        toolsLayout.setPadding(0, 0, 0, dp(6))
-        studyBar.addView(
-            toolsLayout,
-            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                marginStart = dp(4)
-                marginEnd = dp(4)
-            },
-        )
+        studyBar.clipChildren = false
+        toolsLayout.clipChildren = false
+        toolsLayout.minimumHeight = dp(64)
+        toolsLayout.minHeight = dp(64)
+        studyBar.addView(toolsLayout, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         fun centered(
             width: Int,
@@ -192,17 +204,24 @@ internal class ReviewerLayout(
             centered(0).apply {
                 startToEnd = backButton.id
                 endToStart = timer.id
+                marginStart = dp(4)
+                marginEnd = dp(8)
             },
         )
         toolsLayout.addView(
             timer,
             centered(WRAP_CONTENT).apply {
                 endToStart = reviewerMenuView.id
-                marginStart = dp(6)
                 marginEnd = dp(6)
             },
         )
-        toolsLayout.addView(reviewerMenuView, centered(WRAP_CONTENT).apply { endToEnd = parent })
+        toolsLayout.addView(
+            reviewerMenuView,
+            centered(WRAP_CONTENT).apply {
+                endToEnd = parent
+                marginEnd = dp(4)
+            },
+        )
         studyBar.addView(studyProgress, MATCH_PARENT, WRAP_CONTENT)
     }
 
@@ -211,7 +230,7 @@ internal class ReviewerLayout(
         mainLayout.addView(
             webViewContainer,
             LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
-                topMargin = dp(14)
+                topMargin = dp(8)
                 marginStart = margin
                 marginEnd = margin
             },
@@ -235,9 +254,12 @@ internal class ReviewerLayout(
         )
         bottomLayout.elevation = dp(1).toFloat()
         bottomLayout.clipChildren = false
-        bottomLayout.dividerDrawable = AppCompatResources.getDrawable(context, R.drawable.vertical_spacer_8dp)
-        bottomLayout.showDividers = LinearLayout.SHOW_DIVIDER_BEGINNING or LinearLayout.SHOW_DIVIDER_MIDDLE or LinearLayout.SHOW_DIVIDER_END
-        bottomLayout.addView(typeAnswerContainer, MATCH_PARENT, WRAP_CONTENT)
+        bottomLayout.addView(
+            typeAnswerContainer,
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            },
+        )
         val hintInk = ColorStateList.valueOf(color(CommonR.attr.foundationOnBackgroundMuted))
         val field =
             TextInputLayout(context).apply {
@@ -258,6 +280,7 @@ internal class ReviewerLayout(
         bottomLayout.addView(
             checkPronunciationContainer,
             LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply {
+                topMargin = dp(8)
                 gravity =
                     Gravity.CENTER_HORIZONTAL
             },

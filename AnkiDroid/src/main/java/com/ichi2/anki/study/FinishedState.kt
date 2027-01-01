@@ -2,6 +2,7 @@
 
 package com.ichi2.anki.study
 
+import com.ichi2.anki.common.destinations.StudyStart
 import com.ichi2.anki.common.time.SECONDS_PER_DAY
 import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.Collection
@@ -31,6 +32,8 @@ data class FinishedState(
     val nextDeck: NextDeck?,
     /** The Deck's description as HTML, when the Deck shows it on this screen; otherwise empty. */
     val deckDescription: String,
+    /** Seed for the study bar when continuing directly to [nextDeck]. */
+    val nextDeckStart: StudyStart? = null,
 ) {
     /** The one reason the screen leads with. */
     val reason: FinishedReason
@@ -83,6 +86,7 @@ fun Collection.finishedState(): FinishedState {
         } else {
             null to null
         }
+    val nextNode = deckTree.nextDeckNodeAfter(deck.id)
     return FinishedState(
         deckId = deck.id,
         deckName = Decks.path(deck.name).last(),
@@ -92,8 +96,18 @@ fun Collection.finishedState(): FinishedState {
         newLimit = newLimit,
         reviewLimit = reviewLimit,
         buriedCards = if (info.haveSchedBuried || info.haveUserBuried) buriedCards(deck.id) else 0,
-        nextDeck = deckTree.nextDeckAfter(deck.id),
+        nextDeck = nextNode?.let { NextDeck(it.did, it.lastDeckNameComponent, it.newCount + it.lrnCount + it.revCount) },
         deckDescription = info.deckDescription,
+        nextDeckStart =
+            nextNode?.let {
+                StudyStart(
+                    deckId = it.did,
+                    deckPath = Decks.path(it.fullDeckName),
+                    new = it.newCount,
+                    learning = it.lrnCount,
+                    due = it.revCount,
+                )
+            },
     )
 }
 
@@ -102,7 +116,10 @@ fun Collection.finishedState(): FinishedState {
  * deck list which has Cards, starting again from the top after the last. The finished Deck's own
  * children are done with it.
  */
-internal fun DeckNode.nextDeckAfter(finished: DeckId): NextDeck? {
+internal fun DeckNode.nextDeckAfter(finished: DeckId): NextDeck? =
+    nextDeckNodeAfter(finished)?.let { NextDeck(it.did, it.lastDeckNameComponent, it.newCount + it.lrnCount + it.revCount) }
+
+private fun DeckNode.nextDeckNodeAfter(finished: DeckId): DeckNode? {
     val decks = filterNot { it.isSyntheticDeck }
     val index = decks.indexOfFirst { it.did == finished }
     val after =
@@ -111,9 +128,7 @@ internal fun DeckNode.nextDeckAfter(finished: DeckId): NextDeck? {
         } else {
             decks.drop(index + 1).dropWhile { it.depth > decks[index].depth } + decks.take(index)
         }
-    return after
-        .firstOrNull { it.hasCardsReadyToStudy() }
-        ?.let { NextDeck(it.did, it.lastDeckNameComponent, it.newCount + it.lrnCount + it.revCount) }
+    return after.firstOrNull { it.hasCardsReadyToStudy() }
 }
 
 /**

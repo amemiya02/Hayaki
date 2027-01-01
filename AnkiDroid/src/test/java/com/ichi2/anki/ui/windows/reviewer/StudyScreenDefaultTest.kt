@@ -29,7 +29,7 @@ class StudyScreenDefaultTest : RobolectricTest() {
     fun `studying opens the study screen when the old screen was selected`() {
         disableFormerReviewerPreference()
 
-        assertStudyScreen(ReviewDeckDestination.CurrentDeck.toIntent(targetContext))
+        assertStudyScreen(ReviewDeckDestination.CurrentDeck().toIntent(targetContext))
     }
 
     @Test

@@ -5,21 +5,24 @@ package com.ichi2.anki.ui.windows.reviewer
 import android.content.res.Resources
 import android.view.View
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,23 +30,31 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -62,7 +73,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -72,13 +82,12 @@ import androidx.compose.ui.unit.dp
 import anki.scheduler.CardAnswer.Rating
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.flag
-import com.ichi2.anki.common.android.Animations
 import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.Counts.Queue
 import com.ichi2.anki.ui.color
 import com.ichi2.anki.ui.formatCount
 import com.ichi2.anki.ui.minutesText
-import com.ichi2.anki.ui.queueCountText
+import com.ichi2.anki.ui.queueCount
 import com.ichi2.anki.ui.queueWord
 import com.ichi2.anki.ui.spokenCounts
 import com.ichi2.anki.ui.spokenMinutesLeft
@@ -86,6 +95,7 @@ import com.ichi2.anki.ui.spokenSentences
 import com.ichi2.compose.theme.HayakiSignals
 import com.ichi2.compose.theme.LocalHayakiSignals
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.Placeholder
 import java.text.BreakIterator
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -99,13 +109,18 @@ private const val NO_TIME_FONT_SCALE = 1.75f
 /** The time also goes where it would leave the Deck's name less than this many letters */
 private const val DECK_NAME_MIN_LETTERS = 6
 
-private val TITLES_PADDING = 6.dp
 private val MARK_SIZE = 18.dp
 private val MARK_SPACING = 4.dp
+private val PROGRESS_HEIGHT = 4.dp
+private val UNDERLINE_THICKNESS = 1.5.dp
+private const val UNDERLINE_SLIDE_MILLIS = 120
 
 /**
  * The text of the study bar (docs/redesign/ink-and-signal.md §5.4): the Card's [marks], the Deck's name and the remaining
  * time, above the remaining counts with their words. The back button, undo and the menu sit either side of it.
+ *
+ * The title line and counts line are always laid out at their final heights, even before the first Card loads or when counts
+ * are hidden, so Back, Undo, the Card frame and Show answer never move.
  *
  * A [notice] takes the place of the counts for a moment, so nothing is drawn over the Card:
  * after a Rating the [UndoFeedbackChip], or a message. While the chip shows, the whole centre of
@@ -121,43 +136,57 @@ fun StudyBarTitles(
     notice: StudyBarNotice? = null,
     onUndo: () -> Unit = {},
 ) {
+    val foundation = MaterialTheme.foundation
+    val motion = foundation.motion
     val nameNeeds = deckNameMinWidth(state.deckPath.lastOrNull().orEmpty())
-    val besideName = with(LocalDensity.current) { (TITLES_PADDING.roundToPx() + MARK_SIZE.roundToPx() + MARK_SPACING.roundToPx()) * 2 }
+    val besideName = with(LocalDensity.current) { (MARK_SIZE.roundToPx() + MARK_SPACING.roundToPx()) * 2 }
     val host = LocalView.current.parent as? View
     LaunchedEffect(host, nameNeeds, besideName) { host?.minimumWidth = besideName + nameNeeds }
+    val titleHeight = lineHeight(foundation.type.studyTitle)
+    val countHeight = lineHeight(foundation.type.studyCount)
+
     Column(
         modifier =
             modifier
-                .heightIn(min = MaterialTheme.foundation.spacing.touchTarget)
-                .noticeTarget(notice, onUndo)
-                .padding(TITLES_PADDING),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+                .heightIn(min = foundation.spacing.touchTarget)
+                .noticeTarget(notice, onUndo),
+        verticalArrangement = Arrangement.Center,
     ) {
-        // without a title the marks go before the counts: they never add a line, which would move the Card
-        val hasTitle = state.deckPath.isNotEmpty() || state.minutesLeft != null
-        if (hasTitle) StudyBarTitle(state, marks, nameNeeds)
-        NoticeSlot(notice) { shown ->
+        Crossfade(
+            targetState = state.isLoaded,
+            animationSpec = motion.quick(),
+            label = "study bar title",
+        ) { loaded ->
+            if (!loaded) {
+                Box(Modifier.height(titleHeight), contentAlignment = Alignment.CenterStart) {
+                    Placeholder(width = 120.dp, height = 12.dp)
+                }
+            } else {
+                StudyBarTitle(state, marks, nameNeeds, titleHeight)
+            }
+        }
+        NoticeSlot(notice, slotHeight = countHeight) { shown ->
             when (shown) {
                 is StudyBarNotice.Rated -> UndoFeedbackChip(shown)
                 is StudyBarNotice.Message -> StudyBarMessage(shown)
                 null ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!hasTitle) CardMarkIcons(marks)
-                        if (state.counts != null) {
-                            StudyBarCounts(state.counts, state.minutesLeft)
-                        } else {
-                            StudyBarCountsPlaceholder()
+                    Crossfade(
+                        targetState = state.isLoaded,
+                        animationSpec = motion.quick(),
+                        label = "study bar counts",
+                    ) { loaded ->
+                        when {
+                            !loaded ->
+                                Box(Modifier.height(countHeight), contentAlignment = Alignment.CenterStart) {
+                                    Placeholder(width = 168.dp, height = 10.dp)
+                                }
+                            state.counts != null -> StudyBarCounts(state.counts, state.minutesLeft, countHeight)
+                            else -> Spacer(Modifier.height(countHeight))
                         }
                     }
             }
         }
     }
-}
-
-/** Reserves the counts/chip line height when remaining counts are hidden so the Card does not jump. */
-@Composable
-private fun StudyBarCountsPlaceholder() {
-    Spacer(Modifier.height(maxOf(lineHeight(MaterialTheme.foundation.type.studyCount), 16.dp) + 4.dp))
 }
 
 /** How tall one line of text in [style] is, at the current text size */
@@ -194,16 +223,20 @@ private fun TextMeasurer.widthOf(
     style: TextStyle,
 ) = measure(text, style, softWrap = false, maxLines = 1).size.width
 
-/** The Flag in its own colour and the mark in muted ink, for the row they are in */
+/** The Flag in its own colour and the mark in muted ink, aligned with the name's optical centre */
 @Composable
 private fun CardMarkIcons(marks: CardMarks) {
     val colors = MaterialTheme.foundation.colors
+    val language =
+        LocalResources.current.configuration.locales[0]
+            .language
+    val markOffset = if (language == "zh" || language == "ja") (-1).dp else 0.dp
     if (marks.flag != null) {
         Icon(
             painter = painterResource(R.drawable.symbol_flag),
             contentDescription = marks.flagName,
             tint = colors.flag(marks.flag),
-            modifier = Modifier.size(MARK_SIZE),
+            modifier = Modifier.offset(y = markOffset).size(MARK_SIZE),
         )
     }
     if (marks.isMarked) {
@@ -211,21 +244,22 @@ private fun CardMarkIcons(marks: CardMarks) {
             painter = painterResource(R.drawable.symbol_star),
             contentDescription = stringResource(R.string.browse_state_marked),
             tint = colors.onBackgroundMuted,
-            modifier = Modifier.size(MARK_SIZE),
+            modifier = Modifier.offset(y = markOffset).size(MARK_SIZE),
         )
     }
 }
 
 /**
- * "N3 語彙 · 9 min", after the Card's [marks]. A screen reader hears the marks and the Deck's whole path, and the
- * time with the counts ([studyCountsDescription]) unless the counts are hidden. The time is left out where the Deck's
- * name would have less than [nameNeeds].
+ * "中文 › HSK 4 · 9 min", after the Card's [marks]. A screen reader hears the marks and the Deck's whole path, and the
+ * time with the counts ([studyCountsDescription]) unless the counts are hidden. Parents appear in 400 Muted whenever they
+ * fit without truncating the Deck's own name; the time is left out where the Deck's name would have less than [nameNeeds].
  */
 @Composable
 private fun StudyBarTitle(
     state: StudyBarState,
     marks: CardMarks,
     nameNeeds: Int,
+    lineHeight: Dp,
 ) {
     val foundation = MaterialTheme.foundation
     val resources = LocalResources.current
@@ -238,45 +272,76 @@ private fun StudyBarTitle(
             state.deckPath.joinToString(DECK_PATH_SEPARATOR).takeIf { it.isNotEmpty() },
             minutes?.takeIf { state.counts == null }?.let(resources::spokenMinutesLeft),
         ).joinToString(resources.getString(CommonR.string.spoken_separator))
+    val parents =
+        if (state.deckPath.size > 1) {
+            state.deckPath.dropLast(1).joinToString(DECK_PATH_SEPARATOR) + DECK_PATH_SEPARATOR
+        } else {
+            null
+        }
     val name = state.deckPath.lastOrNull().orEmpty()
     val nameStyle = foundation.type.studyTitle
+    val parentStyle = foundation.type.rowTitle
     val time =
         minutes
             ?.takeIf { density.fontScale < NO_TIME_FONT_SCALE }
             ?.let { " · " + resources.minutesText(it.coerceAtLeast(1)) }
-    val timeStyle = foundation.type.lead.copy(fontFeatureSettings = "tnum")
+    val timeStyle = foundation.type.body.copy(fontFeatureSettings = "tnum")
     val measurer = rememberTextMeasurer()
+    val nameWidth = remember(name, nameStyle, measurer) { measurer.widthOf(name, nameStyle) }
+    val parentsWidth = remember(parents, parentStyle, measurer) { parents?.let { measurer.widthOf(it, parentStyle) } ?: 0 }
     val timeWidth = remember(time, timeStyle, measurer) { time?.let { measurer.widthOf(it, timeStyle) } ?: 0 }
+    val rowSemantics =
+        if (description.isNotEmpty() && (name.isNotEmpty() || time != null)) {
+            Modifier.clearAndSetSemantics { contentDescription = description }
+        } else {
+            Modifier
+        }
     Row(
         modifier =
             Modifier
                 // two scripts on one baseline take more than one line's height, and the bar never changes its own
-                .height(lineHeight(nameStyle))
-                .clearAndSetSemantics { contentDescription = description },
+                .height(lineHeight)
+                .then(rowSemantics),
         horizontalArrangement = Arrangement.spacedBy(MARK_SPACING),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CardMarkIcons(marks)
-        BoxWithConstraints {
-            val timeFits = constraints.maxWidth - timeWidth >= nameNeeds
-            Row {
-                Text(
-                    text = name,
-                    style = nameStyle,
-                    color = foundation.colors.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-                )
-                if (time != null && timeFits) {
-                    Text(
-                        text = time,
-                        style = timeStyle,
-                        color = foundation.colors.onBackgroundMuted,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.alignByBaseline(),
-                    )
+        if (name.isNotEmpty() || time != null) {
+            BoxWithConstraints {
+                val timeFits = time != null && constraints.maxWidth - timeWidth >= nameNeeds
+                val reservedTime = if (timeFits) timeWidth else 0
+                val parentsFit = parents != null && parentsWidth + nameWidth + reservedTime <= constraints.maxWidth
+                Row {
+                    if (parentsFit) {
+                        Text(
+                            text = parents,
+                            style = parentStyle,
+                            color = foundation.colors.onBackgroundMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
+                    if (name.isNotEmpty()) {
+                        Text(
+                            text = name,
+                            style = nameStyle,
+                            color = foundation.colors.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                        )
+                    }
+                    if (timeFits) {
+                        Text(
+                            text = time,
+                            style = timeStyle,
+                            color = foundation.colors.onBackgroundMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.alignByBaseline(),
+                        )
+                    }
                 }
             }
         }
@@ -315,31 +380,41 @@ private fun Modifier.noticeTarget(
 
 /**
  * The counts line, or the notice in its place: a notice grows in over [StudyBarNotices.CHIP_ENTER]
- * and leaves over [StudyBarNotices.CHIP_EXIT]. With Remove animations, it simply appears and goes.
+ * and leaves over [StudyBarNotices.CHIP_EXIT]. The slot keeps [slotHeight] at all times so a 28dp
+ * Undo chip never moves the Deck's name or the Card frame.
  */
 @Composable
 private fun NoticeSlot(
     notice: StudyBarNotice?,
+    slotHeight: Dp,
     content: @Composable (StudyBarNotice?) -> Unit,
 ) {
-    val context = LocalContext.current
-    val animate = remember(context) { Animations.areAnimationsEnabled(context) }
+    val motion = MaterialTheme.foundation.motion
     AnimatedContent(
         targetState = notice,
+        modifier =
+            Modifier.layout { measurable, constraints ->
+                val heightPx = slotHeight.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                val y = (heightPx - placeable.height) / 2
+                layout(placeable.width, heightPx) {
+                    placeable.placeRelative(0, y)
+                }
+            },
         transitionSpec = {
             val transform =
                 when {
-                    !animate -> EnterTransition.None togetherWith ExitTransition.None
+                    !motion.enabled -> EnterTransition.None togetherWith ExitTransition.None
                     targetState != null -> {
-                        val enter = tween<Float>(StudyBarNotices.CHIP_ENTER.inWholeMilliseconds.toInt())
+                        val enter = motion.timed<Float>(StudyBarNotices.CHIP_ENTER.inWholeMilliseconds.toInt())
                         (fadeIn(enter) + scaleIn(enter, initialScale = 0.9f)) togetherWith fadeOut(enter)
                     }
                     else -> {
-                        val exit = tween<Float>(StudyBarNotices.CHIP_EXIT.inWholeMilliseconds.toInt())
+                        val exit = motion.timed<Float>(StudyBarNotices.CHIP_EXIT.inWholeMilliseconds.toInt())
                         fadeIn(exit) togetherWith (fadeOut(exit) + scaleOut(exit, targetScale = 0.9f))
                     }
                 }
-            // the chip is as tall as the counts line: never animate the bar's size, which would move the Card
+            // never animate the bar's size, which would move the Card
             transform using SizeTransform(clip = false) { _, _ -> snap() }
         },
         contentAlignment = Alignment.CenterStart,
@@ -348,9 +423,8 @@ private fun NoticeSlot(
 }
 
 /**
- * "↶ Good · 3d" on the Rating's opaque tint: the arrow and the interval in the muted ink, the
- * Rating's name in its signal colour. It is as tall as the counts line it replaces. The bar's
- * centre around it is the button and speaks for it.
+ * "↶ Good · 3d" on the Rating's opaque tint: 28dp tall with 8dp corners, starting at 56dp where the
+ * counts stand. The bar's centre around it is the button and speaks for it.
  */
 @Composable
 fun UndoFeedbackChip(
@@ -372,9 +446,10 @@ fun UndoFeedbackChip(
         modifier =
             modifier
                 .clearAndSetSemantics {}
-                .clip(RoundedCornerShape(8.dp))
+                .heightIn(min = 28.dp)
+                .clip(foundation.shapes.small)
                 .background(tint)
-                .padding(horizontal = 10.dp, vertical = 2.dp),
+                .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -483,34 +558,143 @@ fun DeckPath(
 }
 
 /**
- * "8 new · 1 learning · 12 due": the numbers in their signal colours, zeros and the words in muted ink, the
- * queue of the current Card underlined. Where that does not fit on one line, the words give way and
- * the numbers stay.
+ * "8 new · 1 learning · 12 due": the current queue's word and number stand in its signal colour
+ * with a drawn 1.5dp rounded line 2dp below the text that slides to the next queue in 120ms.
+ * Other queues show their figure in its signal colour (or muted when zero) and their word muted.
+ * Digits crossfade in 90ms when they change; the words do not. Where the words do not fit on one
+ * line, the words give way and the numbers stay.
  */
 @Composable
 private fun StudyBarCounts(
     counts: StudyCounts,
     minutesLeft: Int?,
+    lineHeight: Dp,
 ) {
     val foundation = MaterialTheme.foundation
+    val motion = foundation.motion
     val resources = LocalResources.current
     val signals = LocalHayakiSignals.current
     val muted = foundation.colors.onBackgroundMuted
     val measurer = rememberTextMeasurer()
-    val style = foundation.type.body.copy(fontFeatureSettings = "tnum")
+    val style = foundation.type.studyCount
     val description = resources.studyCountsDescription(counts, minutesLeft)
-    BoxWithConstraints(Modifier.clearAndSetSemantics { contentDescription = description }) {
+    val spans = remember { mutableStateMapOf<Queue, Pair<Float, Float>>() }
+    val activeQueue = counts.activeQueue
+    val activeSpan = activeQueue?.let { spans[it] }
+    val lineSpec = motion.timed<Float>(UNDERLINE_SLIDE_MILLIS)
+    val lineColorSpec = motion.timed<Color>(UNDERLINE_SLIDE_MILLIS)
+    val lineStart by animateFloatAsState(activeSpan?.first ?: 0f, lineSpec, label = "queue underline start")
+    val lineEnd by animateFloatAsState(activeSpan?.second ?: 0f, lineSpec, label = "queue underline end")
+    val targetLineColor =
+        when {
+            activeQueue == null -> Color.Transparent
+            counts.of(activeQueue) == 0 -> muted
+            else -> activeQueue.color(signals)
+        }
+    val lineColor by animateColorAsState(targetLineColor, lineColorSpec, label = "queue underline color")
+
+    BoxWithConstraints(
+        Modifier
+            .height(lineHeight)
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.CenterStart,
+    ) {
         val withWords = resources.studyCountsText(counts, signals, muted, words = true)
         val fits = measurer.measure(withWords, style, softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
-        Text(
-            text = if (fits) withWords else resources.studyCountsText(counts, signals, muted, words = false),
-            style = style,
-            color = muted,
-            maxLines = 1,
-            softWrap = false,
-            // as tall as the Undo chip that takes its place
-            modifier = Modifier.padding(vertical = 2.dp),
-        )
+        Row(
+            modifier =
+                Modifier.drawWithContent {
+                    drawContent()
+                    if (activeSpan != null && lineEnd > lineStart) {
+                        val strokePx = UNDERLINE_THICKNESS.toPx()
+                        val cap = strokePx / 2f
+                        val y = size.height - cap
+                        val startX = (lineStart + cap).coerceAtMost(lineEnd - cap)
+                        val endX = (lineEnd - cap).coerceAtLeast(startX)
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(startX, y),
+                            end = Offset(endX, y),
+                            strokeWidth = strokePx,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Queue.entries.forEachIndexed { index, queue ->
+                if (index > 0) {
+                    Text(
+                        text = " · ",
+                        style = style.copy(fontWeight = FontWeight.Normal),
+                        color = muted,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                val count = counts.of(queue)
+                val isActive = activeQueue == queue
+                val figureColor = if (count == 0) muted else queue.color(signals)
+                val figureWeight = if (count == 0) FontWeight.Normal else FontWeight.Medium
+                val wordColor = if (isActive && count > 0) figureColor else muted
+                val wordWeight = if (isActive && count > 0) FontWeight.Medium else FontWeight.Normal
+                val formatted = resources.formatCount(count)
+                val (prefix, suffix) =
+                    if (fits) {
+                        val full = resources.queueCount(queue, count)
+                        val numberAt = full.indexOf(formatted)
+                        if (numberAt >= 0) {
+                            full.substring(0, numberAt) to full.substring(numberAt + formatted.length)
+                        } else {
+                            "" to " ${resources.queueWord(queue)}"
+                        }
+                    } else {
+                        "" to ""
+                    }
+                Row(
+                    modifier =
+                        Modifier.onPlaced { coordinates ->
+                            val x = coordinates.positionInParent().x
+                            spans[queue] = x to (x + coordinates.size.width)
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (prefix.isNotEmpty()) {
+                        Text(
+                            text = prefix,
+                            style = style.copy(fontWeight = wordWeight),
+                            color = wordColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    AnimatedContent(
+                        targetState = formatted,
+                        transitionSpec = {
+                            fadeIn(motion.quick()) togetherWith fadeOut(motion.quick()) using SizeTransform(clip = false) { _, _ -> snap() }
+                        },
+                        label = "queue count ${queue.name}",
+                    ) { digits ->
+                        Text(
+                            text = digits,
+                            style = style.copy(fontWeight = figureWeight),
+                            color = figureColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                    if (suffix.isNotEmpty()) {
+                        Text(
+                            text = suffix,
+                            style = style.copy(fontWeight = wordWeight),
+                            color = wordColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -524,16 +708,24 @@ internal fun Resources.studyCountsText(
         Queue.entries.forEachIndexed { index, queue ->
             if (index > 0) append(" · ")
             val count = counts.of(queue)
+            val isActive = counts.activeQueue == queue
             val color = if (count == 0) muted else queue.color(signals)
-            val weight = if (count == 0) FontWeight.Normal else FontWeight.SemiBold
-            val text =
-                if (words) {
-                    queueCountText(queue, count, color, weight)
-                } else {
-                    AnnotatedString(formatCount(count), SpanStyle(color = color, fontWeight = weight))
+            val weight = if (count == 0) FontWeight.Normal else FontWeight.Medium
+            if (words) {
+                val full = queueCount(queue, count)
+                val number = formatCount(count)
+                val numberStart = full.indexOf(number)
+                val wordColor = if (isActive && count > 0) color else muted
+                val wordWeight = if (isActive && count > 0) FontWeight.Medium else FontWeight.Normal
+                val start = length
+                append(full)
+                addStyle(SpanStyle(color = wordColor, fontWeight = wordWeight), start, start + full.length)
+                if (numberStart >= 0) {
+                    addStyle(SpanStyle(color = color, fontWeight = weight), start + numberStart, start + numberStart + number.length)
                 }
-            val current = if (counts.activeQueue == queue) TextDecoration.Underline else TextDecoration.None
-            withStyle(SpanStyle(textDecoration = current)) { append(text) }
+            } else {
+                withStyle(SpanStyle(color = color, fontWeight = weight)) { append(formatCount(count)) }
+            }
         }
     }
 
@@ -545,45 +737,72 @@ internal fun Resources.studyCountsDescription(
     val facts =
         listOfNotNull(
             spokenCounts(Counts(counts.newCount, counts.learnCount, counts.reviewCount)),
-            getString(CommonR.string.study_bar_current_queue, queueWord(counts.activeQueue)),
+            counts.activeQueue?.let { getString(CommonR.string.study_bar_current_queue, queueWord(it)) },
             minutesLeft?.let(::spokenMinutesLeft),
         )
     return spokenSentences(listOf(facts.joinToString(getString(CommonR.string.spoken_separator))))
 }
 
-/** How much of the session is studied: a thin line on the hairline under the study bar, gliding forward. */
+/**
+ * How much of the session is studied: a 4dp round-ended track inset 16dp under the study bar,
+ * gliding forward with a critically damped spring. Always laid out at 4dp so the Card frame never
+ * moves when counts load or are hidden.
+ */
 @Composable
 fun StudyProgress(
     progress: Float?,
     modifier: Modifier = Modifier,
+    isLoaded: Boolean = true,
 ) {
-    if (progress == null) return
-    val context = LocalContext.current
-    val animateProgress = remember(context) { Animations.areAnimationsEnabled(context) }
-    val target = progress.coerceIn(0f, 1f)
-    val animation =
-        if (animateProgress) {
-            animateFloatAsState(
-                targetValue = target,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 360f),
-                label = "study progress",
-            )
+    val foundation = MaterialTheme.foundation
+    val motion = foundation.motion
+    if (progress == null) {
+        if (!isLoaded) {
+            val trackColor = foundation.colors.outline
+            Canvas(
+                modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = foundation.spacing.studyMargin)
+                    .height(PROGRESS_HEIGHT),
+            ) {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(color = trackColor, cornerRadius = radius)
+            }
         } else {
-            null
+            Spacer(modifier.fillMaxWidth().height(PROGRESS_HEIGHT))
         }
-    LinearProgressIndicator(
-        progress = { animation?.value ?: target },
+        return
+    }
+    val target = progress.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (motion.enabled) spring(dampingRatio = 1f, stiffness = 400f) else snap(),
+        label = "study progress",
+    )
+    // the session's progress is a status, so it is neutral: the accent marks only actions (docs/redesign/ink-and-signal.md §4.1 rule 2)
+    val trackColor = foundation.colors.outline
+    val fillColor = foundation.colors.onBackgroundMuted
+    Canvas(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(2.dp),
-        // the session's progress is a status, so it is neutral: the accent marks only actions (docs/redesign/ink-and-signal.md §4.1 rule 2)
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        trackColor = MaterialTheme.colorScheme.outlineVariant,
-        strokeCap = StrokeCap.Butt,
-        gapSize = 0.dp,
-        drawStopIndicator = {},
-    )
+                .padding(horizontal = foundation.spacing.studyMargin)
+                .height(PROGRESS_HEIGHT)
+                .progressSemantics(target),
+    ) {
+        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(color = trackColor, cornerRadius = radius)
+        val fillWidth = (size.width * animated).coerceIn(0f, size.width)
+        if (fillWidth > 0f) {
+            val startX = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - fillWidth else 0f
+            drawRoundRect(
+                color = fillColor,
+                topLeft = Offset(startX, 0f),
+                size = Size(fillWidth, size.height),
+                cornerRadius = radius,
+            )
+        }
+    }
 }
 
 /** Back, at the start of the study bar: drawn in the bar's ink, never the default black */
