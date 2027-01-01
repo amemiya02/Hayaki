@@ -274,7 +274,7 @@ On iOS the accessory already belongs to sync: `Hayaki-iOS/docs/specs/ios-ui-rede
 - Answer side: four Rating buttons in one row, 64 pt tall: interval above (`caption`, tabular, `ink-2`), Rating name below (`body` semibold, signal colour), on the opaque Rating tint (§4.3), not `.glass`. Good, the most used, carries a 1.5 pt border in its signal colour.
 - At AX3 and above (iOS) or 175% font (Android) the row becomes a 2 × 2 grid.
 - Fixed answer-area height (kept from 0.4.2), so the Card never jumps.
-- The canvas behind the Card follows the Theme canvas on both platforms; Card Content keeps its own template background.
+- The canvas behind the Card follows the Theme canvas on both platforms; in Light, Card Content keeps its own template background, and in dark mode it takes the Theme canvas unless the template has night rules ([ADR-0011](../adr/0011-dark-cards-follow-the-app.md)).
 
 ### 5.6 Finished
 

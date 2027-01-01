@@ -28,4 +28,17 @@ class CardStudyCanvasTest : RobolectricTest() {
             assertContains(page, "--canvas: $colour;")
         }
     }
+
+    /** What a Card then looks like needs a browser: see `ReviewerFragmentTest` */
+    @Test
+    fun `in Dark and Black the app's ground stands above a Card Template's card rule`() {
+        val css =
+            targetContext.assets
+                .open("ankidroid.css")
+                .bufferedReader()
+                .use { it.readText() }
+        val ground = Regex("""^body\.nightMode \{\s*background-color: var\(--canvas\);\s*color: var\(--fg\);\s*\}""", RegexOption.MULTILINE)
+        // every template rule wins over a layer, so this one must not be in it
+        assertContains(css.substringBefore("@layer"), ground)
+    }
 }

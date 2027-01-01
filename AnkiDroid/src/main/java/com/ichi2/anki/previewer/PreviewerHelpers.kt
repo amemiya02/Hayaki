@@ -57,7 +57,8 @@ fun stdHtml(
             """<script src="file:///android_asset/$it"></script>"""
         }
 
-    // Give Card Template styles precedence over the reviewer's body.nightMode defaults.
+    // A Card Template's styles win over the reviewer's, which are in a layer. The one exception is in ankidroid.css:
+    // in Dark and Black the Card has the app's ground and text colour, unless the template has night rules.
     return """
         <!DOCTYPE html>
         <html class="$docClass" dir="$languageDirectionality" data-bs-theme="$baseTheme">

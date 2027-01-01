@@ -31,3 +31,45 @@ img {
   -webkit-box-pack: center;
   -webkit-box-orient: vertical;
 }
+
+/* Dark and Black. A Card Template's .card is written for a white page (Anki's own says black on
+   white), so the Card takes the app's ground and text colour instead, as in Anki and in Hayaki for
+   iOS and Desktop. This selector beats .card and loses to .card.nightMode; ankidroid-cardviewer.js
+   lets a bare .nightMode win too. Colours a template gives to parts of its content stay. */
+body.nightMode {
+  background-color: var(--canvas);
+  color: var(--fg);
+}
+
+/* What Anki adds to a Card, in colours for the dark ground. In the layer of reviewer.css (see
+   stdHtml), so that whatever a template says about them wins. */
+@layer hayaki-reviewer {
+  .nightMode .typeGood {
+    background: #1d4628;
+    color: #a9e6b8;
+  }
+  .nightMode .typeBad {
+    background: #522024;
+    color: #f4a9ae;
+  }
+  .nightMode .typeMissed {
+    background: #38383f;
+    color: #d0d0d8;
+  }
+  .nightMode .replay-button svg circle {
+    fill: #2b2b30;
+    stroke: #c8c8cc;
+  }
+  .nightMode .replay-button svg path {
+    fill: #c8c8cc;
+  }
+  /* A drawing in dark ink with a clear ground, found by ankidroid-cardviewer.js */
+  .nightMode img.hayaki-on-paper {
+    background-color: var(--fg);
+    border-radius: 2px;
+  }
+  /* The text keeps its colour. WebView's own selection can be dark grey on grey. */
+  .nightMode ::selection {
+    background-color: rgba(128, 148, 184, 0.45);
+  }
+}

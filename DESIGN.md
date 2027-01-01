@@ -438,12 +438,14 @@ Error Red (#B3261E; Dark and Black #F2B8B5) shares Learning Red's value but is i
 
 **The Not-By-Colour-Alone Rule.** In Dark the accent reads like Ink, so colour alone never marks a control. A text button uses the button weight, an inline link is underlined, and a filled or tonal button has its shape.
 
+**The Dark Card Rule.** In Dark and Black the Card has the Theme's study canvas as its ground (Mist by default) and Ink as its text, whatever colours the Card Template's `.card` sets for a white page. The template's night rules win, in any order: `.nightMode`, `.night_mode`, `.ankidroid_dark_mode` (Dark only), alone or with `.card`. So do the colours it gives to parts of its content. What Anki adds to a Card has dark colours too: the typed answer's comparison, the play button and selected text. A picture with a clear ground and dark ink keeps light paper (Ink) behind it. In Light the Card Template decides everything. See [ADR-0011](docs/adr/0011-dark-cards-follow-the-app.md).
+
 **The Fixed Palette Rule.** Wallpaper dynamic colour is never used, and no surface writes a hex value.
 
 ## Typography
 
 **Interface Font:** the system sans-serif: Roboto for Latin text, with the system's CJK font chosen by the interface language. No interface font is bundled.
-**Card Content:** whatever its Card Template sets. The interface never restyles it.
+**Card Content:** whatever its Card Template sets. The interface never changes its type.
 
 ### Hierarchy
 - **Top bar title** (400, 22sp, 28sp line): the title of every screen, in a small top app bar, 64dp high, on up to two lines (title large). An action sheet's heading has the same size.
@@ -565,7 +567,7 @@ Material Symbols Outlined at weight 300, unfilled, 24dp, one colour throughout: 
 ### Don't:
 - **Don't** use a signal colour for success, selection, decoration or a badge.
 - **Don't** colour a Deck's name, a status or a progress mark with the accent.
-- **Don't** draw anything over the Card, and don't restyle Card Content.
+- **Don't** draw anything over the Card, and don't restyle Card Content beyond the Dark Card Rule.
 - **Don't** use wallpaper dynamic colour or write a hex value into a surface.
 - **Don't** let italics, capitals or letter-spacing carry meaning.
 - **Don't** bundle an interface typeface.

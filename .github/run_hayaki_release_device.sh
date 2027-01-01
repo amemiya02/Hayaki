@@ -7,7 +7,7 @@ shopt -s nullglob
 package=io.github.amemiya02.hayaki
 runner=com.ichi2.anki.tests/com.ichi2.testutils.NewCollectionPathTestRunner
 core_loop=com.ichi2.anki.HayakiReleaseCoreLoopTest
-webview_tests='com.ichi2.anki.ReviewerFragmentTest#templatesKeepTheirCanvasAndPlainCardsFollowAppearanceWhenReviewerReopens,com.ichi2.anki.pages.AnkiPageAppearanceTest,com.ichi2.anki.CardViewerMathJaxTest'
+webview_tests='com.ichi2.anki.ReviewerFragmentTest#cardsFollowTheAppInDarkAndBlackAndTheirTemplatesInLightWhenReviewerReopens,com.ichi2.anki.pages.AnkiPageAppearanceTest,com.ichi2.anki.CardViewerMathJaxTest'
 evidence=hayaki-release-evidence
 device_screens="/sdcard/Android/data/$package/files/hayaki-release-evidence"
 fixture=AnkiDroid/src/androidTest/assets/hayaki-release/collection.colpkg

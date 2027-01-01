@@ -41,7 +41,7 @@ The part of the app that stores the collection, schedules Cards and syncs it wit
 _Avoid_: Backend, core, libanki
 
 **Card Content**:
-What a Card Template renders for a Card: the question and answer as their author styled them.
+What a Card Template renders for a Card: the question and answer as their author styled them. In Dark and Black it sits on the app's ground ([ADR-0011](docs/adr/0011-dark-cards-follow-the-app.md)).
 _Avoid_: Card body, card HTML
 
 **Card Frame**:

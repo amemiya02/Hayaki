@@ -75,7 +75,7 @@ Hayaki follows the upstream Engine for collection storage, scheduling and sync.
 
 **Interface boundaries:**
 
-- **Card Content is rendered exactly as its Card Template styles it.** The interface never restyles Card Content or the default Card Templates. Bundled typefaces apply to the Card Frame and the rest of the interface only.
+- **Card Content is rendered as its Card Template styles it, on the app's ground in Dark and Black.** In Light nothing of a Card Template is changed. In Dark and Black the Card takes the app's ground and text colour in place of the template's `.card` colours; the template's own night rules always win, and the colours it gives to parts of its content stay ([ADR-0011](docs/adr/0011-dark-cards-follow-the-app.md)). The interface restyles nothing else in Card Content, and never the default Card Templates. Bundled typefaces apply to the Card Frame and the rest of the interface only.
 - **Anki Pages receive Harmonisation only.** They get the app's colours and typeface; their content and arrangement are untouched. The finished screen is the one Anki Page rebuilt natively.
 - **There is one study screen** ([ADR-0004](docs/adr/0004-one-study-screen-port-then-remove.md)). It carries the AnkiDroid JavaScript API, speech, whiteboard saving, the Deck title and the time-remaining estimate.
 

@@ -2,6 +2,10 @@
 
 package com.ichi2.anki
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.util.Base64
 import android.view.View
 import android.webkit.WebView
@@ -10,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
@@ -30,6 +35,7 @@ import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.QueueType
 import com.ichi2.anki.preferences.reviewer.ViewerAction
 import com.ichi2.anki.previewer.CardViewerActivity
+import com.ichi2.anki.previewer.bodyClassForCardOrd
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.enums.AppTheme
 import com.ichi2.anki.settings.enums.NightTheme
@@ -47,6 +53,7 @@ import com.ichi2.anki.testutil.notificationPermission
 import com.ichi2.anki.testutil.waitUntil
 import com.ichi2.anki.ui.windows.reviewer.ReviewerFragment
 import com.ichi2.themes.HayakiTheme
+import com.ichi2.themes.Themes
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.json.JSONArray
@@ -91,7 +98,7 @@ class ReviewerFragmentTest : InstrumentedTest() {
     }
 
     @Test
-    fun templatesKeepTheirCanvasAndPlainCardsFollowAppearanceWhenReviewerReopens() {
+    fun cardsFollowTheAppInDarkAndBlackAndTheirTemplatesInLightWhenReviewerReopens() {
         val originalTheme = Prefs.hayakiTheme
         val originalAppearance = Prefs.appTheme
         val originalNightTheme = Prefs.nightTheme
@@ -118,24 +125,33 @@ class ReviewerFragmentTest : InstrumentedTest() {
                 col.addNote(note, testDeckId)
             }
 
-            Prefs.hayakiTheme = HayakiTheme.MIDNIGHT
-            Prefs.appTheme = AppTheme.NIGHT
-            Prefs.nightTheme = NightTheme.DARK
+            Prefs.hayakiTheme = HayakiTheme.PAPER
+            Prefs.appTheme = AppTheme.DAY
             val authored = "rgb(54, 85, 52)" to "rgb(255, 255, 255)"
-            val darkText = "rgb(230, 230, 230)"
             withReviewerWebView { webView ->
                 webView.assertCardCanvas("styled-question", authored)
                 clickShowAnswer()
                 webView.assertCardCanvas("styled-answer", authored)
+            }
+
+            Prefs.hayakiTheme = HayakiTheme.MIDNIGHT
+            Prefs.appTheme = AppTheme.NIGHT
+            Prefs.nightTheme = NightTheme.DARK
+            val darkText = "rgb(236, 239, 244)"
+            val midnight = "rgb(11, 20, 38)" to darkText
+            withReviewerWebView { webView ->
+                webView.assertCardCanvas("styled-question", midnight)
+                clickShowAnswer()
+                webView.assertCardCanvas("styled-answer", midnight)
                 ensureAnswerButtonsAreDisplayed()
                 composeRule.mainClock.advanceTimeBy(Prefs.doubleTapInterval.toLong())
                 composeRule.goodButton().performClick()
-                webView.assertCardCanvas("plain-question", "rgb(11, 20, 38)" to darkText)
+                webView.assertCardCanvas("plain-question", midnight)
             }
 
             Prefs.hayakiTheme = HayakiTheme.PAPER
             Prefs.appTheme = AppTheme.DAY
-            val paper = "rgb(246, 241, 231)" to "rgb(29, 29, 29)"
+            val paper = "rgb(246, 241, 231)" to "rgb(20, 25, 34)"
             withReviewerWebView { webView ->
                 webView.assertCardCanvas("plain-question", paper)
                 clickShowAnswer()
@@ -183,6 +199,145 @@ class ReviewerFragmentTest : InstrumentedTest() {
                 ),
             )
         assertEquals(expectedColors, colors.getString(0) to colors.getString(1), side)
+    }
+
+    @Test
+    fun nightRulesOfACardTemplateWinOverTheAppsColoursInAnyOrder() {
+        val white = ".card { background-color: white; color: black; }"
+        val night = "{ background-color: rgb(1, 2, 3); color: rgb(4, 5, 6); }"
+        val authored = "rgb(1, 2, 3)" to "rgb(4, 5, 6)"
+        val selectors =
+            listOf(
+                ".nightMode",
+                ".night_mode",
+                ".card.nightMode",
+                ".card.night_mode",
+                "body.nightMode",
+                ".ankidroid_dark_mode",
+                ".card.ankidroid_dark_mode",
+                ".night_mode, .nightMode",
+            )
+        addCardToTestDeck()
+        withAppearance(AppTheme.NIGHT) {
+            withReviewerWebView { webView ->
+                webView.assertCardColors(white, "rgb(14, 17, 22)" to "rgb(236, 239, 244)")
+                for (selector in selectors) {
+                    webView.assertCardColors("$white $selector $night", authored)
+                    webView.assertCardColors("$selector $night $white", authored)
+                }
+                webView.assertCardColors("@media screen { .nightMode $night } $white", authored)
+            }
+        }
+        withAppearance(AppTheme.DAY) {
+            withReviewerWebView { webView ->
+                for (selector in selectors) {
+                    webView.assertCardColors("$selector $night $white", "rgb(255, 255, 255)" to "rgb(0, 0, 0)")
+                }
+            }
+        }
+    }
+
+    /** Shows a Card with [css] in the page of the study screen, as the study screen does */
+    private fun WebView.assertCardColors(
+        css: String,
+        expectedColors: Pair<String, String>,
+    ) {
+        val card = JSONObject.quote("<style>$css</style><p id='colours'>銀行</p>")
+        val bodyClass = bodyClassForCardOrd(0) + if (Themes.isNightTheme) " ankidroid_dark_mode" else ""
+        evaluate(
+            "window.isCardShown = false; _showQuestion($card, '', '$bodyClass'); _queueAction(() => { window.isCardShown = true; }); 0",
+        )
+        awaitJavascript("window.isCardShown")
+        val colors =
+            JSONArray(
+                evaluate("[getComputedStyle(document.body).backgroundColor, getComputedStyle(document.getElementById('colours')).color]"),
+            )
+        assertEquals(expectedColors, colors.getString(0) to colors.getString(1), css)
+    }
+
+    @Test
+    fun drawingInDarkInkKeepsLightPaperOnADarkCard() {
+        fun drawing(
+            ink: Int,
+            ground: Int = Color.TRANSPARENT,
+        ) = File(col.media.dir, "drawing-${UUID.randomUUID()}.png").apply {
+            val bitmap = createBitmap(200, 100)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(ground)
+            val pen = Paint().apply { color = ink }
+            for (x in 0..200 step 40) canvas.drawRect(x.toFloat(), 0f, x + 3f, 100f, pen)
+            outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val dark = drawing(Color.BLACK)
+        val light = drawing(Color.WHITE)
+        val opaque = drawing(Color.BLACK, ground = Color.DKGRAY)
+        val front =
+            """
+            <style>.card { background: white; color: black } .inverted { filter: invert(1) }</style>
+            <img id="dark" src="${dark.name}"> <img id="light" src="${light.name}"> <img id="opaque" src="${opaque.name}">
+            <img id="inverted" class="inverted" src="${dark.name}">
+            <div style="background: #ffffee"><img id="boxed" src="${dark.name}"></div>
+            """.trimIndent()
+        addNoteUsingBasicNoteType(front, "bar").firstCard(col).update { did = testDeckId }
+
+        fun WebView.papers(): List<String> {
+            awaitJavascript("document.images.length === 5 && [...document.images].every(image => image.naturalWidth > 0)")
+            val papers = JSONArray(evaluate("[...document.images].map(image => getComputedStyle(image).backgroundColor)"))
+            return List(papers.length()) { papers.getString(it) }
+        }
+        val none = "rgba(0, 0, 0, 0)"
+        try {
+            withAppearance(AppTheme.NIGHT) {
+                withReviewerWebView { webView ->
+                    webView.awaitJavascript("getComputedStyle(document.getElementById('dark')).backgroundColor !== '$none'")
+                    assertEquals(listOf("rgb(236, 239, 244)", none, none, none, none), webView.papers())
+                }
+            }
+            withAppearance(AppTheme.DAY) {
+                withReviewerWebView { webView -> assertEquals(List(5) { none }, webView.papers()) }
+            }
+        } finally {
+            listOf(dark, light, opaque).forEach { it.delete() }
+        }
+    }
+
+    @Test
+    fun selectedTextKeepsItsColourOnADarkCard() {
+        val front =
+            "<style>.own::selection { background: rgb(1, 2, 3); color: rgb(4, 5, 6) }</style>" +
+                "<b id=text>foo</b> <i id=own class=own>foo</i>"
+        addNoteUsingBasicNoteType(front, "bar").firstCard(col).update { did = testDeckId }
+
+        fun WebView.selection(id: String) =
+            JSONArray(
+                evaluate("(s => [s.backgroundColor, s.color])(getComputedStyle(document.getElementById('$id'), '::selection'))"),
+            ).let { it.getString(0) to it.getString(1) }
+        withAppearance(AppTheme.NIGHT) {
+            withReviewerWebView { webView ->
+                webView.awaitJavascript("Boolean(document.getElementById('own'))")
+                assertEquals("rgba(128, 148, 184, 0.45)" to "rgb(236, 239, 244)", webView.selection("text"))
+                assertEquals("rgb(1, 2, 3)" to "rgb(4, 5, 6)", webView.selection("own"))
+            }
+        }
+    }
+
+    private fun withAppearance(
+        appearance: AppTheme,
+        block: () -> Unit,
+    ) {
+        val originalTheme = Prefs.hayakiTheme
+        val originalAppearance = Prefs.appTheme
+        val originalNightTheme = Prefs.nightTheme
+        try {
+            Prefs.hayakiTheme = HayakiTheme.HAYAKI
+            Prefs.appTheme = appearance
+            Prefs.nightTheme = NightTheme.DARK
+            block()
+        } finally {
+            Prefs.hayakiTheme = originalTheme
+            Prefs.appTheme = originalAppearance
+            Prefs.nightTheme = originalNightTheme
+        }
     }
 
     @Test
