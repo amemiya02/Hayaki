@@ -7,4 +7,5 @@
     <string name="browse_sort_change_to_descending">Switch to descending</string>
     <string name="browse_tags_add_new">+ Add \"%1$s\"</string>
     <string name="browse_tags_no_match">No matching tags</string>
+    <string name="browse_history_remove">Remove from recent searches</string>
 </resources>

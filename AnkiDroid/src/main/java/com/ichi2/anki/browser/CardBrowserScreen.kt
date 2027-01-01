@@ -46,7 +46,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -125,11 +124,15 @@ import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.ButtonSize
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.PageHead
 import com.ichi2.compose.ui.Placeholder
+import com.ichi2.compose.ui.PrimaryButton
 import com.ichi2.compose.ui.SearchField
 import com.ichi2.compose.ui.Segments
 import com.ichi2.compose.ui.SegmentsSize
+import com.ichi2.compose.ui.TonalButton
 import com.ichi2.compose.ui.barOverContent
 import com.ichi2.compose.ui.dialogs.ActionSheet
 import com.ichi2.compose.ui.pageBottomInset
@@ -498,7 +501,6 @@ internal fun CardBrowserScreen(
                             quickFilters = draftQuickFilters,
                             flagNames = flagNames,
                             search = search,
-                            focus = searchFocus,
                             onChip = { sheet = it },
                             onQuickFilter = host::toggleQuickFilter,
                             onSaved = {
@@ -576,11 +578,12 @@ internal fun CardBrowserScreen(
                                 if (noResults) {
                                     item {
                                         BrowserNoResults(
-                                            results,
+                                            results = results,
                                             onSearch = {
                                                 if (selectionMode) endSelection()
                                                 search.submitCurrentSearch(it)
                                             },
+                                            onAddNote = host::addNote,
                                         )
                                     }
                                 } else if (isSearching && results.ids.isEmpty()) {
@@ -772,6 +775,7 @@ private fun BrowserSelectionTitle(
 private fun BrowserNoResults(
     results: CardBrowserViewModel.RenderedResults,
     onSearch: (SearchRequest) -> Unit,
+    onAddNote: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
     val (search, isCollectionEmpty) =
@@ -783,47 +787,45 @@ private fun BrowserNoResults(
     val ofCards = results.mode == CardsOrNotes.CARDS
     // the Engine's texts ask for "yes" to be about Notes
     val ofNotes = if (ofCards) "no" else "yes"
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            when {
-                isCollectionEmpty -> TR.browsingEmptyCollectionTitle(ofNotes)
-                withoutDecks.isEmpty && decks.isNotEmpty() ->
-                    stringResource(
-                        if (ofCards) R.string.browse_no_cards_in_deck else R.string.browse_no_notes_in_deck,
-                        decks.map { it.path() }.joinToString(stringResource(CommonString.spoken_separator)),
-                    )
-                else -> TR.browsingEmptyNoMatchTitle(ofNotes)
-            },
-            style = foundation.type.rowTitle,
-            color = foundation.colors.onBackground,
-        )
-        if (!isCollectionEmpty) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (decks.isNotEmpty()) {
-                    BrowserTonalButton(stringResource(CommonString.card_browser_search_all_decks)) { onSearch(withoutDecks) }
-                }
-                if (!withoutDecks.isEmpty) {
-                    BrowserTonalButton(TR.browsingEmptyClearSearch()) {
-                        onSearch(SearchRequest("", SearchFilters.partial(decks = decks)))
+    val title =
+        when {
+            isCollectionEmpty -> TR.browsingEmptyCollectionTitle(ofNotes)
+            withoutDecks.isEmpty && decks.isNotEmpty() ->
+                stringResource(
+                    if (ofCards) R.string.browse_no_cards_in_deck else R.string.browse_no_notes_in_deck,
+                    decks.map { it.path() }.joinToString(stringResource(CommonString.spoken_separator)),
+                )
+            else -> TR.browsingEmptyNoMatchTitle(ofNotes)
+        }
+    PageHead(
+        icon = CommonR.drawable.symbol_search,
+        title = title,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.screenMargin),
+        actions = {
+            if (isCollectionEmpty) {
+                PrimaryButton(
+                    label = stringResource(CommonString.menu_add_note),
+                    onClick = onAddNote,
+                    size = ButtonSize.Large,
+                )
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (decks.isNotEmpty()) {
+                        TonalButton(
+                            label = stringResource(CommonString.card_browser_search_all_decks),
+                            onClick = { onSearch(withoutDecks) },
+                        )
+                    }
+                    if (!withoutDecks.isEmpty) {
+                        TonalButton(
+                            label = TR.browsingEmptyClearSearch(),
+                            onClick = { onSearch(SearchRequest("", SearchFilters.partial(decks = decks))) },
+                        )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BrowserTonalButton(
-    text: String,
-    onClick: () -> Unit,
-) {
-    val foundation = MaterialTheme.foundation
-    FilledTonalButton(onClick, Modifier.heightIn(min = foundation.spacing.secondaryButton), shape = foundation.shapes.button) {
-        Text(text, style = foundation.type.button)
-    }
+        },
+    )
 }
 
 private fun DeckNameId.path() = name.replace("::", " › ")

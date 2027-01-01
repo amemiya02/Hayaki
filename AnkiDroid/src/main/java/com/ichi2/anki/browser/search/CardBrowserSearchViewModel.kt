@@ -202,6 +202,12 @@ class CardBrowserSearchViewModel(
         isHistoryExpandedFlow.value = !isHistoryExpandedFlow.value
     }
 
+    fun removeHistoryEntry(entry: SearchHistoryEntry) {
+        if (searchHistoryManager.removeEntry(entry)) {
+            searchHistoryFlow.value = SearchHistoryItems.Loading(searchHistoryManager.entries)
+        }
+    }
+
     /**
      * Appends [searchText] to the current unsubmitted search text
      */

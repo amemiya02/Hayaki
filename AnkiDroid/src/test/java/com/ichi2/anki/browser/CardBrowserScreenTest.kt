@@ -399,18 +399,39 @@ class CardBrowserScreenTest : RobolectricTest() {
     }
 
     @Test
-    fun `an empty collection offers no button which would do nothing`() {
+    fun `an empty collection offers Add note and no button which would do nothing`() {
         val browser = getBrowserWithNotes(noteCount = 0)
         waitForText("No cards yet")
         composeRule.onNodeWithText("Search all decks").assertDoesNotExist()
         composeRule.onNodeWithText("Clear search").assertDoesNotExist()
+        composeRule.onNodeWithText("Add note").assertIsDisplayed()
 
         browser.viewModel.setSelectedDeck(deck("Default"))
         browser.waitForSearchResults()
         waitForText("No cards yet")
         composeRule.onNodeWithText("Search all decks").assertDoesNotExist()
+        composeRule.onNodeWithText("Add note").assertIsDisplayed()
         composeRule.onNodeWithText("Notes").performClick()
         waitForText("No notes yet")
+        composeRule.onNodeWithText("Add note").assertIsDisplayed()
+    }
+
+    @Test
+    fun `recent searches describe filters in words with syntax underneath and can be removed`() {
+        flaggedNote("Dawn", Flag.RED)
+        getBrowserWithNotes(noteCount = 0)
+        waitForText("Dawn")
+
+        search("flag:1 Dawn", "Search cards")
+        waitForText("Dawn")
+
+        composeRule.onNodeWithContentDescription("Search cards").performClick()
+        val red = TR.actionsFlagRed()
+        waitForText("$red · Dawn")
+        composeRule.onNodeWithText("Dawn flag:1").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Remove from recent searches").performClick()
+        waitForGone("$red · Dawn")
     }
 
     @Test
