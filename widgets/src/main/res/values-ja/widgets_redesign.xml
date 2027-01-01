@@ -31,4 +31,15 @@
     <string name="widget_choose_decks_hint_short">タップして選択</string>
     <string name="widget_due_today_compact">今日 %,d&#160;枚</string>
     <string name="widget_add_note_compact">追加</string>
+    <string name="widget_today_heading">今日</string>
+    <plurals name="widget_remaining_cards">
+        <item quantity="other">残り %,d&#160;枚</item>
+    </plurals>
+    <plurals name="widget_remaining_with_eta">
+        <item quantity="other">残り %1$,d&#160;枚 · 約 %2$d&#160;分</item>
+    </plurals>
+    <string name="widget_start_study">開始</string>
+    <string name="widget_refresh">更新</string>
+    <string name="widget_all_done">今日の分は完了</string>
+    <string name="widget_deck_done_description">%s、今日の分は完了</string>
 </resources>

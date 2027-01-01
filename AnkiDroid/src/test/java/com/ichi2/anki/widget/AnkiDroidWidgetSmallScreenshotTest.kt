@@ -16,4 +16,11 @@ class AnkiDroidWidgetSmallScreenshotTest : ScreenshotTest() {
             widgetRepository.storeSmallWidgetStatus(SmallWidgetStatus(26, 14))
             captureView("due_count", targetContext.renderWidget(AnkiDroidWidgetSmall(), width = 76, height = 76))
         }
+
+    @Test
+    fun `done shows neutral check`() =
+        runTest {
+            widgetRepository.storeSmallWidgetStatus(SmallWidgetStatus(0, 0))
+            captureView("done", targetContext.renderWidget(AnkiDroidWidgetSmall(), width = 76, height = 76))
+        }
 }

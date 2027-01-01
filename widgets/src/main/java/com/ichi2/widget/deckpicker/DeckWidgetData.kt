@@ -11,6 +11,7 @@ import com.ichi2.anki.common.destinations.ReviewDeckDestination
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.libanki.Consts.DEFAULT_DECK_ID
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.libanki.sched.Counts
 import com.ichi2.anki.libanki.sched.DeckNode
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -41,6 +42,7 @@ data class DeckWidgetData(
 internal data class DeckWidgetSnapshot(
     val decks: List<DeckWidgetData> = emptyList(),
     val totalDue: Int = 0,
+    val etaMinutes: Int = 0,
     val emptyCollection: Boolean = false,
     val unavailable: Boolean = false,
 )
@@ -64,6 +66,17 @@ private suspend fun readDeckWidgetSnapshot(deckIds: List<DeckId>): DeckWidgetSna
         val onlyDefaultDeck = tree.children.singleOrNull()?.did == DEFAULT_DECK_ID
         val selectedIds = deckIds.toSet()
         val byId = tree.filter { it.did in selectedIds }.associateBy(DeckNode::did)
+        // Aggregate top-level Decks only. A parent already includes its children's counts.
+        val newTotal = tree.children.sumOf { it.newCount }
+        val learnTotal = tree.children.sumOf { it.lrnCount }
+        val reviewTotal = tree.children.sumOf { it.revCount }
+        val totalDue = newTotal + learnTotal + reviewTotal
+        val etaMinutes =
+            if (totalDue > 0) {
+                sched.eta(Counts(new = newTotal, lrn = learnTotal, rev = reviewTotal), reload = false)
+            } else {
+                0
+            }
         DeckWidgetSnapshot(
             decks =
                 deckIds.mapNotNull { id ->
@@ -79,8 +92,8 @@ private suspend fun readDeckWidgetSnapshot(deckIds: List<DeckId>): DeckWidgetSna
                         )
                     }
                 },
-            // Aggregate top-level Decks only. A parent already includes its children's counts.
-            totalDue = tree.children.sumOf { it.newCount + it.lrnCount + it.revCount },
+            totalDue = totalDue,
+            etaMinutes = etaMinutes,
             emptyCollection = onlyDefaultDeck && decks.cardCount(DEFAULT_DECK_ID, includeSubdecks = true) == 0,
         )
     }

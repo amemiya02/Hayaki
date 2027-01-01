@@ -17,24 +17,28 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
-import androidx.glance.layout.padding
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
+import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.common.destinations.DeferredNavigation
 import com.ichi2.anki.common.destinations.WidgetConfigDestination
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.libanki.Consts.DEFAULT_DECK_ID
 import com.ichi2.anki.libanki.DeckId
+import com.ichi2.anki.widgets.R
 import com.ichi2.widget.AnalyticsWidgetProvider
 import com.ichi2.widget.AppWidgetId
 import com.ichi2.widget.PaperWidget
 import com.ichi2.widget.WidgetAppearance
 import com.ichi2.widget.WidgetSheet
 import com.ichi2.widget.WidgetText
-import com.ichi2.widget.deckpicker.CompactDeckCounts
 import com.ichi2.widget.deckpicker.DeckCount
 import com.ichi2.widget.deckpicker.DeckWidgetSnapshot
 import com.ichi2.widget.deckpicker.EmptyDeckWidget
+import com.ichi2.widget.deckpicker.WidgetDoneCheck
+import com.ichi2.widget.deckpicker.WidgetSegmentedBar
 import com.ichi2.widget.deckpicker.counts
 import com.ichi2.widget.deckpicker.getDeckWidgetSnapshot
 import com.ichi2.widget.requestWidgetUpdate
@@ -97,46 +101,135 @@ private object OneDeck : PaperWidget<OneDeckDisplay>(CardAnalysisWidget::class.j
         }
 
         val size = LocalSize.current
-        val narrow = size.width < 125.dp
-        val detailedNameFont = appearance.textSize(if (narrow) 13 else 16, 22)
-        val detailedCountFont = appearance.textSize(20, 22)
-        val detailHeight = (24f + appearance.textHeight(detailedNameFont) + 3 * appearance.textHeight(detailedCountFont)).dp
-        val compact = size.width < 105.dp || size.height < detailHeight
+        val strings = appearance.localizedContext.resources
         val colors = appearance.colors
-        WidgetSheet(appearance, actionStartActivity(deck.studyIntent())) {
+        val horizontalPadding = if (size.width < 110.dp) 8.dp else 12.dp
+        val verticalPadding = if (size.height < 80.dp) 6.dp else 12.dp
+        val availableHeight = size.height - verticalPadding * 2
+        val nameHeight = appearance.lineHeightDp(appearance.text14)
+        val wide = size.width >= 220.dp
+        val tiny = size.width < 110.dp || size.height < 80.dp
+        val short = !tiny && size.height < 130.dp
+        val barWidth = (size.width - horizontalPadding * 2).coerceAtLeast(24.dp)
+
+        WidgetSheet(
+            appearance,
+            actionStartActivity(deck.studyIntent()),
+            horizontalPadding = horizontalPadding,
+            verticalPadding = verticalPadding,
+        ) {
             Column(
-                GlanceModifier.fillMaxSize().padding(
-                    horizontal = if (narrow) 6.dp else 14.dp,
-                    vertical = if (compact) 5.dp else 12.dp,
-                ),
-                verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
+                GlanceModifier.fillMaxSize(),
+                verticalAlignment = if (tiny) Alignment.CenterVertically else Alignment.Top,
             ) {
                 WidgetText(
-                    if (narrow) deck.name else deck.fullName.replace("::", " › "),
+                    if (size.width < 125.dp) deck.name else deck.fullName.replace("::", " › "),
                     colors.onBackground,
-                    if (compact) appearance.textSize(if (narrow) 13 else 16, 16) else detailedNameFont,
+                    appearance.text14,
                     GlanceModifier.fillMaxWidth(),
                     weight = FontWeight.Medium,
                 )
-                if (compact) {
-                    Spacer(GlanceModifier.height(3.dp))
-                    CompactDeckCounts(
-                        appearance,
-                        deck,
-                        columnWidth = if (narrow) 23.dp else 36.dp,
-                        font = appearance.textSize(if (narrow) 12 else 15, 16),
-                    )
-                } else {
-                    Spacer(GlanceModifier.defaultWeight())
-                    for (count in appearance.counts(deck)) {
-                        Row(
-                            GlanceModifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val width = if (narrow) 28.dp else 40.dp
-                            Row(GlanceModifier.width(width)) { DeckCount(appearance, count, detailedCountFont, width) }
-                            Spacer(GlanceModifier.width(4.dp))
-                            WidgetText(count.label, colors.onBackgroundMuted, appearance.textSize(if (narrow) 11 else 13, 17))
+                when {
+                    tiny -> {
+                        if (availableHeight >= nameHeight + appearance.lineHeightDp(appearance.text14)) {
+                            Spacer(GlanceModifier.height(4.dp))
+                            if (deck.total == 0) {
+                                WidgetDoneCheck(
+                                    appearance,
+                                    strings.getString(R.string.widget_deck_done_description, deck.name),
+                                )
+                            } else {
+                                WidgetText(
+                                    appearance.number(deck.total),
+                                    colors.onBackground,
+                                    appearance.text14,
+                                    GlanceModifier.semantics {
+                                        contentDescription =
+                                            strings.getQuantityString(CommonPlurals.widget_cards_due, deck.total, deck.total)
+                                    },
+                                    weight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+
+                    short -> {
+                        val figureSize = appearance.text16
+                        val showLabels =
+                            availableHeight >=
+                                nameHeight + appearance.lineHeightDp(figureSize) + appearance.lineHeightDp(appearance.text12) + 12.dp
+                        val showBar =
+                            availableHeight >=
+                                nameHeight + appearance.lineHeightDp(figureSize) +
+                                (if (showLabels) appearance.lineHeightDp(appearance.text12) else 0.dp) + 14.dp
+                        Spacer(GlanceModifier.defaultWeight())
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            for (count in appearance.counts(deck)) {
+                                Column(GlanceModifier.defaultWeight()) {
+                                    DeckCount(appearance, count, figureSize)
+                                    if (showLabels) {
+                                        WidgetText(count.label, colors.onBackgroundMuted, appearance.text12)
+                                    }
+                                }
+                            }
+                        }
+                        if (showBar) {
+                            Spacer(GlanceModifier.height(6.dp))
+                            WidgetSegmentedBar(appearance, deck, barWidth)
+                        }
+                    }
+
+                    wide -> {
+                        val figureSize = appearance.text22
+                        val showLabels =
+                            availableHeight >=
+                                nameHeight + appearance.lineHeightDp(figureSize) + appearance.lineHeightDp(appearance.text12) + 24.dp
+                        val showBar =
+                            availableHeight >=
+                                nameHeight + appearance.lineHeightDp(figureSize) +
+                                (if (showLabels) appearance.lineHeightDp(appearance.text12) else 0.dp) + 22.dp
+                        Spacer(GlanceModifier.defaultWeight())
+                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            for (count in appearance.counts(deck)) {
+                                Column(GlanceModifier.defaultWeight()) {
+                                    DeckCount(appearance, count, figureSize)
+                                    if (showLabels) {
+                                        WidgetText(count.label, colors.onBackgroundMuted, appearance.text12)
+                                    }
+                                }
+                            }
+                        }
+                        if (showBar) {
+                            Spacer(GlanceModifier.height(12.dp))
+                            WidgetSegmentedBar(appearance, deck, barWidth)
+                        }
+                    }
+
+                    else -> {
+                        val figureSize = appearance.text16
+                        val rowHeight = maxOf(appearance.lineHeightDp(figureSize), appearance.lineHeightDp(appearance.text12))
+                        val showBar = availableHeight >= nameHeight + rowHeight * 3 + 20.dp
+                        Spacer(GlanceModifier.defaultWeight())
+                        for (count in appearance.counts(deck)) {
+                            Row(
+                                GlanceModifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(GlanceModifier.width(40.dp)) {
+                                    DeckCount(appearance, count, figureSize)
+                                }
+                                Spacer(GlanceModifier.width(4.dp))
+                                WidgetText(
+                                    count.label,
+                                    colors.onBackgroundMuted,
+                                    appearance.text12,
+                                    GlanceModifier.defaultWeight(),
+                                )
+                            }
+                        }
+                        if (showBar) {
+                            Spacer(GlanceModifier.height(10.dp))
+                            WidgetSegmentedBar(appearance, deck, barWidth)
                         }
                     }
                 }

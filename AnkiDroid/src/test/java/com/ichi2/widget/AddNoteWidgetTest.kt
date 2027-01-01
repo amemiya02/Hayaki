@@ -27,16 +27,31 @@ class AddNoteWidgetTest : RobolectricTest() {
     fun `add note widget enters the application navigation before storage is decided`() =
         runTest {
             targetContext.sharedPrefs().edit { remove(CollectionHelper.PREF_COLLECTION_PATH) }
+            val actionLabel = targetContext.getString(CommonString.menu_add_note)
             val widget = targetContext.renderWidget(AddNoteWidget(), width = 76, height = 76)
-            val label =
-                (widget as ViewGroup).descendants.filterIsInstance<TextView>().firstOrNull {
-                    it.text.toString() == targetContext.getString(CommonString.menu_add_note)
-                }
-            assertNotNull(label, "the widget displays its action as text")
-            val button = generateSequence<View>(label) { it.parent as? View }.first { it.hasOnClickListeners() }
+            assertTrue((widget as ViewGroup).descendants.filterIsInstance<TextView>().none(), "1x1 widget shows icon only")
+            val described =
+                widget.descendants.firstOrNull { it.contentDescription?.toString() == actionLabel }
+                    ?: widget.takeIf { it.contentDescription?.toString() == actionLabel }
+            val button =
+                generateSequence<View>(assertNotNull(described, "1x1 widget exposes action contentDescription")) {
+                    it.parent as? View
+                }.first { it.hasOnClickListeners() }
             assertTrue(button.performClick())
 
             val opened = assertNotNull(shadowOf(targetContext as Application).nextStartedActivity, "button opened nothing")
             assertEquals(DeckPicker::class.java.name, opened.component?.className)
+        }
+
+    @Test
+    fun `add note widget shows its label from 2x1 wide`() =
+        runTest {
+            val actionLabel = targetContext.getString(CommonString.menu_add_note)
+            val widget = targetContext.renderWidget(AddNoteWidget(), width = 160, height = 76)
+            val label =
+                (widget as ViewGroup).descendants.filterIsInstance<TextView>().firstOrNull {
+                    it.text.toString() == actionLabel
+                }
+            assertNotNull(label, "2x1 widget displays its action as text")
         }
 }

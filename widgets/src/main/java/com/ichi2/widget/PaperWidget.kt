@@ -5,15 +5,17 @@ package com.ichi2.widget
 import android.content.ComponentName
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.os.LocaleList
 import android.view.ContextThemeWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.ConfigurationCompat
 import androidx.glance.ColorFilter
@@ -21,13 +23,13 @@ import androidx.glance.GlanceComposable
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.ImageProvider
-import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Box
@@ -38,6 +40,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.google.android.material.color.MaterialColors
 import com.ichi2.anki.common.android.withAppLocale
 import com.ichi2.anki.common.coroutines.applicationScope
 import com.ichi2.anki.launchCatching
@@ -60,25 +63,30 @@ class WidgetAppearance internal constructor(
 ) {
     private val theme = resolveTheme(context)
     val localizedContext = context.widgetLocaleContext()
-    val colors = ContextThemeWrapper(localizedContext, theme.styleResId).toFoundation().colors
+    private val themedContext = ContextThemeWrapper(localizedContext, theme.styleResId)
+    private val foundation = themedContext.toFoundation()
+    val colors = foundation.colors
+    val surface: Color =
+        Color(
+            MaterialColors.getColor(
+                themedContext,
+                com.google.android.material.R.attr.colorSurfaceContainerLow,
+                colors.background.toArgb(),
+            ),
+        )
+    val text12: TextUnit = foundation.type.caption.fontSize
+    val text14: TextUnit = foundation.type.body.fontSize
+    val text16: TextUnit = foundation.type.rowTitle.fontSize
+    val text22: TextUnit = foundation.type.summary.fontSize
     val black = theme == NightTheme.BLACK
     private val locale = ConfigurationCompat.getLocales(localizedContext.resources.configuration)[0] ?: Locale.getDefault()
-    private val fontScale =
+    val fontScale =
         localizedContext.resources.configuration.fontScale
             .coerceAtLeast(1f)
 
     fun number(value: Int): String = NumberFormat.getIntegerInstance(locale).format(value)
 
-    /**
-     * RemoteViews must fit inside the host's physical bounds. Honor font scaling until the
-     * resulting text would outgrow the space for the given layout.
-     */
-    fun textSize(
-        preferred: Int,
-        limit: Int,
-    ): TextUnit = minOf(preferred.toFloat(), limit / fontScale).sp
-
-    fun textHeight(font: TextUnit): Float = font.value * fontScale * 1.28f
+    fun lineHeightDp(font: TextUnit): Dp = (font.value * fontScale * 1.4f).dp
 
     companion object {
         private var resolveTheme: (Context) -> Theme = { DayTheme.LIGHT }
@@ -167,25 +175,61 @@ abstract class PaperWidget<T>(
 internal fun WidgetSheet(
     appearance: WidgetAppearance,
     action: Action? = null,
+    modifier: GlanceModifier = GlanceModifier,
+    horizontalPadding: Dp = 12.dp,
+    verticalPadding: Dp = 12.dp,
     content: @Composable @GlanceComposable () -> Unit,
 ) {
-    val compact = LocalSize.current.height < 80.dp
-    val shape = if (compact) R.drawable.widget_sheet_compact else R.drawable.widget_sheet
     val click = if (action == null) GlanceModifier else GlanceModifier.clickable(action)
-    val outline = if (appearance.black) appearance.colors.outline else appearance.colors.background
-    Box(
-        GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .paperBackground(shape, outline)
-            .then(click)
-            .padding(if (appearance.black) 1.dp else 0.dp),
-    ) {
-        Box(GlanceModifier.fillMaxSize().paperBackground(shape, appearance.colors.background)) {
-            content()
+    val contentModifier = GlanceModifier.fillMaxSize().padding(horizontal = horizontalPadding, vertical = verticalPadding)
+    if (appearance.black) {
+        Box(
+            GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .widgetSurfaceBackground(appearance.colors.outline)
+                .then(click)
+                .then(modifier)
+                .padding(1.dp),
+        ) {
+            Box(
+                GlanceModifier
+                    .fillMaxSize()
+                    .widgetSurfaceBackground(appearance.surface)
+                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            ) {
+                content()
+            }
+        }
+    } else {
+        Box(
+            GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .widgetSurfaceBackground(appearance.surface)
+                .then(click)
+                .then(modifier),
+        ) {
+            Box(contentModifier) {
+                content()
+            }
         }
     }
 }
+
+internal fun GlanceModifier.widgetSurfaceBackground(color: Color): GlanceModifier =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        background(ColorProvider(color)).cornerRadius(android.R.dimen.system_app_widget_background_radius)
+    } else {
+        paperBackground(R.drawable.widget_sheet, color)
+    }
+
+internal fun GlanceModifier.widgetInnerBackground(color: Color): GlanceModifier =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        background(ColorProvider(color)).cornerRadius(android.R.dimen.system_app_widget_inner_radius)
+    } else {
+        paperBackground(R.drawable.widget_action, color)
+    }
 
 internal fun GlanceModifier.paperBackground(
     shape: Int,
@@ -209,8 +253,7 @@ internal fun WidgetText(
     Text(
         text,
         modifier,
-        // Glance can only name the host's own font families. Unlike the Foundation, widgets still name the serif one.
-        style = TextStyle(color = ColorProvider(color), fontSize = size, fontWeight = weight, fontFamily = FontFamily.Serif),
+        style = TextStyle(color = ColorProvider(color), fontSize = size, fontWeight = weight, fontFamily = FontFamily.SansSerif),
         maxLines = maxLines,
     )
 }

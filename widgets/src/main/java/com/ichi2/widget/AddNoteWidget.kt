@@ -3,6 +3,7 @@
 package com.ichi2.widget
 
 import android.content.Context
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
@@ -12,16 +13,18 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
-import androidx.glance.layout.Column
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.height
-import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
+import androidx.glance.text.FontWeight
 import androidx.glance.unit.ColorProvider
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.destinations.DeferredNavigation
@@ -52,69 +55,68 @@ private object AddNote : PaperWidget<Unit>(AddNoteWidget::class.java) {
         data: Unit,
     ) {
         val colors = appearance.colors
-        val compact = LocalSize.current.height < 66.dp || LocalSize.current.width < 66.dp
-        val tiny = LocalSize.current.height < 48.dp || LocalSize.current.width < 48.dp
-        val iconBox =
-            if (tiny) {
-                16.dp
-            } else if (compact) {
-                20.dp
-            } else {
-                36.dp
-            }
+        val size = LocalSize.current
+        val showLabel = size.width >= 110.dp
+        val padding = if (minOf(size.width, size.height) < 72.dp) 0.dp else 12.dp
         val strings = appearance.localizedContext.resources
         val label = strings.getString(CommonString.menu_add_note)
         val intent = with(DeferredNavigation) { NoteEditorDestination.AddNoteFromWidget.toIntent() }
-        WidgetSheet(appearance, actionStartActivity(intent)) {
-            Column(
-                GlanceModifier.fillMaxSize().padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    GlanceModifier
-                        .size(iconBox)
-                        .paperBackground(R.drawable.widget_action, colors.primary),
-                    contentAlignment = Alignment.Center,
+        val accentBoxModifier =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                GlanceModifier.background(ColorProvider(colors.primary)).cornerRadius(16.dp)
+            } else {
+                GlanceModifier.paperBackground(R.drawable.widget_action, colors.primary)
+            }
+        WidgetSheet(
+            appearance,
+            actionStartActivity(intent),
+            modifier = GlanceModifier.semantics { contentDescription = label },
+            horizontalPadding = padding,
+            verticalPadding = padding,
+        ) {
+            if (showLabel) {
+                Row(
+                    GlanceModifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Image(
-                        ImageProvider(CommonR.drawable.symbol_add),
-                        contentDescription = null,
-                        modifier =
-                            GlanceModifier.size(
-                                if (tiny) {
-                                    13.dp
-                                } else if (compact) {
-                                    16.dp
-                                } else {
-                                    24.dp
-                                },
-                            ),
-                        colorFilter = ColorFilter.tint(ColorProvider(colors.onPrimary)),
+                    Box(
+                        GlanceModifier.size(40.dp).then(accentBoxModifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            ImageProvider(CommonR.drawable.symbol_add),
+                            contentDescription = null,
+                            modifier = GlanceModifier.size(24.dp),
+                            colorFilter = ColorFilter.tint(ColorProvider(colors.onPrimary)),
+                        )
+                    }
+                    Spacer(GlanceModifier.width(12.dp))
+                    WidgetText(
+                        label,
+                        colors.onBackground,
+                        appearance.text14,
+                        weight = FontWeight.Medium,
                     )
                 }
-                Spacer(GlanceModifier.height(if (compact) 1.dp else 4.dp))
-                WidgetText(
-                    if (tiny) strings.getString(R.string.widget_add_note_compact) else label,
-                    colors.onBackground,
-                    appearance.textSize(
-                        if (tiny) {
-                            8
-                        } else if (compact) {
-                            9
-                        } else {
-                            12
-                        },
-                        if (tiny) {
-                            8
-                        } else if (compact) {
-                            11
-                        } else {
-                            18
-                        },
-                    ),
-                    GlanceModifier.semantics { contentDescription = label },
-                )
+            } else {
+                val boxSize = if (minOf(size.width, size.height) < 56.dp) minOf(size.width, size.height) else 48.dp
+                Box(
+                    GlanceModifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        GlanceModifier.size(boxSize).then(accentBoxModifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            ImageProvider(CommonR.drawable.symbol_add),
+                            contentDescription = null,
+                            modifier = GlanceModifier.size(24.dp),
+                            colorFilter = ColorFilter.tint(ColorProvider(colors.onPrimary)),
+                        )
+                    }
+                }
             }
         }
     }

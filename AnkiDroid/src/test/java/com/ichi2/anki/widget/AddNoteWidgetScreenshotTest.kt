@@ -13,4 +13,10 @@ class AddNoteWidgetScreenshotTest : ScreenshotTest() {
         runTest {
             captureView("default_size", targetContext.renderWidget(AddNoteWidget(), width = 76, height = 76))
         }
+
+    @Test
+    fun wide2x1() =
+        runTest {
+            captureView("wide_2x1", targetContext.renderWidget(AddNoteWidget(), width = 175, height = 76))
+        }
 }

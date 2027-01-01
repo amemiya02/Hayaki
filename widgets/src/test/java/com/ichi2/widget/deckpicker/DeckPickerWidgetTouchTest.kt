@@ -13,6 +13,7 @@ import androidx.core.view.allViews
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ichi2.anki.common.destinations.Navigator
+import com.ichi2.anki.widgets.R
 import com.ichi2.testutils.AndroidTest
 import com.ichi2.testutils.targetContext
 import com.ichi2.widget.WidgetAppearance
@@ -27,14 +28,23 @@ import kotlin.test.assertTrue
 @OptIn(androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi::class)
 class DeckPickerWidgetTouchTest : AndroidTest {
     @Test
-    fun compactDeckRowIsAtLeast48dp() = verifyDeckRow(width = 120, height = 50)
+    fun compactDeckRowIsAtLeast48dp() = verifyTouchTarget(width = 120, height = 50, expectedText = "Algebra")
 
     @Test
-    fun fullDeckRowsAreAtLeast48dp() = verifyDeckRow(width = 250, height = 200)
+    fun shortWideStartButtonIsAtLeast48dp() =
+        verifyTouchTarget(
+            width = 260,
+            height = 50,
+            expectedText = targetContext.getString(R.string.widget_start_study),
+        )
 
-    private fun verifyDeckRow(
+    @Test
+    fun fullDeckRowsAreAtLeast48dp() = verifyTouchTarget(width = 250, height = 200, expectedText = "Algebra")
+
+    private fun verifyTouchTarget(
         width: Int,
         height: Int,
+        expectedText: String,
     ) = runBlocking {
         Navigator.register(
             object : Navigator {
@@ -60,13 +70,13 @@ class DeckPickerWidgetTouchTest : AndroidTest {
         )
         host.layout(0, 0, widthPx, heightPx)
 
-        val label = host.allViews.filterIsInstance<TextView>().single { it.text.toString() == "Algebra" }
+        val label = host.allViews.filterIsInstance<TextView>().single { it.text.toString() == expectedText }
         val ancestors = generateSequence<View>(label) { it.parent as? View }.toList()
         val target =
             checkNotNull(ancestors.firstOrNull { it.isClickable }) {
-                "Deck does not have a click target: " + ancestors.map { it.javaClass.simpleName to it.height }
+                "Target '$expectedText' does not have a click target: " + ancestors.map { it.javaClass.simpleName to it.height }
             }
-        assertTrue(target.height >= (48 * density).roundToInt(), "Deck opens within a ${target.height / density}dp-tall row")
+        assertTrue(target.height >= (48 * density).roundToInt(), "Target opens within a ${target.height / density}dp-tall row")
         assertEquals(heightPx, host.height)
     }
 }

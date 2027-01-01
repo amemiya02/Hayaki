@@ -46,15 +46,18 @@ class DeckWidgetUpdateTest : RobolectricTest() {
     private val deckReads = AtomicInteger()
 
     @Test
-    fun `the deck list fits the first selected Deck at minimum size and more Decks after resize`() =
+    fun `the deck list fits a compact total under 80dp and deck rows after resize`() =
         runTest {
             val first = addDeck("Japanese").also { addNoteToDeck(it, count = 2) }
             val second = addDeck("Chinese").also { addNoteToDeck(it, count = 1) }
             DeckPickerWidgetPreferences(targetContext).saveSelectedDecks(WIDGET_ID, listOf(first.toString(), second.toString()))
 
             val compact = targetContext.renderWidget(DeckPickerWidget(), width = 120, height = 50, id = WIDGET_ID)
-            assertEquals(listOf("Japanese"), compact.labels().filter { it == "Japanese" || it == "Chinese" })
-            assertTrue("3 due today" in compact.labels())
+            assertTrue("3 left" in compact.labels())
+
+            val shortWide = targetContext.renderWidget(DeckPickerWidget(), width = 260, height = 50, id = WIDGET_ID)
+            assertTrue("3 left" in shortWide.labels())
+            assertTrue("Start" in shortWide.labels())
 
             val expanded = targetContext.renderWidget(DeckPickerWidget(), width = 320, height = 180, id = WIDGET_ID)
             assertEquals(listOf("Japanese", "Chinese"), expanded.labels().filter { it == "Japanese" || it == "Chinese" })
@@ -79,11 +82,27 @@ class DeckWidgetUpdateTest : RobolectricTest() {
             }
             DeckPickerWidgetPreferences(targetContext).saveSelectedDecks(WIDGET_ID, listOf(deck.toString()))
 
-            val addNote = targetContext.renderWidget(AddNoteWidget(), width = 40, height = 40)
-            val deckList = targetContext.renderWidget(DeckPickerWidget(), width = 120, height = 50, id = WIDGET_ID)
+            val addNoteCompact = targetContext.renderWidget(AddNoteWidget(), width = 76, height = 76)
+            assertTrue(addNoteCompact.labels().isEmpty(), "1x1 Add Note widget hides label")
+            val addNoteWide = targetContext.renderWidget(AddNoteWidget(), width = 160, height = 76)
+            assertTrue(targetContext.getString(com.ichi2.anki.CommonString.menu_add_note) in addNoteWide.labels())
 
-            assertTrue("追加" in addNote.labels())
-            assertTrue("今日 2\u00A0枚" in deckList.labels())
+            val deckList = targetContext.renderWidget(DeckPickerWidget(), width = 240, height = 50, id = WIDGET_ID)
+            assertTrue("残り 2\u00A0枚" in deckList.labels())
+            assertTrue("開始" in deckList.labels())
+        }
+
+    @Test
+    fun `due count widget shows ink count when due and neutral check when done`() =
+        runTest {
+            widgetRepository.storeSmallWidgetStatus(SmallWidgetStatus(26, 14))
+            val dueWidget = targetContext.renderWidget(AnkiDroidWidgetSmall(), width = 76, height = 76)
+            assertTrue("26" in dueWidget.labels())
+            assertTrue("due" in dueWidget.labels())
+
+            widgetRepository.storeSmallWidgetStatus(SmallWidgetStatus(0, 0))
+            val doneWidget = targetContext.renderWidget(AnkiDroidWidgetSmall(), width = 76, height = 76)
+            assertTrue(doneWidget.labels().isEmpty(), "done small widget shows neutral check without zero")
         }
 
     @Test

@@ -5,15 +5,25 @@ package com.ichi2.widget.deckpicker
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceComposable
+import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.background
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -21,9 +31,14 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.unit.ColorProvider
+import com.ichi2.anki.CommonPlurals
+import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.destinations.DeferredNavigation
 import com.ichi2.anki.common.destinations.WidgetConfigDestination
 import com.ichi2.anki.common.destinations.toIntent
@@ -35,6 +50,7 @@ import com.ichi2.widget.WidgetAppearance
 import com.ichi2.widget.WidgetSheet
 import com.ichi2.widget.WidgetText
 import com.ichi2.widget.requestWidgetUpdate
+import com.ichi2.widget.widgetInnerBackground
 
 /** A configurable list of Decks with their new, learning and due counts. */
 class DeckPickerWidget : AnalyticsWidgetProvider() {
@@ -57,6 +73,16 @@ class DeckPickerWidget : AnalyticsWidgetProvider() {
             context: Context,
             appWidgetId: AppWidgetId,
         ) = context.requestWidgetUpdate(DeckPickerWidget::class.java, appWidgetId)
+    }
+}
+
+class RefreshDeckPickerWidgetAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        DeckPickerWidget.updateDeckPickerWidgets(context)
     }
 }
 
@@ -99,84 +125,221 @@ internal fun DeckListContent(
     }
 
     val size = LocalSize.current
-    val narrow = size.width < 190.dp
-    val horizontalPadding = if (narrow) 7.dp else 14.dp
-    val preferredPadding = if (size.height < 80.dp) 3.dp else 10.dp
-    val compact = size.height < 80.dp
-    val head = appearance.textSize(if (narrow) 13 else 17, if (compact) 14 else 22)
-    val summary = appearance.textSize(if (narrow) 10 else 13, if (compact) 11 else 18)
-    val name = appearance.textSize(if (narrow) 12 else 16, if (compact) 13 else 23)
-    val countColumn = if (narrow) 21.dp else 36.dp
-    val count = appearance.textSize(if (narrow) 11 else 15, if (compact) 13 else 21)
-    val headerHeight = maxOf(appearance.textHeight(head) + 1f, if (compact) 18f else 24f).dp
-    val rowHeight = maxOf(48f, appearance.textHeight(name) + 3f).dp
-    val dividerHeight = if (compact) 0.dp else 1.dp
-    val headerFits = size.height >= preferredPadding * 2 + headerHeight + dividerHeight + rowHeight
-    val verticalPadding = if (headerFits) preferredPadding else 0.dp
-    val rows =
-        if (headerFits) {
-            ((size.height - verticalPadding * 2 - headerHeight) / (rowHeight + dividerHeight)).toInt().coerceIn(1, 5)
-        } else {
-            1
-        }
-    val due = snapshot.totalDue
     val strings = appearance.localizedContext.resources
-    val summaryText =
-        if (narrow) {
-            strings.getString(R.string.widget_due_today_compact, due)
-        } else {
-            strings.getQuantityString(R.plurals.widget_due_today, due, due)
-        }
     val colors = appearance.colors
-    WidgetSheet(appearance) {
-        Column(
-            GlanceModifier.fillMaxSize().padding(horizontal = horizontalPadding, vertical = verticalPadding),
-            verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
-        ) {
-            if (headerFits) {
+    val due = snapshot.totalDue
+    val remainingText =
+        when {
+            due == 0 -> strings.getString(R.string.widget_all_done)
+            snapshot.etaMinutes > 0 ->
+                strings.getQuantityString(R.plurals.widget_remaining_with_eta, due, due, snapshot.etaMinutes)
+            else -> strings.getQuantityString(R.plurals.widget_remaining_cards, due, due)
+        }
+    val remainingShortText =
+        if (due == 0) {
+            strings.getString(R.string.widget_all_done)
+        } else {
+            strings.getQuantityString(R.plurals.widget_remaining_cards, due, due)
+        }
+
+    // Under 80dp high: one line with the total and a filled Start button.
+    if (size.height < 80.dp) {
+        val primaryDeck = snapshot.decks.firstOrNull { it.total > 0 } ?: snapshot.decks.first()
+        val showStartButton = size.width >= 180.dp
+        WidgetSheet(appearance, horizontalPadding = 12.dp, verticalPadding = 0.dp) {
+            Row(
+                GlanceModifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Row(
-                    GlanceModifier.fillMaxWidth().height(headerHeight),
+                    GlanceModifier
+                        .defaultWeight()
+                        .height(48.dp)
+                        .clickable(actionStartActivity(primaryDeck.studyIntent())),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    WidgetText(
-                        appearance.localizedContext.getString(R.string.widget_brand),
-                        colors.onBackground,
-                        head,
-                        GlanceModifier.defaultWeight(),
-                        weight = FontWeight.Medium,
-                    )
-                    Spacer(GlanceModifier.width(3.dp))
-                    WidgetText(
-                        summaryText,
-                        colors.onBackgroundMuted,
-                        summary,
-                    )
-                }
-            }
-            val showRules = headerFits && dividerHeight > 0.dp
-            for (deck in snapshot.decks.take(rows)) {
-                Column(GlanceModifier.fillMaxWidth()) {
-                    if (showRules) {
-                        Spacer(GlanceModifier.fillMaxWidth().height(dividerHeight).background(ColorProvider(colors.outline)))
+                    if (showStartButton) {
+                        if (due == 0) {
+                            WidgetDoneCheck(appearance, strings.getString(CommonString.finished_title_done))
+                            Spacer(GlanceModifier.width(8.dp))
+                        }
+                        val label =
+                            if (size.width >= 280.dp && appearance.fontScale < 1.5f) {
+                                remainingText
+                            } else {
+                                remainingShortText
+                            }
+                        WidgetText(label, colors.onBackground, appearance.text14, weight = FontWeight.Medium)
+                    } else {
+                        val compactLabel = if (snapshot.decks.size == 1) primaryDeck.name else remainingShortText
+                        WidgetText(
+                            compactLabel,
+                            colors.onBackground,
+                            appearance.text14,
+                            GlanceModifier.defaultWeight(),
+                            weight = FontWeight.Medium,
+                        )
+                        if (snapshot.decks.size == 1) {
+                            Spacer(GlanceModifier.width(8.dp))
+                            if (primaryDeck.total == 0) {
+                                WidgetDoneCheck(
+                                    appearance,
+                                    strings.getString(R.string.widget_deck_done_description, primaryDeck.name),
+                                )
+                            } else {
+                                WidgetText(
+                                    appearance.number(primaryDeck.total),
+                                    colors.onBackground,
+                                    appearance.text14,
+                                    weight = FontWeight.Medium,
+                                )
+                            }
+                        }
                     }
-                    Column(
+                }
+                if (showStartButton) {
+                    Spacer(GlanceModifier.width(8.dp))
+                    Box(
                         GlanceModifier
-                            .fillMaxWidth()
-                            .height(rowHeight)
-                            .clickable(actionStartActivity(deck.studyIntent())),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .height(48.dp)
+                            .clickable(actionStartActivity(primaryDeck.studyIntent())),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            WidgetText(deck.name, colors.onBackground, name, GlanceModifier.defaultWeight())
-                            Spacer(GlanceModifier.width(3.dp))
-                            CompactDeckCounts(appearance, deck, countColumn, count)
-                        }
-                        if (!headerFits) {
-                            WidgetText(summaryText, colors.onBackgroundMuted, summary)
+                        Box(
+                            GlanceModifier
+                                .height(36.dp)
+                                .widgetInnerBackground(colors.primary)
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            WidgetText(
+                                strings.getString(R.string.widget_start_study),
+                                colors.onPrimary,
+                                appearance.text14,
+                                weight = FontWeight.Medium,
+                            )
                         }
                     }
                 }
             }
+        }
+        return
+    }
+
+    val verticalPadding = if (size.height < 116.dp) 2.dp else 12.dp
+    val rowHeight = maxOf(48.dp, appearance.lineHeightDp(appearance.text14) + 16.dp)
+    val headerMinHeight = maxOf(48.dp, appearance.lineHeightDp(appearance.text14) + appearance.lineHeightDp(appearance.text12) + 4.dp)
+    val availableHeight = size.height - verticalPadding * 2
+    val showHeader = availableHeight >= 48.dp + rowHeight
+    val showHeaderSubtitle = availableHeight >= headerMinHeight + rowHeight
+    val headerHeight =
+        when {
+            !showHeader -> 0.dp
+            showHeaderSubtitle -> headerMinHeight
+            else -> 48.dp
+        }
+    val visibleRowCapacity = ((availableHeight - headerHeight) / rowHeight).toInt().coerceAtLeast(1)
+    val useLazyList = snapshot.decks.size > visibleRowCapacity && Build.FINGERPRINT != "robolectric"
+    val showThreeColumns = size.width >= 200.dp
+
+    WidgetSheet(appearance, horizontalPadding = 12.dp, verticalPadding = verticalPadding) {
+        Column(GlanceModifier.fillMaxSize()) {
+            if (showHeader) {
+                Row(
+                    GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(GlanceModifier.defaultWeight()) {
+                        WidgetText(
+                            strings.getString(R.string.widget_today_heading),
+                            colors.onBackground,
+                            appearance.text14,
+                            weight = FontWeight.Medium,
+                        )
+                        if (showHeaderSubtitle) {
+                            WidgetText(
+                                if (size.width >= 220.dp) remainingText else remainingShortText,
+                                colors.onBackgroundMuted,
+                                appearance.text12,
+                            )
+                        }
+                    }
+                    Box(
+                        GlanceModifier
+                            .size(48.dp)
+                            .clickable(actionRunCallback<RefreshDeckPickerWidgetAction>())
+                            .semantics { contentDescription = strings.getString(R.string.widget_refresh) },
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Image(
+                            ImageProvider(R.drawable.symbol_refresh_widget),
+                            contentDescription = null,
+                            modifier = GlanceModifier.size(20.dp),
+                            colorFilter = ColorFilter.tint(ColorProvider(colors.onBackgroundMuted)),
+                        )
+                    }
+                }
+            }
+            if (useLazyList) {
+                LazyColumn(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    items(snapshot.decks, itemId = { it.deckId }) { deck ->
+                        DeckListRow(appearance, deck, rowHeight, showThreeColumns)
+                    }
+                }
+            } else {
+                Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                    for (deck in snapshot.decks.take(visibleRowCapacity)) {
+                        DeckListRow(appearance, deck, rowHeight, showThreeColumns)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@GlanceComposable
+private fun DeckListRow(
+    appearance: WidgetAppearance,
+    deck: DeckWidgetData,
+    rowHeight: androidx.compose.ui.unit.Dp,
+    showThreeColumns: Boolean,
+) {
+    val strings = appearance.localizedContext.resources
+    val colors = appearance.colors
+    Row(
+        GlanceModifier
+            .fillMaxWidth()
+            .height(rowHeight)
+            .clickable(actionStartActivity(deck.studyIntent())),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WidgetText(
+            deck.name,
+            colors.onBackground,
+            appearance.text14,
+            GlanceModifier.defaultWeight(),
+            weight = FontWeight.Medium,
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        when {
+            deck.total == 0 ->
+                WidgetDoneCheck(
+                    appearance,
+                    strings.getString(R.string.widget_deck_done_description, deck.name),
+                )
+            showThreeColumns -> CompactDeckCounts(appearance, deck, columnWidth = 36.dp, font = appearance.text14)
+            else ->
+                WidgetText(
+                    appearance.number(deck.total),
+                    colors.onBackground,
+                    appearance.text14,
+                    GlanceModifier.semantics {
+                        contentDescription =
+                            strings.getQuantityString(CommonPlurals.widget_cards_due, deck.total, deck.total)
+                    },
+                    weight = FontWeight.Medium,
+                )
         }
     }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
-    <string name="widget_due_label">待复习</string>
+    <string name="widget_due_label">到期</string>
     <string name="widget_minutes">%d&#160;分钟</string>
     <string name="widget_brand">Hayaki</string>
     <plurals name="widget_due_today">
@@ -30,4 +30,15 @@
     <string name="widget_tap_to_open">轻点打开</string>
     <string name="widget_choose_decks_hint_short">轻点另选</string>
     <string name="widget_due_today_compact">今天 %,d&#160;张</string>
+    <string name="widget_today_heading">今天</string>
+    <plurals name="widget_remaining_cards">
+        <item quantity="other">剩余 %,d&#160;张</item>
+    </plurals>
+    <plurals name="widget_remaining_with_eta">
+        <item quantity="other">剩余 %1$,d&#160;张 · 约 %2$d&#160;分钟</item>
+    </plurals>
+    <string name="widget_start_study">开始</string>
+    <string name="widget_refresh">刷新</string>
+    <string name="widget_all_done">今天已完成</string>
+    <string name="widget_deck_done_description">%s，今天已完成</string>
 </resources>

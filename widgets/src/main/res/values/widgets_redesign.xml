@@ -32,4 +32,17 @@
     <string name="widget_choose_decks_hint_short">Tap to choose</string>
     <string name="widget_due_today_compact">%,d due today</string>
     <string name="widget_add_note_compact">@string/menu_add_note</string>
+    <string name="widget_today_heading">Today</string>
+    <plurals name="widget_remaining_cards">
+        <item quantity="one">%,d left</item>
+        <item quantity="other">%,d left</item>
+    </plurals>
+    <plurals name="widget_remaining_with_eta">
+        <item quantity="one">%1$,d left · ~%2$d min</item>
+        <item quantity="other">%1$,d left · ~%2$d min</item>
+    </plurals>
+    <string name="widget_start_study">Start</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_all_done">Done for today</string>
+    <string name="widget_deck_done_description">%s, done for today</string>
 </resources>

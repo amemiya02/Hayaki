@@ -6,17 +6,21 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceComposable
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
+import androidx.glance.unit.ColorProvider
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.common.destinations.DeferredNavigation
@@ -24,8 +28,9 @@ import com.ichi2.anki.common.destinations.LauncherDestination
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.widgets.R
+import com.ichi2.anki.common.android.R as CommonR
 
-/** A home-screen shortcut with the due count and the estimated time to study. */
+/** A home-screen shortcut with the due count. */
 class AnkiDroidWidgetSmall : AnalyticsWidgetProvider() {
     override val glanceAppWidget: PaperWidget<*> get() = DueCount
 
@@ -61,58 +66,68 @@ private object DueCount : PaperWidget<SmallWidgetStatus>(AnkiDroidWidgetSmall::c
     ) {
         val strings = appearance.localizedContext.resources
         val colors = appearance.colors
-        val compact = LocalSize.current.height < 66.dp || LocalSize.current.width < 66.dp
-        val tiny = LocalSize.current.height < 48.dp || LocalSize.current.width < 48.dp
-        val count = appearance.number(data.dueCardsCount)
-        val countSize =
-            when {
-                tiny -> 12
-                compact -> 20
-                else -> 28
-            }
-        val labelSize =
-            appearance.textSize(
-                if (tiny) {
-                    7
-                } else if (compact) {
-                    9
-                } else {
-                    12
-                },
-                if (tiny) 7 else 15,
-            )
+        val size = LocalSize.current
+        val padding = if (minOf(size.width, size.height) < 72.dp) 4.dp else 12.dp
+        val availableHeight = size.height - padding * 2
         val intent = with(DeferredNavigation) { LauncherDestination.toIntent() }
-        WidgetSheet(appearance, actionStartActivity(intent)) {
+        val accessibilityLabel =
+            if (data.dueCardsCount == 0) {
+                strings.getString(CommonString.finished_title_done)
+            } else {
+                strings.getQuantityString(CommonPlurals.widget_cards_due, data.dueCardsCount, data.dueCardsCount)
+            }
+        WidgetSheet(
+            appearance,
+            actionStartActivity(intent),
+            modifier = GlanceModifier.semantics { contentDescription = accessibilityLabel },
+            horizontalPadding = padding,
+            verticalPadding = padding,
+        ) {
             Column(
-                GlanceModifier.fillMaxSize().padding(horizontal = 2.dp),
+                GlanceModifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                WidgetText(
-                    count,
-                    colors.countDue,
-                    appearance.textSize(countSize, minOf(countSize, (LocalSize.current.width.value * 1.4f / count.length).toInt())),
-                    modifier =
-                        GlanceModifier.semantics {
-                            contentDescription =
-                                if (data.dueCardsCount == 0) {
-                                    strings.getString(CommonString.finished_title_done)
-                                } else {
-                                    strings.getQuantityString(CommonPlurals.widget_cards_due, data.dueCardsCount, data.dueCardsCount)
-                                }
-                        },
-                    weight = FontWeight.Bold,
-                )
-                WidgetText(strings.getString(R.string.widget_due_label), colors.onBackgroundMuted, labelSize)
-                if (data.eta > 0 && data.dueCardsCount > 0) {
-                    WidgetText(
-                        strings.getString(R.string.widget_minutes, data.eta),
-                        colors.onBackgroundMuted,
-                        labelSize,
-                        GlanceModifier.semantics {
-                            contentDescription = strings.getQuantityString(CommonPlurals.widget_eta, data.eta, data.eta)
-                        },
+                if (data.dueCardsCount == 0) {
+                    Image(
+                        ImageProvider(CommonR.drawable.symbol_check),
+                        contentDescription = null,
+                        modifier = GlanceModifier.size(28.dp),
+                        colorFilter = ColorFilter.tint(ColorProvider(colors.onBackgroundMuted)),
                     )
+                } else {
+                    val count = appearance.number(data.dueCardsCount)
+                    val countSize =
+                        if (count.length >= 4 && size.width < 90.dp) {
+                            appearance.text16
+                        } else {
+                            appearance.text22
+                        }
+                    WidgetText(
+                        count,
+                        colors.onBackground,
+                        countSize,
+                        weight = FontWeight.Medium,
+                    )
+                    val labelHeight = appearance.lineHeightDp(appearance.text12)
+                    val countHeight = appearance.lineHeightDp(countSize)
+                    if (availableHeight >= countHeight + labelHeight) {
+                        WidgetText(
+                            strings.getString(R.string.widget_due_label),
+                            colors.onBackgroundMuted,
+                            appearance.text12,
+                        )
+                    }
+                    if (data.eta > 0 && availableHeight >= countHeight + labelHeight * 2 + 4.dp) {
+                        WidgetText(
+                            strings.getString(R.string.widget_minutes, data.eta),
+                            colors.onBackgroundMuted,
+                            appearance.text12,
+                            GlanceModifier.semantics {
+                                contentDescription = strings.getQuantityString(CommonPlurals.widget_eta, data.eta, data.eta)
+                            },
+                        )
+                    }
                 }
             }
         }

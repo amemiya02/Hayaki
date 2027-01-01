@@ -53,9 +53,16 @@ class DeckPickerWidgetScreenshotTest : ScreenshotTest() {
             captureWidget("minimum_height_large_font", heightDp = 50, fontScale = 2f)
         }
 
+    @Test
+    fun narrowWidth() =
+        runTest {
+            captureWidget("narrow_width", widthDp = 175, heightDp = 220)
+        }
+
     private suspend fun TestScope.captureWidget(
         name: String,
         heightDp: Int,
+        widthDp: Int = 349,
         fontScale: Float = 1f,
     ) {
         RuntimeEnvironment.setFontScale(fontScale)
@@ -65,6 +72,6 @@ class DeckPickerWidgetScreenshotTest : ScreenshotTest() {
                 .toLongArray()
         val widgetId = AppWidgetId(1)
         DeckPickerWidgetPreferences(targetContext).saveSelectedDecks(widgetId, deckIds.map { it.toString() })
-        captureView(name, targetContext.renderWidget(DeckPickerWidget(), width = 349, height = heightDp, id = widgetId))
+        captureView(name, targetContext.renderWidget(DeckPickerWidget(), width = widthDp, height = heightDp, id = widgetId))
     }
 }
