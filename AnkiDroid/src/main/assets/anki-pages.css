@@ -322,12 +322,16 @@ html[data-hayaki-route="graphs"] .graph label:has(> input[type="checkbox"]) {
     overflow-wrap: anywhere;
 }
 
-/* The Calendar's year, between the buttons which change it */
+/* The Calendar's year, between two 40dp round Soft Slate buttons with chevron masks */
 html[data-hayaki-route="graphs"] .graph > div:has(> span > button) {
+    display: flex;
     align-items: center;
     justify-content: flex-start;
-    margin: 4px 0;
-    font: 500 14px/20px var(--hayaki-face);
+    gap: 12px;
+    margin: 4px 0 12px;
+    font: 500 16px/24px var(--hayaki-face);
+    font-variant-numeric: tabular-nums;
+    color: var(--hayaki-ink);
 }
 
 html[data-hayaki-route="graphs"] .graph > div:has(> span > button) > span:has(> button) {
@@ -336,24 +340,125 @@ html[data-hayaki-route="graphs"] .graph > div:has(> span > button) > span:has(> 
 
 html[data-hayaki-route="graphs"] .graph > div > span > button {
     position: relative;
-    width: 48px;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
     height: 40px;
     margin: 0;
-    border: 1px solid var(--hayaki-outline);
-    border-radius: 20px;
-    background: transparent;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--hayaki-tonal);
     box-shadow: none;
-    color: var(--hayaki-ink);
+    color: var(--hayaki-on-tonal);
+    font-size: 0;
+    line-height: 0;
+}
+
+html[data-hayaki-route="graphs"] .graph > div > span > button::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M560-253.85 333.85-480 560-706.15 602.15-664l-184 184 184 184L560-253.85Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M560-253.85 333.85-480 560-706.15 602.15-664l-184 184 184 184L560-253.85Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+html[data-hayaki-route="graphs"] .graph > div > span:last-child > button::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m517.85-480-184-184L376-706.15 602.15-480 376-253.85 333.85-296l184-184Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m517.85-480-184-184L376-706.15 602.15-480 376-253.85 333.85-296l184-184Z'/%3E%3C/svg%3E");
 }
 
 html[data-hayaki-route="graphs"] .graph > div > span > button::after {
     position: absolute;
-    inset: -5px -1px;
+    inset: -4px;
     content: "";
 }
 
 html[data-hayaki-route="graphs"] .graph > div > span > button:disabled {
-    opacity: 0.38;
+    background: color-mix(in srgb, var(--hayaki-ink) 12%, transparent);
+    color: color-mix(in srgb, var(--hayaki-ink) 38%, transparent);
+    opacity: 1;
+}
+
+/* Calendar heatmap strip: fixed weekdays at start, 12x14dp cells with 2dp gaps, 5 steps of Due Green */
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-weekdays {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 22px;
+    color: var(--hayaki-muted);
+    font: 400 12px/14px var(--hayaki-face);
+    user-select: none;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-weekday {
+    height: 14px;
+    line-height: 14px;
+    text-align: end;
+    cursor: pointer;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-scroll {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-scroll svg {
+    display: block;
+    margin-bottom: 0;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] .hayaki-cal-scroll svg g.weekdays {
+    display: none;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.hayaki-cal-months text {
+    fill: var(--hayaki-muted);
+    font: 400 12px/16px var(--hayaki-face);
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="0"] {
+    fill: color-mix(in srgb, var(--hayaki-rule) 50%, var(--hayaki-container)) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="1"] {
+    fill: color-mix(in srgb, var(--hayaki-review) 18%, var(--hayaki-container)) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="2"] {
+    fill: color-mix(in srgb, var(--hayaki-review) 36%, var(--hayaki-container)) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="3"] {
+    fill: color-mix(in srgb, var(--hayaki-review) 56%, var(--hayaki-container)) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="4"] {
+    fill: color-mix(in srgb, var(--hayaki-review) 78%, var(--hayaki-container)) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-level="5"] {
+    fill: var(--hayaki-review) !important;
+}
+
+html[data-hayaki-route="graphs"] [data-hayaki-graph="calendar"] svg g.days rect[data-hayaki-today="true"] {
+    stroke: var(--hayaki-ink);
+    stroke-width: 1px;
 }
 
 /* The input itself stays in place for touch, keyboard and screen readers, just unseen */

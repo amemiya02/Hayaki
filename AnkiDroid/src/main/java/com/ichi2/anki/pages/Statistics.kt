@@ -207,9 +207,11 @@ class Statistics :
      */
     private fun markGraphs(webView: WebView) {
         val titlesJson = JSONObject(graphTitleMap(TR)).toString()
+        val reviewCountTemplate =
+            TR.statisticsReviews(987654).replace("987,654", "{n}").replace("987654", "{n}")
         webView.evaluateJavascript(
             """
-            (function (titles) {
+            (function (titles, reviewCountTemplate) {
                 const totalExpected = Object.keys(titles).length;
                 const found = new Set();
                 let disconnected = false;
@@ -252,6 +254,149 @@ class Statistics :
                     }
                 }
 
+                function enhanceCalendar(card) {
+                    const svg = card.querySelector("svg");
+                    if (!svg) return;
+                    const daysGroup = svg.querySelector("g.days");
+                    const rects = daysGroup ? [...daysGroup.querySelectorAll("rect")] : [];
+                    if (!rects.length) return;
+
+                    let wrap = card.querySelector(".hayaki-cal-wrap");
+                    let weekdaysCol;
+                    let scrollBox;
+                    if (!wrap) {
+                        wrap = document.createElement("div");
+                        wrap.className = "hayaki-cal-wrap";
+                        weekdaysCol = document.createElement("div");
+                        weekdaysCol.className = "hayaki-cal-weekdays";
+                        scrollBox = document.createElement("div");
+                        scrollBox.className = "hayaki-cal-scroll";
+                        svg.parentNode.insertBefore(wrap, svg);
+                        wrap.appendChild(weekdaysCol);
+                        wrap.appendChild(scrollBox);
+                        scrollBox.appendChild(svg);
+                    } else {
+                        weekdaysCol = wrap.querySelector(".hayaki-cal-weekdays");
+                        scrollBox = wrap.querySelector(".hayaki-cal-scroll");
+                    }
+
+                    const weekdayTexts = [...svg.querySelectorAll("g.weekdays text")];
+                    if (weekdayTexts.length) {
+                        weekdaysCol.innerHTML = "";
+                        weekdayTexts.forEach((wt) => {
+                            const label = document.createElement("div");
+                            label.className = "hayaki-cal-weekday";
+                            label.textContent = wt.textContent || "";
+                            label.addEventListener("click", () => {
+                                wt.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+                            });
+                            weekdaysCol.appendChild(label);
+                        });
+                    }
+
+                    const now = new Date();
+                    const todayY = now.getFullYear();
+                    const todayM = now.getMonth();
+                    const todayD = now.getDate();
+                    const cellW = 12;
+                    const cellH = 14;
+                    const gap = 2;
+                    const stepX = cellW + gap;
+                    const stepY = cellH + gap;
+                    const topPad = 22;
+
+                    let maxCount = 0;
+                    let maxWeek = 0;
+                    let minWeek = Infinity;
+                    for (const r of rects) {
+                        const d = r.__data__;
+                        if (!d) continue;
+                        if (d.count > maxCount) maxCount = d.count;
+                        if (d.weekNumber > maxWeek) maxWeek = d.weekNumber;
+                        if (d.weekNumber < minWeek) minWeek = d.weekNumber;
+                    }
+                    if (!Number.isFinite(minWeek)) minWeek = 0;
+                    const colCount = Math.max(1, maxWeek - minWeek + 1);
+                    const totalW = colCount * stepX + 4;
+                    const totalH = topPad + 7 * stepY + 4;
+
+                    svg.setAttribute("viewBox", "0 0 " + totalW + " " + totalH);
+                    svg.setAttribute("width", String(totalW));
+                    svg.setAttribute("height", String(totalH));
+                    svg.style.width = totalW + "px";
+                    svg.style.height = totalH + "px";
+
+                    const monthPositions = new Map();
+                    const locale = document.documentElement.lang || undefined;
+                    const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+                    const dayFmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+                    let todayX = null;
+
+                    for (const r of rects) {
+                        const d = r.__data__;
+                        if (!d) continue;
+                        const col = d.weekNumber - minWeek;
+                        const x = col * stepX + 2;
+                        const y = topPad + d.weekDay * stepY;
+                        r.setAttribute("x", String(x));
+                        r.setAttribute("y", String(y));
+                        r.setAttribute("width", String(cellW));
+                        r.setAttribute("height", String(cellH));
+                        r.setAttribute("rx", "2");
+                        r.setAttribute("ry", "2");
+
+                        let level = 0;
+                        if (d.count > 0 && maxCount > 0) {
+                            const ratio = d.count / maxCount;
+                            level = ratio <= 0.2 ? 1 : ratio <= 0.4 ? 2 : ratio <= 0.6 ? 3 : ratio <= 0.8 ? 4 : 5;
+                        }
+                        r.dataset.hayakiLevel = String(level);
+
+                        if (d.date instanceof Date) {
+                            const mKey = d.date.getFullYear() + "-" + d.date.getMonth();
+                            if (!monthPositions.has(mKey)) {
+                                monthPositions.set(mKey, { x, label: monthFmt.format(d.date) });
+                            }
+                            if (d.date.getFullYear() === todayY && d.date.getMonth() === todayM && d.date.getDate() === todayD) {
+                                r.dataset.hayakiToday = "true";
+                                todayX = x;
+                            } else {
+                                delete r.dataset.hayakiToday;
+                            }
+                            const countText = reviewCountTemplate.replace("{n}", String(d.count));
+                            r.dataset.hayakiDayTip = dayFmt.format(d.date) + " · " + countText;
+                        }
+                    }
+
+                    let monthsGroup = svg.querySelector("g.hayaki-cal-months");
+                    if (!monthsGroup) {
+                        monthsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                        monthsGroup.setAttribute("class", "hayaki-cal-months");
+                        svg.insertBefore(monthsGroup, daysGroup);
+                    }
+                    monthsGroup.innerHTML = "";
+                    let lastLabelX = -100;
+                    for (const { x, label } of monthPositions.values()) {
+                        if (x - lastLabelX < 28) continue;
+                        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                        text.setAttribute("x", String(x));
+                        text.setAttribute("y", "14");
+                        text.textContent = label;
+                        monthsGroup.appendChild(text);
+                        lastLabelX = x;
+                    }
+
+                    const yearSpan = card.querySelector(".graph > div:has(> span > button) > span:not(:has(> button))");
+                    const yearKey = (yearSpan && yearSpan.textContent ? yearSpan.textContent.trim() : "") + ":" + colCount;
+                    const targetScroll = todayX !== null ? Math.max(0, todayX - scrollBox.clientWidth + stepX * 4) : scrollBox.scrollWidth;
+                    if (card.dataset.hayakiCalYear !== yearKey) {
+                        card.dataset.hayakiCalYear = yearKey;
+                        requestAnimationFrame(() => {
+                            scrollBox.scrollLeft = targetScroll;
+                        });
+                    }
+                }
+
                 function updateSvgMetrics(svg) {
                     const vb = svg.viewBox && svg.viewBox.baseVal;
                     const rect = svg.getBoundingClientRect();
@@ -284,10 +429,21 @@ class Statistics :
                 function watchCard(card, name) {
                     if (card.dataset.hayakiWatched) return;
                     card.dataset.hayakiWatched = "1";
+                    let updating = false;
                     const refresh = () => {
-                        const svg = card.querySelector("svg");
-                        if (svg && name !== "calendar") updateSvgMetrics(svg);
-                        if (name === "future-due") markFutureDueBacklog(card);
+                        if (updating) return;
+                        updating = true;
+                        try {
+                            const svg = card.querySelector("svg");
+                            if (name === "calendar") {
+                                enhanceCalendar(card);
+                            } else if (svg) {
+                                updateSvgMetrics(svg);
+                            }
+                            if (name === "future-due") markFutureDueBacklog(card);
+                        } finally {
+                            updating = false;
+                        }
                     };
                     const cardObserver = new MutationObserver(refresh);
                     cardObserver.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ["height", "x", "transform"] });
@@ -322,7 +478,7 @@ class Statistics :
                     document.querySelectorAll(".graphs-container .container:not([data-hayaki-graph='calendar']) svg").forEach(updateSvgMetrics);
                 });
                 run();
-            })($titlesJson);
+            })($titlesJson, ${JSONObject.quote(reviewCountTemplate)});
             """.trimIndent(),
             null,
         )
