@@ -74,9 +74,12 @@ import com.ichi2.compose.ui.TextAction
 import com.ichi2.compose.ui.rememberPlaceholderVisible
 import com.ichi2.themes.Themes
 import com.ichi2.utils.showDialogIfWebViewOutdated
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -126,6 +129,9 @@ abstract class PageFragment :
 
     @VisibleForTesting
     internal var loadTimeout: Duration = LOAD_TIMEOUT
+
+    @VisibleForTesting
+    internal var timeoutDispatcher: CoroutineDispatcher = Dispatchers.Default
 
     protected open val scrollToolbar = false
     protected open val showBack = true
@@ -392,7 +398,7 @@ abstract class PageFragment :
         if (view != null) {
             loadTimeoutJob =
                 viewLifecycleOwner.lifecycleScope.launch {
-                    delay(loadTimeout)
+                    withContext(timeoutDispatcher) { delay(loadTimeout) }
                     if (pageLoadState == PageLoadState.Loading) {
                         markPageFailed("Timed out loading $pagePath after ${loadTimeout.inWholeSeconds}s")
                     }
@@ -431,7 +437,7 @@ abstract class PageFragment :
         }
     }
 
-    protected fun retryLoad() {
+    internal fun retryLoad() {
         val url = currentPageUrl ?: return
         startLoadingState()
         if (::webViewLayout.isInitialized) {

@@ -25,6 +25,7 @@ import com.ichi2.anki.common.utils.dp
 import com.ichi2.testutils.mockWebResourceRequest
 import com.ichi2.testutils.webView
 import com.ichi2.testutils.windowInsetsOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Rule
@@ -164,7 +165,11 @@ class PageLoadStateTest : RobolectricTest() {
         runTest {
             launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
                 lateinit var page: Statistics
-                scenario.onActivity { activity -> page = activity.fragment as Statistics }
+                scenario.onActivity { activity ->
+                    page = activity.fragment as Statistics
+                    page.timeoutDispatcher = Dispatchers.Main
+                    page.retryLoad()
+                }
 
                 advanceTimeBy(16_000)
                 runCurrent()
