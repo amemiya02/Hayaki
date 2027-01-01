@@ -59,6 +59,10 @@ abstract class PageFragment :
 
     protected var pageTitle by mutableStateOf("")
     protected var pageLoading by mutableStateOf(false)
+    protected var isPageScrolled by mutableStateOf(false)
+
+    @androidx.annotation.VisibleForTesting
+    internal val isPageScrolledForTest get() = isPageScrolled
     protected open val scrollToolbar = false
     protected open val showBack = true
     protected open val bottomInsetHandledByHost = false
@@ -75,6 +79,7 @@ abstract class PageFragment :
             onBack = backAction,
             modifier = background,
             onTitleClick = selectDeck,
+            scrolled = isPageScrolled,
             actions = save?.let { onSave -> { SaveButton(onSave) } },
         )
     }
@@ -153,6 +158,12 @@ abstract class PageFragment :
 
     protected open fun onWebViewCreated() { }
 
+    protected open fun onPageScrolled(
+        webView: View,
+        scrollY: Int,
+        oldScrollY: Int,
+    ) { }
+
     /**
      * When the webview calls `BridgeCommand("foo")`, the PageFragment execute `bridgeCommands["foo"]`.
      * By default, only bridge command is allowed, subclasses must redefine it if they expect bridge commands.
@@ -216,6 +227,10 @@ abstract class PageFragment :
             }
             setWebViewClient(pageWebViewClient)
             setWebChromeClient(PageChromeClient())
+            setOnScrollChangeListener { scrolledView, _, scrollY, _, oldScrollY ->
+                isPageScrolled = scrollY > 0
+                onPageScrolled(scrolledView, scrollY, oldScrollY)
+            }
             setupBridgeCommand(pageWebViewClient)
             onWebViewCreated()
         }

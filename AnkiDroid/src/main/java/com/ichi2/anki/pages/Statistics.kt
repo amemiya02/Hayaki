@@ -8,23 +8,42 @@ import android.print.PrintJob
 import android.print.PrintManager
 import android.view.View
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat.getSystemService
 import anki.stats.GraphsRequest
@@ -43,20 +62,24 @@ import com.ichi2.anki.dialogs.startDeckSelection
 import com.ichi2.anki.launchCatchingTask
 import com.ichi2.anki.libanki.Decks
 import com.ichi2.anki.model.SelectableDeck
+import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.ui.internationalization.sentenceCase
-import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.updateBottomNavOnScroll
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.SearchField
+import com.ichi2.compose.ui.Segments
+import com.ichi2.compose.ui.barOverContent
+import com.ichi2.compose.ui.focusRing
 import org.json.JSONObject
 import timber.log.Timber
+import com.ichi2.anki.common.android.R as CommonR
 
 class Statistics :
     PageFragment(),
     ScrollsToTop {
     override val pagePath: String = "graphs"
-    override val scrollToolbar = true
     override val showBack get() = arguments?.getBoolean(ARG_HIDE_BACK_BUTTON) != true
 
     // The Statistics tab is already laid out above DeckPicker's bottom navigation.
@@ -67,39 +90,78 @@ class Statistics :
     /** The Deck whose statistics are shown, or null for the whole collection */
     private var scope by mutableStateOf<String?>(null)
 
+    /** The time range applied to the graphs */
+    private var period by mutableStateOf(StatisticsPeriod.YEAR)
+
+    /** The active user search query, or null when showing only [scope] */
+    private var customSearch by mutableStateOf<String?>(null)
+
+    /** Whether the top bar currently holds the search field */
+    private var searching by mutableStateOf(false)
+
+    /** Draft text while [searching] is open */
+    private var searchDraft by mutableStateOf("")
+
+    private val closeSearchOnBack =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                closeSearch()
+            }
+        }
+
     @Composable
     override fun PageHeader() {
         val foundation = MaterialTheme.foundation
-        Column(Modifier.background(foundation.colors.background)) {
-            ScreenTitleBar(TR.statisticsTitle(), onBack = backAction) {
-                IconButton(onClick = ::exportWebViewContentAsPDF) {
-                    Icon(
-                        painterResource(R.drawable.symbol_file_export),
-                        contentDescription = TR.statisticsSavePdf(),
-                        tint = foundation.colors.onBackgroundMuted,
+        Column(
+            Modifier
+                .background(foundation.colors.background)
+                .barOverContent(isPageScrolled),
+        ) {
+            if (searching) {
+                val focusRequester = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focusRequester.requestFocus() }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = foundation.spacing.screenMargin, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SearchField(
+                        query = searchDraft,
+                        onQueryChange = { searchDraft = it },
+                        prompt = TR.actionsSearch(),
+                        modifier = Modifier.focusRequester(focusRequester),
+                        onSearch = ::submitSearch,
+                        onBack = ::closeSearch,
                     )
                 }
+            } else {
+                ScreenTitleBar(
+                    title = stringResource(R.string.statistics_screen_title),
+                    onBack = backAction,
+                    actions = {
+                        ScreenTitleAction(
+                            icon = CommonR.drawable.symbol_search,
+                            label = TR.actionsSearch(),
+                            onClick = ::openSearch,
+                        )
+                        ScreenTitleAction(
+                            icon = R.drawable.symbol_file_export,
+                            label = TR.statisticsSavePdf(),
+                            onClick = ::exportWebViewContentAsPDF,
+                        )
+                    },
+                )
             }
-            AssistChip(
-                onClick = ::chooseDeck,
-                label = {
-                    val deck = scope
-                    if (deck == null) {
-                        Text(TR.sentenceCase.allDecks, style = foundation.type.button)
-                    } else {
-                        DeckPath(Decks.path(deck), maxLines = CHIP_LINES)
-                    }
-                },
-                trailingIcon = {
-                    Icon(painterResource(R.drawable.symbol_arrow_drop_down), contentDescription = null, Modifier.size(18.dp))
-                },
-                colors =
-                    AssistChipDefaults.assistChipColors(
-                        labelColor = foundation.colors.onBackground,
-                        trailingIconContentColor = foundation.colors.onBackgroundMuted,
-                    ),
-                border = AssistChipDefaults.assistChipBorder(enabled = true, borderColor = foundation.colors.outline),
-                modifier = Modifier.padding(horizontal = foundation.spacing.screenMargin),
+            StatisticsControlsRow(
+                scope = scope,
+                customSearch = customSearch,
+                period = period,
+                onChooseDeck = ::chooseDeck,
+                onEditSearch = ::openSearch,
+                onClearSearch = ::clearSearch,
+                onSelectPeriod = ::onPeriodSelected,
             )
         }
     }
@@ -112,7 +174,15 @@ class Statistics :
         view: View,
         savedInstanceState: Bundle?,
     ) {
-        if (savedInstanceState != null) scope = savedInstanceState.getString(STATE_DECK_NAME)
+        if (savedInstanceState != null) {
+            scope = savedInstanceState.getString(STATE_DECK_NAME)
+            customSearch = savedInstanceState.getString(STATE_SEARCH)
+            period =
+                StatisticsPeriod.entries.getOrElse(savedInstanceState.getInt(STATE_PERIOD, 0)) {
+                    StatisticsPeriod.YEAR
+                }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeSearchOnBack)
         super.onViewCreated(view, savedInstanceState)
         registerDeckSelectedHandler(action = ::onDeckSelected)
     }
@@ -122,6 +192,9 @@ class Statistics :
             onPageFinishedCallbacks.add { webView ->
                 markAnswerButtons(webView)
                 applyScope(redraw = false)
+                if (period != StatisticsPeriod.YEAR) {
+                    applyPeriod(period, webView)
+                }
             }
         }
 
@@ -151,7 +224,7 @@ class Statistics :
 
     /**
      * The page opens on the current Deck, and names it again when only the time range is changed.
-     * It is given the graphs of [scope] instead.
+     * It is given the graphs of [scope] and [customSearch] instead.
      */
     override suspend fun handlePostRequest(
         uri: PostRequestUri,
@@ -160,18 +233,27 @@ class Statistics :
         if (uri.backendMethodName != "graphs") return super.handlePostRequest(uri, bytes)
         val request = GraphsRequest.parseFrom(bytes)
         if (request.search != CURRENT_DECK_SEARCH) return super.handlePostRequest(uri, bytes)
-        val scopeSearch = searchFor(scope)
-        return super.handlePostRequest(uri, request.copy { search = scopeSearch }.toByteArray())
+        val effectiveSearch = effectiveSearchFor(scope, customSearch)
+        val targetDays = if (period == StatisticsPeriod.ALL) 0 else request.days
+        return super.handlePostRequest(
+            uri,
+            request
+                .copy {
+                    search = effectiveSearch
+                    days = targetDays
+                }.toByteArray(),
+        )
     }
 
-    override fun onWebViewCreated() {
-        // Also called when the WebView is recreated after a renderer crash, so the listener is re-attached.
-        webViewLayout.setOnScrollChangeListener { webView, _, scrollY, _, oldScrollY ->
-            val dy = scrollY - oldScrollY
-            // Hiding the bar makes the page taller, which pulls a scroll at the bottom back up.
-            // That scroll comes from the resize, not the user: reacting to it would show the bar again.
-            if (!webView.scrolledUpToBottom(dy)) updateBottomNavOnScroll(dy)
-        }
+    override fun onPageScrolled(
+        webView: View,
+        scrollY: Int,
+        oldScrollY: Int,
+    ) {
+        val dy = scrollY - oldScrollY
+        // Hiding the bar makes the page taller, which pulls a scroll at the bottom back up.
+        // That scroll comes from the resize, not the user: reacting to it would show the bar again.
+        if (!webView.scrolledUpToBottom(dy)) updateBottomNavOnScroll(dy)
     }
 
     /** Prepares and initiates a printing task for the content(stats) displayed in the WebView.
@@ -200,6 +282,63 @@ class Statistics :
             )
     }
 
+    private fun openSearch() {
+        searchDraft = customSearch.orEmpty()
+        searching = true
+        closeSearchOnBack.isEnabled = true
+    }
+
+    private fun closeSearch() {
+        searching = false
+        closeSearchOnBack.isEnabled = false
+    }
+
+    private fun submitSearch() {
+        val trimmed = searchDraft.trim()
+        customSearch = trimmed.ifEmpty { null }
+        closeSearch()
+        applyScope(redraw = true)
+    }
+
+    private fun clearSearch() {
+        customSearch = null
+        searchDraft = ""
+        applyScope(redraw = true)
+    }
+
+    private fun onPeriodSelected(selected: StatisticsPeriod) {
+        if (period == selected) return
+        period = selected
+        applyPeriod(selected)
+    }
+
+    private fun applyPeriod(
+        selected: StatisticsPeriod,
+        webView: WebView? = null,
+    ) {
+        val script =
+            """
+            window.hayakiStatisticsPeriodIndex = ${selected.ordinal};
+            (function applyPeriod(tries) {
+                var radios = document.querySelectorAll('.range-box > div:not(:has(> #statisticsSearchText)) input[type="radio"]');
+                var target = radios[window.hayakiStatisticsPeriodIndex];
+                if (!target) {
+                    if (tries > 0) setTimeout(applyPeriod, 50, tries - 1);
+                    return;
+                }
+                if (!target.checked) {
+                    target.checked = true;
+                    target.dispatchEvent(new Event("change", { bubbles: true }));
+                }
+            })(100);
+            """.trimIndent()
+        if (webView != null) {
+            webView.evaluateJavascript(script, null)
+        } else {
+            webViewLayout.evaluateJavascript(script)
+        }
+    }
+
     private fun chooseDeck() {
         launchCatchingTask {
             val current = scope?.let { name -> withCol { decks.idForName(name) } } ?: ALL_DECKS_ID
@@ -220,10 +359,12 @@ class Statistics :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_DECK_NAME, scope)
+        outState.putString(STATE_SEARCH, customSearch)
+        outState.putInt(STATE_PERIOD, period.ordinal)
     }
 
     /**
-     * Shows the statistics of [scope]. Doesn't change the backend's current Deck.
+     * Shows the statistics of [scope] and [customSearch]. Doesn't change the backend's current Deck.
      *
      * The page offers no call for this (issue #3394 in the Anki repository), so its search box is
      * filled in instead: a search for the Deck, or an empty one for the whole collection. The page
@@ -234,15 +375,30 @@ class Statistics :
      */
     private fun applyScope(redraw: Boolean) {
         val deck = scope
+        val query = customSearch
         launchCatchingTask {
-            val search = searchFor(deck)
-            // another Deck may have been chosen, or the screen left, in the meantime
-            if (deck == scope && view != null) showStatisticsOf(search, redraw)
+            val search = effectiveSearchFor(deck, query)
+            // another Deck or search may have been chosen, or the screen left, in the meantime
+            if (deck == scope && query == customSearch && view != null) showStatisticsOf(search, redraw)
         }
     }
 
     /** The search for [deck] and its subdecks, or for the whole collection if it is null */
     private suspend fun searchFor(deck: String?) = deck?.let { withCol { buildSearchString(listOf(deckSearchNode(it))) } }.orEmpty()
+
+    private suspend fun effectiveSearchFor(
+        deck: String?,
+        query: String?,
+    ): String {
+        val trimmed = query?.trim().orEmpty()
+        if (trimmed.isEmpty()) return searchFor(deck)
+        val deckPart = searchFor(deck)
+        return if (deckPart.isEmpty() || DECK_FILTER_PATTERN.containsMatchIn(trimmed)) {
+            trimmed
+        } else {
+            "$deckPart $trimmed"
+        }
+    }
 
     private fun showStatisticsOf(
         search: String,
@@ -270,14 +426,182 @@ class Statistics :
     companion object {
         const val ARG_HIDE_BACK_BUTTON = "hideBackButton"
         private const val STATE_DECK_NAME = "key_deck_name"
+        private const val STATE_SEARCH = "key_search"
+        private const val STATE_PERIOD = "key_period"
 
         /** The search the page opens with, set in Anki's `routes/graphs/+page.svelte` */
         private const val CURRENT_DECK_SEARCH = "deck:current"
+
+        private val DECK_FILTER_PATTERN = Regex("""(?:^|\s)-?deck:""", RegexOption.IGNORE_CASE)
     }
 }
 
-/** A Deck's path in the chip wraps once between its levels, then gives way to its last level */
-private const val CHIP_LINES = 2
+internal enum class StatisticsPeriod {
+    YEAR,
+    ALL,
+}
+
+@Composable
+private fun StatisticsControlsRow(
+    scope: String?,
+    customSearch: String?,
+    period: StatisticsPeriod,
+    onChooseDeck: () -> Unit,
+    onEditSearch: () -> Unit,
+    onClearSearch: () -> Unit,
+    onSelectPeriod: (StatisticsPeriod) -> Unit,
+) {
+    val foundation = MaterialTheme.foundation
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = foundation.spacing.screenMargin),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val maxChipWidth = (maxWidth - 8.dp) / 2
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (customSearch != null) {
+                StatisticsSearchChip(
+                    query = customSearch,
+                    onClick = onEditSearch,
+                    onClear = onClearSearch,
+                    modifier = Modifier.widthIn(max = maxChipWidth),
+                )
+            } else {
+                StatisticsDeckChip(
+                    deckName = scope,
+                    onClick = onChooseDeck,
+                    modifier = Modifier.widthIn(max = maxChipWidth),
+                )
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Segments(
+                    title = stringResource(R.string.statistics_period_title),
+                    options = listOf(TR.statisticsRange1YearHistory(), TR.statisticsRangeAllHistory()),
+                    selected = period.ordinal,
+                    onSelect = { index -> onSelectPeriod(StatisticsPeriod.entries[index]) },
+                    role = Role.Tab,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatisticsDeckChip(
+    deckName: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
+    val shape = foundation.shapes.small
+    val interactions = remember { MutableInteractionSource() }
+    val context = LocalContext.current
+    val label =
+        if (deckName == null) {
+            with(context) { TR.sentenceCase.allDecks }
+        } else {
+            Decks.path(deckName).joinToString(" › ")
+        }
+    Box(
+        modifier
+            .heightIn(min = foundation.spacing.touchTarget)
+            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier
+                .heightIn(min = 40.dp)
+                .clip(shape)
+                .background(scheme.secondaryContainer)
+                .indication(interactions, ripple())
+                .focusRing(interactions, shape)
+                .padding(start = 12.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = label,
+                style = foundation.type.button,
+                color = scheme.onSecondaryContainer,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                painterResource(R.drawable.symbol_arrow_drop_down),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = scheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatisticsSearchChip(
+    query: String,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val foundation = MaterialTheme.foundation
+    val scheme = MaterialTheme.colorScheme
+    val shape = foundation.shapes.small
+    val interactions = remember { MutableInteractionSource() }
+    val clearInteractions = remember { MutableInteractionSource() }
+    Box(
+        modifier.heightIn(min = foundation.spacing.touchTarget),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            Modifier
+                .heightIn(min = 40.dp)
+                .clip(shape)
+                .background(scheme.secondaryContainer)
+                .focusRing(interactions, shape),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .weight(1f, fill = false)
+                    .heightIn(min = 40.dp)
+                    .clickable(interactions, ripple(), role = Role.Button, onClick = onClick)
+                    .padding(start = 12.dp, end = 4.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(
+                    text = stringResource(R.string.statistics_search_chip, query),
+                    style = foundation.type.button,
+                    color = scheme.onSecondaryContainer,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.MiddleEllipsis,
+                )
+            }
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clickable(clearInteractions, ripple(), role = Role.Button, onClick = onClear),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(CommonR.drawable.symbol_close),
+                    contentDescription = stringResource(CommonR.string.search_field_clear),
+                    modifier = Modifier.size(18.dp),
+                    tint = scheme.onSecondaryContainer,
+                )
+            }
+        }
+    }
+}
 
 private val PrintJob.isActive: Boolean
     get() = !isCompleted && !isFailed && !isCancelled

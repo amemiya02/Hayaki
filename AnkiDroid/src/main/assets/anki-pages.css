@@ -158,15 +158,12 @@ html[data-hayaki-route="graphs"] .range-box {
     background: var(--hayaki-paper);
 }
 
-/* The search field scrolls away unless it is in use, and the periods stay. Large text wraps the
-   box, which would leave little of the screen, so there all of it scrolls. */
+/* The native head above the page owns Deck, Search and Period, so hide the page's own range bar on
+   screen while keeping it in the printed PDF. */
 @media screen {
-    html[data-hayaki-route="graphs"]:not([data-hayaki-text="large"]) .range-box:not(:has(#statisticsSearchText:focus)) {
-        top: -52px;
-    }
-
-    html[data-hayaki-route="graphs"][data-hayaki-text="large"] .range-box {
-        position: relative;
+    html[data-hayaki-route="graphs"] .range-box,
+    html[data-hayaki-route="graphs"] .range-box-pad {
+        display: none;
     }
 }
 
@@ -365,8 +362,7 @@ html[data-hayaki-route="graphs"] #statisticsSearchText:focus {
 
 html[data-hayaki-route="graphs"] .graphs-container {
     width: auto;
-    margin-left: 16px;
-    margin-right: 16px;
+    margin: 4px 16px 0;
     gap: 12px;
 }
 

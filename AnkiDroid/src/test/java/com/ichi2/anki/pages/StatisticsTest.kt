@@ -6,11 +6,14 @@ import android.webkit.WebView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
@@ -45,6 +48,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
 class StatisticsTest : RobolectricTest() {
@@ -57,7 +61,11 @@ class StatisticsTest : RobolectricTest() {
             launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
                 advanceUntilIdle()
                 scenario.onActivity { it.dispatchInsets(cutoutTop = 64.dp) }
-                val heading = compose.onNodeWithText(TR.statisticsTitle()).assertIsDisplayed().fetchSemanticsNode()
+                val heading =
+                    compose
+                        .onNodeWithText(targetContext.getString(R.string.statistics_screen_title))
+                        .assertIsDisplayed()
+                        .fetchSemanticsNode()
                 val deck = compose.onNodeWithText(allDecks).assertIsDisplayed().fetchSemanticsNode()
                 assertTrue(heading.boundsInWindow.top >= 64 * targetContext.resources.displayMetrics.density)
                 assertTrue(deck.boundsInWindow.top >= heading.boundsInWindow.bottom)
@@ -67,7 +75,7 @@ class StatisticsTest : RobolectricTest() {
     @Test
     @Config(qualifiers = "zh-rCN-w360dp-h800dp-mdpi")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `a long nested deck name wraps between its levels`() =
+    fun `a long nested deck name stays on one line and fits within half the row`() =
         runTest {
             val name = "日语::eggrolls-JLPT10k-v3.5::3-N3::1-高频"
             addDeck(name)
@@ -75,16 +83,16 @@ class StatisticsTest : RobolectricTest() {
                 advanceUntilIdle()
                 chooseDeck(name)
                 val title = compose.onNodeWithText("1-高频", substring = true, useUnmergedTree = true).assertIsDisplayed()
+                val node = title.fetchSemanticsNode()
                 val layouts = mutableListOf<TextLayoutResult>()
-                checkNotNull(title.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action)(layouts)
+                checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action)(layouts)
                 val layout = layouts.single()
-                val text = layout.layoutInput.text.text
-                val levels = Decks.path(name)
-                assertTrue(layout.lineCount > 1, "'$text' was expected to wrap")
-                for (line in 1 until layout.lineCount) {
-                    val rest = text.substring(layout.getLineStart(line)).removePrefix("› ")
-                    assertTrue(levels.any { rest.startsWith(it) }, "Line $line of '$text' starts inside a level: '$rest'")
-                }
+                assertEquals(1, layout.lineCount, "Deck chip must stay on one line")
+                val rowWidthPx = (360 - 32) * targetContext.resources.displayMetrics.density
+                assertTrue(
+                    node.boundsInWindow.width <= rowWidthPx / 2f,
+                    "Deck chip width ${node.boundsInWindow.width} must be at most half the row ($rowWidthPx)",
+                )
             }
         }
 
@@ -130,6 +138,67 @@ class StatisticsTest : RobolectricTest() {
                 chooseDeck("Chosen")
                 assertEquals(2, shown().cardCounts.includingInactive.newCards)
                 assertEquals(graphs("deck:Chosen"), shown())
+            }
+        }
+
+    @Test
+    fun `switching period drives the hidden range radio inputs`() =
+        runTest {
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                compose.onNodeWithText(TR.statisticsRangeAllHistory()).performClick()
+                advanceUntilIdle()
+                val script = scenario.lastScript()
+                assertContains(script, "hayakiStatisticsPeriodIndex = 1")
+                assertContains(script, """.range-box > div:not(:has(> #statisticsSearchText)) input[type="radio"]""")
+                assertContains(script, """Event("change"""")
+            }
+        }
+
+    @Test
+    fun `search opens in the top bar, shows a clearable search chip, and returns to the Deck on clear`() =
+        runTest {
+            addDeck("Spanish")
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                chooseDeck("Spanish")
+
+                compose.onNodeWithContentDescription(TR.actionsSearch()).performClick()
+                advanceUntilIdle()
+                compose.onNode(hasSetTextAction()).performTextReplacement("is:due")
+                compose.onNode(hasSetTextAction()).performImeAction()
+                advanceUntilIdle()
+
+                val chipText = targetContext.getString(R.string.statistics_search_chip, "is:due")
+                compose.onNodeWithText(chipText).assertIsDisplayed()
+                val applied = scenario.lastScript()
+                assertContains(applied, "deck:Spanish is:due")
+
+                compose
+                    .onNode(hasContentDescription(targetContext.getString(CommonR.string.search_field_clear)))
+                    .performClick()
+                advanceUntilIdle()
+
+                compose.onNodeWithText("Spanish").assertIsDisplayed()
+                assertContains(scenario.lastScript(), "deck:Spanish")
+                assertFalse("is:due" in scenario.lastScript())
+            }
+        }
+
+    @Test
+    fun `scrolling updates the scrolled bar state`() =
+        runTest {
+            launchActivity<SingleFragmentActivity>(StatisticsDestination).use { scenario ->
+                advanceUntilIdle()
+                scenario.onActivity { activity ->
+                    val stats = activity.fragment as Statistics
+                    val webView = activity.statisticsWebView
+                    assertFalse(stats.isPageScrolledForTest)
+                    webView.scrollTo(0, 120)
+                    assertTrue(stats.isPageScrolledForTest)
+                    webView.scrollTo(0, 0)
+                    assertFalse(stats.isPageScrolledForTest)
+                }
             }
         }
 
@@ -218,7 +287,7 @@ class StatisticsTest : RobolectricTest() {
     private val allDecks get() = with(targetContext) { TR.sentenceCase.allDecks }
 
     @Test
-    fun `applying scope dispatches focus before setting search value and CSS hides only scope radios`() =
+    fun `applying scope dispatches focus before setting search value and CSS hides range box only on screen`() =
         runTest {
             val deck = addDeck("Spanish")
             withCol { decks.select(deck) }
@@ -240,7 +309,12 @@ class StatisticsTest : RobolectricTest() {
             assertContains(
                 css,
                 """html[data-hayaki-route="graphs"] .range-box > div:has(> #statisticsSearchText) > label:has(> input[type="radio"])""",
-                message = "CSS must hide the page's Deck/Collection scope radios while keeping the search box and range radios",
+                message = "CSS must hide the page's Deck/Collection scope radios in print mode",
+            )
+            assertContains(
+                css,
+                """html[data-hayaki-route="graphs"] .range-box,""",
+                message = "CSS must hide the page's own range bar on screen while keeping it in print",
             )
         }
 

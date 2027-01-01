@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources>
+    <string name="statistics_screen_title" comment="Top bar title of the Statistics screen">統計</string>
+    <string name="statistics_period_title" comment="Accessible label and picker heading for the Statistics time range control">期間</string>
+    <string name="statistics_search_chip" comment="Chip shown in Statistics while a custom search is active; %1$s is the search query">検索：%1$s</string>
+    <string name="page_load_failed_title" comment="Heading shown when a bundled web page fails to load or times out">このページを読み込めませんでした</string>
+    <string name="page_load_retry" comment="Button to reload a failed web page">再試行</string>
+    <string name="card_info_screen_title" comment="Top bar title of the Card info screen">カード情報</string>
+    <string name="import_unreadable_file_title" comment="Heading shown when an import file is empty or cannot be read">このファイルを読み込めませんでした</string>
+</resources>
