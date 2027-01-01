@@ -8,10 +8,15 @@ import android.os.Bundle
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -96,6 +101,43 @@ class DeckPickerWidgetConfigTest : RobolectricTest() {
             compose.onNodeWithText(activity.getString(CommonString.save)).performClick()
 
             assertEquals(listOf(second, first), preferences.getSelectedDeckIdsFromPreferences(widgetId).toList())
+        }
+
+    @Test
+    fun `picker sheet explains why remaining decks are disabled at max limit`() =
+        runTest {
+            val deckIds = (1..6).map { addDeck("Deck $it") }
+            val preferences = DeckPickerWidgetPreferences(targetContext)
+            preferences.saveSelectedDecks(widgetId, deckIds.take(4).map { it.toString() })
+            val activity = openSetup()
+            advanceUntilIdle()
+
+            val addLabel = activity.getString(R.string.widget_config_add)
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(addLabel))
+            compose.onNodeWithText(addLabel).performClick()
+            compose.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Deck 5"))
+            compose.onNodeWithText("Deck 5").performClick()
+
+            compose
+                .onAllNodesWithText(activity.getString(R.string.widget_config_limit_reached, 5))
+                .onLast()
+                .assertIsDisplayed()
+            compose.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Deck 6"))
+            compose.onNodeWithText("Deck 6").assertIsNotEnabled()
+        }
+
+    @Test
+    fun `picker sheet expands ancestor of selected subdeck`() =
+        runTest {
+            addDeck("Parent")
+            val subdeck = addDeck("Parent::Subdeck")
+            val preferences = DeckPickerWidgetPreferences(targetContext)
+            preferences.saveSelectedDecks(widgetId, listOf(subdeck.toString()))
+            val activity = openSetup()
+            advanceUntilIdle()
+
+            compose.onNodeWithText(activity.getString(R.string.widget_config_add)).performClick()
+            compose.onNodeWithText("Subdeck").assertIsDisplayed()
         }
 
     private fun openSetup() =

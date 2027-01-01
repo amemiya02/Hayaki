@@ -20,6 +20,7 @@
     android:minResizeHeight="50dp"
     android:maxResizeWidth="800dp"
     android:maxResizeHeight="800dp"
+    android:description="@string/widget_list_description"
     android:previewLayout="@layout/widget_deck_picker_drawable_v31"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"

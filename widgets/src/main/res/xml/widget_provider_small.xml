@@ -6,4 +6,5 @@
     android:minWidth="48dp"
     android:minResizeWidth="48dp"
     android:updatePeriodMillis="3600000"
+    android:description="@string/widget_small_description"
     android:previewLayout="@layout/widget_small_drawable_v31"/>

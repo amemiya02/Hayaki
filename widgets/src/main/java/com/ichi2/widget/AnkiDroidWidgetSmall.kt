@@ -4,6 +4,7 @@ package com.ichi2.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.glance.ColorFilter
@@ -53,6 +54,10 @@ class AnkiDroidWidgetSmall : AnalyticsWidgetProvider() {
 }
 
 private object DueCount : PaperWidget<SmallWidgetStatus>(AnkiDroidWidgetSmall::class.java) {
+    override val previewSize = DpSize(76.dp, 76.dp)
+
+    override fun previewData(context: Context) = SmallWidgetStatus(dueCardsCount = 26, eta = 14)
+
     override suspend fun load(
         context: Context,
         id: AppWidgetId,

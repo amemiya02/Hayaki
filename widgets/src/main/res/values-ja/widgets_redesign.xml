@@ -42,4 +42,13 @@
     <string name="widget_refresh">更新</string>
     <string name="widget_all_done">今日の分は完了</string>
     <string name="widget_deck_done_description">%s、今日の分は完了</string>
+    <string name="widget_preview_deck_picker_summary">残り 36&#160;枚 · 約 14&#160;分</string>
+    <string name="widget_list_description">最大 5&#160;個のデッキの今日の残りを表示し、タップしてすぐ学習できます。</string>
+    <string name="widget_small_description">今日復習するカード数をひと目で確認できます。</string>
+    <string name="widget_add_note_description">ワンタップでノートを追加できます。</string>
+    <string name="widget_one_deck_description">1&#160;つのデッキの新規・学習中・復習カード数を確認できます。</string>
+    <string name="widget_preview_label">ウィジェットのプレビュー</string>
+    <string name="widget_config_limit_reached">最大 %d&#160;個のデッキに達しました。他のデッキを選ぶには選択を解除してください。</string>
+    <string name="widget_config_search_decks">デッキを検索</string>
+    <string name="widget_config_no_decks_match">一致するデッキがありません</string>
 </resources>

@@ -1,158 +1,181 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- This file is used for preview purposes only and
-     is not actually utilized in the widget's implementation. -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Preview layout for the Deck list widget picker card. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:background="@drawable/widget_deck_picker_rounded_background"
+    android:orientation="vertical"
+    android:padding="12dp"
     android:theme="@style/Theme.Widget">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_today_heading"
+                android:textAppearance="@style/TextAppearance.Foundation.GroupHeading"
+                android:textColor="?attr/foundationOnBackground" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_preview_deck_picker_summary"
+                android:textAppearance="@style/TextAppearance.Foundation.Caption"
+                android:textColor="?attr/foundationOnBackgroundMuted" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/symbol_refresh_widget"
+            android:tint="?attr/foundationOnBackgroundMuted" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:layout_width="0dp"
-            android:layout_height="45dp"
-            android:layout_weight="3"
-            android:height="48dp"
-            android:paddingStart="15dp"
-            android:paddingTop="10dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/deck1Name_deck_picker_widget"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textAppearance="@style/TextAppearance.Foundation.DeckName" />
+            android:textAppearance="@style/TextAppearance.Foundation.GroupHeading"
+            android:textColor="?attr/foundationOnBackground" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="50"
+            android:gravity="end"
+            android:text="8"
+            android:textAppearance="@style/TextAppearance.Foundation.Count"
             android:textColor="?attr/foundationCountNew"
-            android:textAppearance="@style/TextAppearance.Foundation.Count"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="52"
+            android:gravity="end"
+            android:text="2"
+            android:textAppearance="@style/TextAppearance.Foundation.Count"
             android:textColor="?attr/foundationCountLearning"
-            android:textAppearance="@style/TextAppearance.Foundation.Count"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="50"
-            android:textColor="?attr/foundationCountDue"
+            android:gravity="end"
+            android:text="12"
             android:textAppearance="@style/TextAppearance.Foundation.Count"
+            android:textColor="?attr/foundationCountDue"
             tools:ignore="HardcodedText" />
-
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:layout_width="0dp"
-            android:layout_height="45dp"
-            android:layout_weight="3"
-            android:height="48dp"
-            android:paddingBottom="1dp"
-            android:paddingStart="15dp"
-            android:paddingTop="10dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/deck2Name_deck_picker_widget"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textAppearance="@style/TextAppearance.Foundation.DeckName" />
+            android:textAppearance="@style/TextAppearance.Foundation.GroupHeading"
+            android:textColor="?attr/foundationOnBackground" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="30"
+            android:gravity="end"
+            android:text="4"
+            android:textAppearance="@style/TextAppearance.Foundation.Count"
             android:textColor="?attr/foundationCountNew"
-            android:textAppearance="@style/TextAppearance.Foundation.Count"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="20"
-            android:textColor="?attr/foundationCountLearning"
+            android:gravity="end"
+            android:text="0"
             android:textAppearance="@style/TextAppearance.Foundation.Count"
+            android:textColor="?attr/foundationOnBackgroundMuted"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="10"
+            android:gravity="end"
+            android:text="6"
+            android:textAppearance="@style/TextAppearance.Foundation.Count"
             android:textColor="?attr/foundationCountDue"
-            android:textAppearance="@style/TextAppearance.Foundation.Count"
             tools:ignore="HardcodedText" />
-
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:layout_width="0dp"
-            android:layout_height="45dp"
-            android:layout_weight="3"
-            android:height="48dp"
-            android:paddingBottom="4dp"
-            android:paddingStart="15dp"
-            android:paddingTop="10dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/deck3Name_deck_picker_widget"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textAppearance="@style/TextAppearance.Foundation.DeckName" />
+            android:textAppearance="@style/TextAppearance.Foundation.GroupHeading"
+            android:textColor="?attr/foundationOnBackground" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="25"
-            android:textColor="?attr/foundationCountNew"
+            android:gravity="end"
+            android:text="0"
             android:textAppearance="@style/TextAppearance.Foundation.Count"
+            android:textColor="?attr/foundationOnBackgroundMuted"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="15"
+            android:gravity="end"
+            android:text="1"
+            android:textAppearance="@style/TextAppearance.Foundation.Count"
             android:textColor="?attr/foundationCountLearning"
-            android:textAppearance="@style/TextAppearance.Foundation.Count"
             tools:ignore="HardcodedText" />
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="36dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingEnd="5dp"
-            android:text="58"
-            android:textColor="?attr/foundationCountDue"
+            android:gravity="end"
+            android:text="3"
             android:textAppearance="@style/TextAppearance.Foundation.Count"
+            android:textColor="?attr/foundationCountDue"
             tools:ignore="HardcodedText" />
-
     </LinearLayout>
 
 </LinearLayout>

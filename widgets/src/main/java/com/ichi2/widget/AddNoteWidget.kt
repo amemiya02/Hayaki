@@ -5,6 +5,7 @@ package com.ichi2.widget
 import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceComposable
@@ -43,6 +44,10 @@ class AddNoteWidget : AnalyticsWidgetProvider() {
 }
 
 private object AddNote : PaperWidget<Unit>(AddNoteWidget::class.java) {
+    override val previewSize = DpSize(76.dp, 76.dp)
+
+    override fun previewData(context: Context) = Unit
+
     override suspend fun load(
         context: Context,
         id: AppWidgetId,

@@ -16,6 +16,7 @@
     android:minResizeHeight="56dp"
     android:maxResizeWidth="800dp"
     android:maxResizeHeight="800dp"
+    android:description="@string/widget_one_deck_description"
     android:previewLayout="@layout/widget_card_analysis_drawable_v31"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"

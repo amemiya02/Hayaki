@@ -5,6 +5,7 @@ package com.ichi2.widget.cardanalysis
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceComposable
 import androidx.glance.GlanceModifier
@@ -35,6 +36,7 @@ import com.ichi2.widget.WidgetAppearance
 import com.ichi2.widget.WidgetSheet
 import com.ichi2.widget.WidgetText
 import com.ichi2.widget.deckpicker.DeckCount
+import com.ichi2.widget.deckpicker.DeckWidgetData
 import com.ichi2.widget.deckpicker.DeckWidgetSnapshot
 import com.ichi2.widget.deckpicker.EmptyDeckWidget
 import com.ichi2.widget.deckpicker.WidgetDoneCheck
@@ -74,6 +76,29 @@ private data class OneDeckDisplay(
 )
 
 private object OneDeck : PaperWidget<OneDeckDisplay>(CardAnalysisWidget::class.java) {
+    override val previewSize = DpSize(175.dp, 220.dp)
+
+    override fun previewData(context: Context) =
+        OneDeckDisplay(
+            id = AppWidgetId(0),
+            selected = 1L,
+            snapshot =
+                DeckWidgetSnapshot(
+                    decks =
+                        listOf(
+                            DeckWidgetData(
+                                deckId = 1L,
+                                name = context.getString(R.string.deck1Name_deck_picker_widget),
+                                reviewCount = 21,
+                                learnCount = 3,
+                                newCount = 12,
+                            ),
+                        ),
+                    totalDue = 36,
+                    etaMinutes = 14,
+                ),
+        )
+
     override suspend fun load(
         context: Context,
         id: AppWidgetId,

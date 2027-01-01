@@ -10,31 +10,30 @@ import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.os.BundleCompat
@@ -55,8 +54,18 @@ import com.ichi2.anki.widgets.R
 import com.ichi2.anki.withProgress
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.ButtonSize
+import com.ichi2.compose.ui.TonalButton
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
+import com.ichi2.compose.ui.segment
 import com.ichi2.widget.AppWidgetId.Companion.INVALID_APPWIDGET_ID
 import com.ichi2.widget.AppWidgetId.Companion.getAppWidgetId
+import com.ichi2.widget.OneDeckWidgetLivePreview
+import com.ichi2.widget.WidgetConfigTitleBar
+import com.ichi2.widget.deckpicker.DeckWidgetData
+import com.ichi2.widget.deckpicker.getDeckWidgetSnapshot
 import timber.log.Timber
 import com.ichi2.anki.common.android.R as CommonR
 
@@ -80,6 +89,7 @@ import com.ichi2.anki.common.android.R as CommonR
 class CardAnalysisWidgetConfig : BaseAnkiActivity() {
     private var appWidgetId = INVALID_APPWIDGET_ID
     private var deck: SelectableDeck.Deck? by mutableStateOf(null)
+    private var previewDeck: DeckWidgetData? by mutableStateOf(null)
     private lateinit var preferences: CardAnalysisWidgetPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,7 +115,26 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
                 addView(
                     ComposeView(context).apply {
                         setContent {
-                            AnkiDroidTheme { SingleDeckWidgetSetup(deck?.name, ::showDeckSelectionDialog, ::close) }
+                            AnkiDroidTheme {
+                                val resolvedPreview =
+                                    previewDeck
+                                        ?: deck?.let {
+                                            DeckWidgetData(
+                                                deckId = it.deckId,
+                                                name = it.name.substringAfterLast("::"),
+                                                reviewCount = 0,
+                                                learnCount = 0,
+                                                newCount = 0,
+                                                fullName = it.name,
+                                            )
+                                        }
+                                SingleDeckWidgetSetup(
+                                    selectedDeck = deck?.name,
+                                    previewDeck = resolvedPreview,
+                                    onSelect = ::showDeckSelectionDialog,
+                                    onDone = ::close,
+                                )
+                            }
                         }
                     },
                     CoordinatorLayout.LayoutParams(-1, -1),
@@ -119,6 +148,7 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
                     STATE_DECK,
                     SelectableDeck.Deck::class.java,
                 )
+            deck?.deckId?.let(::refreshPreview)
         } else {
             loadContent()
         }
@@ -154,6 +184,14 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
         CardAnalysisWidget.updateWidget(this, appWidgetId)
         if (shouldClose) {
             close()
+        } else {
+            refreshPreview(deck.deckId)
+        }
+    }
+
+    private fun refreshPreview(deckId: Long) {
+        launchCatchingTask {
+            previewDeck = getDeckWidgetSnapshot(listOf(deckId)).decks.firstOrNull()
         }
     }
 
@@ -175,6 +213,7 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
                     showDeckSelectionDialog()
                 } else {
                     deck = SelectableDeck.Deck.fromId(selectedDeckId)
+                    previewDeck = getDeckWidgetSnapshot(listOf(selectedDeckId)).decks.firstOrNull()
                 }
             }
         }
@@ -223,37 +262,72 @@ class CardAnalysisWidgetConfig : BaseAnkiActivity() {
 @Composable
 internal fun SingleDeckWidgetSetup(
     selectedDeck: String?,
+    previewDeck: DeckWidgetData? = null,
     onSelect: () -> Unit,
     onDone: () -> Unit,
 ) {
     val paper = MaterialTheme.foundation
+    val scrollState = rememberScrollState()
+    val scrolled by rememberScrolled(scrollState)
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(paper.colors.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = paper.spacing.screenMargin, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .scrollingPageEdges(),
     ) {
+        WidgetConfigTitleBar(
+            title = stringResource(R.string.widget_one_deck_title),
+            actionLabel = stringResource(CommonString.multimedia_editor_field_editing_done),
+            actionEnabled = true,
+            scrolled = scrolled,
+            onBack = onDone,
+            onAction = onDone,
+        )
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(
+                        start = paper.spacing.screenMargin,
+                        end = paper.spacing.screenMargin,
+                        top = 12.dp,
+                        bottom = 24.dp + pageBottomInset(),
+                    ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                stringResource(R.string.widget_one_deck_title),
-                Modifier.semantics { heading() },
-                color = paper.colors.onBackground,
-                style = paper.type.screenTitle,
+            OneDeckWidgetLivePreview(deck = previewDeck)
+            if (selectedDeck != null) {
+                Row(
+                    modifier =
+                        Modifier
+                            .segment(isFirst = true, isLast = true)
+                            .clickable(onClick = onSelect)
+                            .heightIn(min = paper.spacing.listRow)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = selectedDeck.replace("::", " › "),
+                        modifier = Modifier.weight(1f),
+                        color = paper.colors.onBackground,
+                        style = paper.type.rowTitle,
+                    )
+                    Icon(
+                        painterResource(CommonR.drawable.symbol_chevron_right),
+                        contentDescription = null,
+                        tint = paper.colors.onBackgroundMuted,
+                    )
+                }
+            }
+            TonalButton(
+                label = trCase().selectDeck(),
+                onClick = onSelect,
+                size = ButtonSize.Small,
             )
-            HorizontalDivider(color = paper.colors.outline)
-            selectedDeck?.let { Text(it, color = paper.colors.onBackground, style = paper.type.rowTitle) }
-            TextButton(onClick = onSelect) { Text(trCase().selectDeck()) }
+            Spacer(Modifier.height(4.dp))
         }
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth().heightIn(min = paper.spacing.primaryButton),
-            shape = paper.shapes.button,
-        ) { Text(stringResource(CommonString.multimedia_editor_field_editing_done)) }
     }
 }

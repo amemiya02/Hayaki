@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.app.LocaleManagerCompat
@@ -27,6 +28,7 @@ import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -114,7 +116,23 @@ abstract class PaperWidget<T>(
     private val revisions = MutableStateFlow(0L)
 
     final override val sizeMode = SizeMode.Exact
+    final override val previewSizeMode: PreviewSizeMode get() = SizeMode.Responsive(setOf(previewSize))
     final override val stateDefinition = null
+
+    protected abstract val previewSize: DpSize
+
+    protected abstract fun previewData(context: Context): T
+
+    override suspend fun providePreview(
+        context: Context,
+        widgetCategory: Int,
+    ) {
+        val appearance = WidgetAppearance(context)
+        val data = previewData(appearance.localizedContext)
+        provideContent {
+            Content(appearance, data)
+        }
+    }
 
     /** Glance keeps a composition alive after the first render. Refresh the data in that session too. */
     internal fun invalidate() {

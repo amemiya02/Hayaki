@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceComposable
@@ -92,6 +93,24 @@ private data class DeckListDisplay(
 )
 
 private object DeckList : PaperWidget<DeckListDisplay>(DeckPickerWidget::class.java) {
+    override val previewSize = DpSize(349.dp, 220.dp)
+
+    override fun previewData(context: Context) =
+        DeckListDisplay(
+            id = AppWidgetId(0),
+            snapshot =
+                DeckWidgetSnapshot(
+                    decks =
+                        listOf(
+                            DeckWidgetData(1L, context.getString(R.string.deck1Name_deck_picker_widget), 12, 2, 8),
+                            DeckWidgetData(2L, context.getString(R.string.deck2Name_deck_picker_widget), 6, 0, 4),
+                            DeckWidgetData(3L, context.getString(R.string.deck3Name_deck_picker_widget), 3, 1, 0),
+                        ),
+                    totalDue = 36,
+                    etaMinutes = 14,
+                ),
+        )
+
     override suspend fun load(
         context: Context,
         id: AppWidgetId,

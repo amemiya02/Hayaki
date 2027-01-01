@@ -1,6 +1,27 @@
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:scaleType="fitCenter"
-    android:theme="@style/Theme.Widget"
-    android:src="@drawable/widget_small_mark" />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="76dp"
+    android:layout_height="76dp"
+    android:background="@drawable/widget_deck_picker_rounded_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:theme="@style/Theme.Widget">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="26"
+        android:textAppearance="@style/TextAppearance.Foundation.Summary"
+        android:textColor="?attr/foundationOnBackground"
+        tools:ignore="HardcodedText" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_due_label"
+        android:textAppearance="@style/TextAppearance.Foundation.Caption"
+        android:textColor="?attr/foundationOnBackgroundMuted" />
+</LinearLayout>

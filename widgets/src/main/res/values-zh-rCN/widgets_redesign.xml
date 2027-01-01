@@ -41,4 +41,13 @@
     <string name="widget_refresh">刷新</string>
     <string name="widget_all_done">今天已完成</string>
     <string name="widget_deck_done_description">%s，今天已完成</string>
+    <string name="widget_preview_deck_picker_summary">剩余 36&#160;张 · 约 14&#160;分钟</string>
+    <string name="widget_list_description">最多显示 5&#160;个牌组的今日待学数量，轻点即可开始学习。</string>
+    <string name="widget_small_description">一目了然地查看今日到期卡片数。</string>
+    <string name="widget_add_note_description">轻点一下即可快速添加笔记。</string>
+    <string name="widget_one_deck_description">查看单个牌组的新卡、学习中和待复习数量。</string>
+    <string name="widget_preview_label">小组件预览</string>
+    <string name="widget_config_limit_reached">已达 %d&#160;个牌组上限，取消勾选一个后再选其他牌组。</string>
+    <string name="widget_config_search_decks">搜索牌组</string>
+    <string name="widget_config_no_decks_match">没有匹配的牌组</string>
 </resources>

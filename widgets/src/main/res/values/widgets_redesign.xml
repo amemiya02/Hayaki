@@ -45,4 +45,13 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_all_done">Done for today</string>
     <string name="widget_deck_done_description">%s, done for today</string>
+    <string name="widget_preview_deck_picker_summary">36 left · ~14 min</string>
+    <string name="widget_list_description">Choose up to 5 Decks and jump straight into studying.</string>
+    <string name="widget_small_description">See today\'s due count at a glance.</string>
+    <string name="widget_add_note_description">Open the note editor with one tap.</string>
+    <string name="widget_one_deck_description">Track new, learning, and due cards for one Deck.</string>
+    <string name="widget_preview_label">Widget preview</string>
+    <string name="widget_config_limit_reached">Maximum of %d Decks reached. Uncheck one to choose another.</string>
+    <string name="widget_config_search_decks">Search Decks</string>
+    <string name="widget_config_no_decks_match">No Decks match</string>
 </resources>
