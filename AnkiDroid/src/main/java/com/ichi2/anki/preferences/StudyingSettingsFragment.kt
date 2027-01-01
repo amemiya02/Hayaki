@@ -26,6 +26,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import anki.collection.opChanges
 import anki.config.Preferences
 import anki.zz_hayaki.RwkvModel
 import anki.zz_hayaki.RwkvStatusResponse
@@ -38,6 +39,7 @@ import com.ichi2.anki.common.analytics.Analytics
 import com.ichi2.anki.common.analytics.AnalyticsEvent
 import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.launchCatchingTask
+import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.preferences.components.PreferenceStepperCard
 import com.ichi2.anki.preferences.reviewer.ReviewerMenuSettingsFragment
 import com.ichi2.anki.scheduling.RwkvScheduling
@@ -135,6 +137,7 @@ class StudyingSettingsFragment : Fragment() {
         rwkvPolling?.cancel()
         rwkvPolling =
             launchCatchingTask {
+                var wasPreparing = false
                 while (isActive) {
                     val status = RwkvScheduling.status()
                     rwkvStatus = status
@@ -142,7 +145,13 @@ class StudyingSettingsFragment : Fragment() {
                     val preparing =
                         status.enabled &&
                             (status.state == RwkvStatusResponse.State.PREPARING || status.state == RwkvStatusResponse.State.NOT_PREPARED)
-                    if (!preparing) break
+                    if (!preparing) {
+                        if (wasPreparing && status.state == RwkvStatusResponse.State.READY) {
+                            notifyStudyQueuesChanged()
+                        }
+                        break
+                    }
+                    wasPreparing = true
                     delay(1.seconds)
                     // After a failed download nothing changes before another try, here or by the Decks
                     RwkvScheduling.download.first { it != RwkvScheduling.Download.FAILED }
@@ -157,6 +166,7 @@ class StudyingSettingsFragment : Fragment() {
         launchCatchingTask {
             try {
                 change()
+                notifyStudyQueuesChanged()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -168,6 +178,10 @@ class StudyingSettingsFragment : Fragment() {
             }
             pollRwkv()
         }
+    }
+
+    private fun notifyStudyQueuesChanged() {
+        ChangeManager.notifySubscribers(opChanges { studyQueues = true }, initiator = this)
     }
 
     /** Shows the change and then the download while it runs. */

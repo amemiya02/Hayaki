@@ -16,18 +16,25 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.collection.OpChanges
+import anki.zz_hayaki.RwkvModel
+import anki.zz_hayaki.RwkvStatusResponse
+import anki.zz_hayaki.rwkvStatusResponse
 import com.ichi2.anki.CommonPlurals
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
+import com.ichi2.anki.observability.ChangeManager
 import com.ichi2.anki.scheduling.RwkvScheduling
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.enums.HideSystemBars
 import com.ichi2.anki.utils.CollectionPreferences
 import com.ichi2.anki.web.HttpFetcher
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockkObject
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
@@ -169,6 +176,63 @@ class StudyingSettingsScreenTest : RobolectricTest() {
                 advanceRobolectricLooperUntil { failed.elapsedNow() > 1.seconds }
                 assertNull(ShadowDialog.getLatestDialog())
             }
+        }
+    }
+
+    @Test
+    fun `retrying RWKV preparation notifies study queue subscribers when ready`() {
+        val notified = mutableListOf<OpChanges>()
+        val subscriber =
+            object : ChangeManager.Subscriber {
+                override fun opExecuted(
+                    changes: OpChanges,
+                    handler: Any?,
+                ) {
+                    notified += changes
+                }
+            }
+        ChangeManager.subscribe(subscriber)
+        val downloadFlow = MutableStateFlow(RwkvScheduling.Download.FAILED)
+        var ready = false
+        val readyResponse =
+            rwkvStatusResponse {
+                enabled = true
+                model = RwkvModel.RWKV_MODEL_SMALL
+                state = RwkvStatusResponse.State.READY
+            }
+        val notPreparedResponse =
+            rwkvStatusResponse {
+                enabled = true
+                model = RwkvModel.RWKV_MODEL_SMALL
+                state = RwkvStatusResponse.State.NOT_PREPARED
+            }
+        try {
+            mockkObject(RwkvScheduling) {
+                every { RwkvScheduling.download } returns downloadFlow
+                coEvery { RwkvScheduling.dailyList() } returns false
+                coEvery { RwkvScheduling.status() } answers {
+                    if (ready) readyResponse else notPreparedResponse
+                }
+                coEvery { RwkvScheduling.prepare(any()) } answers {
+                    downloadFlow.value = RwkvScheduling.Download.NONE
+                    ready = true
+                    readyResponse
+                }
+                launchStudyingSettings().use {
+                    compose.waitUntil(5_000) { isShown(R.string.rwkv_status_download_failed) }
+                    compose
+                        .onNodeWithText(targetContext.getString(R.string.rwkv_status_download_failed))
+                        .performScrollTo()
+                        .performClick()
+                    compose.waitUntil(5_000) { isShown(R.string.rwkv_status_ready) }
+                }
+            }
+            kotlin.test.assertTrue(
+                notified.any { it.studyQueues },
+                "Expected RWKV retry success to notify studyQueues refresh, got: $notified",
+            )
+        } finally {
+            ChangeManager.unsubscribe(subscriber)
         }
     }
 

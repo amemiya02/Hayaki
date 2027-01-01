@@ -17,16 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,17 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.Fragment
@@ -66,6 +55,7 @@ import com.ichi2.anki.reviewer.MappableBinding.Companion.toPreferenceString
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.openUrl
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.Segments
 import com.ichi2.preferences.ControlPreference
 import com.ichi2.preferences.PreferenceGroup
 import com.ichi2.preferences.PreferenceScreen
@@ -317,45 +307,15 @@ private fun ControlTabs(
     selected: ControlPreferenceScreen,
     onSelect: (ControlPreferenceScreen) -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < 310.dp || LocalDensity.current.fontScale > 1.3f
-        HorizontalDivider(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            thickness = foundation.shapes.hairline,
-            color = foundation.colors.outline,
-        )
-        Row(
-            Modifier.fillMaxWidth().selectableGroup(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 24.dp),
-        ) {
-            for (tab in ControlPreferenceScreen.entries) {
-                val active = tab == selected
-                val width =
-                    if (compact) {
-                        Modifier.weight(1f)
-                    } else {
-                        Modifier.widthIn(min = foundation.spacing.touchTarget).width(IntrinsicSize.Max)
-                    }
-                Column(
-                    width.selectable(active, role = Role.Tab, onClick = { onSelect(tab) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(tab.title),
-                        Modifier.heightIn(min = foundation.spacing.touchTarget).padding(vertical = 12.dp),
-                        style = foundation.type.body.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
-                        color = if (active) foundation.colors.onBackground else foundation.colors.onBackgroundMuted,
-                    )
-                    HorizontalDivider(
-                        thickness = 2.dp,
-                        color = if (active) foundation.colors.emphasis else Color.Transparent,
-                    )
-                }
-            }
-        }
-    }
+    val tabs = ControlPreferenceScreen.entries
+    Segments(
+        title = stringResource(CommonString.pref_cat_controls),
+        options = tabs.map { stringResource(it.title) },
+        selected = tabs.indexOf(selected).coerceAtLeast(0),
+        onSelect = { onSelect(tabs[it]) },
+        modifier = Modifier.fillMaxWidth(),
+        role = Role.Tab,
+    )
 }
 
 @Composable
@@ -464,7 +424,15 @@ internal fun Fragment.controlPreferenceTitle(key: String): String? =
         getString(R.string.mark_command_key), getString(R.string.previewer_mark_key) -> TR.sentenceCase.markNote
         getString(R.string.previous_card_info_command_key) -> TR.sentenceCase.previousCardInfo
         getString(R.string.delete_command_key) -> TR.sentenceCase.deleteNote
-        getString(R.string.answer_again_command_key) -> TR.sentenceCase.answerAgain
+        getString(R.string.answer_again_command_key) -> {
+            val language = resources.configuration.locales[0]?.language
+            if (language == "zh" || language == "ja" || language == "en") {
+                val again = getString(CommonString.ease_button_again)
+                getString(R.string.polish_controls_answer_rating, if (language == "en") again.lowercase() else again)
+            } else {
+                TR.sentenceCase.answerAgain
+            }
+        }
         getString(R.string.answer_hard_command_key) -> TR.sentenceCase.answerHard
         getString(R.string.answer_good_command_key) -> TR.sentenceCase.answerGood
         getString(R.string.toggle_whiteboard_command_key) ->

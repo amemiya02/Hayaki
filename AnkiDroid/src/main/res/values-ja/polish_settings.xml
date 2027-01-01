@@ -8,4 +8,6 @@
     <plurals name="polish_more_reminders_count">
         <item quantity="other">%d&#160;件</item>
     </plurals>
+    <string name="polish_number_range">%1$d〜%2$d</string>
+    <string name="polish_controls_answer_rating">回答（%1$s）</string>
 </resources>

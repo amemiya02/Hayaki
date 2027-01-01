@@ -9,4 +9,6 @@
         <item quantity="one">%d reminder</item>
         <item quantity="other">%d reminders</item>
     </plurals>
+    <string name="polish_number_range">%1$d–%2$d</string>
+    <string name="polish_controls_answer_rating">Answer %1$s</string>
 </resources>

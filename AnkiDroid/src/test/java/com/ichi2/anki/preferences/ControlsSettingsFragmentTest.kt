@@ -195,6 +195,22 @@ class ControlsSettingsFragmentTest : RobolectricTest() {
             assertThat(bindings(ViewerAction.UNDO), hasItem(equalTo(positive to CardSide.QUESTION)))
         }
 
+    @Test
+    @org.robolectric.annotation.Config(qualifiers = "zh-rCN")
+    fun `answer again control matches study Again wording in Chinese`() {
+        val intent = PreferencesActivity.getIntent(targetContext, ControlsSettingsFragment::class)
+        ActivityScenario.launch<PreferencesActivity>(intent).use { scenario ->
+            lateinit var againTitle: String
+            scenario.onActivity { activity ->
+                val host = activity.fragment as PreferencesFragment
+                val controls = assertNotNull(host.currentPage)
+                againTitle = controls.controlPreferenceTitle(ViewerAction.ANSWER_AGAIN.preferenceKey)!!
+            }
+            val studyAgain = targetContext.getString(CommonString.ease_button_again)
+            assertThat(againTitle, org.hamcrest.Matchers.containsString(studyAgain))
+        }
+    }
+
     private fun withUndoBindingEditor(block: () -> Unit) {
         val intent = PreferencesActivity.getIntent(targetContext, ControlsSettingsFragment::class)
         ActivityScenario.launch<PreferencesActivity>(intent).use {
