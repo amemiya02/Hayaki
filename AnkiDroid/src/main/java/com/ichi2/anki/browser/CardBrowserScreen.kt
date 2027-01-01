@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -45,9 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -107,8 +103,11 @@ import com.ichi2.anki.formatCardCount
 import com.ichi2.anki.libanki.DeckNameId
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.anki.preferences.ScreenTitleBar
+import com.ichi2.anki.ui.internationalization.trCase
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.Segments
+import com.ichi2.compose.ui.SegmentsSize
 import com.ichi2.compose.ui.dialogs.ActionSheet
 import kotlinx.coroutines.delay
 import com.ichi2.anki.common.android.R as CommonR
@@ -639,7 +638,7 @@ private fun BrowserResultSummary(
 }
 
 /**
- * Cards or Notes: Material 3's segmented button
+ * Cards or Notes
  *
  * @param asChip as tall as the chips it sits beside
  */
@@ -649,28 +648,14 @@ internal fun BrowserModeSwitch(
     asChip: Boolean = false,
     onMode: (CardsOrNotes) -> Unit,
 ) {
-    val foundation = MaterialTheme.foundation
-    val options = listOf(CardsOrNotes.CARDS to R.string.browse_mode_cards, CardsOrNotes.NOTES to R.string.browse_mode_notes)
-    SingleChoiceSegmentedButtonRow {
-        options.forEachIndexed { index, (option, label) ->
-            SegmentedButton(
-                selected = mode == option,
-                onClick = { onMode(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = if (asChip) Modifier.heightIn(min = FilterChipDefaults.Height) else Modifier,
-                contentPadding = if (asChip) PaddingValues(horizontal = 12.dp) else SegmentedButtonDefaults.ContentPadding,
-                label = {
-                    Text(
-                        stringResource(label),
-                        // the buttons share their least width, at which Chinese and Japanese could break anywhere
-                        modifier = Modifier.width(IntrinsicSize.Max),
-                        style = foundation.type.button,
-                        maxLines = 1,
-                    )
-                },
-            )
-        }
-    }
+    val modes = listOf(CardsOrNotes.CARDS, CardsOrNotes.NOTES)
+    Segments(
+        title = trCase().toggleCardsNotes(),
+        options = listOf(stringResource(R.string.browse_mode_cards), stringResource(R.string.browse_mode_notes)),
+        selected = modes.indexOf(mode),
+        onSelect = { onMode(modes[it]) },
+        size = if (asChip) SegmentsSize.Compact else SegmentsSize.Regular,
+    )
 }
 
 /**

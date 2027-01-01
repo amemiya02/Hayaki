@@ -11,7 +11,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.common.time.formatAsString
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.HayakiSlider
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.SingleChoiceDialog
 import kotlin.time.Duration.Companion.milliseconds
@@ -74,10 +74,12 @@ internal fun AttachmentPlaybackControls(
         Text(position.toLong().milliseconds.formatAsString(), color = foundation.colors.onBackgroundMuted, style = foundation.type.caption)
         Text(state.duration.milliseconds.formatAsString(), color = foundation.colors.onBackgroundMuted, style = foundation.type.caption)
     }
-    Slider(
-        modifier = Modifier.fillMaxWidth(),
+    HayakiSlider(
         value = position,
         onValueChange = { scrubPosition = it },
+        label = stringResource(MediaR.string.exo_controls_seek_bar_description),
+        modifier = Modifier.fillMaxWidth(),
+        valueLabel = position.toLong().milliseconds.formatAsString(),
         onValueChangeFinished = {
             scrubPosition?.let { onSeek(it.toLong()) }
             scrubPosition = null
@@ -88,7 +90,7 @@ internal fun AttachmentPlaybackControls(
     Row(verticalAlignment = Alignment.CenterVertically) {
         AttachmentIconButton(R.drawable.symbol_replay_5, R.string.note_editor_audio_back_five_seconds, onClick = onBack)
         AttachmentIconButton(
-            if (state.playing) R.drawable.symbol_pause else R.drawable.symbol_play_arrow,
+            if (state.playing) R.drawable.symbol_pause else R.drawable.symbol_play_arrow_filled,
             if (state.playing) R.string.note_editor_audio_pause_playback else CommonString.play_recording,
             onClick = onPlayPause,
         )

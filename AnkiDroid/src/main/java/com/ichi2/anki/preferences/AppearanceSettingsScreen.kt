@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,9 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +59,7 @@ import com.ichi2.anki.settings.enums.Theme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.theme.toFoundation
 import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.Segments
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.themes.HayakiTheme
@@ -427,26 +424,15 @@ private fun NightThemeOptions(
     onChange: (NightTheme) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val foundation = MaterialTheme.foundation
-    val options = listOf(NightTheme.DARK to R.string.settings_theme_dark, NightTheme.BLACK to R.string.settings_theme_black)
-    SingleChoiceSegmentedButtonRow(modifier) {
-        options.forEachIndexed { index, (theme, label) ->
-            SegmentedButton(
-                selected = theme == selected,
-                onClick = { onChange(theme) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                modifier = Modifier.heightIn(min = foundation.spacing.touchTarget),
-                enabled = enabled,
-                colors =
-                    SegmentedButtonDefaults.colors(
-                        disabledActiveContentColor = foundation.colors.onBackgroundMuted,
-                        disabledInactiveContentColor = foundation.colors.onBackgroundMuted,
-                    ),
-                label = {
-                    // the buttons share their least width, at which Chinese and Japanese could break anywhere
-                    Text(stringResource(label), Modifier.width(IntrinsicSize.Max), style = foundation.type.button, maxLines = 1)
-                },
-            )
-        }
-    }
+    val themes = listOf(NightTheme.DARK, NightTheme.BLACK)
+    Segments(
+        title = stringResource(R.string.settings_night_theme),
+        options = listOf(stringResource(R.string.settings_theme_dark), stringResource(R.string.settings_theme_black)),
+        selected = themes.indexOf(selected),
+        onSelect = { onChange(themes[it]) },
+        modifier = modifier,
+        enabled = enabled,
+        // the row itself is a Surface card
+        container = MaterialTheme.colorScheme.surface,
+    )
 }

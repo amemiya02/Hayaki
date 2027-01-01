@@ -8,11 +8,11 @@ import androidx.annotation.ColorInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CommonString
+import com.ichi2.compose.ui.LabelledSlider
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.PaperDialog
@@ -73,22 +74,29 @@ fun Context.showColorPickerDialog(
                 if (brightenFirstPick) brightness = 1f
                 brightenFirstPick = false
             }
-            val brightnessLabel = stringResource(CommonString.paper_picker_brightness)
-            Text(brightnessLabel)
-            Slider(
-                brightness,
-                onValueChange = {
-                    brightness = it
-                    brightenFirstPick = false
-                },
-                modifier = Modifier.semantics { contentDescription = brightnessLabel },
-            )
-            val alphaLabel = stringResource(CommonString.paper_picker_opacity)
-            Text(alphaLabel)
-            Slider(alpha, onValueChange = { alpha = it }, modifier = Modifier.semantics { contentDescription = alphaLabel })
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LabelledSlider(
+                    label = stringResource(CommonString.paper_picker_brightness),
+                    value = brightness,
+                    valueLabel = percent(brightness),
+                    onValueChange = {
+                        brightness = it
+                        brightenFirstPick = false
+                    },
+                )
+                LabelledSlider(
+                    label = stringResource(CommonString.paper_picker_opacity),
+                    value = alpha,
+                    valueLabel = percent(alpha),
+                    onValueChange = { alpha = it },
+                )
+            }
         }
     }.show()
 }
+
+@Composable
+private fun percent(share: Float): String = stringResource(CommonString.percentage, "%d".format((share * 100).roundToInt()))
 
 @Composable
 private fun ColorWheel(

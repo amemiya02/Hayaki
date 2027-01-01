@@ -24,15 +24,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import androidx.core.view.isInvisible
@@ -57,6 +54,7 @@ import com.ichi2.anki.reviewer.BindingMap
 import com.ichi2.anki.reviewer.ReviewerBinding
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.utils.ext.sharedPrefs
+import com.ichi2.compose.ui.LabelledSlider
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -369,13 +367,13 @@ class WhiteboardFragment :
                     onDismissRequest = dialog::dismiss,
                     actions = listOf(DialogAction(stringResource(CommonString.dialog_ok), dialog::dismiss)),
                 ) {
-                    Text(brush.width.roundToInt().toString())
-                    Slider(
+                    LabelledSlider(
+                        label = label,
                         value = brush.width,
+                        valueLabel = "%d".format(brush.width.roundToInt()),
                         onValueChange = viewModel::setActiveStrokeWidth,
                         valueRange = 1f..60f,
                         steps = 58,
-                        modifier = Modifier.semantics { contentDescription = label },
                     )
                     TextButton(onClick = {
                         requireContext().showColorPickerDialog(brush.color) { color ->
@@ -417,14 +415,13 @@ class WhiteboardFragment :
                             )
                         }
                     }
-                    val widthLabel = stringResource(CommonString.whiteboard_stroke_width)
-                    Text(eraser.width.roundToInt().toString())
-                    Slider(
+                    LabelledSlider(
+                        label = stringResource(CommonString.whiteboard_stroke_width),
                         value = eraser.width,
+                        valueLabel = "%d".format(eraser.width.roundToInt()),
                         onValueChange = viewModel::setEraserStrokeWidth,
                         valueRange = 5f..200f,
                         steps = 38,
-                        modifier = Modifier.semantics { contentDescription = widthLabel },
                     )
                 }
             }.apply {

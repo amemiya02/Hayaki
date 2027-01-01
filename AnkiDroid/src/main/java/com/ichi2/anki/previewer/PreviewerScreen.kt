@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
@@ -68,6 +66,7 @@ import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.workarounds.SafeWebViewLayout
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
+import com.ichi2.compose.ui.HayakiSlider
 import com.ichi2.compose.ui.MenuEntry
 import kotlin.math.roundToInt
 import androidx.appcompat.R as AppCompatR
@@ -153,7 +152,6 @@ internal fun PreviewerScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PreviewerSlider(
     currentPosition: Int,
@@ -163,38 +161,16 @@ private fun PreviewerSlider(
     val foundation = MaterialTheme.foundation
     var position by remember(currentPosition) { mutableFloatStateOf(currentPosition.toFloat()) }
     val displayedPosition = stringResource(CommonString.preview_progress_bar_text, position.roundToInt(), cardCount)
-    Slider(
+    HayakiSlider(
         value = position,
         onValueChange = { position = it },
+        label = stringResource(CommonString.card),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.studyMargin).systemGestureExclusion(),
+        valueLabel = displayedPosition,
+        valueRange = 1f..cardCount.toFloat(),
         onValueChangeFinished = {
             val chosen = position.roundToInt()
             if (chosen != currentPosition) onPositionSelected(chosen)
-        },
-        valueRange = 1f..cardCount.toFloat(),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = foundation.spacing.studyMargin)
-                .height(foundation.spacing.touchTarget)
-                .systemGestureExclusion()
-                .semantics { stateDescription = displayedPosition },
-        thumb = {
-            Box(Modifier.size(15.dp).background(foundation.colors.progressFill, CircleShape))
-        },
-        track = {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(foundation.colors.progressTrack),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth((position - 1f) / (cardCount - 1))
-                        .height(3.dp)
-                        .background(foundation.colors.progressFill),
-                )
-            }
         },
     )
 }

@@ -132,6 +132,24 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
         }
 
     @Test
+    fun segments_and_sliders() =
+        kit("segments_and_sliders") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val title = stringResource(R.string.settings_appearance)
+                val modes = listOf(stringResource(R.string.browse_mode_cards), stringResource(R.string.browse_mode_notes))
+                Segments(title, modes, 0, {})
+                Segments(title, modes, 1, {}, Modifier.fillMaxWidth())
+                Segments(title, modes, 0, {}, size = SegmentsSize.Compact)
+                Segments(title, modes, 1, {}, enabled = false)
+                Segments(title, List(3) { stringResource(CommonString.paper_sync_address_hint) }, 1, {})
+                val opacity = stringResource(CommonString.paper_picker_opacity)
+                LabelledSlider(opacity, 0.4f, "40%", {})
+                LabelledSlider(opacity, 30f, "30%", {}, valueRange = 0f..100f, steps = 9)
+                LabelledSlider(opacity, 0.7f, "70%", {}, enabled = false)
+            }
+        }
+
+    @Test
     fun rows() =
         kit("rows") {
             GroupHeading(stringResource(R.string.settings_studying), above = 0.dp)

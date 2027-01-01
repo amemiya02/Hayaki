@@ -667,7 +667,6 @@ private const val DISABLED_ICON_ALPHA = 0.6f
 private const val HIGHLIGHT_HOLD = 1_200L
 private const val HIGHLIGHT_FADE = 500
 
-
 private const val VALUE_BELOW_SCALE = 1.3f
 
 /** The part of a row that its value may take beside the title */

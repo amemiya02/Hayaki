@@ -86,10 +86,12 @@ class ConventionsTest {
             "Use a shape of MaterialTheme.foundation.shapes, or segmentShape() for a row in a segmented list.",
             allowed =
                 mapOf(
-                    // shapes of one component each: Ratings, the Flag stripe, a sheet and its handle
+                    // shapes of one component each: Ratings, the Flag stripe, a slider's ring, a sheet and its handle, segments
                     "AnswerArea.kt" to 1,
                     "BrowserResultRow.kt" to 1,
+                    "HayakiSlider.kt" to 1,
                     "ReminderEditor.kt" to 2,
+                    "Segments.kt" to 1,
                     // still to be moved to the Foundation
                     "ImageEditorToolbar.kt" to 1,
                     "StudyBar.kt" to 1,

@@ -3,25 +3,16 @@
 package com.ichi2.anki.preferences
 
 import android.text.InputType
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -48,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
-import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.LabelledSlider
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
@@ -138,7 +127,6 @@ internal fun PreferenceRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SliderSetting(
     preference: SliderPreference,
@@ -187,38 +175,22 @@ internal fun SettingsSlider(
     enabled: Boolean = true,
     highlighted: Boolean = false,
 ) {
-    val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
     var current by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    val range = valueRange.first.toFloat()..valueRange.last.toFloat()
-    val span = range.endInclusive - range.start
-    val valueLabel = label(current.roundToInt())
-    Column(modifier.settingsSegment(isFirst, isLast, highlighted).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)) {
-        Text(title, style = foundation.type.rowTitle, color = colors.onBackground)
-        if (summary != null) Text(summary, style = foundation.type.body, color = colors.onBackgroundMuted)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Slider(
-                value = current,
-                onValueChange = { current = it },
-                onValueChangeFinished = { current = onValueChangeFinished(current.roundToInt()).toFloat() },
-                modifier =
-                    Modifier.weight(1f).height(foundation.spacing.touchTarget).semantics {
-                        contentDescription = title
-                        if (valueLabel != null) stateDescription = valueLabel
-                    },
-                enabled = enabled,
-                valueRange = range,
-                steps = if (stepSize == 0f) 0 else (span / stepSize).roundToInt() - 1,
-                thumb = { Box(Modifier.size(18.dp).background(colors.progressFill, CircleShape)) },
-                track = {
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(colors.progressTrack)) {
-                        Box(Modifier.fillMaxWidth((current - range.start) / span).height(3.dp).background(colors.progressFill))
-                    }
-                },
-            )
-            if (valueLabel != null) Text(valueLabel, style = foundation.type.body, color = colors.onBackgroundMuted)
-        }
-    }
+    LabelledSlider(
+        label = title,
+        value = current,
+        valueLabel = label(current.roundToInt()),
+        onValueChange = { current = it },
+        modifier =
+            modifier
+                .settingsSegment(isFirst, isLast, highlighted)
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+        summary = summary,
+        valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
+        steps = if (stepSize == 0f) 0 else ((valueRange.last - valueRange.first) / stepSize).roundToInt() - 1,
+        enabled = enabled,
+        onValueChangeFinished = { current = onValueChangeFinished(current.roundToInt()).toFloat() },
+    )
 }
 
 @Composable
