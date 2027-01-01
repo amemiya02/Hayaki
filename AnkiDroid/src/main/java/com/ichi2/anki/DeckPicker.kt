@@ -23,6 +23,7 @@ import android.graphics.PixelFormat
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
@@ -442,10 +443,33 @@ open class DeckPicker :
             }
         }
     override val baseSnackbarBuilder: SnackbarBuilder = {
-        anchorView = snackbarAnchor()
+        val anchor = snackbarAnchor()
+        anchorView = anchor
         // Follow the anchor as it moves when the keyboard opens or closes.
         isAnchorViewLayoutListenerEnabled = true
+        if (anchor == null) constrainSnackbarToLeftPane()
         addCallback(activeSnackbarCallback)
+    }
+
+    /**
+     * In two-pane tablet mode (S-12) when the floating Study button is hidden, constrain snackbars
+     * to the left Decks pane (8dp above the bottom) so they never cross the gutter onto the right
+     * pane's docked primary CTA.
+     */
+    private fun Snackbar.constrainSnackbarToLeftPane() {
+        if (!fragmented || currentScreenFragment != null || binding.studyoptionsFragment?.isVisible != true) return
+        val lp = view.layoutParams as? CoordinatorLayout.LayoutParams ?: return
+        val rootWidth = binding.rootLayout.width
+        val leftPaneWidth = deckPickerBinding.root.width
+        if (rootWidth <= 0 || leftPaneWidth !in 1 until rootWidth) return
+        val sideMargin = layoutDp(16)
+        val endOffset = (rootWidth - leftPaneWidth + sideMargin).coerceAtLeast(sideMargin)
+        val isRtl = binding.rootLayout.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        lp.leftMargin = if (isRtl) endOffset else sideMargin
+        lp.rightMargin = if (isRtl) sideMargin else endOffset
+        lp.bottomMargin = layoutDp(8)
+        view.layoutParams = lp
     }
 
     /** Snackbars sit above the Study button or, while it is hidden, above the bottom bar */

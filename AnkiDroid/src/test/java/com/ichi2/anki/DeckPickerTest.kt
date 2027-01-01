@@ -1293,6 +1293,34 @@ class DeckPickerTest : RobolectricTest() {
     }
 
     @Test
+    fun `tablet two-pane snackbar stays within the left pane and does not overlap right pane Study button`() {
+        assumeTrue("We are running on a tablet", qualifiers!!.contains("xlarge"))
+        addBasicNote()
+
+        deckPicker {
+            val studyButton = composeRule.onNodeWithTag("studyoptions_start").assertIsDisplayed()
+            val snackbar = assertNotNull(showSnackbar(getString(CommonString.empty_deck)))
+            advanceRobolectricLooper()
+
+            val snackbarLocation = IntArray(2).also(snackbar.view::getLocationInWindow)
+            val snackbarRight = snackbarLocation[0] + snackbar.view.width
+            val leftPaneLocation = IntArray(2).also(deckPickerBinding.root::getLocationInWindow)
+            val leftPaneRight = leftPaneLocation[0] + deckPickerBinding.root.width
+            val studyButtonLeft = studyButton.fetchSemanticsNode().boundsInWindow.left
+
+            assertTrue(snackbar.view.width > 0, "Snackbar must be laid out")
+            assertTrue(
+                snackbarRight <= leftPaneRight,
+                "Snackbar right ($snackbarRight) must stay within left pane ($leftPaneRight)",
+            )
+            assertTrue(
+                snackbarRight <= studyButtonLeft,
+                "Snackbar right ($snackbarRight) must not overlap right-pane Study CTA ($studyButtonLeft)",
+            )
+        }
+    }
+
+    @Test
     fun `study options menu items are only displayed in fragmented mode`() {
         addBasicNote()
         deckPickerEx {
