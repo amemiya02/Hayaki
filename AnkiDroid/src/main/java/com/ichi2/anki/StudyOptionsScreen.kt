@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -193,12 +192,13 @@ internal fun StudyOptionsScreen(
                     label = label,
                     onClick = onStart,
                     modifier = actionModifier,
+                    insets = WindowInsets.safeDrawing,
                 )
             } else if (showDockedCustomStudy) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                         .padding(start = paper.spacing.screenMargin, top = 12.dp, end = paper.spacing.screenMargin, bottom = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -215,7 +215,7 @@ internal fun StudyOptionsScreen(
                     )
                 }
             } else if (!hasDockedAction) {
-                Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))
+                Spacer(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
             }
         }
     }

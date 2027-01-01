@@ -12,7 +12,10 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -401,12 +405,22 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                     searchResult == false -> TR.customStudyNoCardsMatchedTheCriteriaYou()
                     else -> null
                 }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (extends && text2.isNotEmpty()) {
+                DialogDetail(text2)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (extends) {
-                    TextButton(onClick = {
-                        val updated = ((value ?: 0) - 1).coerceIn(range).toString()
-                        updateInput(TextFieldValue(updated, selection = TextRange(updated.length)))
-                    }) { Text("−") }
+                    TextButton(
+                        onClick = {
+                            val updated = ((value ?: 0) - 1).coerceIn(range).toString()
+                            updateInput(TextFieldValue(updated, selection = TextRange(updated.length)))
+                        },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) { Text("−") }
                 }
                 HayakiTextField(
                     value = input,
@@ -430,7 +444,7 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                             updateInput(edited)
                         }
                     },
-                    label = text2,
+                    label = if (extends) null else text2,
                     // keeps the room for what is wrong
                     supportingText = "",
                     error = validationError,
@@ -449,10 +463,14 @@ class CustomStudyDialog : AnalyticsDialogFragment() {
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )
                 if (extends) {
-                    TextButton(onClick = {
-                        val updated = ((value ?: 0) + 1).coerceIn(range).toString()
-                        updateInput(TextFieldValue(updated, selection = TextRange(updated.length)))
-                    }) { Text("+") }
+                    TextButton(
+                        onClick = {
+                            val updated = ((value ?: 0) + 1).coerceIn(range).toString()
+                            updateInput(TextFieldValue(updated, selection = TextRange(updated.length)))
+                        },
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                        contentPadding = PaddingValues(0.dp),
+                    ) { Text("+") }
                 }
             }
             if (text1.isNotEmpty()) DialogDetail(text1)
