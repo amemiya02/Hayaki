@@ -18,7 +18,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.fragment.app.commitNow
@@ -975,7 +974,7 @@ class CardTemplateEditorTest : RobolectricTest() {
             editText.setText("{{UnknownField}}")
             throwOnShowError = false
             saveChanges()
-            compose.onNodeWithContentDescription(getString(CommonString.save)).assertIsEnabled()
+            compose.onNode(hasText(getString(CommonString.save)) and hasClickAction()).assertIsEnabled()
         }
 
     @Test

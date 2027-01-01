@@ -8,4 +8,8 @@
     <string name="browse_tags_add_new">+ 「%1$s」を追加</string>
     <string name="browse_tags_no_match">一致するタグはありません</string>
     <string name="browse_history_remove">最近の検索から削除</string>
+    <string name="template_problem_unclosed">%1$d&#160;行目、プレースホルダーが閉じていません</string>
+    <string name="template_problem_unknown_field">%1$d&#160;行目、不明なフィールド「%2$s」</string>
+    <string name="template_problem_mismatched_section">%1$d&#160;行目、終了タグ「{{/%2$s}}」が一致しません</string>
+    <string name="note_type_pane_empty_title">ノートタイプを選ぶとここで詳細を確認できます</string>
 </resources>

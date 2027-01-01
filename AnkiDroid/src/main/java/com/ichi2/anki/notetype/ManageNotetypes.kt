@@ -10,19 +10,31 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +53,7 @@ import com.ichi2.anki.progress.ViewModelProgress
 import com.ichi2.anki.progress.observeProgress
 import com.ichi2.anki.utils.Destination
 import com.ichi2.compose.theme.AnkiDroidTheme
+import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
@@ -122,9 +135,11 @@ private fun NoteTypesRoute(
     var openedId by rememberSaveable { mutableStateOf<NoteTypeId?>(null) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf<NoteTypeDialog?>(null) }
+    var deleteFromDetail by rememberSaveable { mutableStateOf(false) }
     var field by rememberSaveable { mutableStateOf<NoteFieldRef?>(null) }
     var pendingChange by rememberSaveable { mutableStateOf<FieldChange?>(null) }
     var fieldMessage by rememberSaveable { mutableStateOf<Int?>(null) }
+    val twoPane = LocalWindowInfo.current.containerDpSize.width >= 600.dp
     val opened = state.noteTypes.firstOrNull { it.id == openedId }
     val openedDetail = detail?.takeIf { it.id == openedId }
     val closeDialog = { dialog = null }
@@ -133,7 +148,7 @@ private fun NoteTypesRoute(
     fun goBack() {
         if (busy) return
         when {
-            openedId != null -> openedId = null
+            !twoPane && openedId != null -> openedId = null
             state.isInMultiSelectMode -> viewModel.clearSelection()
             searching -> {
                 searching = false
@@ -159,12 +174,17 @@ private fun NoteTypesRoute(
             viewModel.clearDestination()
         }
     }
+    LaunchedEffect(twoPane, state.noteTypes, openedId) {
+        if (twoPane && openedId == null) {
+            state.noteTypes.firstOrNull { it.shouldBeDisplayed }?.let { openedId = it.id }
+        }
+    }
     LaunchedEffect(openedId, templateRevision) {
         openedId?.let { id -> runTask { viewModel.refreshDetail(id) } }
     }
     LaunchedEffect(opened, state.noteTypes) {
         if (openedId != null && opened == null && state.noteTypes.isNotEmpty()) {
-            openedId = null
+            openedId = if (twoPane) state.noteTypes.firstOrNull { it.shouldBeDisplayed }?.id else null
             dialog = null
         }
     }
@@ -183,7 +203,75 @@ private fun NoteTypesRoute(
         }
     }
 
-    if (opened == null) {
+    val renderDetail: @Composable (NoteTypeItemState, (() -> Unit)?, Boolean) -> Unit = { item, back, constrain ->
+        key(item.id) {
+            NoteTypeDetailPage(
+                item = item,
+                detail = openedDetail,
+                onBack = back,
+                onRename = { dialog = NoteTypeDialog.RenameType },
+                onDelete = {
+                    deleteFromDetail = true
+                    dialog = NoteTypeDialog.DeleteTypes
+                },
+                onAddField = {
+                    field = null
+                    dialog = NoteTypeDialog.FieldName
+                },
+                onField = {
+                    field = it
+                    dialog = NoteTypeDialog.FieldActions
+                },
+                onMove = { ref, position -> edit(item.id, FieldChange(FieldAction.Move, ref, position = position)) },
+                onTemplate = { onTemplate(item.id, it) },
+                constrainWidth = constrain,
+            )
+        }
+    }
+
+    if (twoPane) {
+        var splitFraction by rememberSaveable { mutableFloatStateOf(0.42f) }
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.foundation.colors.background)) {
+            val paneWidth = (maxWidth - 24.dp).coerceAtLeast(1.dp)
+            val density = LocalDensity.current
+            val minimum = (260.dp / paneWidth).coerceIn(0.25f, 0.45f)
+            val widthPx = with(density) { paneWidth.toPx() }
+            val listWeight = splitFraction.coerceIn(minimum, 1f - minimum)
+            val adjustSplit = { deltaPx: Float ->
+                splitFraction = (splitFraction.coerceIn(minimum, 1f - minimum) + deltaPx / widthPx).coerceIn(minimum, 1f - minimum)
+            }
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(listWeight).fillMaxHeight()) {
+                    NoteTypesScreen(
+                        state = state,
+                        searching = searching,
+                        onBack = ::goBack,
+                        onSearch = { searching = true },
+                        onQuery = viewModel::filter,
+                        onAdd = { dialog = NoteTypeDialog.AddType },
+                        onNoteType = viewModel::onItemClick,
+                        onSelect = viewModel::onItemLongClick,
+                        onSelectAll = viewModel::selectAll,
+                        onDeselectAll = viewModel::deselectAll,
+                        onDeleteSelected = {
+                            deleteFromDetail = false
+                            dialog = NoteTypeDialog.DeleteTypes
+                        },
+                        openedId = opened?.id,
+                        constrainWidth = false,
+                    )
+                }
+                NoteTypesPaneGutter(onDragDeltaPx = adjustSplit, onStepDeltaPx = adjustSplit)
+                Box(Modifier.weight(1f - listWeight).fillMaxHeight()) {
+                    if (opened != null) {
+                        renderDetail(opened, null, false)
+                    } else {
+                        NoteTypeEmptyDetailPane()
+                    }
+                }
+            }
+        }
+    } else if (opened == null) {
         NoteTypesScreen(
             state = state,
             searching = searching,
@@ -195,28 +283,13 @@ private fun NoteTypesRoute(
             onSelect = viewModel::onItemLongClick,
             onSelectAll = viewModel::selectAll,
             onDeselectAll = viewModel::deselectAll,
-            onDeleteSelected = { dialog = NoteTypeDialog.DeleteTypes },
+            onDeleteSelected = {
+                deleteFromDetail = false
+                dialog = NoteTypeDialog.DeleteTypes
+            },
         )
     } else {
-        key(opened.id) {
-            NoteTypeDetailPage(
-                item = opened,
-                detail = openedDetail,
-                onBack = ::goBack,
-                onRename = { dialog = NoteTypeDialog.RenameType },
-                onDelete = { dialog = NoteTypeDialog.DeleteTypes },
-                onAddField = {
-                    field = null
-                    dialog = NoteTypeDialog.FieldName
-                },
-                onField = {
-                    field = it
-                    dialog = NoteTypeDialog.FieldActions
-                },
-                onMove = { ref, position -> edit(opened.id, FieldChange(FieldAction.Move, ref, position = position)) },
-                onTemplate = { onTemplate(opened.id, it) },
-            )
-        }
+        renderDetail(opened, ::goBack, true)
     }
 
     val context = LocalContext.current
@@ -247,7 +320,8 @@ private fun NoteTypesRoute(
                 )
             }
         NoteTypeDialog.DeleteTypes -> {
-            val selected = if (opened == null) viewModel.selectedNoteTypes else listOf(opened)
+            val deletingSingle = deleteFromDetail && opened != null
+            val selected = if (deletingSingle) listOf(opened) else viewModel.selectedNoteTypes
             DeleteNoteTypesDialog(
                 selected = selected,
                 onDismiss = closeDialog,
@@ -258,7 +332,7 @@ private fun NoteTypesRoute(
                     } else {
                         runTask {
                             if (withCol { schemaChanged() }) {
-                                if (opened != null) viewModel.delete(opened.id) else viewModel.deleteSelectedNoteTypes()
+                                if (deletingSingle) viewModel.delete(opened.id) else viewModel.deleteSelectedNoteTypes()
                             } else {
                                 dialog = NoteTypeDialog.SyncTypes
                             }
@@ -270,9 +344,7 @@ private fun NoteTypesRoute(
         NoteTypeDialog.SyncTypes ->
             NoteTypeFullSyncDialog(onDismiss = closeDialog, onConfirm = {
                 closeDialog()
-                if (opened !=
-                    null
-                ) {
+                if (deleteFromDetail && opened != null) {
                     viewModel.delete(opened.id, confirmSchema = true)
                 } else {
                     viewModel.deleteSelectedNoteTypes(confirmSchema = true)

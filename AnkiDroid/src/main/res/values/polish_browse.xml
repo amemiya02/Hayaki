@@ -8,4 +8,8 @@
     <string name="browse_tags_add_new">+ Add \"%1$s\"</string>
     <string name="browse_tags_no_match">No matching tags</string>
     <string name="browse_history_remove">Remove from recent searches</string>
+    <string name="template_problem_unclosed">Line %1$d: unclosed placeholder</string>
+    <string name="template_problem_unknown_field">Line %1$d: unknown field \"%2$s\"</string>
+    <string name="template_problem_mismatched_section">Line %1$d: mismatched closing tag \"{{/%2$s}}\"</string>
+    <string name="note_type_pane_empty_title">Choose a Note Type to inspect it here</string>
 </resources>

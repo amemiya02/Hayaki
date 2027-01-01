@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -14,7 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.ui.internationalization.sentenceCase
@@ -61,7 +62,7 @@ fun ComposeTestRule.clickTemplateEditorAction(
             onAllNodesWithContentDescription(
                 context.getString(AppCompatR.string.abc_action_bar_up_description),
             ).onLast().performClick()
-        EditorControl.SAVE -> onAllNodesWithContentDescription(context.getString(CommonString.save)).onLast().performClick()
+        EditorControl.SAVE -> onAllNodes(hasText(context.getString(CommonString.save)) and hasClickAction()).onLast().performClick()
         EditorControl.PREVIEW ->
             onAllNodesWithContentDescription(
                 context.getString(CommonString.card_editor_preview_card),
@@ -77,7 +78,8 @@ fun ComposeTestRule.clickTemplateEditorAction(
                     EditorControl.BROWSER_APPEARANCE -> with(context) { TR.sentenceCase.browserAppearance }
                     EditorControl.INSERT_FIELD -> context.getString(CommonString.card_template_editor_insert_field)
                 }
-            onNode(hasText(label) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+            onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText(label))
+            onNode(hasText(label) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
         }
     }
     waitForIdle()

@@ -128,7 +128,9 @@ class InsertFieldDialog : DialogFragment() {
 
     @Composable
     private fun InsertFieldContent() {
-        val colors = MaterialTheme.foundation.colors
+        val foundation = MaterialTheme.foundation
+        val colors = foundation.colors
+        val motion = foundation.motion
         val pager = rememberPagerState(initialPage = viewModel.currentTab.position) { Tab.entries.size }
         val scope = rememberCoroutineScope()
         LaunchedEffect(pager) {
@@ -142,7 +144,15 @@ class InsertFieldDialog : DialogFragment() {
                     Tab.entries.forEach { tab ->
                         MaterialTab(
                             selected = pager.currentPage == tab.position,
-                            onClick = { scope.launch { pager.animateScrollToPage(tab.position) } },
+                            onClick = {
+                                scope.launch {
+                                    if (motion.enabled) {
+                                        pager.animateScrollToPage(tab.position)
+                                    } else {
+                                        pager.scrollToPage(tab.position)
+                                    }
+                                }
+                            },
                             text = { Text(getString(tab.label)) },
                         )
                     }

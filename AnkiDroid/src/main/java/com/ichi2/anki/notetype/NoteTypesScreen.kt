@@ -11,10 +11,17 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +29,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -34,15 +42,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,10 +65,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -76,6 +89,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -90,16 +104,22 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.BrowserSelectionBar
 import com.ichi2.anki.browser.BrowserSelectionShortcut
+import com.ichi2.anki.libanki.NoteTypeId
 import com.ichi2.anki.preferences.ScreenTitleAction
 import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.preferences.SettingsChevron
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.Motion
 import com.ichi2.compose.theme.foundation
-import com.ichi2.compose.ui.HayakiMenu
-import com.ichi2.compose.ui.MenuEntry
+import com.ichi2.compose.theme.segmentShape
+import com.ichi2.compose.ui.GroupHeading
+import com.ichi2.compose.ui.PageHead
 import com.ichi2.compose.ui.SearchField
+import com.ichi2.compose.ui.TextAction
 import com.ichi2.compose.ui.barOverContent
+import com.ichi2.compose.ui.dialogs.ActionSheet
+import com.ichi2.compose.ui.dialogs.SheetAction
+import com.ichi2.compose.ui.focusRing
 import com.ichi2.compose.ui.pageBottomInset
 import com.ichi2.compose.ui.rememberScrolled
 import com.ichi2.compose.ui.scrollingPageEdges
@@ -121,6 +141,8 @@ internal fun NoteTypesScreen(
     onSelectAll: () -> Unit = {},
     onDeselectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit,
+    openedId: NoteTypeId? = null,
+    constrainWidth: Boolean = true,
 ) {
     val paper = MaterialTheme.foundation
     val motion = paper.motion
@@ -128,7 +150,7 @@ internal fun NoteTypesScreen(
     val listState = rememberLazyListState()
     val scrolled by rememberScrolled(listState)
     val selectedCount = state.noteTypes.count { it.isSelected }
-    NoteTypePage {
+    NoteTypePage(constrainWidth = constrainWidth) {
         AnimatedContent(
             targetState = state.isInMultiSelectMode,
             transitionSpec = { fadeIn(motion.state()) togetherWith fadeOut(motion.state()) },
@@ -209,11 +231,16 @@ internal fun NoteTypesScreen(
             }
             itemsIndexed(noteTypes, key = { _, item -> item.id }) { index, item ->
                 val interactions = remember { MutableInteractionSource() }
+                val isFirst = index == 0
+                val isLast = index == noteTypes.lastIndex
                 val isSelected = state.isInMultiSelectMode && item.isSelected
-                val subtitleColor = if (isSelected) scheme.onSecondaryContainer else paper.colors.onBackgroundMuted
+                val isOpened = openedId == item.id
+                val highlighted = isSelected || (!state.isInMultiSelectMode && isOpened)
+                val openedDuringSelection = state.isInMultiSelectMode && isOpened
+                val subtitleColor = if (highlighted) scheme.onSecondaryContainer else paper.colors.onBackgroundMuted
                 NoteTypeRow(
                     title = item.name,
-                    titleColor = if (isSelected) scheme.onSecondaryContainer else paper.colors.onBackground,
+                    titleColor = if (highlighted) scheme.onSecondaryContainer else paper.colors.onBackground,
                     leading = {
                         AnimatedVisibility(
                             visible = state.isInMultiSelectMode,
@@ -240,19 +267,30 @@ internal fun NoteTypesScreen(
                     modifier =
                         Modifier
                             .segment(
-                                isFirst = index == 0,
-                                isLast = index == noteTypes.lastIndex,
-                                selected = isSelected,
+                                isFirst = isFirst,
+                                isLast = isLast,
+                                selected = highlighted,
                                 interactions = interactions,
+                            ).then(
+                                if (openedDuringSelection) {
+                                    Modifier.border(2.dp, paper.colors.emphasis, segmentShape(isFirst, isLast))
+                                } else {
+                                    Modifier
+                                },
                             ).combinedClickable(
                                 role = if (state.isInMultiSelectMode) Role.Checkbox else Role.Button,
                                 interactionSource = interactions,
                                 onClick = { onNoteType(item) },
                                 onLongClick = { onSelect(item) },
-                            ).semantics { if (state.isInMultiSelectMode) selected = item.isSelected }
-                            .padding(horizontal = 16.dp),
+                            ).semantics {
+                                if (state.isInMultiSelectMode) {
+                                    selected = item.isSelected
+                                } else if (openedId != null) {
+                                    selected = isOpened
+                                }
+                            }.padding(horizontal = 16.dp),
                 ) {
-                    if (!state.isInMultiSelectMode) {
+                    if (!state.isInMultiSelectMode && openedId == null) {
                         SettingsChevron()
                     }
                 }
@@ -284,38 +322,29 @@ internal fun NoteTypesScreen(
 internal fun NoteTypeDetailPage(
     item: NoteTypeItemState,
     detail: NoteTypeDetails?,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onAddField: () -> Unit,
     onField: (NoteFieldRef) -> Unit,
     onMove: (NoteFieldRef, Int) -> Unit,
     onTemplate: (NoteTemplateRow) -> Unit,
+    constrainWidth: Boolean = true,
 ) {
     val paper = MaterialTheme.foundation
     val addField = with(LocalContext.current) { TR.sentenceCase.addField }
     val scroll = rememberScrollState()
-    var menu by remember { mutableStateOf(false) }
+    val scrolled by rememberScrolled(scroll)
+    var actionsOpen by remember { mutableStateOf(false) }
     val fields = detail?.fields.orEmpty()
     val drag = remember(item.id) { FieldDrag() }
     val target by remember(fields, drag, scroll) { derivedStateOf { drag.destination(fields, scroll.value) } }
-    NoteTypePage {
-        ScreenTitleBar(item.name, onBack) {
-            Box {
-                ScreenTitleAction(
-                    CommonR.drawable.symbol_more_vert,
-                    stringResource(AppCompatR.string.abc_action_menu_overflow_description),
-                ) { menu = true }
-                HayakiMenu(
-                    expanded = menu,
-                    onDismiss = { menu = false },
-                    groups =
-                        listOf(
-                            listOf(MenuEntry(stringResource(CommonString.rename), onClick = onRename)),
-                            listOf(MenuEntry(stringResource(CommonString.dialog_positive_delete), destructive = true, onClick = onDelete)),
-                        ),
-                )
-            }
+    NoteTypePage(constrainWidth = constrainWidth) {
+        ScreenTitleBar(item.name, onBack, scrolled = scrolled) {
+            ScreenTitleAction(
+                CommonR.drawable.symbol_more_vert,
+                stringResource(AppCompatR.string.abc_action_menu_overflow_description),
+            ) { actionsOpen = true }
         }
         Column(
             Modifier
@@ -324,26 +353,26 @@ internal fun NoteTypeDetailPage(
                     drag.viewportHeight = it.size.height
                 }.fillMaxWidth()
                 .verticalScroll(scroll)
-                .padding(horizontal = paper.spacing.screenMargin)
-                .padding(bottom = 16.dp),
+                .padding(
+                    start = paper.spacing.screenMargin,
+                    end = paper.spacing.screenMargin,
+                    bottom = pageBottomInset() + 24.dp,
+                ),
         ) {
             val counts = noteTypeCounts(item.useCount, detail?.templates?.size ?: item.templateCount)
             Box(Modifier.padding(horizontal = 16.dp)) {
                 NoteTypeCaption(stringResource(R.string.note_type_label) + " · " + counts)
             }
             if (detail != null) {
-                SectionHeading(stringResource(R.string.note_type_fields)) {
-                    TextButton(onClick = onAddField, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Icon(painterResource(CommonR.drawable.symbol_add), contentDescription = null, Modifier.size(18.dp))
-                        Text(addField, Modifier.padding(start = 4.dp), style = paper.type.button)
-                    }
+                GroupHeading(stringResource(R.string.note_type_fields), above = 16.dp) {
+                    TextAction(addField, onClick = onAddField, icon = CommonR.drawable.symbol_add)
                 }
                 fields.forEachIndexed { index, field ->
                     key(field.field) {
                         NoteTypeFieldRow(field, index, fields, target, drag, scroll, onField, onMove)
                     }
                 }
-                SectionHeading(stringResource(R.string.note_type_templates))
+                GroupHeading(stringResource(R.string.note_type_templates))
                 detail.templates.forEachIndexed { index, template ->
                     val interactions = remember { MutableInteractionSource() }
                     NoteTypeRow(
@@ -372,7 +401,103 @@ internal fun NoteTypeDetailPage(
             }
         }
     }
+    if (actionsOpen) {
+        ActionSheet(
+            title = item.name,
+            groups =
+                listOf(
+                    listOf(
+                        SheetAction(
+                            label = stringResource(CommonString.rename),
+                            icon = R.drawable.symbol_edit,
+                            onClick = onRename,
+                        ),
+                    ),
+                    listOf(
+                        SheetAction(
+                            label = stringResource(CommonString.dialog_positive_delete),
+                            icon = CommonR.drawable.symbol_delete,
+                            destructive = true,
+                            onClick = onDelete,
+                        ),
+                    ),
+                ),
+            onDismissRequest = { actionsOpen = false },
+        )
+    }
     AutoScrollFields(drag, scroll)
+}
+
+@Composable
+internal fun NoteTypeEmptyDetailPane() {
+    val paper = MaterialTheme.foundation
+    NoteTypePage(constrainWidth = false) {
+        PageHead(
+            icon = R.drawable.symbol_description,
+            title = stringResource(R.string.note_type_pane_empty_title),
+            modifier = Modifier.padding(horizontal = paper.spacing.screenMargin),
+        )
+    }
+}
+
+@Composable
+internal fun NoteTypesPaneGutter(
+    onDragDeltaPx: (Float) -> Unit,
+    onStepDeltaPx: (Float) -> Unit,
+) {
+    val paper = MaterialTheme.foundation
+    val density = LocalDensity.current
+    val stepPx = with(density) { 16.dp.toPx() }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val description = stringResource(CommonR.string.pane_divider)
+    var dragging by remember { mutableStateOf(false) }
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .width(24.dp)
+            .background(paper.colors.background)
+            .hoverable(interactions)
+            .focusable(interactionSource = interactions)
+            .semantics { contentDescription = description }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                val dir = if (isRtl) -1f else 1f
+                when (event.key) {
+                    Key.DirectionLeft -> {
+                        onStepDeltaPx(-stepPx * dir)
+                        true
+                    }
+                    Key.DirectionRight -> {
+                        onStepDeltaPx(stepPx * dir)
+                        true
+                    }
+                    else -> false
+                }
+            }.draggable(
+                orientation = Orientation.Horizontal,
+                reverseDirection = isRtl,
+                state = rememberDraggableState(onDragDeltaPx),
+                onDragStarted = { dragging = true },
+                onDragStopped = { dragging = false },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .focusRing(interactions, CircleShape)
+                .size(width = if (dragging) 6.dp else 4.dp, height = if (dragging) 56.dp else 48.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        dragging -> paper.colors.emphasis
+                        hovered -> paper.colors.onBackgroundMuted
+                        else -> MaterialTheme.colorScheme.outline
+                    },
+                ),
+        )
+    }
 }
 
 @Composable
@@ -553,11 +678,6 @@ internal fun NoteTypeRow(
 }
 
 @Composable
-internal fun NoteTypeDivider() {
-    HorizontalDivider(thickness = MaterialTheme.foundation.shapes.hairline, color = MaterialTheme.foundation.colors.outline)
-}
-
-@Composable
 internal fun NoteTypeCaption(
     text: String,
     color: Color = MaterialTheme.foundation.colors.onBackgroundMuted,
@@ -567,28 +687,10 @@ internal fun NoteTypeCaption(
 }
 
 @Composable
-private fun SectionHeading(
-    title: String,
-    action: @Composable () -> Unit = {},
+private fun NoteTypePage(
+    constrainWidth: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val paper = MaterialTheme.foundation
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp).heightIn(min = paper.spacing.touchTarget),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            title,
-            modifier = Modifier.weight(1f).semantics { heading() },
-            style = paper.type.label,
-            color = paper.colors.onBackgroundMuted,
-        )
-        action()
-    }
-}
-
-@Composable
-private fun NoteTypePage(content: @Composable ColumnScope.() -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
@@ -596,7 +698,10 @@ private fun NoteTypePage(content: @Composable ColumnScope.() -> Unit) {
             .scrollingPageEdges(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxSize(), content = content)
+        Column(
+            modifier = if (constrainWidth) Modifier.widthIn(max = 640.dp).fillMaxSize() else Modifier.fillMaxSize(),
+            content = content,
+        )
     }
 }
 

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -61,8 +60,8 @@ import com.ichi2.anki.CommonString
 import com.ichi2.anki.Flag
 import com.ichi2.anki.R
 import com.ichi2.anki.browser.flag
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.internationalization.trCase
-import com.ichi2.anki.ui.windows.reviewer.DeckPath
 import com.ichi2.anki.workarounds.SafeWebViewLayout
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiMenu
@@ -91,48 +90,62 @@ internal fun PreviewerScreen(
     val nextEnabled by viewModel.isNextButtonEnabled.collectAsStateWithLifecycle(initialValue = true)
     val cardCount = viewModel.cardsCount()
     val hasPosition = cardCount > 1
+    var sliderPosition by remember(index) { mutableFloatStateOf((index + 1).toFloat()) }
     val foundation = MaterialTheme.foundation
+    val deckSubtitle = deckPath.joinToString(" › ").takeIf { it.isNotEmpty() }
+    val positionSubtitle =
+        if (hasPosition) stringResource(CommonString.preview_progress_bar_text, sliderPosition.roundToInt(), cardCount) else null
+    val subtitle = listOfNotNull(deckSubtitle, positionSubtitle).joinToString(" · ").takeIf { it.isNotEmpty() }
 
     PreviewerLayout(
         webView = webView,
         fullBleed = fullBleed,
         standalone = true,
-        sheetTopPadding = if (hasPosition) 0.dp else 14.dp,
+        sheetTopPadding = 8.dp,
         header = {
-            PreviewerBar {
-                PreviewerBack(onBack)
-                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-                    if (deckPath.isNotEmpty()) DeckPath(deckPath, Modifier.padding(6.dp))
-                    if (hasPosition) {
-                        Text(
-                            text = stringResource(CommonString.preview_progress_bar_text, index + 1, cardCount),
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                            style = foundation.type.caption,
-                            color = foundation.colors.onBackgroundMuted,
-                        )
-                    }
-                }
+            ScreenTitleBar(
+                title = stringResource(CommonString.card_editor_preview_card),
+                subtitle = subtitle,
+                onBack = onBack,
+            ) {
                 FlagMenu(flag, flagNames, viewModel::setFlag)
                 PreviewerIcon(
                     icon = R.drawable.symbol_star,
                     label = if (isMarked) stringResource(CommonString.menu_unmark_note) else trCase().markNote(),
-                    tint = if (isMarked) foundation.colors.emphasis else foundation.colors.onBackground,
+                    tint = if (isMarked) foundation.colors.emphasis else foundation.colors.onBackgroundMuted,
                     onClick = viewModel::toggleMark,
                 )
-                PreviewerIcon(R.drawable.symbol_edit, stringResource(CommonString.cardeditor_title_edit_card), onEdit)
+                PreviewerIcon(
+                    icon = R.drawable.symbol_edit,
+                    label = stringResource(CommonString.cardeditor_title_edit_card),
+                    tint = foundation.colors.onBackgroundMuted,
+                    onClick = onEdit,
+                )
                 PreviewerMenu(backSideOnly, viewModel::toggleBackSideOnly)
             }
-            if (hasPosition) {
-                PreviewerSlider(index + 1, cardCount, viewModel::onSliderChange)
-            }
         },
+        aboveControls =
+            if (hasPosition) {
+                {
+                    PreviewerSlider(
+                        position = sliderPosition,
+                        currentPosition = index + 1,
+                        cardCount = cardCount,
+                        onPositionChange = { sliderPosition = it },
+                        onPositionSelected = viewModel::onSliderChange,
+                    )
+                }
+            } else {
+                null
+            },
     ) {
+        val buttonHeight = foundation.spacing.answerButton
         OutlinedButton(
             onClick = viewModel::onPreviousButtonClick,
             enabled = previousEnabled,
-            modifier = Modifier.width(foundation.spacing.primaryButton).heightIn(min = foundation.spacing.primaryButton),
+            modifier = Modifier.width(buttonHeight).heightIn(min = buttonHeight),
             border = BorderStroke(foundation.shapes.hairline, foundation.colors.outline),
-            shape = foundation.shapes.button,
+            shape = foundation.shapes.large,
             colors =
                 ButtonDefaults.outlinedButtonColors(
                     contentColor = foundation.colors.onBackground,
@@ -147,6 +160,7 @@ internal fun PreviewerScreen(
             modifier = Modifier.weight(1f),
             enabled = nextEnabled,
             showNextIcon = showingAnswer || backSideOnly,
+            minimumHeight = buttonHeight,
             onClick = viewModel::onNextButtonClick,
         )
     }
@@ -154,18 +168,24 @@ internal fun PreviewerScreen(
 
 @Composable
 private fun PreviewerSlider(
+    position: Float,
     currentPosition: Int,
     cardCount: Int,
+    onPositionChange: (Float) -> Unit,
     onPositionSelected: (Int) -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    var position by remember(currentPosition) { mutableFloatStateOf(currentPosition.toFloat()) }
     val displayedPosition = stringResource(CommonString.preview_progress_bar_text, position.roundToInt(), cardCount)
     HayakiSlider(
         value = position,
-        onValueChange = { position = it },
+        onValueChange = onPositionChange,
         label = stringResource(CommonString.card),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = foundation.spacing.studyMargin).systemGestureExclusion(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = foundation.spacing.studyMargin)
+                .padding(top = 8.dp)
+                .systemGestureExclusion(),
         valueLabel = displayedPosition,
         valueRange = 1f..cardCount.toFloat(),
         onValueChangeFinished = {
@@ -187,7 +207,7 @@ private fun FlagMenu(
         PreviewerIcon(
             icon = flag.drawableRes,
             label = trCase().flagCard(),
-            tint = if (flag == Flag.NONE) colors.onBackground else colors.flag(flag),
+            tint = if (flag == Flag.NONE) colors.onBackgroundMuted else colors.flag(flag),
             state = flagNames[flag],
             onClick = { menuOpen = true },
         )
@@ -214,6 +234,7 @@ private fun PreviewerMenu(
         PreviewerIcon(
             CommonR.drawable.symbol_more_vert,
             stringResource(AppCompatR.string.abc_action_menu_overflow_description),
+            tint = MaterialTheme.foundation.colors.onBackgroundMuted,
             onClick = { menuOpen = true },
         )
         val backOnly = MenuEntry(stringResource(R.string.previewer_show_back_only), checked = backSideOnly, onClick = onToggleBackSide)
@@ -241,27 +262,15 @@ internal fun TemplatePreviewerScreen(
         webView = webView,
         fullBleed = fullBleed,
         standalone = standalone,
-        sheetTopPadding = 14.dp,
+        sheetTopPadding = 8.dp,
         supportingText = noteSource,
         header = {
             if (standalone) {
-                PreviewerBar {
-                    PreviewerBack(onBack)
-                    Column(Modifier.weight(1f).padding(start = 6.dp, top = 4.dp, bottom = 4.dp)) {
-                        Text(
-                            stringResource(CommonString.card_editor_preview_card),
-                            style = foundation.type.studyTitle,
-                            color = foundation.colors.onBackground,
-                        )
-                        noteTypeName?.let {
-                            Text(
-                                it,
-                                style = foundation.type.caption,
-                                color = foundation.colors.onBackgroundMuted,
-                            )
-                        }
-                    }
-                }
+                ScreenTitleBar(
+                    title = stringResource(CommonString.card_editor_preview_card),
+                    subtitle = noteTypeName,
+                    onBack = onBack,
+                )
             }
             if (selectedTab in titles.indices) {
                 PreviewerTabs(titles, selectedTab, onSelect)
@@ -285,7 +294,7 @@ internal fun TemplatePreviewerScreen(
             PreviewerPrimaryButton(
                 label = stringResource(if (showingAnswer) R.string.previewer_show_question else CommonString.show_answer),
                 modifier = Modifier.fillMaxWidth(),
-                minimumHeight = minimumButtonHeight,
+                minimumHeight = if (standalone) maxOf(minimumButtonHeight, foundation.spacing.answerButton) else minimumButtonHeight,
                 onClick = onToggleSide,
             )
         }
@@ -341,6 +350,7 @@ private fun PreviewerLayout(
     sheetTopPadding: Dp,
     header: @Composable () -> Unit = {},
     supportingText: String? = null,
+    aboveControls: (@Composable () -> Unit)? = null,
     controls: @Composable RowScope.() -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
@@ -378,12 +388,13 @@ private fun PreviewerLayout(
                 color = foundation.colors.onBackgroundMuted,
             )
         }
+        aboveControls?.invoke()
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = foundation.spacing.studyMargin)
-                    .padding(top = 16.dp, bottom = 8.dp),
+                    .padding(top = 12.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = controls,
@@ -392,25 +403,11 @@ private fun PreviewerLayout(
 }
 
 @Composable
-private fun PreviewerBar(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
-}
-
-@Composable
-private fun PreviewerBack(onBack: () -> Unit) {
-    PreviewerIcon(CommonR.drawable.symbol_arrow_back, stringResource(AppCompatR.string.abc_action_bar_up_description), onBack)
-}
-
-@Composable
 private fun PreviewerIcon(
     @DrawableRes icon: Int,
     label: String,
     onClick: () -> Unit,
-    tint: Color = MaterialTheme.foundation.colors.onBackground,
+    tint: Color = MaterialTheme.foundation.colors.onBackgroundMuted,
     state: String? = null,
 ) {
     IconButton(
@@ -430,17 +427,18 @@ private fun PreviewerPrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showNextIcon: Boolean = false,
-    minimumHeight: Dp = MaterialTheme.foundation.spacing.primaryButton,
+    minimumHeight: Dp = MaterialTheme.foundation.spacing.answerButton,
     onClick: () -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
+    val isLarge = minimumHeight >= foundation.spacing.primaryButton
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = minimumHeight),
         // Reveal and Next share a location. Each action starts with its own press state.
         interactionSource = remember(label) { MutableInteractionSource() },
-        shape = foundation.shapes.button,
+        shape = if (isLarge) foundation.shapes.large else foundation.shapes.button,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = foundation.colors.primary,
@@ -449,7 +447,11 @@ private fun PreviewerPrimaryButton(
         elevation = null,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text(label, style = foundation.type.button, textAlign = TextAlign.Center)
+        Text(
+            label,
+            style = if (isLarge) foundation.type.answer else foundation.type.button,
+            textAlign = TextAlign.Center,
+        )
         if (showNextIcon) {
             Spacer(Modifier.width(6.dp))
             Icon(painterResource(CommonR.drawable.symbol_chevron_right), contentDescription = null)

@@ -37,7 +37,8 @@ class PreviewerScreenTest : RobolectricTest() {
         val intent = PreviewerFragment.getIntent(targetContext, selection, currentIndex = 1)
 
         ActivityScenario.launch<CardViewerActivity>(intent).use {
-            composeRule.onNodeWithText("2 of 2").assertIsDisplayed()
+            composeRule.onNodeWithText(targetContext.getString(CommonString.card_editor_preview_card)).assertIsDisplayed()
+            composeRule.onNodeWithText("2 of 2", substring = true).assertIsDisplayed()
             composeRule.onNodeWithText(targetContext.getString(CommonString.show_answer)).assertIsDisplayed()
         }
     }
@@ -55,13 +56,13 @@ class PreviewerScreenTest : RobolectricTest() {
             composeRule.waitUntil(10_000) { runCatching { next.assertIsDisplayed() }.isSuccess }
             next.performClick()
             composeRule.waitUntil(10_000) { runCatching { showAnswer.assertIsDisplayed() }.isSuccess }
-            composeRule.onNodeWithText("2 of 2").assertIsDisplayed()
+            composeRule.onNodeWithText("2 of 2", substring = true).assertIsDisplayed()
 
             composeRule.onNode(slider).performSemanticsAction(SemanticsActions.SetProgress) { setPosition ->
                 setPosition(1f)
             }
             composeRule.waitUntil(10_000) {
-                runCatching { composeRule.onNodeWithText("1 of 2").assertIsDisplayed() }.isSuccess
+                runCatching { composeRule.onNodeWithText("1 of 2", substring = true).assertIsDisplayed() }.isSuccess
             }
         }
     }
@@ -74,7 +75,7 @@ class PreviewerScreenTest : RobolectricTest() {
 
         ActivityScenario.launch<CardViewerActivity>(intent).use {
             composeRule.onNode(slider).assertDoesNotExist()
-            composeRule.onNodeWithText("1 of 1").assertDoesNotExist()
+            composeRule.onNodeWithText("1 of 1", substring = true).assertDoesNotExist()
             composeRule
                 .onNodeWithContentDescription(targetContext.getString(AppCompatR.string.abc_action_menu_overflow_description))
                 .performClick()

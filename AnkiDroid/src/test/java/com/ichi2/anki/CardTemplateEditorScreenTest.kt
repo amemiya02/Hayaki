@@ -37,4 +37,24 @@ class CardTemplateEditorScreenTest : RobolectricTest() {
             compose.onNodeWithText("Back").assertIsDisplayed().performClick()
             assertTrue(editText.text.toString().startsWith("{{Back}}"))
         }
+
+    @Test
+    fun `template problems are shown with their line number under the code`() =
+        withCardTemplateEditor {
+            editText.setText("{{Front}}\n{{UnknownField}}")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_unknown_field, 2, "UnknownField")).assertIsDisplayed()
+
+            editText.setText("{{Front\n")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_unclosed, 1)).assertIsDisplayed()
+
+            editText.setText("{{Front}}\n{{/Front}}")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_mismatched_section, 2, "Front")).assertIsDisplayed()
+
+            editText.setText("{{Front}}")
+            compose.waitForIdle()
+            compose.onNodeWithText(getString(R.string.template_problem_mismatched_section, 2, "Front")).assertDoesNotExist()
+        }
 }

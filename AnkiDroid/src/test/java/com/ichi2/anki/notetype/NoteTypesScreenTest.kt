@@ -9,9 +9,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,10 +33,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.ichi2.anki.common.android.R as CommonR
 
 @RunWith(AndroidJUnit4::class)
 class NoteTypesScreenTest : RobolectricTest() {
@@ -145,7 +149,7 @@ class NoteTypesScreenTest : RobolectricTest() {
         compose.onNodeWithText("Basic").performClick()
         markSynced()
         compose.onNodeWithText("Back").performClick()
-        compose.onNodeWithText("Delete field").performClick()
+        compose.clickSheetAction("Delete field")
         compose.onNodeWithText("This change needs a one-way sync").assertIsDisplayed()
 
         val original = type().deepClone()
@@ -169,7 +173,7 @@ class NoteTypesScreenTest : RobolectricTest() {
         assertEquals(listOf("Back", "Front"), type().fieldsNames)
 
         compose.onNodeWithText("Front").performClick()
-        compose.onNodeWithText("Move to position…").performClick()
+        compose.clickSheetAction("Move to position…")
         compose.onNodeWithText("1").performClick()
         assertEquals(listOf("Front", "Back"), type().fieldsNames)
     }
@@ -179,23 +183,35 @@ class NoteTypesScreenTest : RobolectricTest() {
         openType()
         col.modSchema(check = false)
         compose.onNodeWithText("Back").performClick()
-        compose.onNodeWithText("Rename field").performClick()
+        compose.clickSheetAction("Rename field")
         compose.fillName("Meaning")
         compose.onNodeWithText("Rename").performClick()
         compose.onNodeWithText("Meaning").performClick()
-        compose.onNodeWithText("Sort the browser by this field").performClick()
+        compose.clickSheetAction("Sort the browser by this field")
         assertEquals("Meaning", type().getField(type().sortf).name)
 
         compose.onNodeWithText("Meaning").performClick()
-        compose.onNodeWithText("Keyboard language", substring = false).performClick()
+        compose.clickSheetAction("Keyboard language")
         compose.fillName("ja-JP")
         compose.onNodeWithText("Japanese (Japan)").performClick()
         assertEquals("ja-JP", type().getField(type().sortf).languageHint?.toLanguageTag())
 
         compose.onNodeWithText("Meaning").performClick()
-        compose.onNodeWithText("Delete field").performClick()
+        compose.clickSheetAction("Delete field")
         compose.onNodeWithText("Delete").performClick()
         assertEquals(listOf("Front"), type().fieldsNames)
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xlarge-land")
+    fun `tablet shows list and detail side by side with the pane divider`() {
+        startTypes()
+        compose.onNodeWithContentDescription(targetContext.getString(CommonR.string.pane_divider)).assertIsDisplayed()
+        compose.onNodeWithText("Fields").assertIsDisplayed()
+        compose.onNodeWithText("Card Templates").assertIsDisplayed()
+
+        compose.onNodeWithText("Cloze").performClick()
+        compose.onNodeWithText("Text").assertIsDisplayed()
     }
 
     private fun openType(name: String = "Basic"): ManageNotetypes = startTypes().also { compose.onNodeWithText(name).performClick() }
@@ -218,8 +234,12 @@ internal fun androidx.compose.ui.test.junit4.ComposeTestRule.openAddType() = onN
 internal fun androidx.compose.ui.test.junit4.ComposeTestRule.fillName(input: String) =
     onNode(hasSetTextAction()).performTextReplacement(input)
 
-internal fun androidx.compose.ui.test.junit4.ComposeTestRule.confirmAdd() =
-    onNodeWithText("Add", substring = false).performScrollTo().performClick()
+internal fun androidx.compose.ui.test.junit4.ComposeTestRule.confirmAdd() = onNodeWithText("Add", substring = false).performClick()
+
+internal fun androidx.compose.ui.test.junit4.ComposeTestRule.clickSheetAction(label: String) {
+    onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText(label, substring = false))
+    onNode(hasText(label, substring = false) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+}
 
 internal fun androidx.compose.ui.test.junit4.ComposeTestRule.chooseNoteType(name: String) =
     onNode(hasText(name) and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)))

@@ -3,11 +3,16 @@
 package com.ichi2.anki.notetype
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.ichi2.anki.CheckAccessibility
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.FontSizeConfig.PERCENT_200
@@ -62,7 +67,7 @@ class NoteTypesScreenshotTest : ScreenshotTest() {
         compose.onNodeWithContentDescription(activity.getString(R.string.note_type_add_title)).performClick()
         compose.onNodeWithText(activity.getString(R.string.note_type_add_title)).assertIsDisplayed()
         captureScreen("add_note_type")
-        compose.onNodeWithText(activity.getString(CommonString.dialog_cancel)).performScrollTo().performClick()
+        compose.onNodeWithText(activity.getString(CommonString.dialog_cancel)).performClick()
         compose.waitForIdle()
 
         // At 200% the long stock type names can put the example below the initial viewport.
@@ -74,7 +79,11 @@ class NoteTypesScreenshotTest : ScreenshotTest() {
         compose.onNodeWithText("Expression").performClick()
         compose.onNodeWithText(activity.getString(CommonString.model_field_editor_rename)).assertIsDisplayed()
         captureScreen("field_actions")
-        compose.onNodeWithText(activity.getString(CommonString.model_field_editor_delete)).performScrollTo().performClick()
+        val deleteFieldLabel = activity.getString(CommonString.model_field_editor_delete)
+        compose
+            .onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog()))
+            .performScrollToNode(hasText(deleteFieldLabel))
+        compose.onNode(hasText(deleteFieldLabel) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText(activity.getString(R.string.note_type_full_sync_title)).assertIsDisplayed()
         captureScreen("full_sync")
     }

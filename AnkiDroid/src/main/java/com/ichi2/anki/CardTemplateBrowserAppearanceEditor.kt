@@ -13,14 +13,9 @@ import androidx.annotation.CheckResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -46,16 +40,20 @@ import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.dialogs.DiscardChangesDialog
 import com.ichi2.anki.libanki.CardTemplate
 import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.preferences.PrimaryAction
+import com.ichi2.anki.preferences.ScreenTitleAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
 import com.ichi2.compose.ui.HayakiTextField
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
+import com.ichi2.compose.ui.pageBottomInset
+import com.ichi2.compose.ui.rememberScrolled
+import com.ichi2.compose.ui.scrollingPageEdges
 import org.jetbrains.annotations.Contract
 import timber.log.Timber
-import androidx.appcompat.R as AppCompatR
-import com.ichi2.anki.common.android.R as CommonR
 
 /** Edits the template formats used by the Card Browser's question and answer columns. */
 class CardTemplateBrowserAppearanceEditor : SingleFragmentActivity() {
@@ -181,38 +179,36 @@ private fun BrowserAppearance(
     var question by rememberSaveable { mutableStateOf(initialQuestion) }
     var answer by rememberSaveable { mutableStateOf(initialAnswer) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val scrolled by rememberScrolled(scroll)
     val changed = question != initialQuestion || answer != initialAnswer
     BackHandler(enabled = changed) { goBack(true) }
     Column(
         Modifier
             .fillMaxSize()
             .background(paper.colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .scrollingPageEdges(),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        ScreenTitleBar(
+            title = with(context) { TR.sentenceCase.browserAppearance },
+            onBack = { goBack(changed) },
+            scrolled = scrolled,
+            primaryAction = PrimaryAction(stringResource(CommonString.save)) { onSave(question, answer) },
         ) {
-            TemplateEditorIcon(
-                CommonR.drawable.symbol_arrow_back,
-                stringResource(AppCompatR.string.abc_action_bar_up_description),
-            ) { goBack(changed) }
-            Text(
-                with(context) { TR.sentenceCase.browserAppearance },
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp),
-                style = paper.type.studyTitle,
-                color = paper.colors.onBackground,
-            )
-            TemplateEditorIcon(R.drawable.symbol_restart_alt, with(context) { TR.sentenceCase.restoreToDefault }) {
+            ScreenTitleAction(R.drawable.symbol_restart_alt, with(context) { TR.sentenceCase.restoreToDefault }) {
                 keyboard?.hide()
                 confirmRestore = true
             }
-            TemplateEditorIcon(CommonR.drawable.symbol_check, stringResource(CommonString.save)) { onSave(question, answer) }
         }
         Column(
             Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = paper.spacing.screenMargin, vertical = 16.dp),
+                .verticalScroll(scroll)
+                .padding(
+                    start = paper.spacing.screenMargin,
+                    top = 16.dp,
+                    end = paper.spacing.screenMargin,
+                    bottom = pageBottomInset() + 24.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
