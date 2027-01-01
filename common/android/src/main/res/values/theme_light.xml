@@ -168,6 +168,7 @@
         <item name="searchViewStyle">@style/Widget.Foundation.SearchView</item>
         <item name="actionOverflowMenuStyle">@style/OverflowMenuStyle</item>
         <item name="popupMenuStyle">@style/PopupMenuStyle</item>
+        <item name="snackbarStyle">@style/Widget.Foundation.Snackbar</item>
         <item name="spinnerStyle">@style/SpinnerStyle</item>
         <!-- Action bar styles: the top app bar is the surface -->
         <item name="appBarColor">?attr/foundationBackground</item>

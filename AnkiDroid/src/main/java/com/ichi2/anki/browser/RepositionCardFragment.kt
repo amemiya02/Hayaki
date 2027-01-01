@@ -5,6 +5,7 @@ package com.ichi2.anki.browser
 import android.app.Dialog
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,8 +95,10 @@ class RepositionCardFragment : DialogFragment() {
                     keyboardOptions = numeric,
                 )
                 DialogField(TR.browsingStep().removeSuffix(":"), step, { step = it.withDigitLimit(4) }, keyboardOptions = numeric)
-                DialogChoiceRow(DialogChoice(TR.browsingRandomizeOrder()), random, { random = !random }, multiple = true)
-                DialogChoiceRow(DialogChoice(TR.browsingShiftPositionOfExistingCards()), shift, { shift = !shift }, multiple = true)
+                Column {
+                    DialogChoiceRow(DialogChoice(TR.browsingRandomizeOrder()), random, { random = !random }, multiple = true)
+                    DialogChoiceRow(DialogChoice(TR.browsingShiftPositionOfExistingCards()), shift, { shift = !shift }, multiple = true)
+                }
             }
         }
 

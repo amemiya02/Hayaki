@@ -11,7 +11,6 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.OptionalPermissionSet
-import com.ichi2.anki.R
 import com.ichi2.anki.common.permissions.LEGACY_POST_NOTIFICATIONS
 import com.ichi2.anki.common.permissions.canPostNotifications
 import com.ichi2.anki.settings.Prefs
@@ -63,7 +62,6 @@ class PermissionsBottomSheet : DialogFragment() {
                             }
                         },
                     ),
-                markIcon = R.drawable.symbol_notifications,
                 onDismissRequest = ::dismiss,
             )
         }

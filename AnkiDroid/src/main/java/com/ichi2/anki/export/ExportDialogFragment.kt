@@ -198,13 +198,15 @@ class ExportDialogFragment : AnalyticsDialogFragment() {
                     onClick = ::showDeckListSelection,
                 )
             }
-            options.forEach { option ->
-                DialogChoiceRow(
-                    DialogChoice(option.label()),
-                    checked = option in selection,
-                    onClick = { selections = selections.copyOf().also { it[index] = selection xor option.bit } },
-                    multiple = true,
-                )
+            Column {
+                options.forEach { option ->
+                    DialogChoiceRow(
+                        DialogChoice(option.label()),
+                        checked = option in selection,
+                        onClick = { selections = selections.copyOf().also { it[index] = selection xor option.bit } },
+                        multiple = true,
+                    )
+                }
             }
             when (format) {
                 ExportConfiguration.Collection -> DialogDetail(getString(CommonString.export_collection_replaces))

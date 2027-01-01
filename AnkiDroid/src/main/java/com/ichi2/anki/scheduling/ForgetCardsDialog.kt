@@ -4,8 +4,7 @@ package com.ichi2.anki.scheduling
 
 import android.app.Dialog
 import android.os.Bundle
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +33,7 @@ import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
+import com.ichi2.compose.ui.dialogs.DialogTextAction
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import timber.log.Timber
 
@@ -101,21 +101,21 @@ class ForgetCardsDialog : AnalyticsDialogFragment() {
                     }, DialogActionStyle.Destructive),
                 onDismissRequest = ::dismiss,
             ) {
-                DialogChoiceRow(
-                    DialogChoice(TR.schedulingRestorePosition()),
-                    restoreOriginalPositionIfPossible,
-                    { restoreOriginalPositionIfPossible = !restoreOriginalPositionIfPossible },
-                    multiple = true,
-                )
-                DialogChoiceRow(
-                    DialogChoice(TR.schedulingResetCounts()),
-                    resetRepetitionAndLapseCounts,
-                    { resetRepetitionAndLapseCounts = !resetRepetitionAndLapseCounts },
-                    multiple = true,
-                )
-                TextButton(onClick = { requireContext().openUrl(R.string.link_help_forget_cards) }) {
-                    Text(getString(CommonString.help))
+                Column {
+                    DialogChoiceRow(
+                        DialogChoice(TR.schedulingRestorePosition()),
+                        restoreOriginalPositionIfPossible,
+                        { restoreOriginalPositionIfPossible = !restoreOriginalPositionIfPossible },
+                        multiple = true,
+                    )
+                    DialogChoiceRow(
+                        DialogChoice(TR.schedulingResetCounts()),
+                        resetRepetitionAndLapseCounts,
+                        { resetRepetitionAndLapseCounts = !resetRepetitionAndLapseCounts },
+                        multiple = true,
+                    )
                 }
+                DialogTextAction(getString(CommonString.help), { requireContext().openUrl(R.string.link_help_forget_cards) })
             }
         }
     }

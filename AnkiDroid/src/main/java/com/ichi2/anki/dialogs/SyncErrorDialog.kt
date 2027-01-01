@@ -125,7 +125,7 @@ class SyncErrorDialog : AsyncDialogFragment() {
                 PaperDialog(
                     title,
                     onDismissRequest = ::dismiss,
-                    mark = DialogMark(R.drawable.symbol_call_split, warning = true),
+                    mark = DialogMark(R.drawable.symbol_call_split),
                     actions = listOf(DialogAction(cancel, ::dismiss)),
                 ) {
                     DialogBody(errorBody)

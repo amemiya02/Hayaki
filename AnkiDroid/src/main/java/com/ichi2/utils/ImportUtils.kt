@@ -401,7 +401,7 @@ object ImportUtils {
                 PaperDialog(
                     title = title,
                     onDismissRequest = {},
-                    mark = DialogMark(R.drawable.symbol_warning, warning = true),
+                    mark = DialogMark(R.drawable.symbol_warning),
                     actions =
                         buildList {
                             if (debugInfo != null) {

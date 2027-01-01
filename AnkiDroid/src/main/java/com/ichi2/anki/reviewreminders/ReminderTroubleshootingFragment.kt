@@ -65,6 +65,7 @@ import com.ichi2.utils.TruncatedString
 import com.ichi2.utils.copyToClipboard
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import com.ichi2.anki.common.android.R as CommonR
 
 private data class ResolveCheckAction(
     val label: String,
@@ -157,7 +158,7 @@ private fun CheckSummary(status: SummaryStatus) {
     val (icon, title) =
         when (status) {
             SummaryStatus.Ok -> R.drawable.symbol_check_circle to CommonString.reminder_troubleshooting_summary_ok
-            SummaryStatus.Warning -> R.drawable.symbol_error to R.string.review_reminder_check_warning
+            SummaryStatus.Warning -> CommonR.drawable.symbol_error to R.string.review_reminder_check_warning
             SummaryStatus.Error -> R.drawable.symbol_cancel to CommonString.reminder_troubleshooting_summary_error
         }
     Row(
@@ -311,8 +312,8 @@ private fun CheckResult.iconRes(): Int =
         is CheckResult.Passed -> R.drawable.symbol_check_circle
         is CheckResult.Failed -> R.drawable.symbol_cancel
         is CheckResult.Warning -> R.drawable.symbol_warning
-        is CheckResult.Unavailable -> R.drawable.symbol_error
-        is CheckResult.Error -> R.drawable.symbol_error
+        is CheckResult.Unavailable -> CommonR.drawable.symbol_error
+        is CheckResult.Error -> CommonR.drawable.symbol_error
     }
 
 /**

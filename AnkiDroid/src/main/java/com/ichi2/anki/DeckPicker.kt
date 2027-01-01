@@ -1382,7 +1382,7 @@ open class DeckPicker :
             PaperDialog(
                 title = getString(CommonString.directory_inaccessible),
                 onDismissRequest = dialog::dismiss,
-                mark = DialogMark(R.drawable.symbol_error, warning = true),
+                mark = DialogMark(CommonR.drawable.symbol_error),
                 actions =
                     listOf(
                         DialogAction(getString(CommonString.open_settings), {

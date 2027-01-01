@@ -28,7 +28,7 @@ object DiscardChangesDialog {
         PaperDialog(
             title = message,
             onDismissRequest = dialog::dismiss,
-            mark = DialogMark(R.drawable.symbol_warning, warning = true),
+            mark = DialogMark(R.drawable.symbol_warning),
             actions =
                 buildList {
                     add(

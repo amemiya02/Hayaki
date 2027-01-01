@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -165,19 +166,21 @@ class FindAndReplaceDialogFragment : AnalyticsDialogFragment() {
                     onClick = { choosingField = true },
                     trailing = { SettingsChevron() },
                 )
-                DialogChoiceRow(
-                    DialogChoice(TR.browsingSelectedNotesOnly(), enabled = loaded.hasSelectedNotes),
-                    selectedOnly,
-                    { selectedOnlyOverride = !selectedOnly },
-                    multiple = true,
-                )
-                DialogChoiceRow(DialogChoice(TR.browsingIgnoreCase()), ignoreCase, { ignoreCase = !ignoreCase }, multiple = true)
-                DialogChoiceRow(
-                    DialogChoice(TR.browsingTreatInputAsRegularExpression()),
-                    regex,
-                    { regex = !regex },
-                    multiple = true,
-                )
+                Column {
+                    DialogChoiceRow(
+                        DialogChoice(TR.browsingSelectedNotesOnly(), enabled = loaded.hasSelectedNotes),
+                        selectedOnly,
+                        { selectedOnlyOverride = !selectedOnly },
+                        multiple = true,
+                    )
+                    DialogChoiceRow(DialogChoice(TR.browsingIgnoreCase()), ignoreCase, { ignoreCase = !ignoreCase }, multiple = true)
+                    DialogChoiceRow(
+                        DialogChoice(TR.browsingTreatInputAsRegularExpression()),
+                        regex,
+                        { regex = !regex },
+                        multiple = true,
+                    )
+                }
             }
         }
     }

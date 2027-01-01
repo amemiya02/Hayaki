@@ -4,12 +4,9 @@ package com.ichi2.anki.dialogs
 
 import android.app.Dialog
 import android.os.Bundle
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.fragment.app.Fragment
 import com.ichi2.anki.CardBrowser
@@ -54,17 +51,22 @@ class SavedBrowserSearchesDialogFragment : AnalyticsDialogFragment() {
                 onDismissRequest = ::dismiss,
                 actions = listOf(DialogAction(getString(CommonString.dialog_cancel), ::dismiss)),
             ) {
-                data.forEach { (name, query) ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                            DialogChoiceRow(DialogChoice(name, query), null, {
+                Column {
+                    data.forEach { (name, query) ->
+                        DialogChoiceRow(
+                            DialogChoice(name, query),
+                            checked = null,
+                            onClick = {
                                 setSearchResult(TYPE_SEARCH_SELECTED, name)
                                 dismiss()
-                            }, multiple = false)
-                        }
-                        IconButton(onClick = { removeSearch(name) }) {
-                            Icon(painterResource(CommonR.drawable.symbol_delete), getString(CommonString.dialog_positive_delete))
-                        }
+                            },
+                            multiple = false,
+                            trailing = {
+                                IconButton(onClick = { removeSearch(name) }) {
+                                    Icon(painterResource(CommonR.drawable.symbol_delete), getString(CommonString.dialog_positive_delete))
+                                }
+                            },
+                        )
                     }
                 }
             }

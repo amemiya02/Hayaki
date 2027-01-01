@@ -61,7 +61,6 @@ import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
-import com.ichi2.compose.ui.dialogs.DialogMark
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import com.ichi2.imagecropper.ImageCropper
@@ -525,7 +524,6 @@ class MultimediaImageFragment :
             PaperDialog(
                 title = "",
                 onDismissRequest = dialog::dismiss,
-                mark = DialogMark(com.ichi2.anki.common.android.R.drawable.symbol_info),
                 actions =
                     listOf(
                         DialogAction(getString(CommonString.dialog_no), {

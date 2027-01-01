@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -78,6 +80,28 @@ class FoundationKitScreenshotTest : ComposeScreenshotTest() {
             content = content,
         )
     }
+
+    @Test
+    fun buttons() =
+        kit("buttons") {
+            val gap = Arrangement.spacedBy(8.dp)
+            for (enabled in listOf(true, false)) {
+                FlowRow(horizontalArrangement = gap) {
+                    PrimaryButton(stringResource(CommonString.save), {}, enabled = enabled)
+                    TonalButton(stringResource(CommonString.open_settings), {}, enabled = enabled)
+                    TextAction(stringResource(CommonString.dialog_cancel), {}, enabled = enabled)
+                    DestructiveButton(stringResource(CommonString.dialog_positive_delete), {}, enabled = enabled)
+                    PrimaryButton(stringResource(CommonString.try_again), {}, icon = CommonR.drawable.symbol_add, enabled = enabled)
+                    TonalButton(stringResource(CommonString.help), {}, icon = CommonR.drawable.symbol_help, enabled = enabled)
+                }
+            }
+            FlowRow(horizontalArrangement = gap) {
+                PrimaryButton(stringResource(CommonString.save), {}, busy = true)
+                TonalButton(stringResource(CommonString.open_settings), {}, busy = true)
+            }
+            PrimaryButton(stringResource(CommonString.button_sync), {}, Modifier.fillMaxWidth(), size = ButtonSize.Large)
+            DockedAction(stringResource(CommonString.show_answer), {})
+        }
 
     @Test
     fun rows() =

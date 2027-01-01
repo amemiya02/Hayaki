@@ -366,7 +366,7 @@ private fun Context.showErrorDialog(
             PaperDialog(
                 title = getString(CommonString.vague_error),
                 onDismissRequest = dialog::dismiss,
-                mark = DialogMark(com.ichi2.anki.common.android.R.drawable.symbol_info, warning = true),
+                mark = DialogMark(com.ichi2.anki.common.android.R.drawable.symbol_error),
                 actions =
                     listOfNotNull(
                         helpAction?.let {

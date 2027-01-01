@@ -120,7 +120,7 @@
     <dimen name="foundation_spacing_bottom_bar">80dp</dimen>
     <dimen name="foundation_spacing_list_row">56dp</dimen>
     <dimen name="foundation_spacing_settings_row">56dp</dimen>
-    <dimen name="foundation_spacing_secondary_button">48dp</dimen>
+    <dimen name="foundation_spacing_secondary_button">40dp</dimen>
     <dimen name="foundation_spacing_page_mark">48dp</dimen>
     <dimen name="foundation_spacing_empty_mark">96dp</dimen>
 

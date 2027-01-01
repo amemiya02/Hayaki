@@ -8,7 +8,6 @@ import androidx.activity.addCallback
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,6 +36,7 @@ import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogChoice
 import com.ichi2.compose.ui.dialogs.DialogChoiceRow
+import com.ichi2.compose.ui.dialogs.DialogTextAction
 import com.ichi2.compose.ui.dialogs.ErrorDialog
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
@@ -100,9 +100,10 @@ class EditDeckDescriptionDialog : DialogFragment() {
                 onClick = { viewModel.formatAsMarkdown = !formatAsMarkdown },
                 multiple = true,
             )
-            TextButton(onClick = ::showMarkdownHelp) {
-                Text(getString(CommonString.help_button_content_description, getString(CommonString.format_deck_description_as_markdown)))
-            }
+            DialogTextAction(
+                getString(CommonString.help_button_content_description, getString(CommonString.format_deck_description_as_markdown)),
+                ::showMarkdownHelp,
+            )
             if (ready) {
                 LaunchedEffect(focus) {
                     focus.requestFocus()

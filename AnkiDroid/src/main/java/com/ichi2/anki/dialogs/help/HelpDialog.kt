@@ -6,6 +6,7 @@ import android.app.Dialog
 import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -57,13 +58,15 @@ class HelpDialog : AnalyticsDialogFragment() {
                     onDismissRequest = ::back,
                     actions = listOf(DialogAction(getString(close), ::back)),
                 ) {
-                    items.forEach { item ->
-                        DialogChoiceRow(
-                            DialogChoice(getString(item.titleResId), icon = item.iconResId),
-                            checked = null,
-                            onClick = { select(item) },
-                            multiple = false,
-                        )
+                    Column {
+                        items.forEach { item ->
+                            DialogChoiceRow(
+                                DialogChoice(getString(item.titleResId), icon = item.iconResId),
+                                checked = null,
+                                onClick = { select(item) },
+                                multiple = false,
+                            )
+                        }
                     }
                 }
             }

@@ -836,19 +836,6 @@ private val CHIP_LABEL_MAX_WIDTH = 160.dp
 /** What a chip which opens a list needs beside its label: its padding and its arrow */
 private val CHIP_FRAME_WIDTH = 50.dp
 
-/** Lays the content out [horizontal] wider on each side, over its parent's padding */
-internal fun Modifier.bleed(horizontal: Dp): Modifier =
-    layout { measurable, constraints ->
-        if (!constraints.hasBoundedWidth) {
-            val placeable = measurable.measure(constraints)
-            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-        }
-        val extra = horizontal.roundToPx()
-        val wider = constraints.copy(minWidth = constraints.minWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2)
-        val placeable = measurable.measure(wider)
-        layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
-    }
-
 @Composable
 internal fun BrowserIcon(
     icon: Int,

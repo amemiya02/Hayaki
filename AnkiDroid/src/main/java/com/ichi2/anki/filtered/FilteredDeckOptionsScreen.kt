@@ -182,7 +182,7 @@ internal fun FilteredDeckOptionsScreen(
                 PaperDialog(
                     title = stringResource(CommonString.import_title_error),
                     onDismissRequest = onExit,
-                    mark = DialogMark(R.drawable.symbol_warning, warning = true),
+                    mark = DialogMark(R.drawable.symbol_warning),
                     actions = listOf(DialogAction(stringResource(CommonString.dialog_exit), onExit, DialogActionStyle.Filled)),
                     properties =
                         DialogProperties(

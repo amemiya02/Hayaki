@@ -174,7 +174,7 @@ class InsertFieldDialog : DialogFragment() {
                         }
                     }
                 }
-                DialogActions(listOf(DialogAction(getString(CommonString.dialog_cancel), ::dismiss)))
+                DialogActions(listOf(DialogAction(getString(CommonString.dialog_cancel), ::dismiss)), Modifier.padding(top = 20.dp))
             }
         }
     }

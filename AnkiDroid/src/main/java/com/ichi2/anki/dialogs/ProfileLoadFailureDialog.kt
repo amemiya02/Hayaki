@@ -9,7 +9,6 @@ import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import com.ichi2.anki.CommonString
-import com.ichi2.anki.R
 import com.ichi2.anki.analytics.AnalyticsDialogFragment
 import com.ichi2.anki.common.utils.android.showThemedToast
 import com.ichi2.anki.multiprofile.ProfileManager
@@ -23,6 +22,7 @@ import com.ichi2.compose.ui.dialogs.DialogMark
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import timber.log.Timber
+import com.ichi2.anki.common.android.R as CommonR
 
 /** Tells the user their profile couldn't be opened, and offers to open Default from the next start. */
 class ProfileLoadFailureDialog : AnalyticsDialogFragment() {
@@ -42,7 +42,7 @@ class ProfileLoadFailureDialog : AnalyticsDialogFragment() {
             PaperDialog(
                 title = getString(CommonString.profile_load_failed_title, profileName.value),
                 onDismissRequest = ::dismiss,
-                mark = DialogMark(R.drawable.symbol_error, warning = true),
+                mark = DialogMark(CommonR.drawable.symbol_error),
                 actions =
                     listOf(
                         DialogAction(

@@ -343,7 +343,7 @@ abstract class CardViewerFragment(
                         PaperDialog(
                             title = getString(CommonString.vague_error),
                             onDismissRequest = dialog::dismiss,
-                            mark = DialogMark(R.drawable.symbol_warning, warning = true),
+                            mark = DialogMark(R.drawable.symbol_warning),
                             actions =
                                 listOf(
                                     DialogAction(getString(CommonString.help), {

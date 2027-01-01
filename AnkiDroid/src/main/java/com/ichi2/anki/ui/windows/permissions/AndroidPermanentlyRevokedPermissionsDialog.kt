@@ -4,6 +4,7 @@ package com.ichi2.anki.ui.windows.permissions
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import com.ichi2.anki.AnkiActivity
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.R
@@ -45,19 +46,21 @@ object AndroidPermanentlyRevokedPermissionsDialog {
             PaperDialog(
                 title = context.getString(CommonString.vague_error),
                 onDismissRequest = {},
-                mark = DialogMark(R.drawable.symbol_warning, warning = true),
+                mark = DialogMark(R.drawable.symbol_warning),
             ) {
                 DialogBody(message)
-                listItemData.forEach { item ->
-                    DialogChoiceRow(
-                        DialogChoice(context.getString(item.stringRes)),
-                        checked = null,
-                        onClick = {
-                            item.onClick(context)
-                            if (item.dismissesDialog) dialog.dismiss()
-                        },
-                        multiple = false,
-                    )
+                Column {
+                    listItemData.forEach { item ->
+                        DialogChoiceRow(
+                            DialogChoice(context.getString(item.stringRes)),
+                            checked = null,
+                            onClick = {
+                                item.onClick(context)
+                                if (item.dismissesDialog) dialog.dismiss()
+                            },
+                            multiple = false,
+                        )
+                    }
                 }
             }
         }.apply { setCancelable(false) }.show()

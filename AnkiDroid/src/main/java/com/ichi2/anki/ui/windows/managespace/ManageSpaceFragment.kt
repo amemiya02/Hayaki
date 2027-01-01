@@ -466,7 +466,7 @@ class ManageSpaceFragment : Fragment() {
             PaperDialog(
                 title = title,
                 onDismissRequest = dialog::dismiss,
-                mark = DialogMark(R.drawable.symbol_warning, warning = true),
+                mark = DialogMark(R.drawable.symbol_warning),
                 actions =
                     listOf(
                         DialogAction(getString(CommonString.dialog_cancel), dialog::dismiss),

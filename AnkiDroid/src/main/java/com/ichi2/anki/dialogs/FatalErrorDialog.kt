@@ -6,7 +6,6 @@ import android.app.Dialog
 import com.ichi2.anki.AnkiActivity
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.InitialActivity.StartupFailure.InitializationError
-import com.ichi2.anki.R
 import com.ichi2.compose.ui.dialogs.DialogAction
 import com.ichi2.compose.ui.dialogs.DialogActionStyle
 import com.ichi2.compose.ui.dialogs.DialogBody
@@ -14,6 +13,7 @@ import com.ichi2.compose.ui.dialogs.DialogMark
 import com.ichi2.compose.ui.dialogs.PaperDialog
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 import timber.log.Timber
+import com.ichi2.anki.common.android.R as CommonR
 
 object FatalErrorDialog {
     fun build(
@@ -25,7 +25,7 @@ object FatalErrorDialog {
             PaperDialog(
                 title = activity.getString(CommonString.ankidroid_init_failed_webview_title),
                 onDismissRequest = {},
-                mark = DialogMark(R.drawable.symbol_error, warning = true),
+                mark = DialogMark(CommonR.drawable.symbol_error),
                 actions =
                     listOfNotNull(
                         failure.infoLink?.let { url ->

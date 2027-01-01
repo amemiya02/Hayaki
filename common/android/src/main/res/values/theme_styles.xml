@@ -53,6 +53,11 @@
         <item name="cornerSize">@dimen/foundation_shape_small</item>
     </style>
 
+    <style name="ShapeAppearance.Foundation.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/foundation_shape_medium</item>
+    </style>
+
     <style name="ShapeAppearance.Foundation.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/foundation_shape_dialog</item>
@@ -77,6 +82,18 @@
         <item name="shapeAppearance">@style/ShapeAppearance.Foundation.Button</item>
         <item name="strokeColor">?attr/colorOutline</item>
         <item name="strokeWidth">@dimen/foundation_shape_hairline</item>
+    </style>
+
+    <!-- Flat and round like a card, and out of the way of what it stands above -->
+    <style name="Widget.Foundation.Snackbar" parent="Widget.Material3.Snackbar">
+        <!-- one margin for all sides would win over these -->
+        <item name="android:layout_margin">@null</item>
+        <item name="android:layout_marginLeft">@dimen/foundation_spacing_screen_margin</item>
+        <item name="android:layout_marginRight">@dimen/foundation_spacing_screen_margin</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Foundation.Medium</item>
+        <item name="elevation">@dimen/foundation_elevation_flat</item>
     </style>
 
     <!-- Cards are tonal: a filled container, no outline and no shadow -->

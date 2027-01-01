@@ -13,7 +13,6 @@ import androidx.core.content.edit
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.CommonString
 import com.ichi2.anki.DeckPicker
-import com.ichi2.anki.R
 import com.ichi2.anki.common.crashreporting.CrashReportService
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.time.TimeManager
@@ -131,7 +130,6 @@ class BackupPromptDialog private constructor(
                     onDismiss(dontShowAgain)
                 },
                 dismissText = windowContext.getString(CommonString.button_backup_later),
-                markIcon = if (isLoggedIn) R.drawable.symbol_backup else R.drawable.symbol_settings_backup_restore,
             ) {
                 if (allowUserToPermanentlyDismissDialog) {
                     DialogChoiceRow(

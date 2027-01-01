@@ -6,8 +6,6 @@ package com.ichi2.anki.dialogs
 import android.app.Dialog
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +18,7 @@ import com.ichi2.anki.common.android.AdaptionUtil
 import com.ichi2.anki.utils.openUrl
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
 import com.ichi2.compose.ui.dialogs.DialogAction
+import com.ichi2.compose.ui.dialogs.DialogTextAction
 import com.ichi2.compose.ui.dialogs.createPaperDialog
 
 /**
@@ -49,9 +48,10 @@ class SchedulerUpgradeDialog : DialogFragment() {
                 onDismissRequest = { reportDecision(upgrade = false) },
             ) {
                 if (AdaptionUtil.hasWebBrowser(requireActivity())) {
-                    TextButton(onClick = { requireActivity().openUrl(R.string.link_scheduler_upgrade_faq) }) {
-                        Text(TR.schedulingUpdateMoreInfoButton())
-                    }
+                    DialogTextAction(
+                        TR.schedulingUpdateMoreInfoButton(),
+                        { requireActivity().openUrl(R.string.link_scheduler_upgrade_faq) },
+                    )
                 }
             }
         }.apply {

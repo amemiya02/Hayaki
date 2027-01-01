@@ -155,7 +155,7 @@
         "bottomBar": 80,
         "listRow": 56,
         "settingsRow": 56,
-        "secondaryButton": 48,
+        "secondaryButton": 40,
         "pageMark": 48,
         "emptyMark": 96
     },

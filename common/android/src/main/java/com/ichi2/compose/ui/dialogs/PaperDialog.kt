@@ -15,49 +15,53 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.dialog
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toDrawable
 import com.ichi2.anki.common.android.R
 import com.ichi2.compose.theme.AnkiDroidTheme
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.DestructiveButton
+import com.ichi2.compose.ui.PrimaryButton
+import com.ichi2.compose.ui.TextAction
+import com.ichi2.compose.ui.scrollEdges
 import kotlin.math.roundToInt
 
 enum class DialogActionStyle { Text, Filled, Destructive }
@@ -69,10 +73,13 @@ data class DialogAction(
     val enabled: Boolean = true,
 )
 
+/** Stands above the title of a warning or an error, and of nothing else */
 data class DialogMark(
     @DrawableRes val icon: Int,
-    val warning: Boolean = false,
 )
+
+/** The padding of the dialog around its content, which a row crosses to run the full width */
+internal val LocalDialogInset = compositionLocalOf { 0.dp }
 
 internal val LocalPaperDialogWindow = staticCompositionLocalOf { false }
 
@@ -185,51 +192,55 @@ private fun PaperDialogCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
+    val scroll = rememberScrollState()
+    val head: @Composable () -> Unit = {
+        if (mark != null) PaperDialogMark(mark)
+        if (title.isNotEmpty()) DialogTitle(title)
+    }
+    // the title stays while the content scrolls, unless the window has no room for that
+    val window = LocalConfiguration.current
+    val titleScrolls = scrollContent && window.screenHeightDp / window.fontScale < LOW_WINDOW
     Surface(
         modifier = Modifier.widthIn(min = 280.dp, max = 560.dp).fillMaxWidth(),
         // Material 3's dialog: a tonal surface container with no outline, in every theme
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = colors.onBackground,
+        contentColor = foundation.colors.onBackground,
         shape = foundation.shapes.dialog,
     ) {
-        Column(Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp)) {
-            val viewport = Modifier.weight(1f, fill = false)
+        Column(Modifier.padding(top = DIALOG_PADDING, bottom = if (actions.isEmpty()) DIALOG_PADDING else 20.dp)) {
+            val inset = Modifier.padding(horizontal = DIALOG_PADDING)
+            val titleStays = !titleScrolls && (mark != null || title.isNotEmpty())
+            if (titleStays) Column(inset, Arrangement.spacedBy(BLOCK_GAP)) { head() }
+            val viewport = Modifier.weight(1f, fill = false).then(if (titleStays) Modifier.gapAbove(BLOCK_GAP) else Modifier)
             Column(
-                modifier = if (scrollContent) viewport.verticalScroll(rememberScrollState()) else viewport,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = (if (scrollContent) viewport.scrollEdges(scroll).verticalScroll(scroll) else viewport).then(inset),
+                verticalArrangement = Arrangement.spacedBy(BLOCK_GAP),
             ) {
-                if (mark != null) PaperDialogMark(mark)
-                if (title.isNotEmpty()) {
-                    DialogTitle(title)
+                if (titleScrolls) head()
+                CompositionLocalProvider(LocalDialogInset provides DIALOG_PADDING) {
+                    ProvideTextStyle(foundation.type.body) { content() }
                 }
-                ProvideTextStyle(foundation.type.body) { content() }
             }
-            if (actions.isNotEmpty()) {
-                DialogActions(actions, Modifier.padding(top = 20.dp))
-            }
+            if (actions.isNotEmpty()) DialogActions(actions, inset.padding(top = 24.dp))
         }
     }
 }
 
+/** Keeps [gap] above the content, if there is any */
+private fun Modifier.gapAbove(gap: Dp): Modifier =
+    layout { measurable, constraints ->
+        val above = gap.roundToPx()
+        val placeable = measurable.measure(constraints.offset(vertical = -above))
+        val height = if (placeable.height == 0) 0 else placeable.height + above
+        layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
+    }
+
 @Composable
 private fun PaperDialogMark(mark: DialogMark) {
-    // a neutral tonal circle, the error container when the dialog warns: the accent marks only
-    // actions and selection, and icons are monochrome (docs/redesign/ink-and-signal.md §4.1, §4.8)
+    // the error container: the accent marks only actions and selection (docs/redesign/ink-and-signal.md §4.1, §4.8)
     val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier =
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(if (mark.warning) scheme.errorContainer else scheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(mark.icon),
-            contentDescription = null,
-            tint = if (mark.warning) scheme.onErrorContainer else scheme.onSurfaceVariant,
-        )
+    Box(Modifier.size(48.dp).background(scheme.errorContainer, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(mark.icon), contentDescription = null, tint = scheme.onErrorContainer)
     }
 }
 
@@ -246,11 +257,15 @@ fun DialogBody(text: CharSequence) {
 }
 
 @Composable
-fun DialogDetail(text: String) {
+fun DialogDetail(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     val foundation = MaterialTheme.foundation
-    Text(text, style = foundation.type.caption, color = foundation.colors.onBackgroundMuted)
+    Text(text, modifier, style = foundation.type.caption, color = foundation.colors.onBackgroundMuted)
 }
 
+/** Side by side at the end of the dialog. If that does not fit, each has the full width, with the main one on top. */
 @Composable
 fun DialogActions(
     actions: List<DialogAction>,
@@ -272,26 +287,26 @@ fun DialogActions(
             }
         },
     ) { measurables, constraints ->
-        val children = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        val horizontalGap = 8.dp.roundToPx()
-        val rowWidth = children.sumOf { it.width } + horizontalGap * (children.size - 1)
+        val gap = 8.dp.roundToPx()
+        val rowWidth = measurables.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (measurables.size - 1)
         if (rowWidth <= constraints.maxWidth) {
-            val height = children.maxOf { it.height }
+            val buttons = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+            val height = buttons.maxOf { it.height }
             layout(constraints.maxWidth, height) {
-                var x = constraints.maxWidth - rowWidth
-                children.forEach { child ->
-                    child.placeRelative(x, (height - child.height) / 2)
-                    x += child.width + horizontalGap
+                var x = constraints.maxWidth - buttons.sumOf { it.width } - gap * (buttons.size - 1)
+                buttons.forEach { button ->
+                    button.placeRelative(x, (height - button.height) / 2)
+                    x += button.width + gap
                 }
             }
         } else {
-            val verticalGap = 4.dp.roundToPx()
-            val height = children.sumOf { it.height } + verticalGap * (children.size - 1)
-            layout(constraints.maxWidth, height) {
+            // their touch targets already keep the buttons apart
+            val buttons = measurables.map { it.measure(constraints.copy(minWidth = constraints.maxWidth, minHeight = 0)) }
+            layout(constraints.maxWidth, buttons.sumOf { it.height }) {
                 var y = 0
-                children.asReversed().forEach { child ->
-                    child.placeRelative(constraints.maxWidth - child.width, y)
-                    y += child.height + verticalGap
+                buttons.asReversed().forEach { button ->
+                    button.placeRelative(0, y)
+                    y += button.height
                 }
             }
         }
@@ -304,50 +319,22 @@ private fun DialogActionButton(
     action: DialogAction,
     modifier: Modifier = Modifier,
 ) {
-    val foundation = MaterialTheme.foundation
-    val colors = foundation.colors
-    val shape = foundation.shapes.button
-    val size = modifier.widthIn(min = 64.dp).heightIn(min = foundation.spacing.touchTarget)
-    val style = foundation.type.button
-    val scheme = MaterialTheme.colorScheme
-    val padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+    val width = modifier.widthIn(min = 64.dp)
     when (action.style) {
-        DialogActionStyle.Text ->
-            TextButton(
-                onClick = action.onClick,
-                modifier = size,
-                enabled = action.enabled,
-                shape = shape,
-                contentPadding = padding,
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.onBackground),
-            ) { Text(action.label, style = style) }
-
-        DialogActionStyle.Filled ->
-            Button(
-                onClick = action.onClick,
-                modifier = size,
-                enabled = action.enabled,
-                shape = shape,
-                contentPadding = padding,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-            ) { Text(action.label, style = style) }
-
+        DialogActionStyle.Text -> TextAction(action.label, action.onClick, width, enabled = action.enabled, lines = LABEL_LINES)
+        DialogActionStyle.Filled -> PrimaryButton(action.label, action.onClick, width, enabled = action.enabled, lines = LABEL_LINES)
         DialogActionStyle.Destructive ->
-            Button(
-                onClick = action.onClick,
-                modifier = size,
-                enabled = action.enabled,
-                shape = shape,
-                contentPadding = padding,
-                // a destructive choice is Material 3's error colour, so it is never mistaken for the safe one
-                colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-            ) {
-                Icon(
-                    painterResource(R.drawable.symbol_warning),
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(20.dp),
-                )
-                Text(action.label, style = style)
-            }
+            DestructiveButton(action.label, action.onClick, width, enabled = action.enabled, lines = LABEL_LINES)
     }
 }
+
+private val DIALOG_PADDING = 24.dp
+
+/** Between the title, the text, a field, a list */
+private val BLOCK_GAP = 16.dp
+
+/** Below this height, in dp for text of the usual size, the title scrolls with the content: a phone on its side, or large text */
+private const val LOW_WINDOW = 480
+
+/** A label that is too long for the whole dialog takes a second line rather than lose its end */
+private const val LABEL_LINES = 2

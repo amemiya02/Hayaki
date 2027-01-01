@@ -60,6 +60,7 @@ import com.ichi2.anki.browser.search.SearchRequest
 import com.ichi2.anki.browser.search.from
 import com.ichi2.anki.model.CardsOrNotes
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.bleed
 import com.ichi2.anki.common.android.R as CommonR
 
 @Composable

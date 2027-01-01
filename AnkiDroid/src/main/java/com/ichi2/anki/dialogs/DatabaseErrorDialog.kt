@@ -11,6 +11,7 @@ import android.os.Message
 import android.os.Parcelable
 import androidx.annotation.CheckResult
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.core.app.ActivityCompat
 import androidx.core.os.BundleCompat
@@ -119,7 +120,7 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
         val cancel = getString(CommonString.dialog_cancel)
         val close = getString(CommonString.close)
         val body = message.orEmpty()
-        val errorMark = DialogMark(R.drawable.symbol_warning, warning = true)
+        val errorMark = DialogMark(R.drawable.symbol_warning)
 
         fun textAction(
             label: Int,
@@ -195,7 +196,6 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                             }
                         },
                     onDismissRequest = ::dismiss,
-                    markIcon = R.drawable.symbol_settings_backup_restore,
                 )
 
             DIALOG_RESTORE_BACKUP -> {
@@ -226,13 +226,15 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                                 },
                             ),
                     ) {
-                        backupFiles.forEach { file ->
-                            DialogChoiceRow(
-                                DialogChoice(formatter.getTimeOfBackupAsText(file)),
-                                checked = null,
-                                onClick = { selectBackup(file) },
-                                multiple = false,
-                            )
+                        Column {
+                            backupFiles.forEach { file ->
+                                DialogChoiceRow(
+                                    DialogChoice(formatter.getTimeOfBackupAsText(file)),
+                                    checked = null,
+                                    onClick = { selectBackup(file) },
+                                    multiple = false,
+                                )
+                            }
                         }
                     }
                 }
@@ -304,35 +306,39 @@ class DatabaseErrorDialog : AsyncDialogFragment() {
                     actions = listOf(DialogAction(close, ::closeCollectionAndFinish, DialogActionStyle.Filled)),
                 ) {
                     DialogBody(body)
-                    DialogChoiceRow(
-                        DialogChoice(getString(CommonString.backup_restore)),
-                        checked = null,
-                        onClick = { showDatabaseErrorDialog(DIALOG_RESTORE_BACKUP) },
-                        multiple = false,
-                    )
-                    if (isLoggedIn()) {
+                    Column {
                         DialogChoiceRow(
-                            DialogChoice(getString(CommonString.backup_one_way_sync_from_server)),
+                            DialogChoice(getString(CommonString.backup_restore)),
                             checked = null,
-                            onClick = { showDatabaseErrorDialog(DIALOG_ONE_WAY_SYNC_FROM_SERVER) },
+                            onClick = { showDatabaseErrorDialog(DIALOG_RESTORE_BACKUP) },
                             multiple = false,
                         )
+                        if (isLoggedIn()) {
+                            DialogChoiceRow(
+                                DialogChoice(getString(CommonString.backup_one_way_sync_from_server)),
+                                checked = null,
+                                onClick = { showDatabaseErrorDialog(DIALOG_ONE_WAY_SYNC_FROM_SERVER) },
+                                multiple = false,
+                            )
+                        }
                     }
                 }
 
             DIALOG_STORAGE_UNAVAILABLE_AFTER_UNINSTALL ->
                 PaperDialog(title, onDismissRequest = {}, mark = errorMark) {
                     DialogBody(body)
-                    UninstallListItem.createList().forEach { item ->
-                        DialogChoiceRow(
-                            DialogChoice(getString(item.stringRes)),
-                            checked = null,
-                            onClick = {
-                                item.onClick(requireAnkiActivity())
-                                if (item.dismissesDialog) dismiss()
-                            },
-                            multiple = false,
-                        )
+                    Column {
+                        UninstallListItem.createList().forEach { item ->
+                            DialogChoiceRow(
+                                DialogChoice(getString(item.stringRes)),
+                                checked = null,
+                                onClick = {
+                                    item.onClick(requireAnkiActivity())
+                                    if (item.dismissesDialog) dismiss()
+                                },
+                                multiple = false,
+                            )
+                        }
                     }
                 }
         }

@@ -43,7 +43,18 @@ class DialogPatternsScreenshotTest : ComposeScreenshotTest() {
                 confirm = DialogAction(stringResource(CommonString.button_backup), {}),
                 onDismissRequest = {},
                 dismissText = stringResource(CommonString.button_backup_later),
-                markIcon = R.drawable.symbol_settings_backup_restore,
+            )
+        }
+
+    @Test
+    fun long_actions_are_stacked() =
+        capture("stacked", node = isDialog()) {
+            ConfirmationDialog(
+                title = stringResource(CommonString.restore_backup_title),
+                message = stringResource(CommonString.restore_backup),
+                confirm = DialogAction("Sammlung durch die Sicherung ersetzen", {}),
+                onDismissRequest = {},
+                dismissText = "Aktuelle Sammlung behalten",
             )
         }
 

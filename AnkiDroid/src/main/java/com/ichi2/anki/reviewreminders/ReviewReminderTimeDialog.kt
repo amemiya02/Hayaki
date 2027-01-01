@@ -92,6 +92,7 @@ internal class ReviewReminderTimeDialog : DialogFragment() {
                                 DialogActionStyle.Filled,
                             ),
                         ),
+                        Modifier.padding(top = 24.dp),
                     )
                 }
             }

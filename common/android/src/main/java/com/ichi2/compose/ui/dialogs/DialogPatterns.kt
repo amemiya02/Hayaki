@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -27,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,8 +44,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.ichi2.anki.common.android.R
+import com.ichi2.compose.theme.DISABLED_CONTENT_ALPHA
+import com.ichi2.compose.theme.enabledText
 import com.ichi2.compose.theme.foundation
+import com.ichi2.compose.ui.DisclosureChevron
+import com.ichi2.compose.ui.TextAction
+import com.ichi2.compose.ui.bleed
 
+/**
+ * @param markIcon only for a warning. A destructive action is always marked.
+ */
 @Composable
 fun ConfirmationDialog(
     title: String,
@@ -57,12 +66,7 @@ fun ConfirmationDialog(
     extraContent: @Composable ColumnScope.() -> Unit = {},
 ) {
     val destructive = confirm.style == DialogActionStyle.Destructive
-    val mark =
-        if (destructive) {
-            DialogMark(R.drawable.symbol_warning, warning = true)
-        } else {
-            DialogMark(markIcon ?: R.drawable.symbol_info)
-        }
+    val mark = if (destructive) R.drawable.symbol_warning else markIcon
     PaperDialog(
         title = title,
         onDismissRequest = onDismissRequest,
@@ -71,7 +75,7 @@ fun ConfirmationDialog(
                 dismissText?.let { DialogAction(it, onDismissRequest) },
                 confirm.copy(style = if (destructive) DialogActionStyle.Destructive else DialogActionStyle.Filled),
             ),
-        mark = mark,
+        mark = mark?.let(::DialogMark),
         properties = properties,
     ) {
         if (message.isNotEmpty()) DialogBody(message)
@@ -138,13 +142,20 @@ fun MultipleChoiceDialog(
     }
 }
 
-/** A choice with its checkbox if [multiple], or else its radio button. If [checked] is null it has neither and is a button. */
+/**
+ * A choice with its checkbox if [multiple], or else its radio button. If [checked] is null it has neither and is a button.
+ *
+ * It runs the full width of the dialog. Rows that belong together stand in one column, with no space between them.
+ *
+ * @param trailing another action on the same thing, at the end of the row
+ */
 @Composable
 fun DialogChoiceRow(
     choice: DialogChoice,
     checked: Boolean?,
     onClick: () -> Unit,
     multiple: Boolean,
+    trailing: @Composable () -> Unit = {},
 ) {
     val foundation = MaterialTheme.foundation
     val colors = foundation.colors
@@ -157,12 +168,13 @@ fun DialogChoiceRow(
     Row(
         modifier =
             Modifier
+                .bleed(LocalDialogInset.current)
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
+                .heightIn(min = foundation.spacing.touchTarget)
                 .then(select)
-                .padding(vertical = 6.dp),
+                .padding(horizontal = LocalDialogInset.current, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         when {
             checked == null -> Unit
@@ -187,14 +199,23 @@ fun DialogChoiceRow(
                 )
         }
         if (choice.icon != null) {
-            Icon(painterResource(choice.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(painterResource(choice.icon), contentDescription = null, modifier = Modifier.size(24.dp), tint = colors.onBackgroundMuted)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(choice.label, style = foundation.type.lead, color = if (choice.enabled) colors.onBackground else colors.onBackgroundMuted)
-            if (choice.description != null) DialogDetail(choice.description)
+        Column(Modifier.weight(1f).alpha(if (choice.enabled) 1f else DISABLED_CONTENT_ALPHA), Arrangement.spacedBy(2.dp)) {
+            Text(choice.label, Modifier.enabledText(choice.enabled), style = foundation.type.lead, color = colors.onBackground)
+            if (choice.description != null) DialogDetail(choice.description, Modifier.enabledText(choice.enabled))
         }
+        trailing()
     }
 }
+
+/** A quiet action among the content: its name stands in line with the text, not its button */
+@Composable
+fun DialogTextAction(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) = TextAction(label, onClick, Modifier.offset(x = (-12).dp), enabled = enabled, lines = 2)
 
 @Composable
 fun ProgressDialog(
@@ -215,14 +236,13 @@ fun ProgressDialog(
     ) {
         if (message != null) DialogBody(message)
         val colors = MaterialTheme.foundation.colors
-        val bar = Modifier.fillMaxWidth().height(3.dp)
+        val bar = Modifier.fillMaxWidth().height(4.dp)
         if (progress == null) {
             LinearProgressIndicator(
                 modifier = bar,
                 color = colors.progressFill,
                 trackColor = colors.progressTrack,
-                strokeCap = StrokeCap.Butt,
-                gapSize = 0.dp,
+                strokeCap = StrokeCap.Round,
             )
         } else {
             LinearProgressIndicator(
@@ -230,8 +250,7 @@ fun ProgressDialog(
                 modifier = bar,
                 color = colors.progressFill,
                 trackColor = colors.progressTrack,
-                strokeCap = StrokeCap.Butt,
-                gapSize = 0.dp,
+                strokeCap = StrokeCap.Round,
                 drawStopIndicator = {},
             )
         }
@@ -252,7 +271,7 @@ fun ErrorDialog(
 ) {
     PaperDialog(
         title = title,
-        mark = DialogMark(markIcon ?: R.drawable.symbol_info, warning = true),
+        mark = DialogMark(markIcon ?: R.drawable.symbol_error),
         onDismissRequest = onDismissRequest,
         actions =
             listOfNotNull(
@@ -278,20 +297,13 @@ fun ErrorDetails(details: String) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(if (expanded) R.drawable.symbol_expand_more else R.drawable.symbol_chevron_right),
-            null,
-            modifier = Modifier.size(20.dp),
-            tint = colors.onBackgroundMuted,
-        )
+        DisclosureChevron(expanded)
         Text(stringResource(button), color = colors.onBackgroundMuted)
     }
     if (expanded) {
         val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
         val label = stringResource(R.string.paper_dialog_copy_details)
         SelectionContainer { DialogDetail(details) }
-        TextButton(onClick = { clipboard.setPrimaryClip(ClipData.newPlainText(label, details)) }) {
-            Text(label)
-        }
+        DialogTextAction(label, { clipboard.setPrimaryClip(ClipData.newPlainText(label, details)) })
     }
 }

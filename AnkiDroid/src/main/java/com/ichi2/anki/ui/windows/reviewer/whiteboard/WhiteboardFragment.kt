@@ -21,7 +21,9 @@ import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.ThemeUtils
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -403,14 +405,17 @@ class WhiteboardFragment :
                     onDismissRequest = dialog::dismiss,
                     actions = listOf(DialogAction(stringResource(CommonString.dialog_ok), dialog::dismiss)),
                 ) {
-                    for (mode in listOf(EraserMode.INK, EraserMode.STROKE)) {
-                        val name = if (mode == EraserMode.INK) CommonString.whiteboard_ink_eraser else CommonString.whiteboard_stroke_eraser
-                        DialogChoiceRow(
-                            choice = DialogChoice(stringResource(name)),
-                            checked = eraser.mode == mode,
-                            onClick = { viewModel.setEraserMode(mode) },
-                            multiple = false,
-                        )
+                    Column(Modifier.selectableGroup()) {
+                        for (mode in listOf(EraserMode.INK, EraserMode.STROKE)) {
+                            val isInk = mode == EraserMode.INK
+                            val name = if (isInk) CommonString.whiteboard_ink_eraser else CommonString.whiteboard_stroke_eraser
+                            DialogChoiceRow(
+                                choice = DialogChoice(stringResource(name)),
+                                checked = eraser.mode == mode,
+                                onClick = { viewModel.setEraserMode(mode) },
+                                multiple = false,
+                            )
+                        }
                     }
                     val widthLabel = stringResource(CommonString.whiteboard_stroke_width)
                     Text(eraser.width.roundToInt().toString())
