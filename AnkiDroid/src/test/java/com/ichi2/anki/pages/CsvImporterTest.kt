@@ -2,13 +2,19 @@
 
 package com.ichi2.anki.pages
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import anki.import_export.csvMetadataRequest
 import com.ichi2.anki.CollectionManager.TR
+import com.ichi2.anki.CommonString
+import com.ichi2.anki.R
 import com.ichi2.anki.RobolectricTest
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.openImport
@@ -21,6 +27,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -84,6 +91,75 @@ class CsvImporterTest : RobolectricTest() {
             deckPicker.startActivity(CsvImporter.getIntent(deckPicker, "/notes.csv"))
 
             composeRule.onNodeWithText(TR.actionsImport()).assertIsDisplayed()
+            composeRule.onNodeWithText("notes.csv").assertIsDisplayed()
             composeRule.onNodeWithText("File encoding", substring = true).assertDoesNotExist()
+        }
+
+    @Test
+    fun `a valid CSV shows the docked Import button and hides it when import starts`() =
+        runTest {
+            val csvFile =
+                File.createTempFile("sample", ".csv", targetContext.cacheDir).apply {
+                    writeText("Front,Back\nHello,World\n")
+                    deleteOnExit()
+                }
+            val activity =
+                startActivityNormallyOpenCollectionWithIntent(
+                    SingleFragmentActivity::class.java,
+                    CsvImporter.getIntent(targetContext, csvFile.absolutePath),
+                )
+            val page = activity.fragment as CsvImporter
+            val request = csvMetadataRequest { path = csvFile.absolutePath }.toByteArray()
+
+            page.handlePostRequest(PostRequestUri("/_anki/getCsvMetadata"), request)
+            composeRule.waitForIdle()
+            composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(2)
+
+            runCatching { page.handlePostRequest(PostRequestUri("/_anki/importCsv"), byteArrayOf()) }
+            composeRule.waitForIdle()
+            composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(1)
+        }
+
+    @Test
+    fun `an unreadable CSV shows the PageHead error and Close finishes`() =
+        runTest {
+            val missing = File(targetContext.cacheDir, "missing-unreadable.csv").apply { delete() }
+            val activity =
+                startActivityNormallyOpenCollectionWithIntent(
+                    SingleFragmentActivity::class.java,
+                    CsvImporter.getIntent(targetContext, missing.absolutePath),
+                )
+            val page = activity.fragment as CsvImporter
+            val request = csvMetadataRequest { path = missing.absolutePath }.toByteArray()
+
+            runCatching { page.handlePostRequest(PostRequestUri("/_anki/getCsvMetadata"), request) }
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText(targetContext.getString(R.string.import_unreadable_file_title)).assertIsDisplayed()
+            composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(1)
+            composeRule.onNodeWithText(targetContext.getString(CommonString.close)).performClick()
+            composeRule.waitForIdle()
+
+            assertTrue(activity.isFinishing)
+        }
+
+    @Test
+    fun `a package importer shows the docked Import button after presets load and shows PageHead on error`() =
+        runTest {
+            val activity =
+                startActivityNormallyOpenCollectionWithIntent(
+                    SingleFragmentActivity::class.java,
+                    AnkiPackageImporterFragment.getIntent(targetContext, "/damaged.apkg"),
+                )
+            val page = activity.fragment as AnkiPackageImporterFragment
+
+            page.handlePostRequest(PostRequestUri("/_anki/getImportAnkiPackagePresets"), byteArrayOf())
+            composeRule.waitForIdle()
+            composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(2)
+
+            runCatching { page.handlePostRequest(PostRequestUri("/_anki/importAnkiPackage"), byteArrayOf()) }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(targetContext.getString(R.string.import_unreadable_file_title)).assertIsDisplayed()
+            composeRule.onAllNodesWithText(TR.actionsImport()).assertCountEquals(1)
         }
 }

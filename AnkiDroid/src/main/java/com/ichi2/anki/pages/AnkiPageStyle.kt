@@ -35,11 +35,12 @@ internal object AnkiPageStyle {
         // text is large, for itself or for the screen, the stylesheet stacks what is side by side.
         val isTextLarge = with(context.resources.configuration) { fontScale >= 1.75f || screenWidthDp / fontScale <= 250 }
         val text = if (isTextLarge) "large" else "normal"
+        val scaleAttr = if (context.resources.configuration.fontScale >= 1.3f) """ data-hayaki-scale="130+"""" else ""
         val motionAttr = if (Animations.areAnimationsEnabled(context)) "" else """ data-hayaki-motion="none""""
         return html
             .replaceFirst(
                 "<html ",
-                """<html data-hayaki-page="$scheme" data-hayaki-route="${page.route}" data-hayaki-text="$text"$motionAttr """,
+                """<html data-hayaki-page="$scheme" data-hayaki-route="${page.route}" data-hayaki-text="$text"$scaleAttr$motionAttr """,
             ).replaceFirst("<head>", """<head><meta name="color-scheme" content="$scheme">""")
             .replaceFirst("</head>", """<link rel="stylesheet" href="$STYLESHEET"></head>""")
     }

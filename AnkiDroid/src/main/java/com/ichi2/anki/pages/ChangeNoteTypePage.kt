@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import androidx.compose.runtime.Composable
 import anki.collection.OpChanges
 import anki.notetypes.ChangeNotetypeRequest
 import com.ichi2.anki.CollectionManager.TR
@@ -17,6 +18,8 @@ import com.ichi2.anki.libanki.NoteId
 import com.ichi2.anki.libanki.NoteTypeId
 import com.ichi2.anki.navigation.finishScreen
 import com.ichi2.anki.observability.undoableOp
+import com.ichi2.anki.preferences.PrimaryAction
+import com.ichi2.anki.preferences.ScreenTitleBar
 import com.ichi2.anki.ui.internationalization.sentenceCase
 import com.ichi2.anki.utils.showAndAwaitDismissal
 import com.ichi2.compose.ui.dialogs.ConfirmationDialog
@@ -34,12 +37,33 @@ class ChangeNoteTypePage : PageFragment() {
 
     override val pagePath get() = "change-notetype/$sourceType"
 
+    @Composable
+    override fun PageHeader() {
+        ScreenTitleBar(
+            title = pageTitle,
+            onBack = backAction,
+            primaryAction =
+                PrimaryAction(
+                    label = TR.actionsSave(),
+                    onClick = ::triggerSave,
+                ),
+            scrolled = isPageScrolled,
+        )
+    }
+
     override fun onViewCreated(
         view: View,
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
         pageTitle = with(requireContext()) { TR.sentenceCase.changeNoteType }
+    }
+
+    internal fun triggerSave() {
+        if (view == null) return
+        webViewLayout.evaluateJavascript(
+            "(function(){var b=document.querySelector('.label-button.primary');if(b)b.click();})();",
+        )
     }
 
     override suspend fun handlePostRequest(

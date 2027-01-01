@@ -7,15 +7,49 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebView
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ichi2.anki.CollectionManager.TR
 import com.ichi2.anki.SingleFragmentActivity
 import com.ichi2.anki.hideShowButtonCss
+import com.ichi2.anki.navigation.finishScreen
+import com.ichi2.anki.preferences.ScreenTitleBar
+import net.ankiweb.rsdroid.exceptions.BackendInterruptedException
 
 class AnkiPackageImporterFragment : PageFragment() {
     override val edgeToEdgeBottom = false
-    override val pagePath: String by lazy {
-        val filePath = requireArguments().getString(ARG_FILE_PATH)
-        "import-anki-package$filePath"
+    private val filePath: String by lazy { requireArguments().getString(ARG_FILE_PATH).orEmpty() }
+    private val fileName: String by lazy { filePath.substringAfterLast('/').substringAfterLast('\\') }
+    override val pagePath: String by lazy { "import-anki-package$filePath" }
+
+    private var canImport by mutableStateOf(false)
+    private var unreadableError by mutableStateOf<String?>(null)
+
+    @Composable
+    override fun PageHeader() {
+        ScreenTitleBar(
+            title = pageTitle,
+            subtitle = fileName.takeIf { it.isNotBlank() },
+            onBack = backAction,
+            scrolled = isPageScrolled,
+        )
+    }
+
+    @Composable
+    override fun PageFooter() {
+        ImportDockedFooter(
+            visible = canImport && unreadableError == null,
+            onImport = ::triggerImport,
+        )
+    }
+
+    @Composable
+    override fun PageOverlay() {
+        unreadableError?.let { details ->
+            ImportUnreadableOverlay(details = details, onClose = ::finishScreen)
+        }
     }
 
     /** Replaced on each page load: a recreated WebView reloads the page, which may start another import */
@@ -24,6 +58,8 @@ class AnkiPackageImporterFragment : PageFragment() {
     override fun onCreateWebViewClient(savedInstanceState: Bundle?): PageWebViewClient {
         backCallback?.remove()
         backCallback = ImportBackCallback().also { requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, it) }
+        canImport = false
+        unreadableError = null
         return AnkiPackageImporterWebViewClient()
     }
 
@@ -40,7 +76,29 @@ class AnkiPackageImporterFragment : PageFragment() {
         bytes: ByteArray,
     ): ByteArray {
         backCallback?.onPostRequest(uri)
-        return super.handlePostRequest(uri, bytes)
+        val method = uri.backendMethodName
+        if (method == "importAnkiPackage") {
+            canImport = false
+        }
+        return try {
+            val result = super.handlePostRequest(uri, bytes)
+            if (method == "getImportAnkiPackagePresets") {
+                canImport = true
+                unreadableError = null
+            }
+            result
+        } catch (e: Throwable) {
+            if (e !is BackendInterruptedException && (method == "getImportAnkiPackagePresets" || method == "importAnkiPackage")) {
+                canImport = false
+                unreadableError = e.localizedMessage ?: e.message.orEmpty()
+            }
+            throw e
+        }
+    }
+
+    private fun triggerImport() {
+        if (view == null) return
+        webViewLayout.evaluateJavascript(CsvImporter.TRIGGER_IMPORT_JS)
     }
 
     class AnkiPackageImporterWebViewClient : PageWebViewClient() {

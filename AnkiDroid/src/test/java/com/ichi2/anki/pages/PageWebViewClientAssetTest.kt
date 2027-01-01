@@ -96,6 +96,7 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
                 assertNotNull(html.selectFirst("link[rel=stylesheet][href=/hayaki/anki-pages.css]"), path).remove()
                 val root = assertNotNull(html.selectFirst("html[data-hayaki-page]"), path)
                 assertEquals(path.removePrefix("/").substringBefore("/"), root.attr("data-hayaki-route"), path)
+                assertFalse(root.hasAttr("data-hayaki-scale"), path)
                 assertFalse(root.hasAttr("data-hayaki-motion"), path)
                 root.removeAttr("data-hayaki-page")
                 root.removeAttr("data-hayaki-route")
@@ -103,6 +104,19 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
                 assertEquals(expected.outerHtml(), html.outerHtml(), path)
             }
         }
+
+    @Test
+    fun `pages receive data-hayaki-scale=130+ from 130 percent text`() {
+        val cases = listOf(1.0f to "", 1.29f to "", 1.3f to "130+", 2.0f to "130+")
+        for ((fontScale, expected) in cases) {
+            RuntimeEnvironment.setFontScale(fontScale)
+            withStatistics { view, client ->
+                val response = assertNotNull(client.shouldInterceptRequest(view, request(assertNotNull(view.url))))
+                val html = response.data.bufferedReader().use { Jsoup.parse(it.readText()) }
+                assertEquals(expected, html.root().child(0).attr("data-hayaki-scale"), "fontScale=$fontScale")
+            }
+        }
+    }
 
     @Test
     fun `pages receive data-hayaki-motion=none when animations are disabled`() {
@@ -188,6 +202,41 @@ class PageWebViewClientAssetTest : PageWebViewClientTestBase() {
             )
         for (token in requiredTokens) {
             assertTrue(token in bundle, "Bundled SvelteKit deck-options structure no longer contains '$token'")
+        }
+    }
+
+    @Test
+    fun `bundled Card Info, Import, and Change Note Type structures match CSS and script selectors`() {
+        val bundle = readBundledSvelteKitBundle()
+        val requiredTokens =
+            listOf(
+                "stats-table",
+                "revlog-table",
+                "column-head",
+                "column-content",
+                "revlog-ease1",
+                "hidden-xs",
+                "forgetting-curve",
+                "time-range-selector",
+                "pre-import-page",
+                "class=\"filename",
+                "class=\"import ",
+                "class=\"preview ",
+                "details-table",
+                "error-box",
+                "error-text",
+                "desktop-only",
+                "getCsvMetadata",
+                "getImportAnkiPackagePresets",
+                "importCsv",
+                "importAnkiPackage",
+                "class=\"save ",
+                "arrow-container",
+                "d-flex flex-row w-100",
+                "changeNotetype",
+            )
+        for (token in requiredTokens) {
+            assertTrue(token in bundle, "Bundled SvelteKit page structure no longer contains '$token'")
         }
     }
 
