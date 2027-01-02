@@ -1,4 +1,4 @@
-<p align="center"><img src="AnkiDroid/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Hayaki Index Fold 闪卡图标"></p>
+<p align="center"><img src="AnkiDroid/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Hayaki 应用图标：平假名「は」，也是字母 H"></p>
 
 <h1 align="center">Hayaki 安卓版</h1>
 

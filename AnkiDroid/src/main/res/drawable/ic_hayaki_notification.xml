@@ -1,31 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The mark of the launcher icon as one shape, in the heavier cut it has at 32 px and below. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="66"
-    android:viewportHeight="66">
-    <group android:translateX="-21" android:translateY="-21">
-    <group>
-        <!-- everything except the front card (its outline runs the other way, leaving a hole) -->
-        <clip-path android:pathData="M0,0H108V108H0Z M31.7,36.34L36.57,76.04A4,4 0,0 0,41.03,79.53L68.82,76.11A4,4 0,0 0,72.3,71.66L67.43,31.96A4,4 0,0 0,62.97,28.47L35.18,31.89A4,4 0,0 0,31.7,36.34Z" />
-        <group
-            android:pivotX="56"
-            android:pivotY="54"
-            android:rotation="9">
-            <path
-                android:pathData="M42,30H70A4,4 0,0 1,74,34V74A4,4 0,0 1,70,78H42A4,4 0,0 1,38,74V34A4,4 0,0 1,42,30Z"
-                android:strokeWidth="2.5"
-                android:strokeColor="#FF000000" />
-        </group>
-    </group>
-    <group
-        android:pivotX="52"
-        android:pivotY="54"
-        android:rotation="-7">
-        <path
-            android:fillColor="#FF000000"
-            android:fillType="evenOdd"
-            android:pathData="M38,30H66A4,4 0,0 1,70,34V74A4,4 0,0 1,66,78H38A4,4 0,0 1,34,74V34A4,4 0,0 1,38,30Z M42.25,40H61.75A1.25,1.25 0,0 1,61.75,42.5H42.25A1.25,1.25 0,0 1,42.25,40Z M42.25,47H53.75A1.25,1.25 0,0 1,53.75,49.5H42.25A1.25,1.25 0,0 1,42.25,47Z M56.8,68A3.2,3.2 0,1 1,63.2,68A3.2,3.2 0,1 1,56.8,68Z" />
-    </group>
-    </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M2.14,3.49A1.49,1.49 0 0 1 5.12,3.49V19.68A1.49,1.49 0 0 1 2.14,19.68ZM3.63,6.31H20.48A1.38,1.38 0 0 1 20.48,9.07H3.63ZM15.23,3.49A1.49,1.49 0 0 1 18.22,3.49V16.59H15.23ZM18.22,16.59A5.41,5.41 0 1 1 12.8,11.17V14.15A2.43,2.43 0 1 0 15.23,16.59ZM12.8,11.17A10.11,10.11 0 0 1 21.56,16.23A1.49,1.49 0 0 1 18.97,17.72A7.13,7.13 0 0 0 12.8,14.15ZM12.8,12.66H16.72V16.59H15.23A2.43,2.43 0 0 0 12.8,14.15Z" />
 </vector>

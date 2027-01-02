@@ -106,7 +106,7 @@ Hayaki follows the upstream Engine for collection storage, scheduling and sync.
 ## Brand Commitments
 
 - **Name.** "Hayaki" is written the same way in every language. It never contains "AnkiDroid" and must not be mistaken for the Official App or for a product of Anki's makers. "AnkiDroid Redesign" is a development-build working name only and never reaches another person.
-- **Launcher icon.** Icon A, at `docs/redesign/quiet-paper/launcher-icon.svg`. It never reuses AnkiDroid's or Anki's logo.
+- **Launcher icon.** The kana は (ha), drawn as one line that also reads as an H, with a vermilion seal in its loop. Hayaki-iOS owns the artwork (`docs/assets/app-icon/master.svg`). It never reuses AnkiDroid's or Anki's logo.
 - **Provenance.** Hayaki credits AnkiDroid and its contributors and states its licence, GPL-3.0-or-later. It links to its public source at `github.com/amemiya02/Hayaki`. The licence requires source to be offered with any build given to someone else.
   - *Open:* ADR-0001 and the spec require the About screen to call Hayaki an unofficial fork of AnkiDroid. Since commit `3cb77115cd` it shows a "Credits" heading linking to AnkiDroid and its contributors, with no explicit "unofficial fork" wording. Whether that meets the commitment is the owner's call.
 - **Direction.** On 2026-11-19 the owner replaced Quiet paper with the Material 3 category standard, played straight ([ADR-0006](docs/adr/0006-direction-material-3-standard.md)). The craft bar is Google Calendar, Keep and Tasks. [ADR-0007](docs/adr/0007-shared-hayaki-product.md) then set one direction for Android and iOS. Since December 2026 that direction is Ink & Signal ([ADR-0010](docs/adr/0010-ink-and-signal.md)), and DESIGN.md records its Android values.

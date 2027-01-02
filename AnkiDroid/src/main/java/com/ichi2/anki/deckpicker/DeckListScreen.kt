@@ -503,7 +503,7 @@ private fun DeckName(
 }
 
 /**
- * The current Deck's bookmark, in the accent, as on the app icon. Drawn rather than an icon: the
+ * The current Deck's bookmark, in the accent. Drawn rather than an icon: the
  * Material Symbols in `tools/material-symbols/symbols.lock` have no bookmark yet.
  */
 @Composable

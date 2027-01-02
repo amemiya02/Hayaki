@@ -1,4 +1,4 @@
-<p align="center"><img src="AnkiDroid/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Hayaki’s Index Fold flashcard icon"></p>
+<p align="center"><img src="AnkiDroid/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Hayaki app icon: the kana は, which also reads as an H"></p>
 
 <h1 align="center">Hayaki for Android</h1>
 
